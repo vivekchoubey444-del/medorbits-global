@@ -1,0 +1,381 @@
+{
+  "$schema": "../../../schemas/manifest.schema.json",
+  "version": "3.2.2",
+  "manifest_id": "MO-EDUCATION-LAW-UG-MANIFEST-001",
+  "policy_id": "MO-DATA-PACKAGE-001",
+  "name": "Law Undergraduate Education Manifest",
+  "description": "Central registry for undergraduate law admission, eligibility, entrance examination cutoffs, counselling, important dates, official notifications and seat matrices.",
+  "project": {
+    "name": "MedOrbits Global",
+    "domain": "https://medorbits.in",
+    "repository": "https://github.com/vivekchoubey366-dot/MedOrbits-global",
+    "module": "education",
+    "category": "law",
+    "level": "ug"
+  },
+  "module": {
+    "id": "MO-EDUCATION-LAW-UG",
+    "name": "Undergraduate Law Education",
+    "type": "education",
+    "status": "active",
+    "root": "data/education/law/ug",
+    "package": "package.json",
+    "manifest": "manifest.json",
+    "data_format": "JSON",
+    "schema_standard": "JSON Schema Draft 2020-12"
+  },
+  "academic_years": {
+    "current": "2026-27",
+    "previous": "2025-26",
+    "supported": [
+      "2025-26",
+      "2026-27"
+    ],
+    "policy": {
+      "current_cycle_status": "current_cycle",
+      "historical_cycle_status": "historical",
+      "preserve_historical_data": true,
+      "historical_data_immutable": true,
+      "prevent_cross_year_data_mixing": true
+    }
+  },
+  "programmes": [
+    {
+      "id": "BA_LLB",
+      "name": "Bachelor of Arts and Bachelor of Laws",
+      "level": "undergraduate"
+    },
+    {
+      "id": "BBA_LLB",
+      "name": "Bachelor of Business Administration and Bachelor of Laws",
+      "level": "undergraduate"
+    },
+    {
+      "id": "BSC_LLB",
+      "name": "Bachelor of Science and Bachelor of Laws",
+      "level": "undergraduate"
+    },
+    {
+      "id": "BCOM_LLB",
+      "name": "Bachelor of Commerce and Bachelor of Laws",
+      "level": "undergraduate"
+    },
+    {
+      "id": "BLS_LLB",
+      "name": "Bachelor of Legal Science and Bachelor of Laws",
+      "level": "undergraduate"
+    },
+    {
+      "id": "LLB_INTEGRATED",
+      "name": "Integrated Bachelor of Laws",
+      "level": "undergraduate"
+    },
+    {
+      "id": "OTHER",
+      "name": "Other Undergraduate Integrated Law Programmes",
+      "level": "undergraduate"
+    }
+  ],
+  "entrance_examinations": [
+    {
+      "id": "CLAT_UG",
+      "name": "Common Law Admission Test",
+      "authority": "Consortium of National Law Universities",
+      "website": "https://consortiumofnlus.ac.in/"
+    },
+    {
+      "id": "AILET_UG",
+      "name": "All India Law Entrance Test",
+      "authority": "National Law University Delhi",
+      "website": "https://nludelhi.ac.in/"
+    },
+    {
+      "id": "CUET_UG",
+      "name": "Common University Entrance Test",
+      "authority": "National Testing Agency",
+      "website": "https://exams.nta.ac.in/CUET-UG/"
+    },
+    {
+      "id": "MH_CET_LAW",
+      "name": "Maharashtra Common Entrance Test - Law",
+      "authority": "Maharashtra State CET Cell",
+      "website": "https://cetcell.mahacet.org/"
+    },
+    {
+      "id": "KLEE",
+      "name": "Kerala Law Entrance Examination",
+      "authority": "Commissioner for Entrance Examinations, Kerala",
+      "website": "https://cee.kerala.gov.in/"
+    },
+    {
+      "id": "TS_LAWCET",
+      "name": "Telangana State Law Common Entrance Test",
+      "authority": "State examination authority",
+      "website": null
+    },
+    {
+      "id": "AP_LAWCET",
+      "name": "Andhra Pradesh Law Common Entrance Test",
+      "authority": "State examination authority",
+      "website": null
+    },
+    {
+      "id": "TG_LAWCET",
+      "name": "Telangana Law Common Entrance Test",
+      "authority": "State examination authority",
+      "website": null
+    },
+    {
+      "id": "RULET",
+      "name": "Rajasthan University Law Entrance Test",
+      "authority": "University of Rajasthan",
+      "website": "https://www.uniraj.ac.in/"
+    },
+    {
+      "id": "ULSAT",
+      "name": "University Law Studies Admission Test",
+      "authority": "Institution-specific authority",
+      "website": null
+    },
+    {
+      "id": "SLAT",
+      "name": "Symbiosis Law Admission Test",
+      "authority": "Symbiosis International University",
+      "website": "https://www.slat-test.org/"
+    },
+    {
+      "id": "UNIVERSITY_ENTRANCE_EXAM",
+      "name": "University Entrance Examination",
+      "authority": "Respective university",
+      "website": null
+    },
+    {
+      "id": "INSTITUTIONAL_EXAM",
+      "name": "Institutional Entrance Examination",
+      "authority": "Respective institution",
+      "website": null
+    },
+    {
+      "id": "MERIT_BASED",
+      "name": "Merit-Based Admission",
+      "authority": "Respective university or institution",
+      "website": null
+    },
+    {
+      "id": "OTHER",
+      "name": "Other Authorized Admission Examination",
+      "authority": null,
+      "website": null
+    }
+  ],
+  "authorities": {
+    "examination": [
+      {
+        "id": "CLAT_CONSORTIUM",
+        "name": "Consortium of National Law Universities",
+        "website": "https://consortiumofnlus.ac.in/"
+      },
+      {
+        "id": "NLU_DELHI",
+        "name": "National Law University Delhi",
+        "website": "https://nludelhi.ac.in/"
+      },
+      {
+        "id": "NTA",
+        "name": "National Testing Agency",
+        "website": "https://nta.ac.in/"
+      },
+      {
+        "id": "STATE_EXAM_AUTHORITIES",
+        "name": "State Examination Authorities",
+        "website": null
+      }
+    ],
+    "admission": [
+      {
+        "id": "CLAT_CONSORTIUM",
+        "name": "Consortium of National Law Universities",
+        "scope": "Participating National Law Universities"
+      },
+      {
+        "id": "NLU_DELHI",
+        "name": "National Law University Delhi",
+        "scope": "Institution-specific AILET admissions"
+      },
+      {
+        "id": "STATE_LAW_AUTHORITIES",
+        "name": "State Law Admission Authorities",
+        "scope": "State-level undergraduate law admissions"
+      },
+      {
+        "id": "UNIVERSITY_AUTHORITIES",
+        "name": "University and Institutional Admission Authorities",
+        "scope": "Institution-specific undergraduate law admissions"
+      }
+    ]
+  },
+  "datasets": {
+    "counselling": {
+      "file": "2026-27/counselling.json",
+      "schema": "../../../schemas/law-ug-counselling.schema.json",
+      "description": "Counselling authorities, admission routes, registration, choice filling, allotment and reporting.",
+      "required": true,
+      "academic_year": "2026-27",
+      "financial_data_allowed": false
+    },
+    "cutoffs": {
+      "file": "2026-27/cutoffs.json",
+      "schema": "../../../schemas/law-ug-cutoffs.schema.json",
+      "description": "Entrance examination qualifying criteria, admission cutoffs, merit thresholds and closing ranks.",
+      "required": true,
+      "academic_year": "2026-27",
+      "financial_data_allowed": false
+    },
+    "eligibility": {
+      "file": "2026-27/eligibility.json",
+      "schema": "../../../schemas/law-ug-eligibility.schema.json",
+      "description": "Academic qualifications, minimum marks, subject requirements, age criteria and reservation eligibility.",
+      "required": true,
+      "academic_year": "2026-27",
+      "financial_data_allowed": false
+    },
+    "important-dates": {
+      "file": "2026-27/important-dates.json",
+      "schema": "../../../schemas/law-ug-important-dates.schema.json",
+      "description": "Examination schedules, application dates, results, counselling dates and admission deadlines.",
+      "required": true,
+      "academic_year": "2026-27",
+      "financial_data_allowed": false
+    },
+    "official-notifications": {
+      "file": "2026-27/official-notifications.json",
+      "schema": "../../../schemas/law-ug-official-notifications.schema.json",
+      "description": "Official examination, admission, counselling, merit list and institutional notifications.",
+      "required": true,
+      "academic_year": "2026-27",
+      "financial_data_allowed": false
+    },
+    "seat-matrix": {
+      "file": "2026-27/seat-matrix.json",
+      "schema": "../../../schemas/law-ug-seat-matrix.schema.json",
+      "description": "Institution-wise sanctioned intake, counselling seats, category-wise seats, allotments and vacancies.",
+      "required": true,
+      "academic_year": "2026-27",
+      "financial_data_allowed": false
+    }
+  },
+  "historical_datasets": {
+    "academic_year": "2025-26",
+    "directory": "2025-26",
+    "status": "historical",
+    "required_files": [
+      "counselling.json",
+      "cutoffs.json",
+      "eligibility.json",
+      "important-dates.json",
+      "official-notifications.json",
+      "seat-matrix.json"
+    ],
+    "immutable": true
+  },
+  "data_relationships": {
+    "education_root": "data/education/law/ug",
+    "fee_root": "data/fees/law/ug",
+    "central_education_registry": "data/education/current.json",
+    "central_fee_registry": "data/fees/current.json",
+    "central_manifest": "data/manifest.json",
+    "rules": [
+      "Academic eligibility belongs in education datasets.",
+      "Entrance examination scores, ranks and admission cutoffs belong in education datasets.",
+      "Counselling procedures and admission schedules belong in education datasets.",
+      "Sanctioned intake and verified admission seat availability belong in education datasets.",
+      "Tuition fees, application fees, counselling charges and refundable deposits belong in fee datasets.",
+      "Financial concessions and scholarship amounts belong in fee datasets.",
+      "Examination authorities must remain distinct from admission and counselling authorities.",
+      "Institution-specific admission rules must not be applied universally."
+    ]
+  },
+  "source_governance": {
+    "official_sources_required": true,
+    "source_url_required": true,
+    "source_authority_required": true,
+    "publication_date_required_when_available": true,
+    "retrieval_date_required": true,
+    "verification_status_required": true,
+    "checksum_algorithm": "SHA-256",
+    "accepted_source_categories": [
+      "CLAT_CONSORTIUM_OFFICIAL",
+      "NLU_DELHI_OFFICIAL",
+      "NTA_OFFICIAL",
+      "STATE_EXAM_AUTHORITY",
+      "STATE_COUNSELLING_AUTHORITY",
+      "UNIVERSITY_OFFICIAL",
+      "INSTITUTION_OFFICIAL",
+      "GOVERNMENT_NOTIFICATION",
+      "BAR_COUNCIL_OF_INDIA"
+    ],
+    "third_party_sources_as_primary": false,
+    "allow_unverified_publication": false
+  },
+  "data_quality": {
+    "allow_empty_datasets": true,
+    "allow_null_unknown_values": true,
+    "reject_fabricated_cutoffs": true,
+    "reject_fabricated_seat_counts": true,
+    "reject_fabricated_eligibility_rules": true,
+    "reject_fabricated_dates": true,
+    "require_academic_year_consistency": true,
+    "require_authority_traceability": true,
+    "require_institution_reference_integrity": true,
+    "require_source_traceability": true,
+    "require_dataset_relationship_integrity": true
+  },
+  "validation": {
+    "strict_mode": true,
+    "checks": [
+      "JSON_SYNTAX",
+      "JSON_SCHEMA",
+      "PACKAGE_CONSISTENCY",
+      "DATASET_FILE_EXISTENCE",
+      "ACADEMIC_YEAR_CONSISTENCY",
+      "PROGRAMME_REFERENCE_VALIDATION",
+      "EXAMINATION_REFERENCE_VALIDATION",
+      "AUTHORITY_REFERENCE_VALIDATION",
+      "SOURCE_PROVENANCE_VALIDATION",
+      "INSTITUTION_REFERENCE_VALIDATION",
+      "CUTOFF_DATA_VALIDATION",
+      "ELIGIBILITY_DATA_VALIDATION",
+      "COUNSELLING_DATA_VALIDATION",
+      "IMPORTANT_DATE_VALIDATION",
+      "NOTIFICATION_INTEGRITY_VALIDATION",
+      "SEAT_MATRIX_VALIDATION",
+      "HISTORICAL_DATA_PRESERVATION",
+      "EDUCATION_FEE_DATA_SEPARATION",
+      "CHECKSUM_VALIDATION"
+    ],
+    "publish_on_validation_failure": false
+  },
+  "publication": {
+    "enabled": false,
+    "require_validation": true,
+    "require_official_source_verification": true,
+    "require_release_approval": true,
+    "automatic_publication": false
+  },
+  "integrity": {
+    "algorithm": "SHA-256",
+    "manifest_checksum": null,
+    "dataset_checksums": {},
+    "last_verified_at": null,
+    "status": "pending"
+  },
+  "maintenance": {
+    "version_control": true,
+    "change_log_required": true,
+    "preserve_previous_versions": true,
+    "review_before_release": true,
+    "last_updated": null,
+    "next_review_date": null
+  },
+  "last_updated": null
+}

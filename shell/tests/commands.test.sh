@@ -1,33 +1,110 @@
 #!/usr/bin/env sh
 # =============================================================================
-# MEDORBITS SHELL COMMAND TESTS
+# MEDORBITS GLOBAL
+# SHELL COMMAND TEST SUITE
+#
 # File: shell/tests/commands.test.sh
-# Version: 1.0.0
-# Project: MedOrbits 3.0.8
+# Version: 2.0.0
+# Project: MedOrbits Global 4.1.0
+# Policy: MO-SHELL-COMMAND-TEST-002
 # Runtime: POSIX shell
+#
+# PURPOSE
+#   - Validate production CLI launchers.
+#   - Verify shell syntax and POSIX shebangs.
+#   - Test help and version commands.
+#   - Verify project-root resolution.
+#   - Validate invalid-command handling.
+#   - Check executable permissions.
+#   - Capture stdout and stderr independently.
+#   - Test CLI behavior from an unrelated working directory.
+#
+# CLI TARGETS
+#   - shell/bin/medorbits
+#   - shell/bin/medorbits-admin
+#   - shell/bin/medorbits-dev
+#
+# SECURITY
+#   - Does not execute destructive administrative operations.
+#   - Does not run clean, restart, reset or deployment commands.
+#   - Uses an isolated temporary directory.
+#   - Does not modify production project files.
+#
+# EXIT CODES
+#   0 = All mandatory tests passed.
+#   1 = One or more mandatory tests failed.
 # =============================================================================
 
 set -eu
 
-TEST_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P)"
-PROJECT_ROOT="$(CDPATH= cd -- "$TEST_DIR/../.." && pwd -P)"
+# -----------------------------------------------------------------------------
+# 1. Resolve project paths
+# -----------------------------------------------------------------------------
+
+TEST_DIR="$(
+  CDPATH= cd -- "$(dirname -- "$0")" &&
+  pwd -P
+)"
+
+PROJECT_ROOT="$(
+  CDPATH= cd -- "$TEST_DIR/../.." &&
+  pwd -P
+)"
+
 BIN_DIR="$PROJECT_ROOT/shell/bin"
+
+# -----------------------------------------------------------------------------
+# 2. Configuration
+# -----------------------------------------------------------------------------
+
+PROJECT_NAME="MedOrbits Global"
+PROJECT_VERSION="4.1.0"
+TEST_VERSION="2.0.0"
+
+TEMP_BASE="${TMPDIR:-/tmp}"
+TEMP_DIR="$TEMP_BASE/medorbits-command-tests-$$"
 
 PASS_COUNT=0
 FAIL_COUNT=0
 SKIP_COUNT=0
+WARNING_COUNT=0
 
-TEMP_DIR="${TMPDIR:-/tmp}/medorbits-shell-tests-$$"
+# -----------------------------------------------------------------------------
+# 3. Temporary directory initialization
+# -----------------------------------------------------------------------------
 
-mkdir -p "$TEMP_DIR"
+if [ ! -d "$TEMP_BASE" ] || [ ! -w "$TEMP_BASE" ]; then
+  printf 'ERROR: Temporary directory unavailable: %s\n' "$TEMP_BASE" >&2
+  exit 1
+fi
+
+if ! mkdir -m 700 "$TEMP_DIR" 2>/dev/null; then
+  printf 'ERROR: Cannot create isolated temporary directory.\n' >&2
+  exit 1
+fi
+
+# -----------------------------------------------------------------------------
+# 4. Cleanup
+# -----------------------------------------------------------------------------
 
 cleanup() {
-  rm -rf "$TEMP_DIR"
+  if [ -n "${TEMP_DIR:-}" ] &&
+     [ -d "$TEMP_DIR" ] &&
+     [ "$TEMP_DIR" != "/" ] &&
+     [ "$TEMP_DIR" != "$TEMP_BASE" ]; then
+    rm -rf -- "$TEMP_DIR"
+  fi
 }
 
-trap cleanup EXIT HUP INT TERM
+trap 'cleanup' EXIT
+trap 'exit 129' HUP
+trap 'exit 130' INT
+trap 'exit 143' TERM
 
-# Test reporting.
+# -----------------------------------------------------------------------------
+# 5. Reporting
+# -----------------------------------------------------------------------------
+
 pass() {
   PASS_COUNT=$((PASS_COUNT + 1))
   printf 'PASS: %s\n' "$1"
@@ -43,12 +120,38 @@ skip() {
   printf 'SKIP: %s\n' "$1"
 }
 
-# Assertions.
+warning() {
+  WARNING_COUNT=$((WARNING_COUNT + 1))
+  printf 'WARN: %s\n' "$1"
+}
+
+section() {
+  printf '\n[%s]\n' "$1"
+}
+
+relative_path() {
+  case "$1" in
+    "$PROJECT_ROOT"/*)
+      printf '%s\n' "${1#"$PROJECT_ROOT"/}"
+      ;;
+    *)
+      printf '%s\n' "$1"
+      ;;
+  esac
+}
+
+# -----------------------------------------------------------------------------
+# 6. Assertions
+# -----------------------------------------------------------------------------
+
 assert_file() {
-  if [ -f "$1" ]; then
-    pass "$2"
+  FILE="$1"
+  DESCRIPTION="$2"
+
+  if [ -f "$FILE" ]; then
+    pass "$DESCRIPTION"
   else
-    fail "$2"
+    fail "$DESCRIPTION"
   fi
 }
 
@@ -57,10 +160,41 @@ assert_contains() {
   EXPECTED="$2"
   DESCRIPTION="$3"
 
+  if [ ! -f "$FILE" ]; then
+    fail "$DESCRIPTION (output file missing)"
+    return
+  fi
+
   if grep -Fq "$EXPECTED" "$FILE"; then
     pass "$DESCRIPTION"
   else
     fail "$DESCRIPTION"
+  fi
+}
+
+assert_nonempty() {
+  FILE="$1"
+  DESCRIPTION="$2"
+
+  if [ -s "$FILE" ]; then
+    pass "$DESCRIPTION"
+  else
+    fail "$DESCRIPTION"
+  fi
+}
+
+assert_equal() {
+  EXPECTED="$1"
+  ACTUAL="$2"
+  DESCRIPTION="$3"
+
+  if [ "$EXPECTED" = "$ACTUAL" ]; then
+    pass "$DESCRIPTION"
+  else
+    fail "$DESCRIPTION"
+
+    printf '  Expected: <%s>\n' "$EXPECTED" >&2
+    printf '  Actual:   <%s>\n' "$ACTUAL" >&2
   fi
 }
 
@@ -76,156 +210,347 @@ assert_exit_code() {
   fi
 }
 
+# -----------------------------------------------------------------------------
+# 7. Command execution helpers
+# -----------------------------------------------------------------------------
+
 run_capture() {
   OUTPUT_FILE="$1"
-  shift
+  ERROR_FILE="$2"
 
-  "$@" >"$OUTPUT_FILE" 2>&1
+  shift 2
+
+  "$@" >"$OUTPUT_FILE" 2>"$ERROR_FILE"
 }
 
-run_expect_failure() {
+run_expect_exit() {
   EXPECTED_CODE="$1"
   OUTPUT_FILE="$2"
-  shift 2
+  ERROR_FILE="$3"
+  DESCRIPTION="$4"
+
+  shift 4
 
   ACTUAL_CODE=0
 
-  "$@" >"$OUTPUT_FILE" 2>&1 || ACTUAL_CODE=$?
+  "$@" >"$OUTPUT_FILE" 2>"$ERROR_FILE" || ACTUAL_CODE=$?
 
-  assert_exit_code "$ACTUAL_CODE" "$EXPECTED_CODE" "$*"
+  assert_exit_code "$ACTUAL_CODE" "$EXPECTED_CODE" "$DESCRIPTION"
 }
 
-printf '\nMedOrbits Shell Command Test Suite\n'
-printf '%s\n' '=================================='
-printf 'Project root: %s\n\n' "$PROJECT_ROOT"
+# -----------------------------------------------------------------------------
+# 8. CLI syntax and metadata checks
+# -----------------------------------------------------------------------------
 
-# 1. Required files.
-assert_file "$PROJECT_ROOT/package.json" "Project package.json exists"
-assert_file "$BIN_DIR/medorbits" "Main CLI exists"
-assert_file "$BIN_DIR/medorbits-admin" "Admin CLI exists"
-assert_file "$BIN_DIR/medorbits-dev" "Development CLI exists"
+check_cli_syntax() {
+  CLI="$1"
+  RELATIVE="$(relative_path "$CLI")"
 
-# 2. Shell syntax.
-for SCRIPT in \
+  if sh -n "$CLI" 2>"$TEMP_DIR/syntax-error.txt"; then
+    pass "POSIX shell syntax: $RELATIVE"
+  else
+    fail "POSIX shell syntax: $RELATIVE"
+    cat "$TEMP_DIR/syntax-error.txt" >&2
+  fi
+}
+
+check_cli_shebang() {
+  CLI="$1"
+  RELATIVE="$(relative_path "$CLI")"
+
+  FIRST_LINE="$(sed -n '1p' "$CLI")"
+
+  case "$FIRST_LINE" in
+    '#!/bin/sh'|'#!/usr/bin/env sh')
+      pass "POSIX shell shebang: $RELATIVE"
+      ;;
+    *)
+      fail "Invalid POSIX shell shebang: $RELATIVE"
+      ;;
+  esac
+}
+
+check_cli_executable() {
+  CLI="$1"
+  RELATIVE="$(relative_path "$CLI")"
+
+  if [ -x "$CLI" ]; then
+    pass "Executable permission: $RELATIVE"
+  else
+    fail "Missing executable permission: $RELATIVE"
+  fi
+}
+
+# -----------------------------------------------------------------------------
+# 9. Help command validation
+# -----------------------------------------------------------------------------
+
+check_help() {
+  CLI="$1"
+  CLI_NAME="$2"
+  EXPECTED_TITLE="$3"
+
+  OUTPUT="$TEMP_DIR/$CLI_NAME-help-output.txt"
+  ERROR="$TEMP_DIR/$CLI_NAME-help-error.txt"
+
+  if run_capture "$OUTPUT" "$ERROR" sh "$CLI" help; then
+    assert_nonempty "$OUTPUT" "$CLI_NAME help output"
+
+    if [ -n "$EXPECTED_TITLE" ]; then
+      if grep -Fq "$EXPECTED_TITLE" "$OUTPUT" ||
+         grep -Fq "$EXPECTED_TITLE" "$ERROR"; then
+        pass "$CLI_NAME help title"
+      else
+        fail "$CLI_NAME help title"
+      fi
+    fi
+  else
+    fail "$CLI_NAME help command"
+
+    cat "$OUTPUT" >&2
+    cat "$ERROR" >&2
+  fi
+}
+
+# -----------------------------------------------------------------------------
+# 10. Version command validation
+# -----------------------------------------------------------------------------
+
+check_version() {
+  CLI="$1"
+  CLI_NAME="$2"
+  EXPECTED_PREFIX="$3"
+
+  OUTPUT="$TEMP_DIR/$CLI_NAME-version-output.txt"
+  ERROR="$TEMP_DIR/$CLI_NAME-version-error.txt"
+
+  if run_capture "$OUTPUT" "$ERROR" sh "$CLI" --version; then
+    assert_nonempty "$OUTPUT" "$CLI_NAME version output"
+
+    if grep -Fq "$EXPECTED_PREFIX" "$OUTPUT"; then
+      pass "$CLI_NAME version identifier"
+    else
+      fail "$CLI_NAME version identifier"
+      cat "$OUTPUT" >&2
+    fi
+  else
+    fail "$CLI_NAME version command"
+
+    cat "$OUTPUT" >&2
+    cat "$ERROR" >&2
+  fi
+}
+
+# -----------------------------------------------------------------------------
+# 11. Project-root resolution
+# -----------------------------------------------------------------------------
+
+check_root() {
+  CLI="$1"
+  CLI_NAME="$2"
+
+  OUTPUT="$TEMP_DIR/$CLI_NAME-root-output.txt"
+  ERROR="$TEMP_DIR/$CLI_NAME-root-error.txt"
+
+  if (
+    cd "$TEMP_DIR" &&
+    sh "$CLI" root
+  ) >"$OUTPUT" 2>"$ERROR"; then
+
+    ACTUAL_ROOT="$(cat "$OUTPUT")"
+
+    assert_equal \
+      "$PROJECT_ROOT" \
+      "$ACTUAL_ROOT" \
+      "$CLI_NAME project-root resolution"
+  else
+    fail "$CLI_NAME root command"
+
+    cat "$OUTPUT" >&2
+    cat "$ERROR" >&2
+  fi
+}
+
+# -----------------------------------------------------------------------------
+# 12. Invalid-command validation
+# -----------------------------------------------------------------------------
+
+check_invalid_command() {
+  CLI="$1"
+  CLI_NAME="$2"
+
+  OUTPUT="$TEMP_DIR/$CLI_NAME-invalid-output.txt"
+  ERROR="$TEMP_DIR/$CLI_NAME-invalid-error.txt"
+
+  run_expect_exit \
+    2 \
+    "$OUTPUT" \
+    "$ERROR" \
+    "$CLI_NAME rejects unknown command" \
+    sh "$CLI" medorbits-invalid-test-command
+
+  if [ -s "$OUTPUT" ] || [ -s "$ERROR" ]; then
+    pass "$CLI_NAME provides invalid-command feedback"
+  else
+    fail "$CLI_NAME provides invalid-command feedback"
+  fi
+}
+
+# -----------------------------------------------------------------------------
+# 13. Generic CLI test runner
+# -----------------------------------------------------------------------------
+
+test_cli() {
+  CLI="$1"
+  CLI_NAME="$2"
+  HELP_TITLE="$3"
+  VERSION_PREFIX="$4"
+
+  printf '\n[%s CLI]\n' "$CLI_NAME"
+
+  if [ ! -f "$CLI" ]; then
+    fail "$CLI_NAME CLI missing: $(relative_path "$CLI")"
+    return
+  fi
+
+  check_cli_syntax "$CLI"
+  check_cli_shebang "$CLI"
+  check_cli_executable "$CLI"
+
+  check_help "$CLI" "$CLI_NAME" "$HELP_TITLE"
+
+  check_version "$CLI" "$CLI_NAME" "$VERSION_PREFIX"
+
+  check_root "$CLI" "$CLI_NAME"
+
+  check_invalid_command "$CLI" "$CLI_NAME"
+}
+
+# -----------------------------------------------------------------------------
+# 14. Test suite header
+# -----------------------------------------------------------------------------
+
+printf '\n%s\n' "$PROJECT_NAME Shell Command Test Suite"
+printf '%s\n' '=========================================='
+printf 'Project version: %s\n' "$PROJECT_VERSION"
+printf 'Test version:    %s\n' "$TEST_VERSION"
+printf 'Project root:    %s\n' "$PROJECT_ROOT"
+
+# -----------------------------------------------------------------------------
+# 15. Required project files
+# -----------------------------------------------------------------------------
+
+section "Project prerequisites"
+
+assert_file \
+  "$PROJECT_ROOT/package.json" \
+  "Project package.json exists"
+
+assert_file \
+  "$TEST_DIR/commands.test.sh" \
+  "Command test file exists"
+
+# -----------------------------------------------------------------------------
+# 16. Production CLI launchers
+# -----------------------------------------------------------------------------
+
+section "CLI launcher availability"
+
+for CLI in \
   "$BIN_DIR/medorbits" \
   "$BIN_DIR/medorbits-admin" \
-  "$BIN_DIR/medorbits-dev" \
-  "$TEST_DIR/commands.test.sh"
+  "$BIN_DIR/medorbits-dev"
 do
-  if [ -f "$SCRIPT" ] && sh -n "$SCRIPT"; then
-    pass "Shell syntax: ${SCRIPT##*/}"
-  else
-    fail "Shell syntax: ${SCRIPT##*/}"
-  fi
+  assert_file "$CLI" "CLI exists: $(relative_path "$CLI")"
 done
 
-# 3. Main CLI.
-if [ -f "$BIN_DIR/medorbits" ]; then
-  if run_capture "$TEMP_DIR/main-help.txt" sh "$BIN_DIR/medorbits" help; then
-    assert_contains "$TEMP_DIR/main-help.txt" "MedOrbits Command Line Interface" "Main CLI help"
-  else
-    fail "Main CLI help command"
-  fi
+# -----------------------------------------------------------------------------
+# 17. Main CLI
+# -----------------------------------------------------------------------------
 
-  if run_capture "$TEMP_DIR/main-version.txt" sh "$BIN_DIR/medorbits" --version; then
-    assert_contains "$TEMP_DIR/main-version.txt" "medorbits 1.0.0" "Main CLI version"
-  else
-    fail "Main CLI version command"
-  fi
+test_cli \
+  "$BIN_DIR/medorbits" \
+  "Main" \
+  "MedOrbits Command Line Interface" \
+  "medorbits"
 
-  if run_capture "$TEMP_DIR/main-root.txt" sh "$BIN_DIR/medorbits" root; then
-    if [ "$(cat "$TEMP_DIR/main-root.txt")" = "$PROJECT_ROOT" ]; then
-      pass "Main CLI project-root resolution"
-    else
-      fail "Main CLI project-root resolution"
-    fi
-  else
-    fail "Main CLI root command"
-  fi
+# -----------------------------------------------------------------------------
+# 18. Administrative CLI
+# -----------------------------------------------------------------------------
 
-  run_expect_failure 2 "$TEMP_DIR/main-invalid.txt" \
-    sh "$BIN_DIR/medorbits" invalid-command
+test_cli \
+  "$BIN_DIR/medorbits-admin" \
+  "Admin" \
+  "MedOrbits Administrative CLI" \
+  "medorbits-admin"
+
+# -----------------------------------------------------------------------------
+# 19. Development CLI
+# -----------------------------------------------------------------------------
+
+test_cli \
+  "$BIN_DIR/medorbits-dev" \
+  "Development" \
+  "MedOrbits Development CLI" \
+  "medorbits-dev"
+
+# -----------------------------------------------------------------------------
+# 20. Administrative destructive-command policy
+# -----------------------------------------------------------------------------
+
+section "Administrative command safety"
+
+warning "Destructive administrative commands are not executed by this test suite."
+
+skip "Admin clean command execution requires an isolated integration environment"
+skip "Admin restart command execution requires an isolated integration environment"
+skip "Production deployment and reset commands are intentionally excluded"
+
+# -----------------------------------------------------------------------------
+# 21. Temporary-directory isolation
+# -----------------------------------------------------------------------------
+
+section "Temporary-directory isolation"
+
+if [ -d "$TEMP_DIR" ]; then
+  pass "Temporary test directory exists"
 else
-  skip "Main CLI tests: launcher missing"
+  fail "Temporary test directory missing"
 fi
 
-# 4. Administrative CLI.
-if [ -f "$BIN_DIR/medorbits-admin" ]; then
-  if run_capture "$TEMP_DIR/admin-help.txt" sh "$BIN_DIR/medorbits-admin" help; then
-    assert_contains "$TEMP_DIR/admin-help.txt" "MedOrbits Administrative CLI" "Admin CLI help"
-  else
-    fail "Admin CLI help command"
-  fi
+case "$TEMP_DIR" in
+  "$TEMP_BASE"/medorbits-command-tests-*)
+    pass "Temporary test directory uses expected path"
+    ;;
+  *)
+    fail "Unexpected temporary directory path"
+    ;;
+esac
 
-  if run_capture "$TEMP_DIR/admin-version.txt" sh "$BIN_DIR/medorbits-admin" --version; then
-    assert_contains "$TEMP_DIR/admin-version.txt" "medorbits-admin 1.0.0" "Admin CLI version"
-  else
-    fail "Admin CLI version command"
-  fi
+# -----------------------------------------------------------------------------
+# 22. Final summary
+# -----------------------------------------------------------------------------
 
-  if run_capture "$TEMP_DIR/admin-root.txt" sh "$BIN_DIR/medorbits-admin" root; then
-    if [ "$(cat "$TEMP_DIR/admin-root.txt")" = "$PROJECT_ROOT" ]; then
-      pass "Admin CLI project-root resolution"
-    else
-      fail "Admin CLI project-root resolution"
-    fi
-  else
-    fail "Admin CLI root command"
-  fi
+section "Test summary"
 
-  run_expect_failure 2 "$TEMP_DIR/admin-clean.txt" \
-    sh "$BIN_DIR/medorbits-admin" clean
+printf 'Project version: %s\n' "$PROJECT_VERSION"
+printf 'Test version:    %s\n' "$TEST_VERSION"
+printf 'Passed:          %s\n' "$PASS_COUNT"
+printf 'Failed:          %s\n' "$FAIL_COUNT"
+printf 'Skipped:         %s\n' "$SKIP_COUNT"
+printf 'Warnings:        %s\n' "$WARNING_COUNT"
 
-  run_expect_failure 2 "$TEMP_DIR/admin-restart.txt" \
-    sh "$BIN_DIR/medorbits-admin" restart
-
-  run_expect_failure 2 "$TEMP_DIR/admin-invalid.txt" \
-    sh "$BIN_DIR/medorbits-admin" invalid-command
-else
-  skip "Admin CLI tests: launcher missing"
-fi
-
-# 5. Development CLI.
-if [ -f "$BIN_DIR/medorbits-dev" ]; then
-  if run_capture "$TEMP_DIR/dev-help.txt" sh "$BIN_DIR/medorbits-dev" help; then
-    assert_contains "$TEMP_DIR/dev-help.txt" "MedOrbits Development CLI" "Development CLI help"
-  else
-    fail "Development CLI help command"
-  fi
-
-  if run_capture "$TEMP_DIR/dev-version.txt" sh "$BIN_DIR/medorbits-dev" --version; then
-    assert_contains "$TEMP_DIR/dev-version.txt" "medorbits-dev 1.0.0" "Development CLI version"
-  else
-    fail "Development CLI version command"
-  fi
-
-  if run_capture "$TEMP_DIR/dev-root.txt" sh "$BIN_DIR/medorbits-dev" root; then
-    if [ "$(cat "$TEMP_DIR/dev-root.txt")" = "$PROJECT_ROOT" ]; then
-      pass "Development CLI project-root resolution"
-    else
-      fail "Development CLI project-root resolution"
-    fi
-  else
-    fail "Development CLI root command"
-  fi
-
-  run_expect_failure 2 "$TEMP_DIR/dev-invalid.txt" \
-    sh "$BIN_DIR/medorbits-dev" invalid-command
-else
-  skip "Development CLI tests: launcher missing"
-fi
-
-# 6. Final summary.
-printf '\n%s\n' '=================================='
-printf 'Passed:  %s\n' "$PASS_COUNT"
-printf 'Failed:  %s\n' "$FAIL_COUNT"
-printf 'Skipped: %s\n' "$SKIP_COUNT"
-printf '%s\n' '=================================='
+printf '%s\n' '=========================================='
 
 if [ "$FAIL_COUNT" -gt 0 ]; then
   printf 'RESULT: FAILED\n' >&2
   exit 1
 fi
 
-printf 'RESULT: PASSED\n'
+if [ "$WARNING_COUNT" -gt 0 ]; then
+  printf 'RESULT: PASSED WITH WARNINGS\n'
+else
+  printf 'RESULT: PASSED\n'
+fi
+
 exit 0

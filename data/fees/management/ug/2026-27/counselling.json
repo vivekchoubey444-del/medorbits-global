@@ -1,0 +1,269 @@
+{
+  "$schema": "../../../../../schemas/management-ug-fee-counselling.schema.json",
+  "version": "2.0.0",
+  "dataset": "management-ug-fee-counselling",
+  "academic_year": "2026-27",
+  "status": "current_cycle",
+  "category": "management",
+  "level": "ug",
+  "currency": "INR",
+  "timezone": "Asia/Kolkata",
+  "last_updated": null,
+  "verification": {
+    "status": "pending",
+    "verified_at": null,
+    "verified_by": null,
+    "review_required": true,
+    "notes": "Counselling charges, registration fees, deposits, seat acceptance payments and refund conditions require verification from official 2026-27 admission authorities."
+  },
+  "scope": {
+    "description": "Records financial charges associated with undergraduate management programme counselling, admission processing, seat acceptance, deposits and refunds.",
+    "included_programmes": [
+      "BBA",
+      "BMS",
+      "BBM",
+      "BHM",
+      "BCA",
+      "INTEGRATED_MBA",
+      "INTEGRATED_MCA",
+      "OTHER"
+    ],
+    "included_examinations": [
+      "CUET_UG",
+      "IPMAT",
+      "JIPMAT",
+      "NPAT",
+      "SET",
+      "AIMA_UGAT",
+      "INSTITUTIONAL_EXAM",
+      "MERIT_BASED",
+      "OTHER"
+    ],
+    "included_fee_types": [
+      "COUNSELLING_REGISTRATION",
+      "APPLICATION_PROCESSING",
+      "CHOICE_FILLING",
+      "SEAT_ACCEPTANCE",
+      "ADMISSION_DEPOSIT",
+      "SECURITY_DEPOSIT",
+      "INSTITUTIONAL_ADMISSION",
+      "TUITION_DEPOSIT",
+      "DOCUMENT_VERIFICATION",
+      "REFUND",
+      "FORFEITURE",
+      "OTHER"
+    ],
+    "excluded_fee_types": [
+      "Entrance examination application fees",
+      "Recurring tuition fees",
+      "Hostel and mess charges unless directly collected as part of counselling",
+      "Academic examination fees",
+      "Unrelated institutional service charges"
+    ]
+  },
+  "authorities": [
+    {
+      "id": "NTA",
+      "name": "National Testing Agency",
+      "scope": "CUET UG and JIPMAT examination administration; participating institutions conduct or administer their own admission and counselling processes.",
+      "official_website": "https://exams.nta.ac.in/",
+      "verification_status": "pending"
+    },
+    {
+      "id": "IIM_INSTITUTES",
+      "name": "Indian Institutes of Management",
+      "scope": "Institution-specific undergraduate management admission and offer acceptance processes, including applicable IPM programmes.",
+      "official_website": "https://www.iimcat.ac.in/",
+      "verification_status": "pending"
+    },
+    {
+      "id": "NMIMS",
+      "name": "SVKM's NMIMS",
+      "scope": "Institution-specific undergraduate admission processes associated with NPAT.",
+      "official_website": "https://www.nmims.edu/",
+      "verification_status": "pending"
+    },
+    {
+      "id": "SYMBIOSIS",
+      "name": "Symbiosis International University",
+      "scope": "Institution-specific undergraduate admission processes associated with SET.",
+      "official_website": "https://www.set-test.org/",
+      "verification_status": "pending"
+    },
+    {
+      "id": "AIMA",
+      "name": "All India Management Association",
+      "scope": "UGAT examination administration; participating institutions determine their own admission and financial procedures.",
+      "official_website": "https://www.aima.in/",
+      "verification_status": "pending"
+    },
+    {
+      "id": "UNIVERSITIES_AND_COLLEGES",
+      "name": "Universities and undergraduate management institutions",
+      "scope": "Institution-specific application, admission, counselling, deposits and fee collection.",
+      "official_website": null,
+      "verification_status": "pending"
+    },
+    {
+      "id": "STATE_ADMISSION_AUTHORITIES",
+      "name": "State undergraduate admission and counselling authorities",
+      "scope": "State-specific undergraduate management admission and counselling financial charges.",
+      "official_website": null,
+      "verification_status": "pending"
+    }
+  ],
+  "counselling_processes": [
+    {
+      "id": "CENTRAL_UNIVERSITY_ADMISSION",
+      "name": "Central university admission",
+      "description": "Institution-specific admission and counselling processes for participating central universities.",
+      "examination": "CUET_UG",
+      "authority_id": "NTA",
+      "fee_records": [],
+      "verification_status": "pending"
+    },
+    {
+      "id": "IPMAT_ADMISSION",
+      "name": "Integrated Programme in Management admission",
+      "description": "Institution-specific IPM admission, application, offer acceptance and payment processes.",
+      "examination": "IPMAT",
+      "authority_id": "IIM_INSTITUTES",
+      "fee_records": [],
+      "verification_status": "pending"
+    },
+    {
+      "id": "JIPMAT_ADMISSION",
+      "name": "JIPMAT-based admission",
+      "description": "Participating institutions manage their applicable admission and financial procedures separately from examination administration.",
+      "examination": "JIPMAT",
+      "authority_id": "NTA",
+      "fee_records": [],
+      "verification_status": "pending"
+    },
+    {
+      "id": "NMIMS_ADMISSION",
+      "name": "NMIMS undergraduate admission",
+      "description": "Institution-specific NPAT admission application, selection, offer acceptance and payment procedures.",
+      "examination": "NPAT",
+      "authority_id": "NMIMS",
+      "fee_records": [],
+      "verification_status": "pending"
+    },
+    {
+      "id": "SYMBIOSIS_ADMISSION",
+      "name": "Symbiosis undergraduate admission",
+      "description": "Institution-specific SET admission and subsequent institute-level payment procedures.",
+      "examination": "SET",
+      "authority_id": "SYMBIOSIS",
+      "fee_records": [],
+      "verification_status": "pending"
+    },
+    {
+      "id": "UGAT_ADMISSION",
+      "name": "UGAT-based institutional admission",
+      "description": "Participating institutions determine their own selection, admission, counselling and payment procedures.",
+      "examination": "AIMA_UGAT",
+      "authority_id": "AIMA",
+      "fee_records": [],
+      "verification_status": "pending"
+    },
+    {
+      "id": "STATE_MANAGEMENT_ADMISSION",
+      "name": "State-level management admission",
+      "description": "State-specific undergraduate management admission and counselling procedures.",
+      "examination": "OTHER",
+      "authority_id": "STATE_ADMISSION_AUTHORITIES",
+      "fee_records": [],
+      "verification_status": "pending"
+    },
+    {
+      "id": "DIRECT_INSTITUTIONAL_ADMISSION",
+      "name": "Direct institutional admission",
+      "description": "Institution-specific merit-based or entrance-based admission and financial procedures.",
+      "examination": "INSTITUTIONAL_EXAM",
+      "authority_id": "UNIVERSITIES_AND_COLLEGES",
+      "fee_records": [],
+      "verification_status": "pending"
+    }
+  ],
+  "fee_structure": {
+    "registration_fee": null,
+    "application_processing_fee": null,
+    "choice_filling_fee": null,
+    "seat_acceptance_fee": null,
+    "admission_deposit": null,
+    "security_deposit": null,
+    "document_verification_fee": null,
+    "institutional_admission_fee": null,
+    "tuition_deposit": null,
+    "refund_amount": null,
+    "forfeiture_amount": null,
+    "currency": "INR",
+    "amounts_verified": false
+  },
+  "fee_records": [],
+  "refund_policy": {
+    "refund_rules": [],
+    "refund_deadlines": [],
+    "forfeiture_conditions": [],
+    "withdrawal_conditions": [],
+    "source_required": true,
+    "verification_status": "pending",
+    "notes": "Refund eligibility, deductions, withdrawal deadlines and forfeiture conditions must follow the applicable official counselling or institutional refund policy."
+  },
+  "payment_methods": [
+    "NET_BANKING",
+    "DEBIT_CARD",
+    "CREDIT_CARD",
+    "UPI",
+    "NEFT",
+    "RTGS",
+    "OTHER"
+  ],
+  "payment_policy": {
+    "official_payment_portal_required": true,
+    "payment_receipt_required": true,
+    "transaction_reference_required": true,
+    "duplicate_payment_handling_must_be_documented": true,
+    "refund_processing_period_must_be_verified": true,
+    "third_party_payment_links_allowed_without_verification": false
+  },
+  "data_separation": {
+    "education_counselling_dataset": "data/education/management/ug/2026-27/counselling.json",
+    "fee_counselling_dataset": "data/fees/management/ug/2026-27/counselling.json",
+    "rules": [
+      "Counselling schedules and admission procedures belong in education data.",
+      "Registration charges and payment deposits belong in fee data.",
+      "Entrance examination application fees must remain separate from counselling fees.",
+      "Academic eligibility requirements must not be stored as financial eligibility.",
+      "Seat allotment counts must not be stored in this dataset.",
+      "Admission ranks and cutoffs must remain in education datasets.",
+      "Refund and forfeiture conditions must be linked to their official financial source."
+    ]
+  },
+  "publication_policy": {
+    "official_source_required": true,
+    "academic_year_required": true,
+    "authority_identification_required": true,
+    "programme_identification_required": true,
+    "fee_component_identification_required": true,
+    "refund_policy_verification_required": true,
+    "unverified_amounts_publishable": false,
+    "estimated_amounts_publishable_as_official": false,
+    "empty_fee_records_allowed": true
+  },
+  "sources": [],
+  "change_history": [],
+  "notes": [
+    "There is no single universal counselling fee structure for all undergraduate management programmes in India.",
+    "CUET UG examination administration and university admission counselling are separate responsibilities.",
+    "IPMAT admission and offer acceptance procedures are institution-specific.",
+    "JIPMAT examination administration must be distinguished from participating institution admission procedures.",
+    "NPAT and SET examination-related charges must not be mixed with institutional tuition or admission deposits.",
+    "UGAT examination fees must be distinguished from participating institution admission charges.",
+    "BBA, BMS, BBM, BHM, BCA and integrated management programmes may follow different admission routes.",
+    "State counselling authorities and individual institutions may prescribe different payment and refund rules.",
+    "No fee amount or refund condition should be published without an identifiable official source.",
+    "All unverified financial records remain empty."
+  ]
+}

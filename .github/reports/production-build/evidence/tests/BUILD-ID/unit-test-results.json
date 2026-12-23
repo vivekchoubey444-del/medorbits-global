@@ -1,0 +1,163 @@
+{
+  "evidenceType": "unit-test-results",
+  "schemaVersion": "1.0.0",
+  "project": {
+    "name": "MedOrbits Global",
+    "version": "3.2.3",
+    "repository": "https://github.com/vivekchoubey444-del/medorbits-global"
+  },
+  "build": {
+    "id": "BUILD-ID",
+    "commit": null,
+    "branch": null,
+    "runId": null,
+    "runAttempt": null,
+    "runUrl": null,
+    "createdAt": null,
+    "environment": null
+  },
+  "execution": {
+    "status": "NOT_RUN",
+    "command": "npm run test:node",
+    "testRunner": "Node.js test runner",
+    "testScope": "tests",
+    "startedAt": null,
+    "completedAt": null,
+    "durationSeconds": null,
+    "exitCode": null,
+    "timeoutSeconds": null,
+    "parallelExecution": null,
+    "retryCount": null
+  },
+  "runtime": {
+    "nodeVersion": null,
+    "npmVersion": null,
+    "operatingSystem": null,
+    "architecture": null,
+    "timezone": null
+  },
+  "results": {
+    "suites": {
+      "total": null,
+      "passed": null,
+      "failed": null,
+      "skipped": null,
+      "cancelled": null
+    },
+    "tests": {
+      "total": null,
+      "passed": null,
+      "failed": null,
+      "skipped": null,
+      "todo": null,
+      "cancelled": null
+    },
+    "assertions": {
+      "total": null,
+      "passed": null,
+      "failed": null
+    },
+    "errors": []
+  },
+  "testCoverage": {
+    "configuration": {
+      "status": "NOT_VERIFIED",
+      "coverageEnabled": null,
+      "coverageProvider": null,
+      "coverageThresholdsConfigured": null
+    },
+    "modules": {
+      "authentication": {
+        "status": "NOT_VERIFIED",
+        "tests": []
+      },
+      "authorization": {
+        "status": "NOT_VERIFIED",
+        "tests": []
+      },
+      "configuration": {
+        "status": "NOT_VERIFIED",
+        "tests": []
+      },
+      "validation": {
+        "status": "NOT_VERIFIED",
+        "tests": []
+      },
+      "utilities": {
+        "status": "NOT_VERIFIED",
+        "tests": []
+      },
+      "businessLogic": {
+        "status": "NOT_VERIFIED",
+        "tests": []
+      },
+      "dataTransformations": {
+        "status": "NOT_VERIFIED",
+        "tests": []
+      },
+      "errorHandling": {
+        "status": "NOT_VERIFIED",
+        "tests": []
+      },
+      "securityControls": {
+        "status": "NOT_VERIFIED",
+        "tests": []
+      },
+      "frontendUtilities": {
+        "status": "NOT_VERIFIED",
+        "tests": []
+      }
+    }
+  },
+  "failures": [],
+  "skippedTests": [],
+  "todoTests": [],
+  "flakyTests": [],
+  "knownIssues": [],
+  "environmentIssues": [],
+  "artifacts": {
+    "rawTestOutput": null,
+    "junitReport": null,
+    "jsonReport": null,
+    "coverageSummary": null,
+    "coverageDirectory": null,
+    "logs": [],
+    "sha256": null
+  },
+  "qualityGate": {
+    "status": "NOT_EVALUATED",
+    "criteria": {
+      "executionCompleted": false,
+      "noUnexpectedFailures": false,
+      "noUnresolvedCriticalFailures": false,
+      "requiredTestsPassed": false,
+      "coverageThresholdsPassed": null,
+      "artifactsCollected": false
+    },
+    "failedCriteria": [],
+    "approvalRequired": true
+  },
+  "provenance": {
+    "workflow": null,
+    "workflowFile": null,
+    "workflowRunUrl": null,
+    "packageLockSha256": null,
+    "testConfigurationSha256": null,
+    "testSourceCommit": null
+  },
+  "verification": {
+    "status": "NOT_VERIFIED",
+    "verifiedBy": null,
+    "verifiedAt": null,
+    "verificationMethod": null,
+    "evidenceReferences": [],
+    "limitations": [
+      "This file is a template until populated from actual unit-test execution.",
+      "The configured test:node command invokes node --test; verify the discovered test files before recording the test scope.",
+      "Vitest results must be recorded separately when using the Vitest test runner.",
+      "Do not combine overlapping test-run results without deduplicating test cases.",
+      "Coverage data must be sourced from an actual generated coverage report.",
+      "A passing unit-test suite does not establish integration or end-to-end correctness."
+    ]
+  }
+}

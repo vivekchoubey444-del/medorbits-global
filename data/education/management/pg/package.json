@@ -1,0 +1,112 @@
+{
+  "$schema": "https://json.schemastore.org/package.json",
+  "name": "@medorbits/management-pg-data",
+  "version": "3.2.2",
+  "private": true,
+  "license": "UNLICENSED",
+  "type": "module",
+  "description": "MedOrbits Global postgraduate management admissions datasets, validation, governance and publication tooling.",
+  "engines": {
+    "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
+    "npm": ">=10.9.0"
+  },
+  "scripts": {
+    "validate": "npm run validate:json && npm run validate:schemas && npm run validate:admissions",
+    "validate:json": "node ../../../../tools/validate-json.js data/education/management/pg",
+    "validate:schemas": "node ../../../../tools/validate-json-schemas.js data/education/management/pg",
+    "validate:admissions": "node ../../../../tools/validate-admission-data.js data/education/management/pg",
+    "validate:2026-27": "npm run validate:json -- --year 2026-27 && npm run validate:schemas -- --year 2026-27 && npm run validate:admissions -- --year 2026-27",
+    "format": "prettier --write \"data/education/management/pg/**/*.json\"",
+    "format:check": "prettier --check \"data/education/management/pg/**/*.json\"",
+    "audit": "npm audit --audit-level=high",
+    "check": "npm run validate && npm run format:check && npm run audit"
+  },
+  "devDependencies": {
+    "ajv": "^8.17.1",
+    "ajv-formats": "^3.0.1",
+    "check-jsonschema": "^0.31.3",
+    "prettier": "^3.5.3"
+  },
+  "medorbits": {
+    "project": "MedOrbits Global",
+    "projectVersion": "4.1.0",
+    "packageId": "MO-EDUCATION-MANAGEMENT-PG-DATA-001",
+    "dataRoot": "data/education/management/pg",
+    "schemaRoot": "data/schemas",
+    "manifest": "data/education/management/pg/manifest.json",
+    "timezone": "Asia/Kolkata",
+    "academicYears": [
+      {
+        "year": "2025-26",
+        "status": "historical"
+      },
+      {
+        "year": "2026-27",
+        "status": "current_cycle"
+      }
+    ],
+    "datasets": [
+      "counselling.json",
+      "cutoffs.json",
+      "eligibility.json",
+      "important-dates.json",
+      "official-notifications.json",
+      "seat-matrix.json"
+    ],
+    "supportedCourses": [
+      "MBA",
+      "PGDM",
+      "MMS",
+      "EXECUTIVE_MBA",
+      "MCA",
+      "MA",
+      "MSC",
+      "MCOM",
+      "PG_DIPLOMA",
+      "OTHER"
+    ],
+    "entranceExaminations": [
+      "CAT",
+      "MAT",
+      "CMAT",
+      "XAT",
+      "GMAT",
+      "ATMA",
+      "NMAT",
+      "SNAP",
+      "CUET_PG",
+      "INSTITUTIONAL_EXAM",
+      "MERIT_BASED",
+      "OTHER"
+    ],
+    "authorities": [
+      "IIM",
+      "AIMA",
+      "NTA",
+      "XLRI",
+      "GMAC",
+      "AIMS",
+      "SYMBIOSIS",
+      "AICTE",
+      "UGC",
+      "STATE_AUTHORITIES",
+      "UNIVERSITY_AUTHORITIES",
+      "INSTITUTIONAL_AUTHORITIES"
+    ],
+    "dataPolicy": {
+      "officialSourcesRequired": true,
+      "sourceVerificationRequired": true,
+      "institutionSpecificRulesRequired": true,
+      "academicYearSeparationRequired": true,
+      "examinationAndAdmissionProcessesSeparated": true,
+      "qualifyingAndAdmissionCutoffsSeparated": true,
+      "approvedAndAvailableSeatsSeparated": true,
+      "revisedNotificationsPreserved": true,
+      "unverifiedDataPublicationAllowed": false,
+      "fabricatedDatesAllowed": false,
+      "fabricatedCutoffsAllowed": false,
+      "fabricatedEligibilityAllowed": false,
+      "fabricatedSeatCountsAllowed": false
+    }
+  }
+}

@@ -1,0 +1,286 @@
+# =============================================================================
+# MEDORBITS GLOBAL | PRIVATE COUNSELLING DOCUMENT STORAGE
+# =============================================================================
+#
+# File           : .gitkeep
+# Directory      : /storage/uploads/documents/counselling/
+# Version        : 4.0.0
+# Policy ID      : MO-STORAGE-COUNSELLING-001
+# Classification : RESTRICTED / CONFIDENTIAL
+# Environment    : Production
+# Storage Model  : Private Flat-File Storage
+#
+# =============================================================================
+# 01. PURPOSE
+# =============================================================================
+#
+# Preserve the counselling document storage directory in Git when no
+# production counselling documents are present.
+#
+# This directory is reserved for confidential documents associated with
+# applicant counselling, admission guidance and seat allocation processes.
+#
+# =============================================================================
+# 02. SUPPORTED DOCUMENT CATEGORIES
+# =============================================================================
+#
+# - Counselling registration confirmations.
+# - Counselling application forms.
+# - NEET and other entrance examination scorecards.
+# - Merit lists and rank documents.
+# - Choice filling and preference records.
+# - Choice locking confirmations.
+# - Seat allotment letters.
+# - Round-wise counselling results.
+# - Document verification records.
+# - Reporting and joining confirmations.
+# - Counselling fee payment receipts.
+# - Security deposit payment receipts.
+# - Admission reporting documents.
+# - Resignation and withdrawal documents.
+# - Institution-issued counselling correspondence.
+# - Other authorized counselling supporting documents.
+#
+# =============================================================================
+# 03. SECURITY CLASSIFICATION
+# =============================================================================
+#
+# CONFIDENTIALITY : HIGH
+# INTEGRITY       : HIGH
+# AVAILABILITY    : CONTROLLED
+# ACCESS          : AUTHENTICATED AND AUTHORIZED USERS ONLY
+#
+# All stored documents must be treated as confidential applicant information.
+#
+# =============================================================================
+# 04. GIT VERSION CONTROL POLICY
+# =============================================================================
+#
+# ALLOWED:
+# - This .gitkeep file.
+# - Reviewed, non-sensitive documentation and configuration stored separately.
+#
+# PROHIBITED:
+# - Actual applicant counselling documents.
+# - Registration forms containing personal information.
+# - Entrance examination records.
+# - Merit and rank documents containing applicant information.
+# - Choice filling and locking records.
+# - Seat allotment letters.
+# - Payment receipts and financial records.
+# - Identity and category certificates.
+# - Institution verification records.
+# - Private correspondence.
+# - Temporary and incomplete uploads.
+# - Quarantined or malware-infected files.
+# - Production document metadata.
+# - Encryption keys and authentication credentials.
+# - Private backup archives.
+#
+# Production counselling records must never be committed to Git.
+#
+# =============================================================================
+# 05. STORAGE SECURITY REQUIREMENTS
+# =============================================================================
+#
+# STORAGE ROOT:
+# /storage/uploads/documents/counselling/
+#
+# REQUIRED CONTROLS:
+# - Keep storage outside the publicly accessible web root.
+# - Disable public directory listing.
+# - Prevent direct filesystem access through HTTP.
+# - Use server-generated random document filenames.
+# - Prevent path traversal and symbolic-link attacks.
+# - Enforce private filesystem permissions.
+# - Require authenticated document access.
+# - Enforce applicant and application ownership.
+# - Enforce institution and tenant isolation.
+# - Encrypt documents at rest and in transit.
+# - Store encryption keys in an external key management service.
+# - Calculate and verify SHA-256 checksums.
+# - Maintain document version history.
+# - Maintain protected audit records.
+#
+# =============================================================================
+# 06. RECOMMENDED FILESYSTEM PERMISSIONS
+# =============================================================================
+#
+# DIRECTORY PERMISSIONS : 0700
+# FILE PERMISSIONS      : 0600
+#
+# - No world-readable access.
+# - No world-writable access.
+# - No unnecessary group permissions.
+# - No execution permissions for uploaded documents.
+# - Dedicated application storage identity.
+# - Validate permissions during production startup.
+#
+# =============================================================================
+# 07. DOCUMENT UPLOAD VALIDATION
+# =============================================================================
+#
+# Every counselling document must undergo:
+#
+# 1. Authentication validation.
+# 2. Authorization validation.
+# 3. Applicant ownership verification.
+# 4. Application and counselling session validation.
+# 5. Document type validation.
+# 6. Metadata schema validation.
+# 7. File extension validation.
+# 8. MIME type and signature verification.
+# 9. File size and structure validation.
+# 10. Malware scanning.
+# 11. SHA-256 checksum calculation.
+# 12. Encryption and secure storage.
+# 13. Metadata persistence.
+# 14. Audit logging.
+#
+# Unverified uploads must remain quarantined.
+#
+# =============================================================================
+# 08. COUNSELLING DOCUMENT LIFECYCLE
+# =============================================================================
+#
+# INITIATED
+#    |
+#    v
+# UPLOADING
+#    |
+#    v
+# UPLOADED
+#    |
+#    v
+# QUARANTINED
+#    |
+#    v
+# SECURITY SCANNING
+#    |
+#    +---- Failure ----> FAILED / QUARANTINED
+#    |
+#    v
+# VALIDATED
+#    |
+#    v
+# ENCRYPTED
+#    |
+#    v
+# SECURE STORAGE
+#    |
+#    v
+# AVAILABLE
+#
+# Document verification status must remain independent of upload status.
+#
+# =============================================================================
+# 09. COUNSELLING ROUND AND SESSION ISOLATION
+# =============================================================================
+#
+# Support logical association with:
+#
+# - Counselling authority.
+# - Academic session.
+# - Admission application.
+# - Applicant account.
+# - Course and institution.
+# - Counselling registration.
+# - Counselling round.
+# - Seat allotment.
+# - Reporting stage.
+#
+# Never use applicant-provided values directly as physical filesystem paths.
+#
+# =============================================================================
+# 10. AUDIT AND MONITORING
+# =============================================================================
+#
+# Record:
+# - Document upload initiation and completion.
+# - Document validation results.
+# - Malware scanning results.
+# - Document access and downloads.
+# - Choice filling document uploads.
+# - Seat allotment document uploads.
+# - Document replacement and deletion.
+# - Verification decisions.
+# - Unauthorized access attempts.
+# - Administrative document access.
+# - Storage and recovery failures.
+#
+# Never log document contents, passwords, tokens or encryption keys.
+#
+# =============================================================================
+# 11. RETENTION AND DELETION
+# =============================================================================
+#
+# - Apply applicable counselling authority requirements.
+# - Follow institutional and legal retention policies.
+# - Support legal holds.
+# - Prevent unauthorized deletion.
+# - Require authorization for permanent deletion.
+# - Maintain deletion audit records.
+# - Preserve mandatory compliance evidence.
+# - Never use Git operations as a production document deletion mechanism.
+#
+# =============================================================================
+# 12. BACKUP AND DISASTER RECOVERY
+# =============================================================================
+#
+# - Maintain encrypted backups outside Git.
+# - Use separately protected backup credentials.
+# - Protect backup encryption keys independently.
+# - Verify backup integrity.
+# - Test restoration procedures.
+# - Reconcile restored files with metadata.
+# - Rescan restored documents before availability.
+# - Prevent public backup exposure.
+#
+# =============================================================================
+# 13. RELATED STORAGE POLICIES
+# =============================================================================
+#
+# Admission:
+# /storage/uploads/documents/admission/
+#
+# Counselling:
+# /storage/uploads/documents/counselling/
+#
+# Both storage domains must enforce:
+# - Private storage.
+# - Strong authentication.
+# - Role-based and ownership-based authorization.
+# - Encryption.
+# - Malware scanning.
+# - Integrity verification.
+# - Audit logging.
+# - Retention controls.
+#
+# =============================================================================
+# 14. PRODUCTION ENFORCEMENT
+# =============================================================================
+#
+# This marker file does not implement security controls.
+#
+# All security requirements must be enforced by the application backend,
+# storage service, filesystem, encryption infrastructure and deployment
+# environment.
+#
+# Missing critical security dependencies must result in fail-closed behaviour.
+#
+# =============================================================================
+# 15. FINAL REPOSITORY POLICY
+# =============================================================================
+#
+# Git preserves the directory marker.
+# The application manages counselling documents.
+# The storage service protects document integrity.
+# The authorization layer controls access.
+# The security service validates uploads.
+# The audit system records sensitive operations.
+#
+# NEVER COMMIT REAL APPLICANT COUNSELLING DOCUMENTS.
+#
+# =============================================================================
+# END OF MEDORBITS COUNSELLING STORAGE DIRECTORY MARKER
+# =============================================================================

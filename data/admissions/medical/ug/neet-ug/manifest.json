@@ -1,0 +1,642 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "manifest_id": "MO-NEET-UG-MANIFEST-001",
+  "manifest_name": "MedOrbits Global NEET UG Dataset Registry",
+  "policy_id": "MO-NEET-UG-MANIFEST-POLICY-001",
+  "version": "3.2.2",
+  "platform": "MedOrbits Global",
+  "dataset_type": "examination_admission_registry",
+  "status": "active",
+  "examination": {
+    "name": "National Eligibility cum Entrance Test Undergraduate",
+    "short_name": "NEET UG",
+    "examination_code": "NEET_UG",
+    "conducting_authority": {
+      "name": "National Testing Agency",
+      "short_name": "NTA",
+      "authority_id": "authority-nta",
+      "website": "https://nta.ac.in/"
+    },
+    "primary_courses": [
+      "MBBS",
+      "BDS",
+      "BAMS",
+      "BHMS",
+      "BUMS",
+      "BSMS",
+      "BNYS"
+    ],
+    "regulatory_scope": "India"
+  },
+  "registry": {
+    "root_directory": "data/admissions/medical/ug/neet-ug/",
+    "manifest_file": "manifest.json",
+    "package_file": "package.json",
+    "academic_year_directory_pattern": "YYYY-YY",
+    "default_language": "en",
+    "supported_languages": [
+      "en",
+      "hi",
+      "bn",
+      "as",
+      "ne",
+      "mr",
+      "gu",
+      "pa",
+      "ur",
+      "or"
+    ],
+    "data_format": "json",
+    "encoding": "UTF-8",
+    "schema_standard": "JSON Schema Draft 2020-12",
+    "default_currency": "INR",
+    "timezone": "Asia/Kolkata",
+    "path_resolution": "All academic-year dataset paths are relative to root_directory."
+  },
+  "academic_years": [
+    {
+      "academic_year": "2024-2025",
+      "directory": "2024-25/",
+      "academic_year_id": "neet-ug-2024-25",
+      "examination_year": 2024,
+      "record_type": "historical",
+      "status": "historical",
+      "verification_status": "pending",
+      "publication_status": "unpublished",
+      "is_current": false,
+      "datasets": [
+        {
+          "dataset_id": "MO-NEET-UG-2024-25-COUNSELLING",
+          "name": "NEET UG 2024-25 Counselling",
+          "file": "2024-25/counselling.json",
+          "dataset_type": "counselling",
+          "schema": "data/schemas/neet-ug-counselling.schema.json",
+          "policy_id": "MO-NEET-UG-COUNSELLING-001",
+          "version": "2.0.0",
+          "required": true,
+          "status": "draft",
+          "verification_status": "pending",
+          "depends_on": [
+            "MO-NEET-UG-2024-25-ELIGIBILITY",
+            "MO-NEET-UG-2024-25-SEAT-MATRIX"
+          ],
+          "related_datasets": [
+            "MO-NEET-UG-2024-25-CUTOFFS"
+          ]
+        },
+        {
+          "dataset_id": "MO-NEET-UG-2024-25-CUTOFFS",
+          "name": "NEET UG 2024-25 Cutoffs",
+          "file": "2024-25/cutoffs.json",
+          "dataset_type": "cutoffs",
+          "schema": "data/schemas/neet-ug-cutoffs.schema.json",
+          "policy_id": "MO-NEET-UG-CUTOFFS-001",
+          "version": "2.0.0",
+          "required": true,
+          "status": "draft",
+          "verification_status": "pending",
+          "depends_on": [
+            "MO-NEET-UG-2024-25-COUNSELLING",
+            "MO-NEET-UG-2024-25-SEAT-MATRIX"
+          ],
+          "related_datasets": [
+            "MO-NEET-UG-2024-25-ELIGIBILITY"
+          ]
+        },
+        {
+          "dataset_id": "MO-NEET-UG-2024-25-ELIGIBILITY",
+          "name": "NEET UG 2024-25 Eligibility",
+          "file": "2024-25/eligibility.json",
+          "dataset_type": "eligibility",
+          "schema": "data/schemas/neet-ug-eligibility.schema.json",
+          "policy_id": "MO-NEET-UG-ELIGIBILITY-001",
+          "version": "2.0.0",
+          "required": true,
+          "status": "draft",
+          "verification_status": "pending",
+          "depends_on": [],
+          "related_datasets": [
+            "MO-NEET-UG-2024-25-COUNSELLING",
+            "MO-NEET-UG-2024-25-CUTOFFS"
+          ]
+        },
+        {
+          "dataset_id": "MO-NEET-UG-2024-25-SEAT-MATRIX",
+          "name": "NEET UG 2024-25 Seat Matrix",
+          "file": "2024-25/seat-matrix.json",
+          "dataset_type": "seat_matrix",
+          "schema": "data/schemas/neet-ug-seat-matrix.schema.json",
+          "policy_id": "MO-NEET-UG-SEAT-MATRIX-001",
+          "version": "2.0.0",
+          "required": true,
+          "status": "draft",
+          "verification_status": "pending",
+          "depends_on": [],
+          "related_datasets": [
+            "MO-NEET-UG-2024-25-COUNSELLING",
+            "MO-NEET-UG-2024-25-CUTOFFS"
+          ]
+        }
+      ],
+      "missing_planned_datasets": [
+        "important-dates.json",
+        "official-notifications.json",
+        "rounds.json",
+        "participating-institutions.json",
+        "results.json",
+        "statistics.json",
+        "documents.json",
+        "reservations.json",
+        "sources.json"
+      ],
+      "notes": [
+        "Historical datasets must retain their original academic-year context.",
+        "Only verified official records may be published.",
+        "Missing planned datasets must not be treated as existing files.",
+        "Historical corrections must be recorded as revisions."
+      ]
+    },
+    {
+      "academic_year": "2025-2026",
+      "directory": "2025-26/",
+      "academic_year_id": "neet-ug-2025-26",
+      "examination_year": 2025,
+      "record_type": "historical",
+      "status": "historical",
+      "verification_status": "pending",
+      "publication_status": "unpublished",
+      "is_current": false,
+      "datasets": [
+        {
+          "dataset_id": "MO-NEET-UG-2025-26-COUNSELLING",
+          "name": "NEET UG 2025-26 Counselling",
+          "file": "2025-26/counselling.json",
+          "dataset_type": "counselling",
+          "schema": "data/schemas/neet-ug-counselling.schema.json",
+          "policy_id": "MO-NEET-UG-COUNSELLING-001",
+          "version": "2.0.0",
+          "required": true,
+          "status": "draft",
+          "verification_status": "pending",
+          "depends_on": [
+            "MO-NEET-UG-2025-26-ELIGIBILITY",
+            "MO-NEET-UG-2025-26-SEAT-MATRIX"
+          ],
+          "related_datasets": [
+            "MO-NEET-UG-2025-26-CUTOFFS"
+          ]
+        },
+        {
+          "dataset_id": "MO-NEET-UG-2025-26-CUTOFFS",
+          "name": "NEET UG 2025-26 Cutoffs",
+          "file": "2025-26/cutoffs.json",
+          "dataset_type": "cutoffs",
+          "schema": "data/schemas/neet-ug-cutoffs.schema.json",
+          "policy_id": "MO-NEET-UG-CUTOFFS-001",
+          "version": "2.0.0",
+          "required": true,
+          "status": "draft",
+          "verification_status": "pending",
+          "depends_on": [
+            "MO-NEET-UG-2025-26-COUNSELLING",
+            "MO-NEET-UG-2025-26-SEAT-MATRIX"
+          ],
+          "related_datasets": [
+            "MO-NEET-UG-2025-26-ELIGIBILITY"
+          ]
+        },
+        {
+          "dataset_id": "MO-NEET-UG-2025-26-ELIGIBILITY",
+          "name": "NEET UG 2025-26 Eligibility",
+          "file": "2025-26/eligibility.json",
+          "dataset_type": "eligibility",
+          "schema": "data/schemas/neet-ug-eligibility.schema.json",
+          "policy_id": "MO-NEET-UG-ELIGIBILITY-001",
+          "version": "2.0.0",
+          "required": true,
+          "status": "draft",
+          "verification_status": "pending",
+          "depends_on": [],
+          "related_datasets": [
+            "MO-NEET-UG-2025-26-COUNSELLING",
+            "MO-NEET-UG-2025-26-CUTOFFS"
+          ]
+        },
+        {
+          "dataset_id": "MO-NEET-UG-2025-26-SEAT-MATRIX",
+          "name": "NEET UG 2025-26 Seat Matrix",
+          "file": "2025-26/seat-matrix.json",
+          "dataset_type": "seat_matrix",
+          "schema": "data/schemas/neet-ug-seat-matrix.schema.json",
+          "policy_id": "MO-NEET-UG-SEAT-MATRIX-001",
+          "version": "2.0.0",
+          "required": true,
+          "status": "draft",
+          "verification_status": "pending",
+          "depends_on": [],
+          "related_datasets": [
+            "MO-NEET-UG-2025-26-COUNSELLING",
+            "MO-NEET-UG-2025-26-CUTOFFS"
+          ]
+        }
+      ],
+      "missing_planned_datasets": [
+        "important-dates.json",
+        "official-notifications.json",
+        "rounds.json",
+        "participating-institutions.json",
+        "results.json",
+        "statistics.json",
+        "documents.json",
+        "reservations.json",
+        "sources.json"
+      ],
+      "notes": [
+        "This is a historical academic-year archive.",
+        "Do not overwrite original counselling or seat-matrix snapshots.",
+        "Historical admission cutoffs must be linked to the correct counselling round and quota.",
+        "Missing planned datasets must not be treated as existing files."
+      ]
+    },
+    {
+      "academic_year": "2026-2027",
+      "directory": "2026-27/",
+      "academic_year_id": "neet-ug-2026-27",
+      "examination_year": 2026,
+      "record_type": "current_cycle",
+      "status": "current_cycle",
+      "verification_status": "pending",
+      "publication_status": "unpublished",
+      "is_current": true,
+      "datasets": [
+        {
+          "dataset_id": "MO-NEET-UG-2026-27-COUNSELLING",
+          "name": "NEET UG 2026-27 Counselling",
+          "file": "2026-27/counselling.json",
+          "dataset_type": "counselling",
+          "schema": "data/schemas/neet-ug-counselling.schema.json",
+          "policy_id": "MO-NEET-UG-COUNSELLING-001",
+          "version": "2.0.0",
+          "required": true,
+          "status": "draft",
+          "verification_status": "pending",
+          "depends_on": [
+            "MO-NEET-UG-2026-27-ELIGIBILITY",
+            "MO-NEET-UG-2026-27-SEAT-MATRIX",
+            "MO-NEET-UG-2026-27-OFFICIAL-NOTIFICATIONS"
+          ],
+          "related_datasets": [
+            "MO-NEET-UG-2026-27-CUTOFFS",
+            "MO-NEET-UG-2026-27-IMPORTANT-DATES"
+          ]
+        },
+        {
+          "dataset_id": "MO-NEET-UG-2026-27-CUTOFFS",
+          "name": "NEET UG 2026-27 Cutoffs",
+          "file": "2026-27/cutoffs.json",
+          "dataset_type": "cutoffs",
+          "schema": "data/schemas/neet-ug-cutoffs.schema.json",
+          "policy_id": "MO-NEET-UG-CUTOFFS-001",
+          "version": "2.0.0",
+          "required": true,
+          "status": "draft",
+          "verification_status": "pending",
+          "depends_on": [
+            "MO-NEET-UG-2026-27-COUNSELLING",
+            "MO-NEET-UG-2026-27-SEAT-MATRIX"
+          ],
+          "related_datasets": [
+            "MO-NEET-UG-2026-27-ELIGIBILITY",
+            "MO-NEET-UG-2026-27-OFFICIAL-NOTIFICATIONS"
+          ]
+        },
+        {
+          "dataset_id": "MO-NEET-UG-2026-27-ELIGIBILITY",
+          "name": "NEET UG 2026-27 Eligibility",
+          "file": "2026-27/eligibility.json",
+          "dataset_type": "eligibility",
+          "schema": "data/schemas/neet-ug-eligibility.schema.json",
+          "policy_id": "MO-NEET-UG-ELIGIBILITY-001",
+          "version": "2.0.0",
+          "required": true,
+          "status": "draft",
+          "verification_status": "pending",
+          "depends_on": [
+            "MO-NEET-UG-2026-27-OFFICIAL-NOTIFICATIONS"
+          ],
+          "related_datasets": [
+            "MO-NEET-UG-2026-27-COUNSELLING"
+          ]
+        },
+        {
+          "dataset_id": "MO-NEET-UG-2026-27-SEAT-MATRIX",
+          "name": "NEET UG 2026-27 Seat Matrix",
+          "file": "2026-27/seat-matrix.json",
+          "dataset_type": "seat_matrix",
+          "schema": "data/schemas/neet-ug-seat-matrix.schema.json",
+          "policy_id": "MO-NEET-UG-SEAT-MATRIX-001",
+          "version": "2.0.0",
+          "required": true,
+          "status": "draft",
+          "verification_status": "pending",
+          "depends_on": [
+            "MO-NEET-UG-2026-27-OFFICIAL-NOTIFICATIONS"
+          ],
+          "related_datasets": [
+            "MO-NEET-UG-2026-27-COUNSELLING",
+            "MO-NEET-UG-2026-27-CUTOFFS"
+          ]
+        },
+        {
+          "dataset_id": "MO-NEET-UG-2026-27-OFFICIAL-NOTIFICATIONS",
+          "name": "NEET UG 2026-27 Official Notifications",
+          "file": "2026-27/official-notifications.json",
+          "dataset_type": "official_notifications",
+          "schema": "data/schemas/neet-ug-official-notifications.schema.json",
+          "policy_id": "MO-NEET-UG-NOTIFICATIONS-001",
+          "version": "2.0.0",
+          "required": true,
+          "status": "draft",
+          "verification_status": "pending",
+          "depends_on": [],
+          "related_datasets": [
+            "MO-NEET-UG-2026-27-COUNSELLING",
+            "MO-NEET-UG-2026-27-CUTOFFS",
+            "MO-NEET-UG-2026-27-ELIGIBILITY",
+            "MO-NEET-UG-2026-27-SEAT-MATRIX",
+            "MO-NEET-UG-2026-27-IMPORTANT-DATES"
+          ]
+        },
+        {
+          "dataset_id": "MO-NEET-UG-2026-27-IMPORTANT-DATES",
+          "name": "NEET UG 2026-27 Important Dates",
+          "file": "2026-27/important-dates.json",
+          "dataset_type": "important_dates",
+          "schema": "data/schemas/neet-ug-important-dates.schema.json",
+          "policy_id": "MO-NEET-UG-DATES-001",
+          "version": "2.0.0",
+          "required": true,
+          "status": "draft",
+          "verification_status": "pending",
+          "depends_on": [
+            "MO-NEET-UG-2026-27-OFFICIAL-NOTIFICATIONS"
+          ],
+          "related_datasets": [
+            "MO-NEET-UG-2026-27-COUNSELLING"
+          ]
+        }
+      ],
+      "missing_planned_datasets": [
+        "rounds.json",
+        "participating-institutions.json",
+        "results.json",
+        "statistics.json",
+        "documents.json",
+        "reservations.json",
+        "sources.json"
+      ],
+      "notes": [
+        "Current-cycle records must be verified against the latest applicable official notifications.",
+        "Do not assume that an empty dataset means no seats, no candidates or no admission activity.",
+        "Dates, fees, cutoffs and seat counts must not be invented.",
+        "Preserve every official revision and superseded notification.",
+        "Publish only after the required verification and approval process."
+      ]
+    }
+  ],
+  "dataset_types": [
+    {
+      "type": "eligibility",
+      "description": "Examination, age, educational, nationality and admission eligibility."
+    },
+    {
+      "type": "counselling",
+      "description": "Counselling authorities, registration, schedules, rounds and admission processes."
+    },
+    {
+      "type": "cutoffs",
+      "description": "Qualifying percentiles, opening ranks, closing ranks and admission cutoffs."
+    },
+    {
+      "type": "seat_matrix",
+      "description": "Sanctioned intake, counselling seat distribution and vacancy records."
+    },
+    {
+      "type": "important_dates",
+      "description": "Official examination and counselling deadlines and schedules."
+    },
+    {
+      "type": "official_notifications",
+      "description": "Official examination, eligibility, counselling, seat and admission notifications."
+    },
+    {
+      "type": "rounds",
+      "description": "Round-wise counselling timelines and allotment schedules."
+    },
+    {
+      "type": "institutions",
+      "description": "Participating medical, dental and AYUSH institutions."
+    },
+    {
+      "type": "results",
+      "description": "Official examination and counselling result references."
+    },
+    {
+      "type": "statistics",
+      "description": "Verified examination and counselling statistics."
+    },
+    {
+      "type": "documents",
+      "description": "Document requirements for registration, verification and admission."
+    },
+    {
+      "type": "reservations",
+      "description": "Reservation categories and applicable counselling rules."
+    },
+    {
+      "type": "sources",
+      "description": "Dataset-specific official source references and provenance."
+    }
+  ],
+  "shared_references": {
+    "reference_root": "data/reference/",
+    "source_registry": "data/sources/source-registry.json",
+    "data_provenance": "data/sources/data-provenance.json",
+    "verification_status": "data/sources/verification-status.json",
+    "update_history": "data/sources/update-history.json",
+    "status_codes": "data/reference/status-codes.json",
+    "document_types": "data/reference/document-types.json",
+    "reservation_categories": "data/reference/reservation-categories.json",
+    "regulatory_authorities": "data/reference/regulatory-authorities.json",
+    "qualification_levels": "data/reference/qualification-levels.json",
+    "college_registry": "data/colleges.json",
+    "university_registry": "data/universities.json"
+  },
+  "academic_year_policy": {
+    "format": "YYYY-YYYY",
+    "directory_format": "YYYY-YY",
+    "immutable_historical_records": true,
+    "allow_cross_year_overwrite": false,
+    "allow_cross_year_reference": true,
+    "require_examination_year": true,
+    "require_academic_year": true,
+    "historical_data_modification": "append_revision",
+    "new_academic_year_requires_separate_directory": true,
+    "require_unique_current_academic_year": true,
+    "preserve_original_dataset_snapshots": true
+  },
+  "data_governance": {
+    "policy_id": "MO-NEET-UG-DATA-GOVERNANCE-001",
+    "version": "1.0.0",
+    "principles": [
+      "Official-source-first",
+      "Academic-year isolation",
+      "Historical-data preservation",
+      "Institution identity consistency",
+      "Round-wise counselling traceability",
+      "Transparent verification",
+      "No fabricated admission data",
+      "No unsupported cutoff predictions",
+      "Auditable dataset revisions",
+      "Source document preservation",
+      "Clear distinction between missing and zero values"
+    ],
+    "verification_levels": [
+      "not_verified",
+      "pending",
+      "under_review",
+      "partially_verified",
+      "verified",
+      "approved",
+      "rejected",
+      "conflicting",
+      "expired",
+      "superseded",
+      "withdrawn"
+    ],
+    "publication_requirements": {
+      "official_source_required": true,
+      "source_url_required": true,
+      "academic_year_required": true,
+      "verification_required": true,
+      "reviewer_approval_required": true,
+      "allow_unverified_publication": false,
+      "allow_estimated_data_as_fact": false,
+      "preserve_original_source": true,
+      "record_revision_history": true
+    }
+  },
+  "validation": {
+    "schema_standard": "JSON Schema Draft 2020-12",
+    "strict_mode": true,
+    "checks": {
+      "validate_json_syntax": true,
+      "validate_dataset_structure": true,
+      "validate_dataset_ids": true,
+      "validate_policy_ids": true,
+      "validate_academic_year": true,
+      "validate_file_existence": true,
+      "validate_manifest_references": true,
+      "validate_dataset_dependencies": true,
+      "validate_dependency_cycles": true,
+      "validate_duplicate_dataset_ids": true,
+      "validate_duplicate_file_paths": true,
+      "validate_source_references": true,
+      "validate_institution_references": true,
+      "validate_course_references": true,
+      "validate_quota_references": true,
+      "validate_round_references": true,
+      "validate_status_codes": true,
+      "validate_verification_status": true,
+      "validate_historical_consistency": true,
+      "validate_schema_file_existence": true,
+      "validate_package_consistency": true,
+      "validate_current_academic_year": true
+    },
+    "failure_policy": {
+      "invalid_json": "fail",
+      "missing_required_file": "fail",
+      "unresolved_dependency": "fail",
+      "dependency_cycle": "fail",
+      "duplicate_dataset_id": "fail",
+      "duplicate_file_path": "fail",
+      "invalid_academic_year": "fail",
+      "unverified_publication": "fail",
+      "missing_schema": "fail",
+      "missing_optional_file": "warning",
+      "missing_planned_dataset": "warning",
+      "unverified_historical_record": "warning"
+    }
+  },
+  "security": {
+    "allow_remote_schema_execution": false,
+    "allow_untrusted_schema_registration": false,
+    "allow_dynamic_code_execution": false,
+    "allow_unverified_external_data": false,
+    "allow_public_personal_candidate_data": false,
+    "require_source_validation": true,
+    "require_change_audit": true,
+    "require_access_control_for_private_records": true,
+    "prevent_path_traversal": true,
+    "reject_executable_uploads": true,
+    "validate_document_mime_types": true,
+    "require_admin_authorization_for_mutations": true
+  },
+  "integrity": {
+    "algorithm": "SHA-256",
+    "checksums": {},
+    "checksum_status": "not_generated",
+    "signature": {
+      "enabled": false,
+      "algorithm": null,
+      "key_id": null,
+      "signature_value": null,
+      "status": "pending_key_management"
+    },
+    "policy": "Generate checksums from actual dataset and source files after validation. Update the manifest through a reviewed change. Never invent checksum values."
+  },
+  "release": {
+    "release_status": "draft",
+    "automatic_publication": false,
+    "require_ci_validation": true,
+    "require_pull_request_review": true,
+    "require_data_reviewer_approval": true,
+    "require_release_approval": true,
+    "release_history": []
+  },
+  "metadata": {
+    "owner": "MedOrbits Global",
+    "maintainer": "MedOrbits Global Engineering",
+    "documentation": "https://medorbits.in/",
+    "language": "en",
+    "created_at": null,
+    "updated_at": null,
+    "manifest_version": "3.2.2",
+    "academic_year_coverage": [
+      "2024-2025",
+      "2025-2026",
+      "2026-2027"
+    ],
+    "notes": [
+      "This manifest registers NEET UG datasets for the academic years 2024-25, 2025-26 and 2026-27.",
+      "Future academic years must be registered as separate entries.",
+      "Dataset file paths are relative to the NEET UG registry root.",
+      "The manifest is an index and governance document, not a substitute for individual dataset schemas.",
+      "Missing planned datasets are not considered existing files.",
+      "Checksum values must be generated from actual files.",
+      "Academic-year status does not establish that the dataset has been verified or published."
+    ]
+  },
+  "package": {
+    "name": "medorbits-data-education-medical-ug-neet-ug",
+    "version": "3.2.2",
+    "private": true,
+    "license": "UNLICENSED",
+    "engines": {
+      "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
+      "npm": ">=10.9.0"
+    },
+    "packageManager": "npm@10.9.0",
+    "type": "module"
+  }
+}

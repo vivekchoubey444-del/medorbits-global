@@ -1,0 +1,125 @@
+{
+  "$schema": "../../../../schemas/engineering-ug-eligibility.schema.json",
+  "version": "2.0.0",
+  "metadata": {
+    "dataset_id": "ENGINEERING-UG-ELIGIBILITY-2026-27",
+    "academic_year": "2026-2027",
+    "status": "current_cycle",
+    "verification_status": "pending",
+    "last_updated": null
+  },
+  "supported_courses": [
+    "BE",
+    "BTECH",
+    "INTEGRATED_BTECH",
+    "DUAL_DEGREE",
+    "BTECH_MTECH",
+    "OTHER"
+  ],
+  "qualification_levels": [
+    "CLASS_12",
+    "EQUIVALENT_10_PLUS_2",
+    "DIPLOMA",
+    "INTERNATIONAL_QUALIFICATION",
+    "OTHER"
+  ],
+  "accepted_streams": [
+    "SCIENCE",
+    "VOCATIONAL",
+    "OTHER"
+  ],
+  "eligibility_records": [],
+  "record_structure": {
+    "eligibility_id": null,
+    "academic_year": "2026-2027",
+    "institution_id": null,
+    "institution_name": null,
+    "university": null,
+    "campus": null,
+    "course": null,
+    "branch": null,
+    "specialisation": null,
+    "nationality": [
+      "indian",
+      "nri",
+      "oci",
+      "foreign"
+    ],
+    "minimum_qualification": "CLASS_12",
+    "accepted_qualifications": [
+      "class_12",
+      "equivalent_10_plus_2",
+      "recognised_diploma",
+      "international_equivalent",
+      "other"
+    ],
+    "accepted_streams": [
+      "SCIENCE",
+      "VOCATIONAL",
+      "OTHER"
+    ],
+    "compulsory_subjects": [],
+    "accepted_subject_combinations": [],
+    "minimum_aggregate_percentage": null,
+    "minimum_subject_percentage": null,
+    "category_relaxation": null,
+    "entrance_exam_required": null,
+    "accepted_entrance_exams": [],
+    "entrance_exam_subject_requirements": [],
+    "jee_main_eligibility": null,
+    "jee_advanced_eligibility": null,
+    "minimum_entrance_score": null,
+    "minimum_percentile": null,
+    "age_limit": {
+      "minimum": null,
+      "maximum": null,
+      "cutoff_date": null
+    },
+    "attempt_limit": null,
+    "year_of_passing": {
+      "accepted_years": [],
+      "current_year_candidates_allowed": null
+    },
+    "lateral_entry": {
+      "available": null,
+      "accepted_diploma": null,
+      "minimum_duration": null,
+      "additional_requirements": []
+    },
+    "domicile_requirement": null,
+    "reservation_policy": null,
+    "additional_requirements": [],
+    "official_source": null,
+    "verification_status": "unverified",
+    "last_verified": null,
+    "remarks": []
+  },
+  "general_guidelines": {
+    "academic_qualification": "Regular B.E. and B.Tech. admission generally requires Class 12 or an accepted equivalent qualification with prescribed science subjects. Exact requirements depend on the institution and admission route.",
+    "subject_requirements": "Physics, Mathematics, Chemistry, Computer Science, Biology, vocational subjects or other combinations may be accepted depending on the applicable programme and admission rules.",
+    "minimum_marks": "Minimum aggregate marks and subject-wise requirements must be verified against the relevant 2026-27 examination bulletin and institutional prospectus.",
+    "jee_main": "JEE Main eligibility, qualifying criteria and admission eligibility are separate checks. Verify the applicable NTA and counselling authority rules.",
+    "jee_advanced": "JEE Advanced has separate qualification, attempt and examination-year conditions. Do not infer JEE Advanced eligibility solely from JEE Main eligibility.",
+    "other_examinations": "BITSAT, VITEEE, SRMJEEE, MET, COMEDK UGET, MHT CET, KCET, WBJEE, KEAM, OJEE and ASSAM CEE may have distinct eligibility conditions.",
+    "lateral_entry": "Diploma-based lateral entry is governed by applicable state, university and institution-specific rules.",
+    "age_limit": "Do not assume a universal age limit. Verify the applicable examination and admission authority notification.",
+    "reservation": "Category relaxation, domicile benefits and seat reservations depend on the relevant counselling authority and applicable regulations.",
+    "equivalence": "Foreign and non-standard qualifications may require equivalence certification from the competent authority."
+  },
+  "verification": {
+    "official_source_required": true,
+    "institution_specific_criteria_required": true,
+    "course_and_branch_specific_criteria_required": true,
+    "verify_subject_combinations": true,
+    "verify_category_relaxations": true,
+    "verify_age_and_attempt_rules": true,
+    "verify_year_of_passing_rules": true,
+    "verify_lateral_entry_rules": true,
+    "allow_unverified_publication": false
+  },
+  "publication": {
+    "status": "draft",
+    "verified": false
+  },
+  "disclaimer": "Engineering eligibility differs by entrance examination, institution, course, branch, category and admission route. JEE Main, JEE Advanced, state entrance examinations and private university examinations have separate rules. The official 2026-27 admission bulletin and institutional prospectus take precedence over general guidance."
+}

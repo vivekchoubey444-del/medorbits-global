@@ -1,0 +1,284 @@
+{
+  "$schema": "../../../../../schemas/law-ug-important-dates.schema.json",
+  "version": "2.0.0",
+  "dataset_id": "MO-EDUCATION-LAW-UG-IMPORTANT-DATES-2026-27",
+  "dataset_name": "Undergraduate Law Important Dates",
+  "category": "law",
+  "level": "ug",
+  "academic_year": "2026-27",
+  "status": "current_cycle",
+  "description": "Official undergraduate law entrance examination, application, admit card, examination, result, counselling and admission schedule information for the 2026-27 academic year.",
+  "metadata": {
+    "project": "MedOrbits Global",
+    "domain": "https://medorbits.in",
+    "data_type": "education",
+    "language": "en",
+    "timezone": "Asia/Kolkata",
+    "date_format": "YYYY-MM-DD",
+    "last_updated": null,
+    "last_verified_at": null
+  },
+  "supported_programmes": [
+    "BA_LLB",
+    "BBA_LLB",
+    "BSC_LLB",
+    "BCOM_LLB",
+    "BLS_LLB",
+    "LLB_INTEGRATED",
+    "OTHER"
+  ],
+  "examinations": [
+    {
+      "examination_id": "CLAT_UG",
+      "name": "Common Law Admission Test - Undergraduate",
+      "authority": "Consortium of National Law Universities",
+      "official_website": "https://consortiumofnlus.ac.in/",
+      "events": [],
+      "verification_status": "2026_27_schedule_not_verified"
+    },
+    {
+      "examination_id": "AILET_UG",
+      "name": "All India Law Entrance Test - Undergraduate",
+      "authority": "National Law University Delhi",
+      "official_website": "https://nludelhi.ac.in/",
+      "events": [],
+      "verification_status": "2026_27_schedule_not_verified"
+    },
+    {
+      "examination_id": "CUET_UG",
+      "name": "Common University Entrance Test - Undergraduate",
+      "authority": "National Testing Agency",
+      "official_website": "https://exams.nta.ac.in/CUET-UG/",
+      "events": [],
+      "verification_status": "2026_27_schedule_not_verified"
+    },
+    {
+      "examination_id": "MH_CET_LAW",
+      "name": "Maharashtra Common Entrance Test - Law",
+      "authority": "Maharashtra State CET Cell",
+      "official_website": "https://cetcell.mahacet.org/",
+      "events": [],
+      "verification_status": "2026_27_schedule_not_verified"
+    },
+    {
+      "examination_id": "KLEE",
+      "name": "Kerala Law Entrance Examination",
+      "authority": "Commissioner for Entrance Examinations, Kerala",
+      "official_website": "https://cee.kerala.gov.in/",
+      "events": [],
+      "verification_status": "2026_27_schedule_not_verified"
+    },
+    {
+      "examination_id": "TS_LAWCET",
+      "name": "Telangana State Law Common Entrance Test",
+      "authority": "Telangana State Law Common Entrance Test authority",
+      "official_website": null,
+      "events": [],
+      "verification_status": "2026_27_schedule_not_verified"
+    },
+    {
+      "examination_id": "AP_LAWCET",
+      "name": "Andhra Pradesh Law Common Entrance Test",
+      "authority": "Andhra Pradesh Law Common Entrance Test authority",
+      "official_website": null,
+      "events": [],
+      "verification_status": "2026_27_schedule_not_verified"
+    },
+    {
+      "examination_id": "RULET",
+      "name": "Rajasthan University Law Entrance Test",
+      "authority": "University of Rajasthan",
+      "official_website": "https://www.uniraj.ac.in/",
+      "events": [],
+      "verification_status": "2026_27_schedule_not_verified"
+    },
+    {
+      "examination_id": "ULSAT",
+      "name": "University Law Studies Admission Test",
+      "authority": "University-specific admission authority",
+      "official_website": null,
+      "events": [],
+      "verification_status": "institution_specific_verification_required"
+    },
+    {
+      "examination_id": "SLAT",
+      "name": "Symbiosis Law Admission Test",
+      "authority": "Symbiosis International University",
+      "official_website": "https://www.slat-test.org/",
+      "events": [],
+      "verification_status": "2026_27_schedule_not_verified"
+    },
+    {
+      "examination_id": "OTHER",
+      "name": "Other University or Institutional Law Entrance Examinations",
+      "authority": null,
+      "official_website": null,
+      "events": [],
+      "verification_status": "authority_specific_verification_required"
+    }
+  ],
+  "event_types": [
+    "NOTIFICATION_RELEASE",
+    "APPLICATION_START",
+    "APPLICATION_DEADLINE",
+    "APPLICATION_CORRECTION_WINDOW",
+    "ADMIT_CARD_RELEASE",
+    "EXAMINATION_DATE",
+    "ANSWER_KEY_RELEASE",
+    "ANSWER_KEY_OBJECTION_DEADLINE",
+    "RESULT_DECLARATION",
+    "MERIT_LIST_PUBLICATION",
+    "COUNSELLING_REGISTRATION_START",
+    "COUNSELLING_REGISTRATION_DEADLINE",
+    "CHOICE_FILLING_START",
+    "CHOICE_FILLING_DEADLINE",
+    "SEAT_ALLOTMENT",
+    "DOCUMENT_VERIFICATION",
+    "INSTITUTION_REPORTING",
+    "ADMISSION_DEADLINE",
+    "OTHER"
+  ],
+  "event_schema": {
+    "event_id": "string",
+    "event_name": "string",
+    "event_type": "string",
+    "examination_id": "string_or_null",
+    "authority_id": "string",
+    "programme": "string_or_null",
+    "start_date": "YYYY-MM-DD_or_null",
+    "end_date": "YYYY-MM-DD_or_null",
+    "start_time": "HH:MM_or_null",
+    "end_time": "HH:MM_or_null",
+    "timezone": "Asia/Kolkata",
+    "status": "string",
+    "is_extended": false,
+    "original_deadline": "YYYY-MM-DD_or_null",
+    "revised_deadline": "YYYY-MM-DD_or_null",
+    "official_notification_url": "URL_or_null",
+    "source_id": "string_or_null",
+    "verified_at": "YYYY-MM-DD_or_null",
+    "notes": null
+  },
+  "counselling_authorities": [
+    {
+      "authority_id": "CLAT_CONSORTIUM",
+      "name": "Consortium of National Law Universities",
+      "official_website": "https://consortiumofnlus.ac.in/",
+      "scope": "Participating National Law Universities",
+      "events": [],
+      "verification_status": "2026_27_schedule_not_verified"
+    },
+    {
+      "authority_id": "NLU_DELHI",
+      "name": "National Law University Delhi",
+      "official_website": "https://nludelhi.ac.in/",
+      "scope": "AILET-based institutional admissions",
+      "events": [],
+      "verification_status": "2026_27_schedule_not_verified"
+    },
+    {
+      "authority_id": "STATE_LAW_AUTHORITIES",
+      "name": "State and Union Territory Law Admission Authorities",
+      "official_website": null,
+      "scope": "State-level law admission and counselling",
+      "events": [],
+      "verification_status": "authority_specific_verification_required"
+    },
+    {
+      "authority_id": "UNIVERSITY_AUTHORITIES",
+      "name": "University and Institutional Admission Authorities",
+      "official_website": null,
+      "scope": "Institution-specific undergraduate law admissions",
+      "events": [],
+      "verification_status": "institution_specific_verification_required"
+    }
+  ],
+  "calendar": {
+    "events": [],
+    "upcoming_events": [],
+    "completed_events": [],
+    "postponed_events": [],
+    "cancelled_events": []
+  },
+  "date_management": {
+    "store_dates_in_iso_8601": true,
+    "timezone": "Asia/Kolkata",
+    "preserve_original_deadlines": true,
+    "record_revised_deadlines": true,
+    "require_official_extension_notification": true,
+    "do_not_infer_missing_dates": true,
+    "do_not_merge_examination_and_counselling_schedules": true,
+    "academic_year_specific": true
+  },
+  "data_relationships": {
+    "counselling_dataset": "counselling.json",
+    "cutoffs_dataset": "cutoffs.json",
+    "eligibility_dataset": "eligibility.json",
+    "official_notifications_dataset": "official-notifications.json",
+    "seat_matrix_dataset": "seat-matrix.json",
+    "fee_data_location": "data/fees/law/ug",
+    "rules": [
+      "Examination and admission dates belong in this dataset.",
+      "Counselling registration and allotment dates belong here.",
+      "Financial payment deadlines must be maintained in the fee datasets.",
+      "Application fees must not be treated as academic eligibility requirements.",
+      "Every revised date must be supported by an official notification."
+    ]
+  },
+  "source_governance": {
+    "official_sources_required": true,
+    "source_url_required": true,
+    "source_authority_required": true,
+    "publication_date_required_when_available": true,
+    "retrieval_date_required": true,
+    "verification_status_required": true,
+    "accepted_source_categories": [
+      "CLAT_CONSORTIUM_OFFICIAL",
+      "NLU_DELHI_OFFICIAL",
+      "NTA_OFFICIAL",
+      "STATE_EXAM_AUTHORITY",
+      "UNIVERSITY_OFFICIAL",
+      "INSTITUTION_OFFICIAL",
+      "GOVERNMENT_NOTIFICATION"
+    ],
+    "unverified_date_policy": "Do not publish an unverified date as an official schedule."
+  },
+  "data_quality": {
+    "allow_empty_events": true,
+    "allow_unverified_publication": false,
+    "allow_estimated_dates": false,
+    "allow_predicted_schedules_as_official": false,
+    "require_academic_year": true,
+    "require_event_type": true,
+    "require_authority_reference": true,
+    "require_source_traceability": true,
+    "require_deadline_change_history": true
+  },
+  "validation": {
+    "strict_mode": true,
+    "checks": [
+      "JSON_SYNTAX",
+      "JSON_SCHEMA",
+      "ACADEMIC_YEAR_CONSISTENCY",
+      "EVENT_TYPE_VALIDATION",
+      "EXAMINATION_REFERENCE_VALIDATION",
+      "AUTHORITY_REFERENCE_VALIDATION",
+      "DATE_FORMAT_VALIDATION",
+      "DATE_RANGE_VALIDATION",
+      "TIMEZONE_VALIDATION",
+      "DEADLINE_EXTENSION_VALIDATION",
+      "SOURCE_PROVENANCE_VALIDATION",
+      "DUPLICATE_EVENT_VALIDATION",
+      "EDUCATION_FEE_DATA_SEPARATION"
+    ],
+    "publish_on_validation_failure": false
+  },
+  "integrity": {
+    "algorithm": "SHA-256",
+    "checksum": null,
+    "verified_at": null,
+    "status": "pending"
+  },
+  "source_registry": [],
+  "last_updated": null
+}

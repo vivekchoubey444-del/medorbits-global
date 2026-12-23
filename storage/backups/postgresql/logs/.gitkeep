@@ -1,0 +1,29 @@
+# MEDORBITS GLOBAL
+# PostgreSQL Backup Operations Log Storage
+
+Policy: MO-POSTGRESQL-LOG-001
+Version: 1.0.0
+Classification: Internal
+
+PURPOSE
+Reserved for PostgreSQL backup, verification, retention, and recovery operation logs.
+
+GOVERNANCE
+- Record actual operational events only.
+- Use UTC timestamps and structured log formats.
+- Record operation identifiers, outcomes, and relevant error details.
+- Never log credentials, tokens, or private keys.
+- Protect logs against unauthorized modification and deletion.
+- Apply approved rotation and retention policies.
+
+SECURITY
+- Restrict access to authorized services and personnel.
+- Sanitize sensitive database information.
+- Monitor logging failures and storage capacity.
+
+GIT POLICY
+- Never commit production or operational log files.
+- Track this directory marker only.
+
+IMPLEMENTATION
+Log generation, rotation, monitoring, access control, and retention are responsibilities of the PostgreSQL backup service.

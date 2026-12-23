@@ -1,0 +1,268 @@
+{
+  "$schema": "../../../../../schemas/management-pg-fee-important-dates.schema.json",
+  "version": "2.0.0",
+  "dataset": "management-pg-fee-important-dates",
+  "academic_year": "2026-27",
+  "status": "current_cycle",
+  "category": "management",
+  "level": "pg",
+  "currency": "INR",
+  "timezone": "Asia/Kolkata",
+  "last_updated": null,
+  "verification": {
+    "status": "pending",
+    "verified_at": null,
+    "verified_by": null,
+    "review_required": true,
+    "notes": "All financial deadlines must be verified against official 2026-27 counselling schedules, institutional payment notices, scholarship guidelines or government notifications before publication."
+  },
+  "scope": {
+    "description": "Financial payment and assistance deadlines associated with postgraduate management admissions for the 2026-27 academic session.",
+    "included_programmes": [
+      "MBA",
+      "PGDM",
+      "MMS",
+      "EXECUTIVE_MBA",
+      "MCA",
+      "MA",
+      "MSC",
+      "MCOM",
+      "PG_DIPLOMA",
+      "OTHER"
+    ],
+    "included_examinations": [
+      "CAT",
+      "MAT",
+      "CMAT",
+      "XAT",
+      "GMAT",
+      "ATMA",
+      "NMAT",
+      "SNAP",
+      "CUET_PG",
+      "INSTITUTIONAL_EXAM",
+      "MERIT_BASED",
+      "OTHER"
+    ],
+    "included_event_types": [
+      "COUNSELLING_REGISTRATION_PAYMENT",
+      "INSTITUTION_APPLICATION_PAYMENT",
+      "CHOICE_FILLING_PAYMENT",
+      "SEAT_ACCEPTANCE_PAYMENT",
+      "CONFIRMATION_DEPOSIT",
+      "SECURITY_DEPOSIT",
+      "PARTIAL_ADMISSION_PAYMENT",
+      "TUITION_FEE_PAYMENT",
+      "INSTITUTIONAL_ADMISSION_PAYMENT",
+      "HOSTEL_ADMISSION_PAYMENT",
+      "SCHOLARSHIP_APPLICATION",
+      "SCHOLARSHIP_DOCUMENT_SUBMISSION",
+      "FEE_REIMBURSEMENT_APPLICATION",
+      "FEE_REIMBURSEMENT_DOCUMENT_SUBMISSION",
+      "FEE_WAIVER_APPLICATION",
+      "EDUCATION_LOAN_ASSISTANCE_APPLICATION",
+      "WITHDRAWAL_DEADLINE",
+      "REFUND_REQUEST_DEADLINE",
+      "REFUND_PROCESSING",
+      "OTHER"
+    ],
+    "excluded_event_types": [
+      "ENTRANCE_EXAMINATION_DATE",
+      "ENTRANCE_EXAMINATION_APPLICATION_DEADLINE",
+      "RESULT_DECLARATION",
+      "ADMISSION_SHORTLIST_PUBLICATION",
+      "INTERVIEW_DATE",
+      "ACADEMIC_ADMISSION_CUTOFF",
+      "GENERAL_ACADEMIC_CALENDAR"
+    ]
+  },
+  "authorities": [
+    {
+      "id": "IIM_ADMISSION_AUTHORITIES",
+      "name": "Indian Institutes of Management",
+      "scope": "Institution-specific MBA offer acceptance and admission payment deadlines",
+      "official_website": "https://www.iimcat.ac.in/",
+      "verification_status": "pending"
+    },
+    {
+      "id": "NTA",
+      "name": "National Testing Agency",
+      "scope": "CMAT and CUET PG examinations; participating institutions publish their own financial admission deadlines",
+      "official_website": "https://exams.nta.ac.in/",
+      "verification_status": "pending"
+    },
+    {
+      "id": "AIMA",
+      "name": "All India Management Association",
+      "scope": "MAT examination administration; participating institutions manage their own admission payments",
+      "official_website": "https://mat.aima.in/",
+      "verification_status": "pending"
+    },
+    {
+      "id": "XLRI",
+      "name": "Xavier School of Management",
+      "scope": "XAT examination and institution-specific admission payments",
+      "official_website": "https://xatonline.in/",
+      "verification_status": "pending"
+    },
+    {
+      "id": "ATMA_AUTHORITY",
+      "name": "Association of Indian Management Schools",
+      "scope": "ATMA examination administration; participating institutions manage their own admission payments",
+      "official_website": "https://atmaaims.com/",
+      "verification_status": "pending"
+    },
+    {
+      "id": "NMIMS",
+      "name": "SVKM's NMIMS",
+      "scope": "NMAT-based institution-specific admission payment deadlines",
+      "official_website": "https://www.nmims.edu/",
+      "verification_status": "pending"
+    },
+    {
+      "id": "SYMBIOSIS",
+      "name": "Symbiosis International University",
+      "scope": "SNAP-based institute admission and payment deadlines",
+      "official_website": "https://www.snaptest.org/",
+      "verification_status": "pending"
+    },
+    {
+      "id": "STATE_COUNSELLING_AUTHORITIES",
+      "name": "State postgraduate management counselling authorities",
+      "scope": "State-level MBA and MMS counselling payment deadlines",
+      "official_website": null,
+      "verification_status": "pending"
+    },
+    {
+      "id": "UNIVERSITIES_AND_INSTITUTIONS",
+      "name": "Universities and management institutions",
+      "scope": "Institution-specific admission, tuition, scholarship and refund deadlines",
+      "official_website": null,
+      "verification_status": "pending"
+    },
+    {
+      "id": "NATIONAL_SCHOLARSHIP_PORTAL",
+      "name": "National Scholarship Portal",
+      "scope": "Applicable scholarship application, renewal and verification deadlines",
+      "official_website": "https://scholarships.gov.in/",
+      "verification_status": "pending"
+    }
+  ],
+  "event_categories": [
+    {
+      "id": "COUNSELLING_PAYMENT",
+      "name": "Counselling payment",
+      "description": "Registration, choice filling, seat acceptance and counselling deposit deadlines."
+    },
+    {
+      "id": "ADMISSION_PAYMENT",
+      "name": "Admission payment",
+      "description": "Institutional admission deposits, confirmation payments and tuition deadlines."
+    },
+    {
+      "id": "SCHOLARSHIP",
+      "name": "Scholarship deadline",
+      "description": "Application, renewal, document submission and verification deadlines."
+    },
+    {
+      "id": "FEE_REIMBURSEMENT",
+      "name": "Fee reimbursement deadline",
+      "description": "Application and document submission deadlines for applicable reimbursement schemes."
+    },
+    {
+      "id": "EDUCATION_LOAN_ASSISTANCE",
+      "name": "Education loan assistance deadline",
+      "description": "Application and supporting document deadlines for applicable education loan assistance programmes."
+    },
+    {
+      "id": "REFUND",
+      "name": "Refund and withdrawal deadline",
+      "description": "Withdrawal requests, refund applications and published refund processing dates."
+    },
+    {
+      "id": "OTHER",
+      "name": "Other financial deadline",
+      "description": "Other verified financial events related to postgraduate management admissions."
+    }
+  ],
+  "events": [],
+  "payment_deadlines": [],
+  "scholarship_deadlines": [],
+  "reimbursement_deadlines": [],
+  "loan_assistance_deadlines": [],
+  "withdrawal_and_refund_deadlines": [],
+  "date_rules": {
+    "date_format": "YYYY-MM-DD",
+    "datetime_format": "ISO_8601_WITH_TIMEZONE",
+    "timezone": "Asia/Kolkata",
+    "unknown_dates_must_be_null": true,
+    "date_changes_must_be_versioned": true,
+    "extended_deadlines_must_be_separate_events": true,
+    "original_deadline_must_be_preserved": true,
+    "late_fee_deadlines_must_be_separately_identified": true,
+    "payment_cutoff_time_must_be_recorded_when_published": true,
+    "official_notice_required_for_deadline_publication": true
+  },
+  "financial_event_fields": {
+    "required_identifiers": [
+      "event_id",
+      "event_type",
+      "academic_year",
+      "authority_id",
+      "programme",
+      "institution",
+      "source"
+    ],
+    "recommended_fields": [
+      "event_name",
+      "description",
+      "start_date",
+      "deadline",
+      "deadline_timezone",
+      "payment_amount",
+      "currency",
+      "payment_stage",
+      "payment_method",
+      "late_fee",
+      "refundability",
+      "applicability",
+      "source_document",
+      "verification_status"
+    ]
+  },
+  "notification_rules": {
+    "notify_before_deadline": true,
+    "default_reminder_intervals_days": [
+      7,
+      3,
+      1
+    ],
+    "reminder_timezone": "Asia/Kolkata",
+    "reminder_subject_to_user_consent": true,
+    "deadline_changes_require_updated_notification": true,
+    "unverified_deadlines_must_not_trigger_reminders": true
+  },
+  "publication_policy": {
+    "official_source_required": true,
+    "institution_and_authority_must_be_identified": true,
+    "academic_year_must_be_explicit": true,
+    "financial_and_academic_dates_must_be_separated": true,
+    "unverified_dates_must_not_be_published_as_confirmed": true,
+    "expired_deadlines_must_remain_historical": true,
+    "revised_deadlines_must_preserve_revision_history": true
+  },
+  "sources": [],
+  "change_history": [],
+  "notes": [
+    "Only financial deadlines belong in this dataset.",
+    "CAT examination dates and registration deadlines are separate from IIM admission payment deadlines.",
+    "IIM offer acceptance and admission payment schedules are institution-specific.",
+    "MAT, CMAT, XAT, GMAT, NMAT, SNAP and ATMA examination fees are excluded.",
+    "State MBA and MMS counselling deadlines must be sourced from the relevant state authority.",
+    "PGDM institutions may have independent application, admission and tuition payment schedules.",
+    "Executive MBA programmes may have separate financial deadlines.",
+    "Scholarship and reimbursement deadlines must be linked to the actual scheme and applicable student category.",
+    "A refund processing date must not be confused with a refund application deadline.",
+    "Do not invent dates, payment amounts, late fees or refund windows."
+  ]
+}

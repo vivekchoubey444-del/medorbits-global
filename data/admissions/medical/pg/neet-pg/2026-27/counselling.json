@@ -1,0 +1,798 @@
+{
+  "$schema": "../../../../../schemas/neet-pg-counselling.schema.json",
+  "metadata": {
+    "id": "neet-pg-counselling-2026-27",
+    "name": "NEET PG 2026-27 Counselling",
+    "description": "Counselling, registration fees, security deposits, seat allotment, admission and refund information for NEET PG 2026-27.",
+    "version": "2.0.0",
+    "status": "current_cycle",
+    "academic_year": "2026-2027",
+    "admission_year": 2026,
+    "examination_year": 2026,
+    "country": "India",
+    "language": "en",
+    "maintainer": "MedOrbits Global",
+    "created_at": null,
+    "updated_at": null,
+    "last_verified_at": null,
+    "license": "Proprietary"
+  },
+  "settings": {
+    "enabled": true,
+    "allow_public_display": false,
+    "allow_search": true,
+    "allow_filtering": true,
+    "allow_comparison": true,
+    "allow_download": true,
+    "allow_export": true,
+    "require_official_source": true,
+    "require_manual_verification": true,
+    "show_unverified_records": false,
+    "allow_historical_records": true,
+    "allow_fee_calculation": true,
+    "allow_refund_calculation": true,
+    "allow_round_wise_display": true,
+    "allow_quota_wise_display": true,
+    "allow_category_wise_display": true,
+    "allow_state_wise_display": true,
+    "allow_institution_wise_display": true,
+    "prevent_duplicate_fee_records": true,
+    "timezone": "Asia/Kolkata",
+    "currency": "INR",
+    "currency_symbol": "₹",
+    "default_sort": "authority_name",
+    "default_sort_order": "ascending",
+    "default_page_size": 25,
+    "maximum_page_size": 100
+  },
+  "admission": {
+    "examination_code": "NEET_PG_2026",
+    "examination_name": "National Eligibility cum Entrance Test Postgraduate",
+    "academic_year": "2026-2027",
+    "admission_year": 2026,
+    "examination_year": 2026,
+    "country": "India",
+    "examination_authority": "National Board of Examinations in Medical Sciences",
+    "central_counselling_authority": "Medical Counselling Committee",
+    "official_examination_website": "https://natboard.edu.in/",
+    "official_counselling_website": "https://mcc.nic.in/",
+    "verification_status": "pending"
+  },
+  "authorities": [
+    {
+      "code": "NBEMS",
+      "name": "National Board of Examinations in Medical Sciences",
+      "authority_type": "examination",
+      "website": "https://natboard.edu.in/",
+      "responsibilities": [
+        "neet_pg_examination",
+        "result",
+        "scorecard",
+        "official_examination_notifications"
+      ]
+    },
+    {
+      "code": "MCC",
+      "name": "Medical Counselling Committee",
+      "authority_type": "central_counselling",
+      "website": "https://mcc.nic.in/",
+      "responsibilities": [
+        "all_india_quota",
+        "central_institutions",
+        "deemed_universities",
+        "central_seat_allotment",
+        "central_vacancy_publication"
+      ]
+    },
+    {
+      "code": "STATE",
+      "name": "State Medical Counselling Authority",
+      "authority_type": "state_counselling",
+      "website": null,
+      "responsibilities": [
+        "state_quota",
+        "state_private_colleges",
+        "state_merit_lists",
+        "state_seat_allotment",
+        "state_counselling_notifications"
+      ]
+    },
+    {
+      "code": "INSTITUTION",
+      "name": "Medical Institution or University",
+      "authority_type": "institutional",
+      "website": null,
+      "responsibilities": [
+        "institutional_admission",
+        "institutional_fee_notifications",
+        "admission_reporting"
+      ]
+    }
+  ],
+  "course_categories": [
+    {
+      "code": "MD",
+      "name": "Doctor of Medicine",
+      "level": "postgraduate",
+      "enabled": true
+    },
+    {
+      "code": "MS",
+      "name": "Master of Surgery",
+      "level": "postgraduate",
+      "enabled": true
+    },
+    {
+      "code": "PG_DIPLOMA",
+      "name": "Postgraduate Diploma",
+      "level": "postgraduate",
+      "enabled": true
+    },
+    {
+      "code": "DNB",
+      "name": "Diplomate of National Board",
+      "level": "postgraduate",
+      "enabled": false,
+      "note": "Keep DNB counselling and admission data separate where the applicable authority or workflow differs."
+    },
+    {
+      "code": "OTHER",
+      "name": "Other Postgraduate Medical Programme",
+      "level": "postgraduate",
+      "enabled": false
+    }
+  ],
+  "counselling_types": [
+    {
+      "code": "AIQ",
+      "name": "All India Quota Counselling",
+      "authority": "MCC"
+    },
+    {
+      "code": "STATE",
+      "name": "State Quota Counselling",
+      "authority": "STATE"
+    },
+    {
+      "code": "DEEMED",
+      "name": "Deemed University Counselling",
+      "authority": "MCC"
+    },
+    {
+      "code": "CENTRAL",
+      "name": "Central Institution Counselling",
+      "authority": "MCC"
+    },
+    {
+      "code": "INSTITUTIONAL",
+      "name": "Institutional Counselling",
+      "authority": "INSTITUTION"
+    },
+    {
+      "code": "PRIVATE",
+      "name": "Private Institution Counselling",
+      "authority": "STATE"
+    },
+    {
+      "code": "OTHER",
+      "name": "Other Official Counselling",
+      "authority": null
+    }
+  ],
+  "quotas": [
+    {
+      "code": "AIQ",
+      "name": "All India Quota"
+    },
+    {
+      "code": "STATE",
+      "name": "State Quota"
+    },
+    {
+      "code": "DEEMED",
+      "name": "Deemed University Quota"
+    },
+    {
+      "code": "CENTRAL",
+      "name": "Central Institution Quota"
+    },
+    {
+      "code": "MANAGEMENT",
+      "name": "Management Quota"
+    },
+    {
+      "code": "NRI",
+      "name": "Non-Resident Indian Quota"
+    },
+    {
+      "code": "INSTITUTIONAL",
+      "name": "Institutional Quota"
+    },
+    {
+      "code": "OTHER",
+      "name": "Other Officially Defined Quota"
+    }
+  ],
+  "reservation_categories": [
+    {
+      "code": "UR",
+      "name": "Unreserved"
+    },
+    {
+      "code": "EWS",
+      "name": "Economically Weaker Section"
+    },
+    {
+      "code": "OBC_NCL",
+      "name": "Other Backward Classes - Non Creamy Layer"
+    },
+    {
+      "code": "SC",
+      "name": "Scheduled Caste"
+    },
+    {
+      "code": "ST",
+      "name": "Scheduled Tribe"
+    },
+    {
+      "code": "UR_PWD",
+      "name": "Unreserved Persons with Benchmark Disabilities"
+    },
+    {
+      "code": "EWS_PWD",
+      "name": "EWS Persons with Benchmark Disabilities"
+    },
+    {
+      "code": "OBC_NCL_PWD",
+      "name": "OBC-NCL Persons with Benchmark Disabilities"
+    },
+    {
+      "code": "SC_PWD",
+      "name": "SC Persons with Benchmark Disabilities"
+    },
+    {
+      "code": "ST_PWD",
+      "name": "ST Persons with Benchmark Disabilities"
+    },
+    {
+      "code": "OTHER",
+      "name": "Other Officially Defined Category"
+    }
+  ],
+  "counselling_rounds": [
+    {
+      "code": "ROUND_1",
+      "name": "Round 1",
+      "sequence": 1
+    },
+    {
+      "code": "ROUND_2",
+      "name": "Round 2",
+      "sequence": 2
+    },
+    {
+      "code": "ROUND_3",
+      "name": "Round 3",
+      "sequence": 3
+    },
+    {
+      "code": "STRAY",
+      "name": "Stray Vacancy Round",
+      "sequence": 4
+    },
+    {
+      "code": "SPECIAL_STRAY",
+      "name": "Special Stray Vacancy Round",
+      "sequence": 5
+    },
+    {
+      "code": "OTHER",
+      "name": "Other Official Round",
+      "sequence": 99
+    }
+  ],
+  "fee_categories": [
+    {
+      "code": "REGISTRATION",
+      "name": "Registration Fee",
+      "description": "Fee charged for registering for the applicable counselling process."
+    },
+    {
+      "code": "SECURITY_DEPOSIT",
+      "name": "Security Deposit",
+      "description": "Deposit collected under the applicable counselling rules."
+    },
+    {
+      "code": "PROCESSING",
+      "name": "Processing Fee",
+      "description": "Administrative or processing charge."
+    },
+    {
+      "code": "TUITION",
+      "name": "Tuition Fee",
+      "description": "Institutional course tuition charge."
+    },
+    {
+      "code": "ADMISSION",
+      "name": "Admission Fee",
+      "description": "Institutional admission charge."
+    },
+    {
+      "code": "HOSTEL",
+      "name": "Hostel Fee",
+      "description": "Accommodation-related charge."
+    },
+    {
+      "code": "MESS",
+      "name": "Mess Fee",
+      "description": "Food and mess-related charge."
+    },
+    {
+      "code": "UNIVERSITY",
+      "name": "University Fee",
+      "description": "University registration or affiliation charge."
+    },
+    {
+      "code": "OTHER",
+      "name": "Other Fee",
+      "description": "Other officially notified charge."
+    }
+  ],
+  "payment_frequencies": [
+    "one_time",
+    "annual",
+    "semester",
+    "monthly",
+    "installment",
+    "refundable_deposit",
+    "as_notified"
+  ],
+  "refund_types": [
+    "fully_refundable",
+    "partially_refundable",
+    "non_refundable",
+    "conditionally_refundable",
+    "forfeitable",
+    "as_per_official_rules",
+    "not_applicable"
+  ],
+  "payment_methods": [
+    "net_banking",
+    "debit_card",
+    "credit_card",
+    "upi",
+    "challan",
+    "bank_transfer",
+    "other_official_method"
+  ],
+  "payment_statuses": [
+    "pending",
+    "initiated",
+    "successful",
+    "failed",
+    "cancelled",
+    "refunded",
+    "partially_refunded",
+    "forfeited",
+    "under_review"
+  ],
+  "counselling_statuses": [
+    "not_started",
+    "registration_open",
+    "registration_closed",
+    "choice_filling_open",
+    "choice_filling_closed",
+    "allotment_pending",
+    "allotment_published",
+    "reporting_open",
+    "reporting_closed",
+    "withdrawal_open",
+    "completed",
+    "cancelled",
+    "postponed",
+    "under_review"
+  ],
+  "fee_records": [],
+  "registration_fees": [],
+  "security_deposits": [],
+  "processing_fees": [],
+  "round_wise_fees": [],
+  "state_wise_fees": [],
+  "course_wise_fees": [],
+  "quota_wise_fees": [],
+  "category_wise_fees": [],
+  "institution_wise_fees": [],
+  "refund_rules": [],
+  "counselling_schedule": [],
+  "seat_allotment_records": [],
+  "reporting_records": [],
+  "withdrawal_records": [],
+  "resignation_records": [],
+  "record_structure": {
+    "id": null,
+    "academic_year": "2026-2027",
+    "examination_code": "NEET_PG_2026",
+    "authority_code": null,
+    "counselling_type": null,
+    "course_code": null,
+    "course_name": null,
+    "institution_id": null,
+    "institution_name": null,
+    "state": null,
+    "quota_code": null,
+    "reservation_category": null,
+    "round_code": null,
+    "fee_category": null,
+    "fee_name": null,
+    "amount": null,
+    "currency": "INR",
+    "payment_frequency": null,
+    "refund_type": null,
+    "refund_amount": null,
+    "payment_method": null,
+    "payment_status": "pending",
+    "registration_start": null,
+    "registration_end": null,
+    "choice_filling_start": null,
+    "choice_filling_end": null,
+    "choice_locking_deadline": null,
+    "allotment_date": null,
+    "reporting_start": null,
+    "reporting_end": null,
+    "effective_from": null,
+    "effective_until": null,
+    "source_notification_id": null,
+    "source_document_url": null,
+    "source_url": null,
+    "source_published_at": null,
+    "source_accessed_at": null,
+    "record_status": "unverified",
+    "verification_status": "pending",
+    "verified_by": null,
+    "verified_at": null,
+    "notes": null
+  },
+  "counselling_process": [
+    {
+      "step": 1,
+      "code": "REGISTRATION",
+      "name": "Online Registration",
+      "description": "Register on the applicable official counselling portal.",
+      "status": "pending_official_schedule"
+    },
+    {
+      "step": 2,
+      "code": "FEE_PAYMENT",
+      "name": "Counselling Fee Payment",
+      "description": "Pay the applicable registration fee and security deposit according to the official notification.",
+      "status": "pending_official_schedule"
+    },
+    {
+      "step": 3,
+      "code": "CHOICE_FILLING",
+      "name": "Choice Filling",
+      "description": "Select eligible institutions, courses and specialities.",
+      "status": "pending_official_schedule"
+    },
+    {
+      "step": 4,
+      "code": "CHOICE_LOCKING",
+      "name": "Choice Locking",
+      "description": "Lock choices before the official deadline where required.",
+      "status": "pending_official_schedule"
+    },
+    {
+      "step": 5,
+      "code": "SEAT_ALLOTMENT",
+      "name": "Seat Allotment",
+      "description": "Review the official allotment result.",
+      "status": "pending_official_schedule"
+    },
+    {
+      "step": 6,
+      "code": "DOCUMENT_VERIFICATION",
+      "name": "Document Verification",
+      "description": "Complete verification according to the applicable counselling authority and institution.",
+      "status": "pending_official_schedule"
+    },
+    {
+      "step": 7,
+      "code": "REPORTING",
+      "name": "Institution Reporting",
+      "description": "Report to the allotted institution within the official reporting period.",
+      "status": "pending_official_schedule"
+    },
+    {
+      "step": 8,
+      "code": "ADMISSION_CONFIRMATION",
+      "name": "Admission Confirmation",
+      "description": "Complete admission formalities and retain official payment and reporting receipts.",
+      "status": "pending_official_schedule"
+    }
+  ],
+  "fee_calculation": {
+    "enabled": true,
+    "currency": "INR",
+    "rounding": "two_decimal_places",
+    "include_registration_fee": true,
+    "include_processing_fee": true,
+    "include_security_deposit": false,
+    "include_tuition_fee": false,
+    "include_hostel_fee": false,
+    "include_mess_fee": false,
+    "include_university_fee": false,
+    "separate_refundable_deposits": true,
+    "separate_institutional_charges": true,
+    "separate_one_time_and_recurring_fees": true,
+    "rules": [
+      "Do not treat a refundable security deposit as a non-refundable counselling fee.",
+      "Do not combine central counselling charges with institutional tuition fees.",
+      "Do not assume that a fee is refundable without an official rule.",
+      "Do not calculate a total when required fee components are missing.",
+      "Display the applicable authority, course, quota and counselling round.",
+      "Preserve the original official fee amount and effective date.",
+      "Do not interpret missing amounts as zero."
+    ]
+  },
+  "refund_management": {
+    "enabled": true,
+    "require_official_refund_policy": true,
+    "track_refund_eligibility": true,
+    "track_refund_deadlines": true,
+    "track_forfeiture_rules": true,
+    "track_partial_refunds": true,
+    "track_round_specific_rules": true,
+    "refund_statuses": [
+      "not_applicable",
+      "eligible",
+      "pending",
+      "initiated",
+      "processed",
+      "partially_processed",
+      "rejected",
+      "forfeited",
+      "under_review"
+    ],
+    "rules": [
+      "Refund eligibility must be based on the applicable official notification.",
+      "Do not assume that withdrawal automatically results in a full refund.",
+      "Keep registration fees separate from refundable security deposits.",
+      "Record the applicable withdrawal or resignation deadline.",
+      "Record any round-specific forfeiture conditions.",
+      "Preserve revisions to refund policies."
+    ]
+  },
+  "allotment_management": {
+    "enabled": true,
+    "track_round_wise_allotment": true,
+    "track_institution_wise_allotment": true,
+    "track_course_wise_allotment": true,
+    "track_speciality_wise_allotment": true,
+    "track_quota_wise_allotment": true,
+    "track_category_wise_allotment": true,
+    "track_reporting_status": true,
+    "track_joining_status": true,
+    "track_withdrawal_status": true,
+    "track_resignation_status": true,
+    "track_upgradation_status": true,
+    "require_official_allotment_source": true,
+    "allotment_statuses": [
+      "not_allotted",
+      "provisionally_allotted",
+      "allotted",
+      "reported",
+      "document_verified",
+      "joined",
+      "upgraded",
+      "withdrawn",
+      "resigned",
+      "cancelled"
+    ]
+  },
+  "comparison": {
+    "enabled": true,
+    "allow_authority_comparison": true,
+    "allow_state_comparison": true,
+    "allow_course_comparison": true,
+    "allow_institution_comparison": true,
+    "allow_quota_comparison": true,
+    "allow_category_comparison": true,
+    "allow_round_comparison": true,
+    "comparison_fields": [
+      "authority_code",
+      "counselling_type",
+      "course_code",
+      "institution_name",
+      "state",
+      "quota_code",
+      "reservation_category",
+      "round_code",
+      "fee_category",
+      "amount",
+      "refund_type",
+      "payment_frequency"
+    ],
+    "require_same_academic_year": true,
+    "require_same_fee_category": true,
+    "require_verified_records": true
+  },
+  "search": {
+    "enabled": true,
+    "search_fields": [
+      "authority_code",
+      "institution_name",
+      "course_name",
+      "state",
+      "quota_code",
+      "reservation_category",
+      "round_code",
+      "fee_name",
+      "fee_category"
+    ],
+    "filters": [
+      "academic_year",
+      "authority_code",
+      "counselling_type",
+      "course_code",
+      "institution_name",
+      "state",
+      "quota_code",
+      "reservation_category",
+      "round_code",
+      "fee_category",
+      "payment_frequency",
+      "refund_type",
+      "payment_status",
+      "verification_status"
+    ],
+    "case_sensitive": false,
+    "partial_match": true,
+    "full_text_search": true
+  },
+  "validation": {
+    "enabled": true,
+    "prevent_negative_amounts": true,
+    "prevent_invalid_refund_amounts": true,
+    "prevent_duplicate_records": true,
+    "require_academic_year": true,
+    "require_authority": true,
+    "require_fee_category": true,
+    "require_currency": true,
+    "require_source_reference": true,
+    "rules": [
+      "All fee amounts must be non-negative numeric values.",
+      "Currency must be explicitly identified.",
+      "Refund amounts must not exceed the applicable refundable amount.",
+      "Every fee record must identify its counselling authority.",
+      "Institutional fees must not be represented as central counselling fees.",
+      "Registration fees and security deposits must be recorded separately.",
+      "Round-specific charges must identify the applicable round.",
+      "Effective dates must follow the applicable official notification.",
+      "Missing amounts must remain null rather than being converted to zero.",
+      "Unverified records must not be publicly displayed as confirmed facts.",
+      "Historical and current admission cycles must remain separate."
+    ]
+  },
+  "verification": {
+    "status": "pending",
+    "verified": false,
+    "verification_required": true,
+    "require_official_source": true,
+    "require_manual_review": true,
+    "verification_methods": [
+      "official_nbems_notification_review",
+      "official_mcc_notification_review",
+      "official_state_counselling_notification_review",
+      "official_institution_fee_notification_review",
+      "official_refund_policy_review",
+      "official_counselling_schedule_review",
+      "official_seat_allotment_document_review"
+    ],
+    "verification_fields": [
+      "authority_code",
+      "academic_year",
+      "counselling_type",
+      "fee_category",
+      "amount",
+      "refund_type",
+      "effective_from",
+      "source_document_url",
+      "source_notification_id"
+    ],
+    "verified_by": null,
+    "verified_at": null,
+    "verification_notes": "Verify all fees, schedules, refund conditions, seat allotment rules and reporting deadlines against official 2026-27 notifications before publication."
+  },
+  "sources": {
+    "primary": [
+      {
+        "name": "National Board of Examinations in Medical Sciences",
+        "url": "https://natboard.edu.in/",
+        "scope": "NEET PG examination notifications, results and official examination information.",
+        "priority": 1
+      },
+      {
+        "name": "Medical Counselling Committee",
+        "url": "https://mcc.nic.in/",
+        "scope": "Central counselling registration, fees, deposits, schedules, allotments and refund policies.",
+        "priority": 2
+      },
+      {
+        "name": "National Medical Commission",
+        "url": "https://www.nmc.org.in/",
+        "scope": "Medical education regulations and recognised postgraduate medical institutions.",
+        "priority": 3
+      },
+      {
+        "name": "Ministry of Health and Family Welfare",
+        "url": "https://mohfw.gov.in/",
+        "scope": "Government policy and official medical education notifications.",
+        "priority": 4
+      }
+    ],
+    "state_authorities": [],
+    "institution_sources": [],
+    "official_notifications": [],
+    "source_policy": {
+      "official_sources_required": true,
+      "unofficial_sources_allowed_for_research": true,
+      "unofficial_sources_allowed_for_final_verification": false,
+      "require_source_url": true,
+      "require_publication_date": true,
+      "preserve_original_documents": true
+    }
+  },
+  "audit": {
+    "enabled": true,
+    "created_by": null,
+    "updated_by": null,
+    "last_reviewed_by": null,
+    "last_reviewed_at": null,
+    "change_history": [],
+    "fee_change_history": [],
+    "refund_policy_history": [],
+    "schedule_change_history": [],
+    "allotment_history": [],
+    "verification_history": [],
+    "publication_history": []
+  },
+  "statistics": {
+    "calculated": false,
+    "total_authorities": null,
+    "total_fee_records": null,
+    "total_registration_fee_records": null,
+    "total_security_deposit_records": null,
+    "total_processing_fee_records": null,
+    "total_refund_rules": null,
+    "total_counselling_events": null,
+    "total_allotment_records": null,
+    "total_reporting_records": null,
+    "total_verified_records": null,
+    "total_pending_records": null,
+    "last_calculated_at": null,
+    "calculation_method": "verified_records_only"
+  },
+  "publication": {
+    "status": "draft",
+    "published": false,
+    "published_at": null,
+    "published_by": null,
+    "public_api_enabled": false,
+    "search_index_enabled": false,
+    "allow_download": true,
+    "show_source_attribution": true,
+    "show_verification_badge": true,
+    "show_last_updated": true,
+    "show_academic_year": true,
+    "show_authority": true,
+    "show_refund_conditions": true,
+    "show_fee_breakdown": true,
+    "show_historical_label": true,
+    "disclaimer_required": true
+  },
+  "disclaimer": {
+    "title": "NEET PG 2026-27 Counselling and Fee Information",
+    "text": "This dataset is intended to organise NEET PG 2026-27 counselling information, including registration fees, security deposits, processing charges, institutional fees, refund rules and admission schedules. Actual fees, dates, refund eligibility and counselling procedures must be verified against the applicable official notifications issued by NBEMS, MCC, state counselling authorities and institutions. Fees and rules may differ by authority, course, quota, category, institution and counselling round. MedOrbits Global is an independent educational guidance platform and is not an official examination, counselling or regulatory authority. Applicants must consult the original official notifications before making payment or admission decisions.",
+    "official_confirmation_required": true
+  }
+}

@@ -1,26 +1,57 @@
 {
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$schema": "./state.config.schema.json",
   "name": "medorbits-local-agent-state",
-  "version": "1.0.0",
-  "description": "Local agent state management configuration for MedOrbits.",
+  "version": "2.0.0",
+  "description": "State management configuration for the MedOrbits Local Agent, including persistence, recovery, security, storage limits and lifecycle policies.",
   "enabled": true,
 
   "runtime": {
     "environment": "development",
     "mode": "local",
     "persistence": true,
-    "autoInitialize": true
+    "autoInitialize": true,
+    "timezone": "UTC",
+    "failOnInvalidConfiguration": true
   },
 
   "storage": {
     "root": ".medorbits-local-agent/state",
-    "agent": ".medorbits-local-agent/state/agent",
-    "sessions": ".medorbits-local-agent/state/sessions",
-    "cache": ".medorbits-local-agent/state/cache",
-    "logs": ".medorbits-local-agent/state/logs",
-    "temporary": ".medorbits-local-agent/state/tmp",
     "format": "json",
-    "encoding": "utf-8"
+    "encoding": "utf-8",
+    "directories": {
+      "agent": ".medorbits-local-agent/state/agent",
+      "sessions": ".medorbits-local-agent/state/sessions",
+      "checkpoints": ".medorbits-local-agent/state/checkpoints",
+      "tasks": ".medorbits-local-agent/state/tasks",
+      "workflows": ".medorbits-local-agent/state/workflows",
+      "integrations": ".medorbits-local-agent/state/integrations",
+      "synchronization": ".medorbits-local-agent/state/synchronization",
+      "recovery": ".medorbits-local-agent/state/recovery",
+      "quarantine": ".medorbits-local-agent/state/quarantine"
+    },
+    "externalDirectories": {
+      "cache": ".medorbits-local-agent/cache",
+      "logs": ".medorbits-local-agent/logs",
+      "temporary": ".medorbits-local-agent/runtime/tmp"
+    },
+    "pathPolicy": {
+      "allowAbsolutePaths": false,
+      "allowPathTraversal": false,
+      "allowSymbolicLinks": false,
+      "resolvePathsBeforeAccess": true,
+      "restrictAccessToProjectRoot": true
+    }
+  },
+
+  "initialization": {
+    "enabled": true,
+    "createDirectories": true,
+    "createMissingFiles": false,
+    "preserveExistingState": true,
+    "validateExistingState": true,
+    "failOnPermissionErrors": true,
+    "directoryPermissions": "0700",
+    "filePermissions": "0600"
   },
 
   "persistence": {
@@ -29,38 +60,169 @@
     "saveIntervalMs": 30000,
     "atomicWrites": true,
     "prettyPrint": true,
-    "createDirectories": true
+    "createDirectories": true,
+    "flushBeforeShutdown": true,
+    "validateBeforeWrite": true,
+    "writeTemporarySuffix": ".tmp",
+    "replaceExistingAtomically": true,
+    "preservePreviousValidState": true,
+    "maximumWriteRetries": 3,
+    "retryDelayMs": 500
   },
 
   "recovery": {
     "enabled": true,
-    "restoreOnStartup": true,
+    "restoreOnStartup": false,
     "backupBeforeWrite": true,
     "maxBackups": 5,
-    "recoverCorruptedState": false
+    "recoverCorruptedState": false,
+    "verifyBeforeRestore": true,
+    "requireValidChecksum": true,
+    "requireExplicitRestoreAuthorization": true,
+    "restoreToStagingFirst": true,
+    "preserveOriginalCorruptedFiles": true,
+    "quarantineCorruptedState": true,
+    "automaticRollback": false,
+    "recoveryDirectory": ".medorbits-local-agent/state/recovery",
+    "quarantineDirectory": ".medorbits-local-agent/state/quarantine"
+  },
+
+  "checkpoints": {
+    "enabled": true,
+    "automaticCreation": false,
+    "createBeforePrivilegedOperations": true,
+    "directory": ".medorbits-local-agent/state/checkpoints",
+    "format": "json",
+    "includeRuntimeMetadata": true,
+    "includeSensitiveData": false,
+    "verifyBeforeRestore": true,
+    "maximumCheckpoints": 20,
+    "retentionDays": 30
+  },
+
+  "sessions": {
+    "enabled": true,
+    "persistence": true,
+    "directory": ".medorbits-local-agent/state/sessions",
+    "maximumSessionFiles": 100,
+    "expirationEnabled": true,
+    "expirationHours": 24,
+    "saveOnShutdown": true,
+    "restoreOnStartup": false,
+    "includeCredentials": false,
+    "includeAccessTokens": false,
+    "validateSessionOwnership": true
+  },
+
+  "tasks": {
+    "enabled": true,
+    "persistence": true,
+    "directory": ".medorbits-local-agent/state/tasks",
+    "resumeInterruptedTasks": false,
+    "restorePendingTasks": false,
+    "preserveExecutionHistory": true,
+    "maximumTaskRecords": 1000,
+    "requireTaskAuthorization": true,
+    "recordTaskLifecycle": true
+  },
+
+  "workflows": {
+    "enabled": true,
+    "persistence": true,
+    "directory": ".medorbits-local-agent/state/workflows",
+    "resumeInterruptedWorkflows": false,
+    "automaticExecutionOnRestore": false,
+    "preserveWorkflowDefinitions": true,
+    "preserveExecutionState": true,
+    "validateWorkflowBeforeRestore": true,
+    "requireExecutionAuthorization": true
+  },
+
+  "integrations": {
+    "enabled": true,
+    "directory": ".medorbits-local-agent/state/integrations",
+    "persistConnectionMetadata": true,
+    "persistCredentials": false,
+    "persistAccessTokens": false,
+    "persistRefreshTokens": false,
+    "persistAuthorizationResults": false,
+    "encryptSensitiveMetadata": true,
+    "requireExplicitAuthorization": true
+  },
+
+  "synchronization": {
+    "enabled": false,
+    "directory": ".medorbits-local-agent/state/synchronization",
+    "persistSynchronizationState": true,
+    "persistCursors": true,
+    "persistOffsets": true,
+    "automaticSynchronization": false,
+    "resumeInterruptedSynchronization": false,
+    "requireAuthorization": true,
+    "conflictResolution": "manual"
   },
 
   "security": {
     "encryptSensitiveState": true,
     "storeCredentials": false,
     "storeAccessTokens": false,
+    "storeRefreshTokens": false,
     "restrictFilePermissions": true,
-    "excludeSecretsFromLogs": true
+    "excludeSecretsFromLogs": true,
+    "redactSensitiveData": true,
+    "validateFileOwnership": true,
+    "rejectUnexpectedFileTypes": true,
+    "rejectSymbolicLinks": true,
+    "rejectPathTraversal": true,
+    "requireEncryptionKeyFromEnvironment": true,
+    "allowPlaintextEncryptionFallback": false,
+    "keyRotationSupported": true,
+    "keyStorage": "external_environment_or_secret_manager"
+  },
+
+  "integrity": {
+    "enabled": true,
+    "algorithm": "sha256",
+    "verifyBeforeRead": true,
+    "verifyAfterWrite": true,
+    "verifyBeforeRestore": true,
+    "detectUnexpectedModification": true,
+    "rejectChecksumMismatch": true,
+    "recordIntegrityFailures": true,
+    "quarantineInvalidFiles": true
   },
 
   "limits": {
     "maxStateFileSizeBytes": 10485760,
     "maxSessionFiles": 100,
+    "maxCheckpointFiles": 20,
+    "maxTaskRecords": 1000,
+    "maxWorkflowRecords": 500,
+    "maxIntegrationRecords": 200,
     "maxCacheSizeBytes": 52428800,
-    "maxLogFiles": 10
+    "maxLogFiles": 10,
+    "maxRecoveryFiles": 50,
+    "maxQuarantineFiles": 100,
+    "maxJsonNestingDepth": 32,
+    "maxJsonArrayItems": 10000,
+    "maxJsonObjectProperties": 10000
   },
 
   "cleanup": {
-    "enabled": true,
-    "removeExpiredSessions": true,
-    "removeTemporaryFiles": true,
-    "removeExpiredCache": true,
-    "retentionDays": 30
+    "enabled": false,
+    "automaticExecution": false,
+    "requireExplicitAuthorization": true,
+    "removeExpiredSessions": false,
+    "removeTemporaryFiles": false,
+    "removeExpiredCache": false,
+    "removeExpiredCheckpoints": false,
+    "removeExpiredRecoveryFiles": false,
+    "removeQuarantinedFiles": false,
+    "retentionDays": 30,
+    "preserveLatestValidState": true,
+    "preserveLastKnownGoodState": true,
+    "dryRunByDefault": true,
+    "auditCleanupOperations": true
   },
 
   "logging": {
@@ -68,15 +230,70 @@
     "level": "info",
     "includeTimestamps": true,
     "includeStackTrace": false,
-    "redactSensitiveData": true
+    "redactSensitiveData": true,
+    "logStateReads": false,
+    "logStateWrites": true,
+    "logRecoveryOperations": true,
+    "logIntegrityFailures": true,
+    "logCleanupOperations": true,
+    "logPermissionFailures": true
+  },
+
+  "concurrency": {
+    "enabled": true,
+    "useFileLocks": true,
+    "lockDirectory": ".medorbits-local-agent/state/agent",
+    "lockTimeoutMs": 5000,
+    "staleLockRecovery": "manual",
+    "preventConcurrentWrites": true,
+    "singleWriterPerStateFile": true,
+    "atomicRenameRequired": true
   },
 
   "git": {
     "trackConfiguration": true,
     "trackRuntimeState": false,
     "trackSessions": false,
+    "trackCheckpoints": false,
+    "trackTasks": false,
+    "trackWorkflows": false,
+    "trackIntegrations": false,
+    "trackSynchronization": false,
+    "trackRecovery": false,
+    "trackQuarantine": false,
     "trackCache": false,
     "trackLogs": false,
     "trackTemporaryFiles": false
+  },
+
+  "failureHandling": {
+    "failClosedOnInvalidState": true,
+    "failClosedOnIntegrityFailure": true,
+    "failClosedOnPermissionFailure": true,
+    "preserveOriginalDataOnWriteFailure": true,
+    "retryTransientWriteFailures": true,
+    "maximumRetries": 3,
+    "allowPartialStateWrites": false,
+    "allowAutomaticCorruptionRepair": false,
+    "reportRecoveryFailure": true
+  },
+
+  "shutdown": {
+    "flushPendingWrites": true,
+    "waitForActiveWrites": true,
+    "maximumWaitMs": 10000,
+    "saveSessionState": true,
+    "saveRuntimeMetadata": true,
+    "releaseFileLocks": true,
+    "verifyFinalState": true
+  },
+
+  "metadata": {
+    "owner": "MedOrbits Global",
+    "project": "MedOrbits Local Agent",
+    "policy": "MO-LOCAL-STATE-001",
+    "lastReviewed": "2026-12-21",
+    "configurationStatus": "active",
+    "notes": "Declarative configuration. Runtime behavior depends on explicit implementation and validation."
   }
 }

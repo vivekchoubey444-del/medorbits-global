@@ -1,0 +1,292 @@
+{
+  "$schema": "../../../../../schemas/law-ug-fee-seat-matrix.schema.json",
+  "version": "2.0.0",
+  "dataset": "law-ug-fee-seat-matrix",
+  "academic_year": "2026-27",
+  "status": "current_cycle",
+  "category": "law",
+  "level": "ug",
+  "currency": "INR",
+  "timezone": "Asia/Kolkata",
+  "last_updated": null,
+  "verification": {
+    "status": "pending",
+    "verified_at": null,
+    "verified_by": null,
+    "review_required": true,
+    "notes": "All financial amounts, quota-specific charges, deposits, concessions and refund conditions must be verified against official institutional fee schedules and admission notifications."
+  },
+  "scope": {
+    "description": "Financial structures associated with undergraduate law programmes, institutional seat categories, admission quotas and applicable fee classifications.",
+    "included_programmes": [
+      "BA_LLB",
+      "BBA_LLB",
+      "BSC_LLB",
+      "BCOM_LLB",
+      "BLS_LLB",
+      "LLB_INTEGRATED",
+      "OTHER"
+    ],
+    "included_examinations": [
+      "CLAT_UG",
+      "AILET_UG",
+      "CUET_UG",
+      "MH_CET_LAW",
+      "KLEE",
+      "TS_LAWCET",
+      "AP_LAWCET",
+      "TG_LAWCET",
+      "RULET",
+      "ULSAT",
+      "SLAT",
+      "UNIVERSITY_ENTRANCE_EXAM",
+      "INSTITUTIONAL_EXAM",
+      "MERIT_BASED",
+      "OTHER"
+    ],
+    "included_financial_categories": [
+      "GENERAL",
+      "SC",
+      "ST",
+      "OBC",
+      "EWS",
+      "PWD",
+      "MINORITY",
+      "STATE_QUOTA",
+      "ALL_INDIA_QUOTA",
+      "INSTITUTIONAL_QUOTA",
+      "MANAGEMENT_QUOTA",
+      "NRI",
+      "FOREIGN_NATIONAL",
+      "OTHER"
+    ],
+    "excluded_data": [
+      "Sanctioned seat intake",
+      "Approved seat intake",
+      "Counselling seat availability",
+      "Seat allotment counts",
+      "Occupied seats",
+      "Vacant seats",
+      "Opening ranks",
+      "Closing ranks",
+      "Admission merit positions"
+    ]
+  },
+  "authorities": [
+    {
+      "id": "CLAT_CONSORTIUM",
+      "name": "Consortium of National Law Universities",
+      "scope": "CLAT UG participating NLU counselling and applicable financial payment rules",
+      "official_website": "https://consortiumofnlus.ac.in/",
+      "verification_status": "pending"
+    },
+    {
+      "id": "NLU_DELHI",
+      "name": "National Law University Delhi",
+      "scope": "AILET UG institutional fee and category-specific financial rules",
+      "official_website": "https://nludelhi.ac.in/",
+      "verification_status": "pending"
+    },
+    {
+      "id": "NTA",
+      "name": "National Testing Agency",
+      "scope": "CUET UG examination; participating universities determine their own financial admission rules",
+      "official_website": "https://exams.nta.ac.in/CUET-UG/",
+      "verification_status": "pending"
+    },
+    {
+      "id": "STATE_AUTHORITIES",
+      "name": "State counselling and admission authorities",
+      "scope": "State-specific financial structures and applicable category concessions",
+      "official_website": null,
+      "verification_status": "pending"
+    },
+    {
+      "id": "UNIVERSITIES_AND_INSTITUTIONS",
+      "name": "Universities and law institutions",
+      "scope": "Institution-specific tuition, deposits, fee concessions and quota-related charges",
+      "official_website": null,
+      "verification_status": "pending"
+    }
+  ],
+  "financial_components": [
+    {
+      "id": "TUITION_FEE",
+      "name": "Tuition fee",
+      "description": "Programme tuition charges for the applicable academic period."
+    },
+    {
+      "id": "ADMISSION_FEE",
+      "name": "Admission fee",
+      "description": "One-time institutional admission charges."
+    },
+    {
+      "id": "COUNSELLING_FEE",
+      "name": "Counselling fee",
+      "description": "Charges for counselling registration, processing or seat acceptance."
+    },
+    {
+      "id": "SECURITY_DEPOSIT",
+      "name": "Security deposit",
+      "description": "Deposits collected under the institution's published financial policy."
+    },
+    {
+      "id": "DEVELOPMENT_FEE",
+      "name": "Development fee",
+      "description": "Institutional development charges where officially applicable."
+    },
+    {
+      "id": "LIBRARY_FEE",
+      "name": "Library fee",
+      "description": "Library and academic resource charges."
+    },
+    {
+      "id": "EXAMINATION_FEE",
+      "name": "Institutional examination fee",
+      "description": "Academic examination charges collected by the institution, excluding entrance examination application fees."
+    },
+    {
+      "id": "HOSTEL_FEE",
+      "name": "Hostel fee",
+      "description": "Accommodation charges where hostel facilities are allotted."
+    },
+    {
+      "id": "MESS_FEE",
+      "name": "Mess fee",
+      "description": "Food and mess charges where applicable."
+    },
+    {
+      "id": "OTHER",
+      "name": "Other financial component",
+      "description": "Other officially documented institutional charges."
+    }
+  ],
+  "quota_categories": [
+    {
+      "id": "ALL_INDIA_QUOTA",
+      "name": "All India quota",
+      "description": "Financial classification applicable where the institution officially defines an All India admission category."
+    },
+    {
+      "id": "STATE_QUOTA",
+      "name": "State quota",
+      "description": "Financial classification applicable to institutionally defined state admission categories."
+    },
+    {
+      "id": "GENERAL",
+      "name": "General category",
+      "description": "General admission category where institution-specific fee rules identify it."
+    },
+    {
+      "id": "RESERVED_CATEGORY",
+      "name": "Reserved category",
+      "description": "Applicable category-specific concessions or fee arrangements under verified rules."
+    },
+    {
+      "id": "EWS",
+      "name": "Economically Weaker Section",
+      "description": "Financial provisions applicable under verified institutional or government rules."
+    },
+    {
+      "id": "PWD",
+      "name": "Persons with Disabilities",
+      "description": "Applicable financial concessions or assistance under verified rules."
+    },
+    {
+      "id": "NRI",
+      "name": "Non-Resident Indian",
+      "description": "Institution-specific NRI fee classification where officially offered."
+    },
+    {
+      "id": "FOREIGN_NATIONAL",
+      "name": "Foreign national",
+      "description": "Institution-specific fee classification for eligible foreign nationals."
+    },
+    {
+      "id": "MANAGEMENT_QUOTA",
+      "name": "Management quota",
+      "description": "Financial classification only where the institution is legally authorised to offer such seats and publishes the applicable fee schedule."
+    },
+    {
+      "id": "INSTITUTIONAL_QUOTA",
+      "name": "Institutional quota",
+      "description": "Institution-specific financial category where officially defined."
+    },
+    {
+      "id": "OTHER",
+      "name": "Other category",
+      "description": "Other officially documented admission and financial classifications."
+    }
+  ],
+  "institutions": [],
+  "financial_seat_records": [],
+  "fee_rules": [],
+  "concessions": [],
+  "scholarships": [],
+  "refund_rules": [],
+  "financial_fields": {
+    "amount": null,
+    "currency": "INR",
+    "frequency": [
+      "ONE_TIME",
+      "PER_SEMESTER",
+      "PER_YEAR",
+      "FULL_PROGRAMME",
+      "AS_APPLICABLE"
+    ],
+    "refundability": [
+      "REFUNDABLE",
+      "NON_REFUNDABLE",
+      "PARTIALLY_REFUNDABLE",
+      "CONDITIONALLY_REFUNDABLE",
+      "NOT_SPECIFIED"
+    ],
+    "applicability": [
+      "ALL_STUDENTS",
+      "CATEGORY_SPECIFIC",
+      "QUOTA_SPECIFIC",
+      "HOSTEL_RESIDENTS",
+      "INSTITUTION_SPECIFIC",
+      "PROGRAMME_SPECIFIC",
+      "OTHER"
+    ]
+  },
+  "data_separation": {
+    "education_seat_matrix": "data/education/law/ug/2026-27/seat-matrix.json",
+    "financial_seat_matrix": "data/fees/law/ug/2026-27/seat-matrix.json",
+    "rules": [
+      "Do not store actual seat counts in this fee dataset.",
+      "Do not store opening or closing ranks in this fee dataset.",
+      "Do not store admission allotment or vacancy statistics here.",
+      "Store only verified financial amounts and fee classifications.",
+      "Do not assume a fee difference between categories without an official source.",
+      "Do not assume management or NRI quota availability at an institution."
+    ]
+  },
+  "publication_policy": {
+    "official_source_required": true,
+    "institution_must_be_identified": true,
+    "programme_must_be_identified": true,
+    "academic_year_must_be_explicit": true,
+    "quota_applicability_must_be_verified": true,
+    "financial_amounts_must_be_verified": true,
+    "refund_conditions_must_be_disclosed": true,
+    "unverified_fee_amounts_must_not_be_published": true,
+    "estimated_fees_must_not_be_presented_as_official": true,
+    "actual_seat_counts_must_remain_in_education_data": true
+  },
+  "sources": [],
+  "change_history": [],
+  "notes": [
+    "This dataset represents financial structures only, not an actual seat availability or admission matrix.",
+    "Undergraduate law fee structures differ across NLUs, state universities, private universities and affiliated colleges.",
+    "CLAT UG counselling payments must be distinguished from institutional tuition and admission fees.",
+    "AILET UG admission fees are specific to National Law University Delhi.",
+    "CUET UG examination fees must not be recorded as university counselling or tuition charges.",
+    "Category-based concessions must be supported by applicable government or institutional rules.",
+    "Management and NRI fee categories must not be assumed to exist at every institution.",
+    "Hostel and mess charges must be separated from academic tuition.",
+    "Refundability and payment frequency must be recorded exactly as published by the authority.",
+    "All unverified financial records remain empty until supported by official documentation."
+  ]
+}

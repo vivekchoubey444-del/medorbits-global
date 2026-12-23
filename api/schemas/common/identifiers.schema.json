@@ -1,0 +1,131 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://medorbits.in/api/schemas/common/identifiers.schema.json",
+  "title": "MedOrbits Common Identifier Schemas",
+  "description": "Reusable identifier definitions for API requests, responses, database resources, and external integrations.",
+  "$defs": {
+    "uuid": {
+      "type": "string",
+      "format": "uuid",
+      "minLength": 36,
+      "maxLength": 36,
+      "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+      "description": "Universally unique identifier."
+    },
+    "id": {
+      "oneOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+        },
+        {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        }
+      ],
+      "description": "Generic resource identifier."
+    },
+    "databaseId": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991,
+      "description": "Positive database primary key."
+    },
+    "stringId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$",
+      "description": "Alphanumeric string identifier."
+    },
+    "publicId": {
+      "type": "string",
+      "minLength": 8,
+      "maxLength": 64,
+      "pattern": "^[A-Za-z0-9_-]+$",
+      "description": "Public-facing resource identifier."
+    },
+    "slug": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 160,
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+      "description": "URL-safe lowercase resource slug."
+    },
+    "referenceCode": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 64,
+      "pattern": "^[A-Z0-9]+(?:[-_][A-Z0-9]+)*$",
+      "description": "Human-readable reference code."
+    },
+    "externalId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 255,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+      "description": "Identifier assigned by an external system."
+    },
+    "organizationId": {
+      "$ref": "#/$defs/uuid",
+      "description": "Organization UUID."
+    },
+    "userId": {
+      "$ref": "#/$defs/uuid",
+      "description": "User UUID."
+    },
+    "sessionId": {
+      "$ref": "#/$defs/uuid",
+      "description": "Session UUID."
+    },
+    "requestId": {
+      "$ref": "#/$defs/uuid",
+      "description": "Unique API request UUID."
+    },
+    "correlationId": {
+      "$ref": "#/$defs/uuid",
+      "description": "Distributed request correlation UUID."
+    },
+    "transactionId": {
+      "$ref": "#/$defs/uuid",
+      "description": "Transaction UUID."
+    },
+    "applicationId": {
+      "$ref": "#/$defs/uuid",
+      "description": "Admission or service application UUID."
+    },
+    "documentId": {
+      "$ref": "#/$defs/uuid",
+      "description": "Document resource UUID."
+    },
+    "courseId": {
+      "$ref": "#/$defs/uuid",
+      "description": "Course resource UUID."
+    },
+    "collegeId": {
+      "$ref": "#/$defs/uuid",
+      "description": "College resource UUID."
+    },
+    "jobId": {
+      "$ref": "#/$defs/uuid",
+      "description": "Job resource UUID."
+    },
+    "paymentId": {
+      "$ref": "#/$defs/uuid",
+      "description": "Payment resource UUID."
+    },
+    "compositeId": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 5,
+      "items": {
+        "$ref": "#/$defs/id"
+      },
+      "description": "Composite resource identifier."
+    }
+  },
+  "additionalProperties": false
+}

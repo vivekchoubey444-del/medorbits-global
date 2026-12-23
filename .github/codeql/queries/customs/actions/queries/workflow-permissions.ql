@@ -1,167 +1,48 @@
 /**
- * ============================================================================
- * MEDORBITS GLOBAL | CODEQL WORKFLOW PERMISSIONS AUDIT
- * ============================================================================
- * File: /.github/codeql/queries/customs/actions/queries/workflow-permissions.ql
- * Version: 2.0.0
- *
- * Query: medorbits/actions-excessive-workflow-permissions
- * Language: GitHub Actions
- * Kind: problem
- * Severity: warning
- * Precision: medium
- *
- * PURPOSE
- *   Identify potentially excessive GitHub Actions token permissions,
- *   unrestricted write access and missing least-privilege configuration.
- *
- * DETECTION COVERAGE
- *   - permissions: write-all
- *   - Wildcard write permissions.
- *   - Broad repository write permissions.
- *   - Contents write access.
- *   - Pull-request and issue write access.
- *   - Actions and checks write access.
- *   - Deployment and package write access.
- *   - Security-events write access.
- *   - ID-token write access.
- *   - Missing explicit permission declarations.
- *
- * SECURITY POLICY
- *   - Default to permissions: {} where appropriate.
- *   - Grant only permissions required by individual jobs.
- *   - Prefer read-only access.
- *   - Separate build, validation and deployment privileges.
- *   - Review third-party actions receiving privileged tokens.
- *
- * LIMITATION
- *   WorkflowStep.getRun() represents a shell script, not the complete
- *   workflow YAML. Workflow-level permissions must be inspected using
- *   a workflow configuration parser.
- * ============================================================================
+ * @name Potentially unsafe GitHub Actions permission handling
+ * @description Identifies JavaScript code that accesses or modifies
+ *              GitHub Actions permission-related configuration.
+ *              Review whether workflow permissions follow the principle
+ *              of least privilege and whether tokens are appropriately scoped.
+ * @kind problem
+ * @problem.severity warning
+ * @security-severity 6.0
+ * @precision low
+ * @id medorbits/actions/workflow-permissions
+ * @tags security
+ *       external/cwe/cwe-250
+ *       external/cwe/cwe-269
  */
 
-import codeql.actions
+import javascript
 
 /**
- * Detect unrestricted write-all permissions.
+ * Identifies permission-related property names.
  */
-predicate hasWriteAllPermissions(string workflowContent) {
-  workflowContent.regexpMatch(
-    "(?im)^\\s*permissions\\s*:\\s*write-all\\s*(#.*)?$"
-  )
+private predicate isPermissionProperty(string name) {
+  name = [
+    "permissions",
+    "permission",
+    "GITHUB_TOKEN",
+    "github_token",
+    "token",
+    "contents",
+    "actions",
+    "checks",
+    "deployments",
+    "issues",
+    "packages",
+    "pull-requests",
+    "security-events",
+    "statuses"
+  ]
 }
 
 /**
- * Detect wildcard write permissions.
+ * Identifies access to permission-related configuration.
  */
-predicate hasWildcardWritePermissions(string workflowContent) {
-  workflowContent.regexpMatch(
-    "(?is).*permissions\\s*:\\s*"
-    + "([\\s\\S]{0,500})"
-    + "\\*\\s*:\\s*write.*"
-  )
-}
-
-/**
- * Detect explicit broad write permissions.
- */
-predicate hasBroadWritePermissions(string workflowContent) {
-  workflowContent.regexpMatch(
-    "(?is).*permissions\\s*:\\s*"
-    + "([\\s\\S]{0,1500})"
-    + "(contents|actions|checks|deployments|packages|"
-    + "pull-requests|issues|security-events|id-token|"
-    + "statuses|discussions|attestations)"
-    + "\\s*:\\s*write.*"
-  )
-}
-
-/**
- * Detect repository-wide write permission indicators.
- */
-predicate hasRepositoryWritePermissions(string workflowContent) {
-  workflowContent.regexpMatch(
-    "(?is).*permissions\\s*:\\s*"
-    + "([\\s\\S]{0,1000})"
-    + "contents\\s*:\\s*write.*"
-  )
-}
-
-/**
- * Detect pull-request and issue write permissions.
- */
-predicate hasCollaborationWritePermissions(string workflowContent) {
-  workflowContent.regexpMatch(
-    "(?is).*permissions\\s*:\\s*"
-    + "([\\s\\S]{0,1000})"
-    + "(pull-requests|issues|discussions)"
-    + "\\s*:\\s*write.*"
-  )
-}
-
-/**
- * Detect deployment-related write permissions.
- */
-predicate hasDeploymentWritePermissions(string workflowContent) {
-  workflowContent.regexpMatch(
-    "(?is).*permissions\\s*:\\s*"
-    + "([\\s\\S]{0,1000})"
-    + "(deployments|packages|id-token|attestations)"
-    + "\\s*:\\s*write.*"
-  )
-}
-
-/**
- * Detect missing explicit permission declarations.
- *
- * This predicate is only meaningful when workflowContent represents
- * the complete workflow configuration.
- */
-predicate lacksExplicitPermissions(string workflowContent) {
-  not workflowContent.regexpMatch(
-    "(?im)^\\s*permissions\\s*:.*"
-  )
-}
-
-/**
- * Identify potentially excessive permission configurations.
- */
-predicate hasExcessivePermissions(string workflowContent) {
-  hasWriteAllPermissions(workflowContent)
-  or
-  hasWildcardWritePermissions(workflowContent)
-  or
-  hasBroadWritePermissions(workflowContent)
-}
-
-/**
- * Identify potentially insufficiently restricted configurations.
- */
-predicate requiresPermissionReview(string workflowContent) {
-  hasExcessivePermissions(workflowContent)
-  or
-  hasRepositoryWritePermissions(workflowContent)
-  or
-  hasCollaborationWritePermissions(workflowContent)
-  or
-  hasDeploymentWritePermissions(workflowContent)
-  or
-  lacksExplicitPermissions(workflowContent)
-}
-
-/**
- * Report potentially excessive GitHub Actions permissions.
- *
- * IMPORTANT:
- * This step-level implementation only detects permission declarations
- * if they are actually represented in the analyzed string.
- */
-from WorkflowStep step
+from PropAccess access
 where
-  requiresPermissionReview(step.getRun())
-select step,
-  "Review GitHub Actions permissions for excessive privileges or missing "
-  + "least-privilege configuration. Define explicit minimum permissions "
-  + "at workflow and job level. Prefer permissions: {} as the workflow "
-  + "baseline and grant narrowly scoped permissions only where required."
+  isPermissionProperty(access.getPropertyName())
+select access,
+  "Permission-related configuration or token access detected. Review workflow token scope, write permissions, and least-privilege requirements."

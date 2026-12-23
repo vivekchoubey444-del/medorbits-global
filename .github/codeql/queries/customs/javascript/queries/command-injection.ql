@@ -2,23 +2,28 @@
  * ============================================================================
  * MEDORBITS GLOBAL | CODEQL JAVASCRIPT COMMAND INJECTION DETECTION
  * ============================================================================
- * File: /.github/codeql/queries/customs/javascript/queries/command-injection.ql
- * Version: 2.0.0
+ * File: .github/codeql/queries/customs/javascript/queries/command-injection.ql
+ * Version: 2.1.0
+ * Project version: 3.2.3
+ * Policy: MO-CODEQL-JAVASCRIPT-001
  *
  * Query: medorbits/javascript-command-injection
  * Language: JavaScript / TypeScript
  * Kind: path-problem
  * Severity: error
+ * Security severity: 9.8
  * Precision: high
  *
  * PURPOSE
- *   Detect untrusted data flowing into operating-system command execution
- *   APIs in JavaScript and TypeScript applications.
+ *   Detect potentially untrusted data flowing into operating-system command
+ *   execution APIs in JavaScript and TypeScript applications.
+ *
+ * DETECTION
+ *   Uses the standard CodeQL command-injection taint-tracking configuration.
  *
  * SOURCES
- *   - HTTP request parameters.
+ *   - HTTP request parameters and bodies.
  *   - URL query parameters.
- *   - Request bodies.
  *   - HTTP headers.
  *   - Environment-controlled input.
  *   - External API responses.
@@ -26,42 +31,57 @@
  * SINKS
  *   - child_process.exec().
  *   - child_process.execSync().
- *   - child_process.execFile() with shell execution.
- *   - child_process.spawn() with shell execution.
+ *   - child_process.execFile() where shell execution is enabled.
+ *   - child_process.spawn() where shell execution is enabled.
  *   - Other sinks modeled by the standard CodeQL library.
  *
- * SECURITY
+ * SECURITY REQUIREMENTS
  *   - Prefer execFile() or spawn() with argument arrays.
  *   - Keep shell execution disabled.
- *   - Validate arguments against strict allowlists.
+ *   - Validate arguments using strict allowlists.
  *   - Never concatenate untrusted input into shell commands.
  *
+ * VALIDATION
+ *   Compilation and regression testing are required before release.
  * ============================================================================
+ */
+
+/**
+ * @name Potential command injection
+ * @description Untrusted data flowing into operating-system command execution
+ *              APIs may allow an attacker to execute arbitrary commands.
+ * @kind path-problem
+ * @problem.severity error
+ * @security-severity 9.8
+ * @precision high
+ * @id medorbits/javascript-command-injection
+ * @tags security
+ *       external/cwe/cwe-078
+ *       external/cwe/cwe-088
  */
 
 import javascript
 import semmle.javascript.security.dataflow.CommandInjectionQuery
 
 /**
- * Standard CodeQL command-injection source-to-sink configuration.
+ * Standard CodeQL command-injection flow graph.
  */
-import CommandInjection::Flow
+import CommandInjectionFlow::PathGraph
 
 /**
- * Path graph for source-to-sink visualization.
+ * Report paths from untrusted sources to command execution sinks.
  */
-import CommandInjection::Flow::PathGraph
-
-/**
- * Report untrusted data reaching a command execution sink.
- */
-from CommandInjection::Flow::PathNode source,
-     CommandInjection::Flow::PathNode sink
+from
+  CommandInjectionFlow::PathNode source,
+  CommandInjectionFlow::PathNode sink
 where
-  CommandInjection::Flow::flowPath(source, sink)
-select sink.getNode(),
+  CommandInjectionFlow::flowPath(source, sink)
+select
+  sink.getNode(),
   source,
   sink,
-  "Potential operating-system command injection: untrusted data may reach "
-  + "a command execution operation. Avoid shell command construction and "
-  + "use argument-based process APIs with shell execution disabled."
+  "Potential command injection: this command depends on an untrusted $@. "
+  + "Avoid shell command construction and use argument-based process APIs "
+  + "with shell execution disabled.",
+  source.getNode(),
+  "user-provided value"

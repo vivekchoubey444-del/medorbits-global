@@ -1,0 +1,458 @@
+{
+  "$schema": "../schemas/manifest.schema.json",
+  "version": "3.2.2",
+  "manifest_id": "MO-EDUCATION-MASTER-MANIFEST-001",
+  "policy_id": "MO-DATA-PACKAGE-001",
+  "name": "MedOrbits Global Education Master Manifest",
+  "description": "Master manifest governing the education data architecture, academic datasets, module registries, source provenance, validation, historical preservation and publication controls.",
+  "project": {
+    "name": "MedOrbits Global",
+    "domain": "https://medorbits.in",
+    "repository": "https://github.com/vivekchoubey366-dot/MedOrbits-global",
+    "module": "education",
+    "version": "4.1.0",
+    "data_package_version": "3.2.2"
+  },
+  "module": {
+    "id": "MO-EDUCATION-DATA",
+    "name": "Education Data Platform",
+    "type": "education",
+    "status": "active",
+    "root": "data/education",
+    "package": "package.json",
+    "manifest": "manifest.json",
+    "registry": "current.json",
+    "data_format": "JSON",
+    "schema_standard": "JSON Schema Draft 2020-12",
+    "encoding": "UTF-8"
+  },
+  "metadata": {
+    "maintainer": "MedOrbits Global",
+    "domain": "https://medorbits.in",
+    "language": "en",
+    "timezone": "Asia/Kolkata",
+    "last_updated": null,
+    "last_verified_at": null
+  },
+  "academic_years": {
+    "current": "2026-27",
+    "previous": "2025-26",
+    "supported": [
+      "2025-26",
+      "2026-27"
+    ],
+    "directory_format": "YYYY-YY",
+    "policies": {
+      "current_cycle_status": "current_cycle",
+      "historical_cycle_status": "historical",
+      "preserve_historical_data": true,
+      "historical_data_immutable": true,
+      "prevent_cross_year_data_mixing": true,
+      "require_year_on_every_record": true,
+      "allow_unverified_publication": false
+    }
+  },
+  "registry": {
+    "current": "current.json",
+    "package": "package.json",
+    "manifest": "manifest.json",
+    "schema_registry": "../schemas/manifest.json",
+    "parent_registry": "../manifest.json",
+    "fee_registry": "../fees/current.json",
+    "registry_format": "JSON",
+    "registry_version": "2.0.0",
+    "require_registry_consistency": true
+  },
+  "supported_categories": [
+    "medical",
+    "engineering",
+    "law",
+    "management"
+  ],
+  "supported_levels": [
+    "ug",
+    "pg"
+  ],
+  "standard_datasets": {
+    "counselling": {
+      "filename": "counselling.json",
+      "purpose": "Admission authorities, counselling procedures, registration, choice filling, allotment and reporting.",
+      "financial_data_allowed": false
+    },
+    "cutoffs": {
+      "filename": "cutoffs.json",
+      "purpose": "Entrance examination qualifying criteria, scores, ranks, admission cutoffs and closing ranks.",
+      "financial_data_allowed": false
+    },
+    "eligibility": {
+      "filename": "eligibility.json",
+      "purpose": "Academic qualifications, subject requirements, minimum marks, age criteria and admission eligibility.",
+      "financial_data_allowed": false
+    },
+    "important-dates": {
+      "filename": "important-dates.json",
+      "purpose": "Examination schedules, application dates, results, counselling dates and admission deadlines.",
+      "financial_data_allowed": false
+    },
+    "official-notifications": {
+      "filename": "official-notifications.json",
+      "purpose": "Official examination, regulatory, admission, counselling, merit-list and institutional notifications.",
+      "financial_data_allowed": false
+    },
+    "seat-matrix": {
+      "filename": "seat-matrix.json",
+      "purpose": "Verified sanctioned intake, approved intake, counselling seats, category-wise availability, allotments and vacancies.",
+      "financial_data_allowed": false
+    }
+  },
+  "modules": [
+    {
+      "id": "MO-EDUCATION-MEDICAL-UG-NEET-UG",
+      "category": "medical",
+      "level": "ug",
+      "name": "Medical Undergraduate Education",
+      "root": "medical/ug/neet-ug",
+      "package": "medical/ug/neet-ug/package.json",
+      "manifest": "medical/ug/neet-ug/manifest.json",
+      "status": "configured",
+      "registry_reference": "MO-EDUCATION-MEDICAL-UG-NEET-UG",
+      "fee_registry": "../fees/medical/ug/neet-ug",
+      "academic_years": [
+        "2025-26",
+        "2026-27"
+      ],
+      "datasets": [
+        "counselling",
+        "cutoffs",
+        "eligibility",
+        "important-dates",
+        "official-notifications",
+        "seat-matrix"
+      ]
+    },
+    {
+      "id": "MO-EDUCATION-MEDICAL-PG-NEET-PG",
+      "category": "medical",
+      "level": "pg",
+      "name": "Medical Postgraduate Education",
+      "root": "medical/pg/neet-pg",
+      "package": "medical/pg/neet-pg/package.json",
+      "manifest": "medical/pg/neet-pg/manifest.json",
+      "status": "configured",
+      "registry_reference": "MO-EDUCATION-MEDICAL-PG-NEET-PG",
+      "fee_registry": "../fees/medical/pg/neet-pg",
+      "academic_years": [
+        "2025-26",
+        "2026-27"
+      ],
+      "datasets": [
+        "counselling",
+        "cutoffs",
+        "eligibility",
+        "important-dates",
+        "official-notifications",
+        "seat-matrix"
+      ]
+    },
+    {
+      "id": "MO-EDUCATION-ENGINEERING-UG",
+      "category": "engineering",
+      "level": "ug",
+      "name": "Engineering Undergraduate Education",
+      "root": "engineering/ug",
+      "package": "engineering/ug/package.json",
+      "manifest": "engineering/ug/manifest.json",
+      "status": "configured",
+      "registry_reference": "MO-EDUCATION-ENGINEERING-UG",
+      "fee_registry": "../fees/engineering/ug",
+      "academic_years": [
+        "2025-26",
+        "2026-27"
+      ],
+      "datasets": [
+        "counselling",
+        "cutoffs",
+        "eligibility",
+        "important-dates",
+        "official-notifications",
+        "seat-matrix"
+      ]
+    },
+    {
+      "id": "MO-EDUCATION-ENGINEERING-PG",
+      "category": "engineering",
+      "level": "pg",
+      "name": "Engineering Postgraduate Education",
+      "root": "engineering/pg",
+      "package": "engineering/pg/package.json",
+      "manifest": "engineering/pg/manifest.json",
+      "status": "configured",
+      "registry_reference": "MO-EDUCATION-ENGINEERING-PG",
+      "fee_registry": "../fees/engineering/pg",
+      "academic_years": [
+        "2025-26",
+        "2026-27"
+      ],
+      "datasets": [
+        "counselling",
+        "cutoffs",
+        "eligibility",
+        "important-dates",
+        "official-notifications",
+        "seat-matrix"
+      ]
+    },
+    {
+      "id": "MO-EDUCATION-LAW-UG",
+      "category": "law",
+      "level": "ug",
+      "name": "Law Undergraduate Education",
+      "root": "law/ug",
+      "package": "law/ug/package.json",
+      "manifest": "law/ug/manifest.json",
+      "status": "configured",
+      "registry_reference": "MO-EDUCATION-LAW-UG",
+      "fee_registry": "../fees/law/ug",
+      "academic_years": [
+        "2025-26",
+        "2026-27"
+      ],
+      "datasets": [
+        "counselling",
+        "cutoffs",
+        "eligibility",
+        "important-dates",
+        "official-notifications",
+        "seat-matrix"
+      ]
+    },
+    {
+      "id": "MO-EDUCATION-LAW-PG",
+      "category": "law",
+      "level": "pg",
+      "name": "Law Postgraduate Education",
+      "root": "law/pg",
+      "package": "law/pg/package.json",
+      "manifest": "law/pg/manifest.json",
+      "status": "configured",
+      "registry_reference": "MO-EDUCATION-LAW-PG",
+      "fee_registry": "../fees/law/pg",
+      "academic_years": [
+        "2025-26",
+        "2026-27"
+      ],
+      "datasets": [
+        "counselling",
+        "cutoffs",
+        "eligibility",
+        "important-dates",
+        "official-notifications",
+        "seat-matrix"
+      ]
+    },
+    {
+      "id": "MO-EDUCATION-MANAGEMENT-UG",
+      "category": "management",
+      "level": "ug",
+      "name": "Management Undergraduate Education",
+      "root": "management/ug",
+      "package": "management/ug/package.json",
+      "manifest": "management/ug/manifest.json",
+      "status": "configured",
+      "registry_reference": "MO-EDUCATION-MANAGEMENT-UG",
+      "fee_registry": "../fees/management/ug",
+      "academic_years": [
+        "2025-26",
+        "2026-27"
+      ],
+      "datasets": [
+        "counselling",
+        "cutoffs",
+        "eligibility",
+        "important-dates",
+        "official-notifications",
+        "seat-matrix"
+      ]
+    },
+    {
+      "id": "MO-EDUCATION-MANAGEMENT-PG",
+      "category": "management",
+      "level": "pg",
+      "name": "Management Postgraduate Education",
+      "root": "management/pg",
+      "package": "management/pg/package.json",
+      "manifest": "management/pg/manifest.json",
+      "status": "configured",
+      "registry_reference": "MO-EDUCATION-MANAGEMENT-PG",
+      "fee_registry": "../fees/management/pg",
+      "academic_years": [
+        "2025-26",
+        "2026-27"
+      ],
+      "datasets": [
+        "counselling",
+        "cutoffs",
+        "eligibility",
+        "important-dates",
+        "official-notifications",
+        "seat-matrix"
+      ]
+    }
+  ],
+  "dataset_layout": {
+    "year_directory": "{module_root}/{academic_year}",
+    "dataset_file": "{dataset_name}.json",
+    "schema_directory": "../schemas",
+    "schema_filename": "{category}-{level}-{dataset_name}.schema.json",
+    "historical_directory": "2025-26",
+    "current_directory": "2026-27",
+    "require_academic_year_directory": true,
+    "require_manifest_per_module": true,
+    "require_package_per_module": true
+  },
+  "authority_governance": {
+    "examination_authority_separate_from_admission_authority": true,
+    "admission_authority_separate_from_regulator": true,
+    "state_authorities_separate_from_central_authorities": true,
+    "institution_specific_rules_preserved": true,
+    "official_authority_confirmation_required": true
+  },
+  "data_relationships": {
+    "education_root": "data/education",
+    "fee_root": "data/fees",
+    "central_education_registry": "data/education/current.json",
+    "central_fee_registry": "data/fees/current.json",
+    "central_data_manifest": "data/manifest.json",
+    "rules": [
+      "Academic eligibility belongs in education datasets.",
+      "Examination qualifying scores and admission ranks belong in education datasets.",
+      "Admission cutoffs and counselling closing ranks belong in education datasets.",
+      "Counselling procedures and admission schedules belong in education datasets.",
+      "Verified institution intake and seat availability belong in education datasets.",
+      "Application fees, tuition fees, counselling charges and deposits belong in fee datasets.",
+      "Scholarships, fee concessions, financial assistance and refunds belong in fee datasets.",
+      "Examination application fees must not be confused with admission counselling fees.",
+      "Academic admission quotas must not be inferred from financial categories."
+    ]
+  },
+  "source_governance": {
+    "official_sources_required": true,
+    "source_url_required": true,
+    "source_authority_required": true,
+    "publication_date_required_when_available": true,
+    "retrieval_date_required": true,
+    "verification_status_required": true,
+    "checksum_algorithm": "SHA-256",
+    "accepted_source_categories": [
+      "EXAMINATION_AUTHORITY",
+      "REGULATORY_AUTHORITY",
+      "CENTRAL_COUNSELLING_AUTHORITY",
+      "STATE_COUNSELLING_AUTHORITY",
+      "UNIVERSITY_OFFICIAL",
+      "INSTITUTION_OFFICIAL",
+      "GOVERNMENT_NOTIFICATION"
+    ],
+    "third_party_sources_as_primary": false,
+    "allow_unverified_publication": false,
+    "require_source_traceability": true,
+    "preserve_original_notifications": true
+  },
+  "data_quality": {
+    "allow_empty_datasets": true,
+    "allow_null_unknown_values": true,
+    "reject_fabricated_records": true,
+    "reject_fabricated_cutoffs": true,
+    "reject_fabricated_seat_counts": true,
+    "reject_fabricated_dates": true,
+    "reject_unverified_eligibility_rules": true,
+    "require_academic_year_consistency": true,
+    "require_authority_traceability": true,
+    "require_institution_reference_integrity": true,
+    "require_source_traceability": true,
+    "require_dataset_relationship_integrity": true,
+    "require_duplicate_detection": true
+  },
+  "historical_data_policy": {
+    "enabled": true,
+    "historical_years": [
+      "2025-26"
+    ],
+    "immutable": true,
+    "preserve_original_sources": true,
+    "preserve_original_checksums": true,
+    "allow_new_historical_records": false,
+    "allow_silent_historical_modifications": false,
+    "corrections_require_audit_record": true
+  },
+  "security": {
+    "allow_dynamic_code_execution": false,
+    "allow_untrusted_schema_registration": false,
+    "allow_remote_schema_resolution": false,
+    "allow_database_credentials_in_json": false,
+    "allow_private_personal_data": false,
+    "require_credential_separation": true,
+    "require_private_document_storage": true,
+    "require_source_validation": true
+  },
+  "integrity": {
+    "algorithm": "SHA-256",
+    "manifest_checksum": null,
+    "registry_checksum": null,
+    "module_checksums": {},
+    "last_verified_at": null,
+    "status": "pending"
+  },
+  "validation": {
+    "strict_mode": true,
+    "required_checks": [
+      "JSON_SYNTAX",
+      "JSON_SCHEMA",
+      "PACKAGE_CONSISTENCY",
+      "REGISTRY_CONSISTENCY",
+      "MODULE_ID_UNIQUENESS",
+      "MODULE_REFERENCE_VALIDATION",
+      "PACKAGE_REFERENCE_VALIDATION",
+      "MANIFEST_REFERENCE_VALIDATION",
+      "DATASET_FILE_EXISTENCE",
+      "SCHEMA_FILE_EXISTENCE",
+      "SCHEMA_REFERENCE_VALIDATION",
+      "ACADEMIC_YEAR_CONSISTENCY",
+      "HISTORICAL_DATA_PRESERVATION",
+      "DATASET_STRUCTURE_VALIDATION",
+      "AUTHORITY_REFERENCE_VALIDATION",
+      "SOURCE_PROVENANCE_VALIDATION",
+      "DUPLICATE_RECORD_VALIDATION",
+      "CHECKSUM_VALIDATION",
+      "EDUCATION_FEE_DATA_SEPARATION"
+    ],
+    "allow_empty_datasets": true,
+    "allow_null_unknown_values": true,
+    "publish_on_validation_failure": false
+  },
+  "publication": {
+    "enabled": false,
+    "require_json_validation": true,
+    "require_schema_validation": true,
+    "require_source_verification": true,
+    "require_integrity_verification": true,
+    "require_release_approval": true,
+    "automatic_publication": false
+  },
+  "maintenance": {
+    "version_control": true,
+    "change_log_required": true,
+    "preserve_previous_versions": true,
+    "review_before_release": true,
+    "last_updated": null,
+    "next_review_date": null
+  },
+  "release": {
+    "release_tag": "education-data-v3.2.2",
+    "release_date": null,
+    "commit": null,
+    "build_id": null,
+    "release_status": "configured",
+    "changelog": []
+  },
+  "last_updated": null
+}

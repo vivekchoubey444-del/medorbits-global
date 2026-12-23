@@ -1,0 +1,221 @@
+{
+  "$schema": "../../../../../schemas/management-ug-fee-cutoffs.schema.json",
+  "version": "2.0.0",
+  "dataset": "management-ug-fee-cutoffs",
+  "academic_year": "2026-27",
+  "status": "current_cycle",
+  "category": "management",
+  "level": "ug",
+  "currency": "INR",
+  "timezone": "Asia/Kolkata",
+  "last_updated": null,
+  "verification": {
+    "status": "pending",
+    "verified_at": null,
+    "verified_by": null,
+    "review_required": true,
+    "notes": "All financial thresholds, income limits, scholarship criteria and monetary eligibility conditions require verification against official 2026-27 institutional or government documents."
+  },
+  "scope": {
+    "description": "Financial cutoff and monetary eligibility information for undergraduate management programmes, including scholarship income limits, fee concessions, financial assistance thresholds and reimbursement criteria.",
+    "included_programmes": [
+      "BBA",
+      "BMS",
+      "BBM",
+      "BHM",
+      "BCA",
+      "INTEGRATED_MBA",
+      "INTEGRATED_MCA",
+      "OTHER"
+    ],
+    "included_examinations": [
+      "CUET_UG",
+      "IPMAT",
+      "JIPMAT",
+      "NPAT",
+      "SET",
+      "AIMA_UGAT",
+      "INSTITUTIONAL_EXAM",
+      "MERIT_BASED",
+      "OTHER"
+    ],
+    "included_financial_cutoff_types": [
+      "ANNUAL_FAMILY_INCOME",
+      "HOUSEHOLD_INCOME",
+      "PARENTAL_INCOME",
+      "CATEGORY_INCOME_LIMIT",
+      "SCHOLARSHIP_INCOME_LIMIT",
+      "FEE_WAIVER_THRESHOLD",
+      "REIMBURSEMENT_THRESHOLD",
+      "FINANCIAL_ASSISTANCE_THRESHOLD",
+      "TUITION_CONCESSION_THRESHOLD",
+      "OTHER"
+    ],
+    "excluded_cutoff_types": [
+      "CUET UG scores",
+      "IPMAT scores",
+      "JIPMAT scores",
+      "NPAT scores",
+      "SET scores",
+      "UGAT scores",
+      "Entrance examination percentiles",
+      "Admission opening ranks",
+      "Admission closing ranks",
+      "Merit-list positions",
+      "Academic eligibility percentages"
+    ]
+  },
+  "authorities": [
+    {
+      "id": "MINISTRY_OF_EDUCATION",
+      "name": "Ministry of Education",
+      "scope": "Government education-related financial assistance and scholarship policy.",
+      "official_website": "https://www.education.gov.in/",
+      "verification_status": "pending"
+    },
+    {
+      "id": "NATIONAL_SCHOLARSHIP_PORTAL",
+      "name": "National Scholarship Portal",
+      "scope": "Government scholarship applications, financial eligibility and scheme-specific income thresholds.",
+      "official_website": "https://scholarships.gov.in/",
+      "verification_status": "pending"
+    },
+    {
+      "id": "MINISTRY_SOCIAL_JUSTICE",
+      "name": "Ministry of Social Justice and Empowerment",
+      "scope": "Financial assistance and scholarship schemes for eligible beneficiary categories.",
+      "official_website": "https://socialjustice.gov.in/",
+      "verification_status": "pending"
+    },
+    {
+      "id": "MINISTRY_TRIBAL_AFFAIRS",
+      "name": "Ministry of Tribal Affairs",
+      "scope": "Financial assistance and scholarship schemes for eligible Scheduled Tribe students.",
+      "official_website": "https://tribal.nic.in/",
+      "verification_status": "pending"
+    },
+    {
+      "id": "STATE_SCHOLARSHIP_AUTHORITIES",
+      "name": "State scholarship and education departments",
+      "scope": "State-specific income limits, tuition reimbursement and financial assistance.",
+      "official_website": null,
+      "verification_status": "pending"
+    },
+    {
+      "id": "UNIVERSITIES_AND_INSTITUTIONS",
+      "name": "Universities and undergraduate management institutions",
+      "scope": "Institution-specific income thresholds, fee concessions and financial assistance.",
+      "official_website": null,
+      "verification_status": "pending"
+    }
+  ],
+  "financial_cutoffs": [],
+  "income_thresholds": [],
+  "scholarship_thresholds": [],
+  "fee_waiver_thresholds": [],
+  "reimbursement_thresholds": [],
+  "financial_assistance_thresholds": [],
+  "supported_beneficiary_categories": [
+    "GENERAL",
+    "SC",
+    "ST",
+    "OBC",
+    "EWS",
+    "MINORITY",
+    "PWD",
+    "ECONOMICALLY_DISADVANTAGED",
+    "SINGLE_GIRL_CHILD",
+    "FIRST_GENERATION_LEARNER",
+    "ORPHAN",
+    "OTHER"
+  ],
+  "financial_measurement": {
+    "currency": "INR",
+    "income_periods": [
+      "ANNUAL",
+      "MONTHLY",
+      "SEMESTER",
+      "ACADEMIC_YEAR",
+      "OTHER"
+    ],
+    "threshold_types": [
+      "MAXIMUM",
+      "MINIMUM",
+      "RANGE",
+      "CATEGORY_SPECIFIC",
+      "SCHEME_SPECIFIC",
+      "INSTITUTION_SPECIFIC"
+    ],
+    "amount_fields": {
+      "minimum_income": null,
+      "maximum_income": null,
+      "minimum_financial_threshold": null,
+      "maximum_financial_threshold": null,
+      "eligible_fee_amount": null,
+      "maximum_assistance_amount": null,
+      "currency": "INR"
+    }
+  },
+  "eligibility_conditions": {
+    "income_certificate_required": null,
+    "income_certificate_issuing_authority": null,
+    "category_certificate_required": null,
+    "domicile_certificate_required": null,
+    "bank_account_verification_required": null,
+    "aadhaar_verification_required": null,
+    "institution_verification_required": null,
+    "academic_year_specific_rules_required": true,
+    "scheme_specific_conditions_required": true,
+    "notes": "Document requirements and financial thresholds vary by government scheme, state, institution and beneficiary category. Verify each requirement against the applicable official notification."
+  },
+  "calculation_policy": {
+    "income_definition_must_be_recorded": true,
+    "gross_or_net_income_must_be_identified": true,
+    "family_or_individual_income_must_be_identified": true,
+    "income_period_must_be_recorded": true,
+    "financial_year_must_be_recorded": true,
+    "threshold_currency_must_be_recorded": true,
+    "category_applicability_must_be_verified": true,
+    "multiple_scheme_thresholds_must_not_be_combined": true
+  },
+  "data_separation": {
+    "education_cutoffs_dataset": "data/education/management/ug/2026-27/cutoffs.json",
+    "fee_cutoffs_dataset": "data/fees/management/ug/2026-27/cutoffs.json",
+    "rules": [
+      "Entrance examination scores belong in education cutoff data.",
+      "Entrance examination percentiles belong in education cutoff data.",
+      "Admission ranks and merit positions belong in education cutoff data.",
+      "Class 12 academic eligibility percentages belong in education eligibility data.",
+      "Family income limits belong in financial cutoff data.",
+      "Scholarship monetary thresholds belong in financial cutoff data.",
+      "Fee waiver and reimbursement thresholds belong in financial cutoff data.",
+      "Do not interpret an admission cutoff as a financial cutoff.",
+      "Do not assume a universal income threshold across institutions or schemes."
+    ]
+  },
+  "publication_policy": {
+    "official_source_required": true,
+    "academic_year_required": true,
+    "authority_identification_required": true,
+    "scheme_identification_required": true,
+    "beneficiary_category_required": true,
+    "income_definition_required": true,
+    "threshold_verification_required": true,
+    "unverified_thresholds_publishable": false,
+    "estimated_thresholds_publishable_as_official": false,
+    "empty_records_allowed": true
+  },
+  "sources": [],
+  "change_history": [],
+  "notes": [
+    "Financial cutoffs are distinct from entrance examination and admission cutoffs.",
+    "CUET UG, IPMAT, JIPMAT, NPAT, SET and UGAT scores must not be stored in this dataset.",
+    "Income thresholds may differ by government scholarship, state, institution and beneficiary category.",
+    "Income limits must identify whether they refer to gross family income, net income or another official definition.",
+    "Scholarship eligibility does not automatically guarantee tuition reimbursement.",
+    "Fee waivers and concessions must be linked to the official scheme or institutional policy.",
+    "A threshold from one academic year must not be reused for 2026-27 without verification.",
+    "No universal undergraduate management financial cutoff is assumed.",
+    "All unverified financial cutoff records remain empty."
+  ]
+}

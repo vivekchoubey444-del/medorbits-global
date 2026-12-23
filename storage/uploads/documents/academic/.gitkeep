@@ -1,0 +1,39 @@
+# MedOrbits Global
+# Academic Document Storage Directory
+#
+# Purpose:
+# Preserve the academic document storage directory in Git.
+#
+# STORAGE POLICY
+# - Keep this directory structure flat.
+# - Do not create category-specific subdirectories.
+# - Do not commit actual student academic documents.
+# - Do not commit temporary uploads or quarantined files.
+# - Do not commit production credentials, encryption keys or secrets.
+# - Store uploaded documents in private, access-controlled storage.
+# - Generate storage filenames on the server.
+# - Enforce authentication, authorization and tenant isolation.
+# - Validate MIME types, file signatures, file sizes and document metadata.
+# - Perform malware scanning and checksum verification.
+# - Apply encryption, audit logging and retention policies.
+#
+# CONFIGURATION REFERENCES
+# - academic-access-control.config.json
+# - academic-audit.config.json
+# - academic-checksum.config.json
+# - academic-document-types.json
+# - academic-document.schema.json
+# - academic-file-naming.config.json
+# - academic-metadata.schema.json
+# - academic-mime-types.json
+# - academic-retention.config.json
+# - academic-security.config.json
+# - academic-size-limits.json
+# - academic-storage.config.json
+# - academic-upload.config.json
+# - academic-validation.config.json
+# - academic-verification.schema.json
+#
+# IMPORTANT:
+# This marker preserves the directory only.
+# It does not implement storage security or upload validation.

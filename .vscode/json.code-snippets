@@ -1,9 +1,11 @@
 {
   "MedOrbits JSON File Header": {
+    "scope": "json",
     "prefix": "mo-json-header",
     "body": [
       "{",
-      "  \"$schema\": \"${1:https://json-schema.org/draft/2020-12/schema}\",",
+      "  \"$schema\": \"${1:../../api/schemas/example.schema.json}\",",
+      "  \"schemaVersion\": \"1.0.0\",",
       "  \"version\": \"${2:1.0.0}\",",
       "  \"platform\": \"MedOrbits\",",
       "  \"lastUpdated\": \"${CURRENT_YEAR}-${CURRENT_MONTH}-${CURRENT_DATE}\",",
@@ -11,9 +13,10 @@
       "  \"data\": []",
       "}"
     ],
-    "description": "Standard MedOrbits JSON data header"
+    "description": "Standard MedOrbits versioned JSON data file"
   },
   "MedOrbits Package Configuration": {
+    "scope": "json",
     "prefix": "mo-package",
     "body": [
       "{",
@@ -31,9 +34,10 @@
       "  \"devDependencies\": {}",
       "}"
     ],
-    "description": "MedOrbits package.json template"
+    "description": "Node.js package.json template"
   },
   "MedOrbits Application Configuration": {
+    "scope": "json",
     "prefix": "mo-app-config",
     "body": [
       "{",
@@ -50,13 +54,46 @@
       "    \"collegeSearch\": true,",
       "    \"careerGuidance\": true,",
       "    \"jobAssistance\": true,",
+      "    \"recruitmentServices\": true,",
       "    \"internationalization\": true",
+      "  },",
+      "  \"localization\": {",
+      "    \"fallbackLanguage\": \"en\",",
+      "    \"supportedLanguages\": [",
+      "      \"en\", \"hi\", \"bn\", \"as\", \"ne\", \"mr\", \"gu\", \"pa\",",
+      "      \"ur\", \"or\", \"ps\", \"fa\", \"fr\", \"de\", \"es\", \"zh\",",
+      "      \"ar\", \"ru\", \"ka\", \"kk\", \"uz\", \"ky\"",
+      "    ]",
       "  }",
       "}"
     ],
-    "description": "Central application configuration"
+    "description": "Central MedOrbits application configuration"
+  },
+  "MedOrbits Environment Configuration": {
+    "scope": "json",
+    "prefix": "mo-environment",
+    "body": [
+      "{",
+      "  \"environment\": \"${1:development}\",",
+      "  \"runtime\": {",
+      "    \"nodeVersion\": \">=22.0.0\",",
+      "    \"moduleSystem\": \"esm\"",
+      "  },",
+      "  \"features\": {",
+      "    \"debug\": true,",
+      "    \"sourceMaps\": true,",
+      "    \"detailedErrors\": true",
+      "  },",
+      "  \"logging\": {",
+      "    \"level\": \"debug\",",
+      "    \"format\": \"json\"",
+      "  }",
+      "}"
+    ],
+    "description": "Environment-specific non-secret configuration"
   },
   "MedOrbits NEET UG Metadata": {
+    "scope": "json",
     "prefix": "mo-neet-meta",
     "body": [
       "{",
@@ -68,18 +105,21 @@
       "  \"lastVerified\": null,",
       "  \"source\": {",
       "    \"name\": \"National Testing Agency\",",
-      "    \"url\": \"https://neet.nta.nic.in/\"",
+      "    \"url\": \"https://neet.nta.nic.in/\",",
+      "    \"documentReference\": null",
       "  }",
       "}"
     ],
     "description": "NEET UG academic session metadata"
   },
   "MedOrbits Important Dates": {
+    "scope": "json",
     "prefix": "mo-dates",
     "body": [
       "{",
       "  \"academicSession\": \"2026-27\",",
       "  \"exam\": \"NEET UG\",",
+      "  \"timezone\": \"Asia/Kolkata\",",
       "  \"dates\": [",
       "    {",
       "      \"id\": \"application-start\",",
@@ -111,6 +151,7 @@
     "description": "NEET UG important dates dataset"
   },
   "MedOrbits Official Notification": {
+    "scope": "json",
     "prefix": "mo-notification",
     "body": [
       "{",
@@ -124,12 +165,17 @@
       "  \"status\": \"unverified\",",
       "  \"officialUrl\": \"${4:https://example.gov.in/}\",",
       "  \"summary\": \"${5:Notification summary}\",",
-      "  \"lastVerified\": null",
+      "  \"verification\": {",
+      "    \"lastVerified\": null,",
+      "    \"verifiedBy\": null,",
+      "    \"documentReference\": null",
+      "  }",
       "}"
     ],
     "description": "Official admission notification record"
   },
   "MedOrbits Counselling Configuration": {
+    "scope": "json",
     "prefix": "mo-counselling",
     "body": [
       "{",
@@ -157,7 +203,29 @@
     ],
     "description": "Medical counselling configuration"
   },
+  "MedOrbits Counselling Round": {
+    "scope": "json",
+    "prefix": "mo-round",
+    "body": [
+      "{",
+      "  \"id\": \"${1:ROUND-1}\",",
+      "  \"name\": \"${2:Round 1}\",",
+      "  \"academicSession\": \"2026-27\",",
+      "  \"registrationStart\": null,",
+      "  \"registrationEnd\": null,",
+      "  \"choiceFillingStart\": null,",
+      "  \"choiceFillingEnd\": null,",
+      "  \"resultDate\": null,",
+      "  \"reportingStart\": null,",
+      "  \"reportingEnd\": null,",
+      "  \"status\": \"unconfirmed\",",
+      "  \"sourceUrl\": null",
+      "}"
+    ],
+    "description": "Counselling round schedule record"
+  },
   "MedOrbits Seat Matrix": {
+    "scope": "json",
     "prefix": "mo-seats",
     "body": [
       "{",
@@ -183,6 +251,7 @@
     "description": "MBBS seat matrix dataset"
   },
   "MedOrbits College Record": {
+    "scope": "json",
     "prefix": "mo-college-json",
     "body": [
       "{",
@@ -193,13 +262,19 @@
       "  \"courses\": [\"MBBS\"],",
       "  \"location\": {",
       "    \"city\": \"${4:City}\",",
-      "    \"state\": \"${5:State}\",",
-      "    \"country\": \"India\"",
+      "    \"district\": \"${5:District}\",",
+      "    \"state\": \"${6:State}\",",
+      "    \"country\": \"India\",",
+      "    \"postalCode\": null",
       "  },",
-      "  \"affiliation\": \"${6:University Name}\",",
+      "  \"affiliation\": \"${7:University Name}\",",
       "  \"recognitionAuthority\": \"National Medical Commission\",",
       "  \"officialWebsite\": null,",
-      "  \"fees\": {},",
+      "  \"contact\": {",
+      "    \"email\": null,",
+      "    \"phone\": null",
+      "  },",
+      "  \"feesReference\": null,",
       "  \"seatMatrixReference\": null,",
       "  \"verification\": {",
       "    \"status\": \"unverified\",",
@@ -208,29 +283,33 @@
       "  }",
       "}"
     ],
-    "description": "Medical college database record"
+    "description": "Detailed medical college database record"
   },
   "MedOrbits Course Record": {
+    "scope": "json",
     "prefix": "mo-course-json",
     "body": [
       "{",
       "  \"id\": \"${1:COURSE-001}\",",
       "  \"name\": \"${2:MBBS}\",",
+      "  \"slug\": \"${3:mbbs}\",",
       "  \"category\": \"medical\",",
       "  \"level\": \"undergraduate\",",
       "  \"duration\": {",
       "    \"academicYears\": 4.5,",
       "    \"internshipYears\": 1",
       "  },",
-      "  \"eligibilityReference\": \"${3:ELIG-MBBS-001}\",",
+      "  \"eligibilityReference\": \"${4:ELIG-MBBS-001}\",",
       "  \"entranceExam\": \"NEET UG\",",
       "  \"regulatoryAuthority\": \"National Medical Commission\",",
-      "  \"status\": \"active\"",
+      "  \"status\": \"active\",",
+      "  \"lastReviewed\": null",
       "}"
     ],
     "description": "Medical course database record"
   },
   "MedOrbits Eligibility Record": {
+    "scope": "json",
     "prefix": "mo-eligibility",
     "body": [
       "{",
@@ -257,6 +336,7 @@
     "description": "Medical admission eligibility record"
   },
   "MedOrbits Cutoff Record": {
+    "scope": "json",
     "prefix": "mo-cutoff",
     "body": [
       "{",
@@ -277,6 +357,7 @@
     "description": "NEET UG college cutoff record"
   },
   "MedOrbits Fee Structure": {
+    "scope": "json",
     "prefix": "mo-fees",
     "body": [
       "{",
@@ -284,6 +365,7 @@
       "  \"course\": \"${2:MBBS}\",",
       "  \"academicSession\": \"2026-27\",",
       "  \"currency\": \"INR\",",
+      "  \"feePeriod\": \"annual\",",
       "  \"feeComponents\": {",
       "    \"tuitionFee\": null,",
       "    \"admissionFee\": null,",
@@ -293,12 +375,14 @@
       "  },",
       "  \"totalAnnualFee\": null,",
       "  \"sourceUrl\": null,",
-      "  \"verificationStatus\": \"unverified\"",
+      "  \"verificationStatus\": \"unverified\",",
+      "  \"lastVerified\": null",
       "}"
     ],
-    "description": "College fee structure"
+    "description": "College fee structure with verification metadata"
   },
   "MedOrbits Scholarship Record": {
+    "scope": "json",
     "prefix": "mo-scholarship",
     "body": [
       "{",
@@ -308,7 +392,8 @@
       "  \"eligibility\": [],",
       "  \"benefits\": {",
       "    \"amount\": null,",
-      "    \"currency\": \"INR\"",
+      "    \"currency\": \"INR\",",
+      "    \"frequency\": null",
       "  },",
       "  \"applicationDeadline\": null,",
       "  \"officialUrl\": null,",
@@ -318,6 +403,7 @@
     "description": "Scholarship database record"
   },
   "MedOrbits API Success Response": {
+    "scope": "json",
     "prefix": "mo-api-success",
     "body": [
       "{",
@@ -325,14 +411,16 @@
       "  \"message\": \"${1:Request completed successfully}\",",
       "  \"data\": ${2:null},",
       "  \"meta\": {",
+      "    \"requestId\": \"${3:REQUEST_ID}\",",
       "    \"timestamp\": \"${CURRENT_YEAR}-${CURRENT_MONTH}-${CURRENT_DATE}\",",
       "    \"version\": \"v1\"",
       "  }",
       "}"
     ],
-    "description": "Standard API success response"
+    "description": "Standard API success response example"
   },
   "MedOrbits API Error Response": {
+    "scope": "json",
     "prefix": "mo-api-error",
     "body": [
       "{",
@@ -341,12 +429,18 @@
       "    \"code\": \"${1:VALIDATION_ERROR}\",",
       "    \"message\": \"${2:Request validation failed}\",",
       "    \"details\": []",
+      "  },",
+      "  \"meta\": {",
+      "    \"requestId\": \"${3:REQUEST_ID}\",",
+      "    \"timestamp\": \"${CURRENT_YEAR}-${CURRENT_MONTH}-${CURRENT_DATE}\",",
+      "    \"version\": \"v1\"",
       "  }",
       "}"
     ],
-    "description": "Standard API error response"
+    "description": "Standard API error response example"
   },
   "MedOrbits Pagination Metadata": {
+    "scope": "json",
     "prefix": "mo-pagination-json",
     "body": [
       "{",
@@ -361,6 +455,7 @@
     "description": "API pagination metadata"
   },
   "MedOrbits Translation File": {
+    "scope": "json",
     "prefix": "mo-translation",
     "body": [
       "{",
@@ -369,7 +464,9 @@
       "    \"search\": \"${2:Search}\",",
       "    \"submit\": \"${3:Submit}\",",
       "    \"loading\": \"${4:Loading...}\",",
-      "    \"error\": \"${5:Something went wrong}\"",
+      "    \"error\": \"${5:Something went wrong}\",",
+      "    \"cancel\": \"Cancel\",",
+      "    \"save\": \"Save\"",
       "  },",
       "  \"admissions\": {",
       "    \"title\": \"${6:Admissions}\",",
@@ -382,6 +479,7 @@
     "description": "MedOrbits multilingual JSON resource"
   },
   "MedOrbits FAQ Record": {
+    "scope": "json",
     "prefix": "mo-faq-json",
     "body": [
       "{",
@@ -398,11 +496,12 @@
     "description": "FAQ database record"
   },
   "MedOrbits JSON Schema": {
+    "scope": "json",
     "prefix": "mo-schema",
     "body": [
       "{",
       "  \"$schema\": \"https://json-schema.org/draft/2020-12/schema\",",
-      "  \"$id\": \"${1:https://medorbits.in/schemas/example.schema.json}\",",
+      "  \"$id\": \"${1:https://medorbits.in/api/schemas/example.schema.json}\",",
       "  \"title\": \"${2:MedOrbits Data Schema}\",",
       "  \"description\": \"${3:Validation schema description}\",",
       "  \"type\": \"object\",",
@@ -425,5 +524,390 @@
       "}"
     ],
     "description": "JSON Schema Draft 2020-12 template"
+  },
+  "MedOrbits Schema Reference": {
+    "scope": "json",
+    "prefix": "mo-schema-ref",
+    "body": [
+      "{",
+      "  \"$schema\": \"https://json-schema.org/draft/2020-12/schema\",",
+      "  \"$ref\": \"${1:../../api/schemas/example.schema.json}\"",
+      "}"
+    ],
+    "description": "Reference an existing JSON Schema"
+  },
+  "MedOrbits Schema Definitions": {
+    "scope": "json",
+    "prefix": "mo-schema-defs",
+    "body": [
+      "{",
+      "  \"$defs\": {",
+      "    \"identifier\": {",
+      "      \"type\": \"string\",",
+      "      \"minLength\": 1,",
+      "      \"maxLength\": 100",
+      "    },",
+      "    \"isoDate\": {",
+      "      \"type\": \"string\",",
+      "      \"format\": \"date\"",
+      "    },",
+      "    \"email\": {",
+      "      \"type\": \"string\",",
+      "      \"format\": \"email\"",
+      "    },",
+      "    \"verificationStatus\": {",
+      "      \"type\": \"string\",",
+      "      \"enum\": [\"verified\", \"unverified\", \"rejected\", \"expired\"]",
+      "    }",
+      "  }",
+      "}"
+    ],
+    "description": "Reusable JSON Schema definitions"
+  },
+  "MedOrbits Data Provenance": {
+    "scope": "json",
+    "prefix": "mo-provenance",
+    "body": [
+      "\"provenance\": {",
+      "  \"sourceType\": \"official\",",
+      "  \"sourceName\": \"${1:Issuing authority}\",",
+      "  \"sourceUrl\": \"${2:https://example.gov.in/}\",",
+      "  \"documentTitle\": \"${3:Official document title}\",",
+      "  \"documentDate\": null,",
+      "  \"retrievedAt\": null,",
+      "  \"verifiedAt\": null,",
+      "  \"verificationStatus\": \"unverified\",",
+      "  \"notes\": null",
+      "}"
+    ],
+    "description": "Source provenance and verification metadata"
+  },
+  "MedOrbits Audit Metadata": {
+    "scope": "json",
+    "prefix": "mo-audit",
+    "body": [
+      "\"audit\": {",
+      "  \"createdAt\": null,",
+      "  \"updatedAt\": null,",
+      "  \"createdBy\": null,",
+      "  \"updatedBy\": null,",
+      "  \"recordVersion\": 1,",
+      "  \"changeReference\": null",
+      "}"
+    ],
+    "description": "Record audit metadata"
+  },
+  "MedOrbits Data Collection": {
+    "scope": "json",
+    "prefix": "mo-collection",
+    "body": [
+      "{",
+      "  \"metadata\": {",
+      "    \"name\": \"${1:MedOrbits Data Collection}\",",
+      "    \"version\": \"1.0.0\",",
+      "    \"description\": \"${2:Collection description}\",",
+      "    \"lastUpdated\": \"${CURRENT_YEAR}-${CURRENT_MONTH}-${CURRENT_DATE}\",",
+      "    \"recordCount\": 0",
+      "  },",
+      "  \"data\": []",
+      "}"
+    ],
+    "description": "Versioned JSON data collection"
+  },
+  "MedOrbits Feature Flags": {
+    "scope": "json",
+    "prefix": "mo-feature-flags",
+    "body": [
+      "{",
+      "  \"features\": {",
+      "    \"collegeSearch\": true,",
+      "    \"courseSearch\": true,",
+      "    \"admissionGuidance\": true,",
+      "    \"careerSupport\": true,",
+      "    \"jobAssistance\": true,",
+      "    \"recruitment\": true,",
+      "    \"multilingualContent\": true",
+      "  }",
+      "}"
+    ],
+    "description": "Application feature flags"
+  },
+  "MedOrbits Database Configuration": {
+    "scope": "json",
+    "prefix": "mo-database",
+    "body": [
+      "{",
+      "  \"database\": {",
+      "    \"dialect\": \"${1:postgresql}\",",
+      "    \"host\": \"${2:localhost}\",",
+      "    \"port\": ${3:5432},",
+      "    \"database\": \"${4:medorbits}\",",
+      "    \"pool\": {",
+      "      \"min\": 2,",
+      "      \"max\": 10,",
+      "      \"idleTimeoutMillis\": 30000",
+      "    },",
+      "    \"ssl\": {",
+      "      \"enabled\": true,",
+      "      \"rejectUnauthorized\": true",
+      "    }",
+      "  }",
+      "}"
+    ],
+    "description": "Database configuration template without credentials"
+  },
+  "MedOrbits Cache Configuration": {
+    "scope": "json",
+    "prefix": "mo-cache-config",
+    "body": [
+      "{",
+      "  \"cache\": {",
+      "    \"enabled\": true,",
+      "    \"provider\": \"${1:memory}\",",
+      "    \"defaultTtlSeconds\": 300,",
+      "    \"maxEntries\": 1000,",
+      "    \"keyPrefix\": \"medorbits:\",",
+      "    \"invalidateOnUpdate\": true",
+      "  }",
+      "}"
+    ],
+    "description": "Cache configuration template"
+  },
+  "MedOrbits Security Configuration": {
+    "scope": "json",
+    "prefix": "mo-security",
+    "body": [
+      "{",
+      "  \"security\": {",
+      "    \"httpsOnly\": true,",
+      "    \"secureCookies\": true,",
+      "    \"httpOnlyCookies\": true,",
+      "    \"sameSiteCookies\": \"strict\",",
+      "    \"csrfProtection\": true,",
+      "    \"rateLimiting\": {",
+      "      \"enabled\": true,",
+      "      \"windowMs\": 900000,",
+      "      \"maxRequests\": 100",
+      "    },",
+      "    \"contentSecurityPolicy\": {",
+      "      \"enabled\": true",
+      "    }",
+      "  }",
+      "}"
+    ],
+    "description": "Non-secret application security configuration"
+  },
+  "MedOrbits Logging Configuration": {
+    "scope": "json",
+    "prefix": "mo-logging",
+    "body": [
+      "{",
+      "  \"logging\": {",
+      "    \"level\": \"${1:info}\",",
+      "    \"format\": \"json\",",
+      "    \"includeTimestamp\": true,",
+      "    \"includeRequestId\": true,",
+      "    \"redactFields\": [",
+      "      \"password\",",
+      "      \"token\",",
+      "      \"authorization\",",
+      "      \"cookie\",",
+      "      \"secret\"",
+      "    ]",
+      "  }",
+      "}"
+    ],
+    "description": "Structured logging and sensitive-field redaction configuration"
+  },
+  "MedOrbits Queue Configuration": {
+    "scope": "json",
+    "prefix": "mo-queue",
+    "body": [
+      "{",
+      "  \"queue\": {",
+      "    \"provider\": \"${1:redis}\",",
+      "    \"concurrency\": 5,",
+      "    \"attempts\": 3,",
+      "    \"backoff\": {",
+      "      \"type\": \"exponential\",",
+      "      \"delay\": 1000",
+      "    },",
+      "    \"removeOnComplete\": true,",
+      "    \"removeOnFail\": false",
+      "  }",
+      "}"
+    ],
+    "description": "Background job queue configuration"
+  },
+  "MedOrbits Webhook Configuration": {
+    "scope": "json",
+    "prefix": "mo-webhook",
+    "body": [
+      "{",
+      "  \"webhook\": {",
+      "    \"id\": \"${1:WEBHOOK-001}\",",
+      "    \"event\": \"${2:application.created}\",",
+      "    \"enabled\": true,",
+      "    \"endpoint\": \"${3:https://example.com/webhook}\",",
+      "    \"timeoutMs\": 10000,",
+      "    \"retryAttempts\": 3,",
+      "    \"signatureAlgorithm\": \"HMAC-SHA256\",",
+      "    \"secretReference\": \"${4:WEBHOOK_SECRET_ENV_NAME}\"",
+      "  }",
+      "}"
+    ],
+    "description": "Webhook configuration using an external secret reference"
+  },
+  "MedOrbits Notification Record": {
+    "scope": "json",
+    "prefix": "mo-notification-json",
+    "body": [
+      "{",
+      "  \"id\": \"${1:NOTIFY-001}\",",
+      "  \"type\": \"${2:admission-update}\",",
+      "  \"title\": \"${3:Notification title}\",",
+      "  \"message\": \"${4:Notification message}\",",
+      "  \"audience\": \"students\",",
+      "  \"channels\": [\"in-app\", \"email\"],",
+      "  \"priority\": \"normal\",",
+      "  \"published\": false,",
+      "  \"scheduledAt\": null,",
+      "  \"publishedAt\": null",
+      "}"
+    ],
+    "description": "Student notification record"
+  },
+  "MedOrbits User Role Configuration": {
+    "scope": "json",
+    "prefix": "mo-roles",
+    "body": [
+      "{",
+      "  \"roles\": [",
+      "    {",
+      "      \"id\": \"student\",",
+      "      \"permissions\": [\"profile:read\", \"application:create\", \"documents:read\"]",
+      "    },",
+      "    {",
+      "      \"id\": \"counsellor\",",
+      "      \"permissions\": [\"applications:read\", \"applications:update\", \"students:read\"]",
+      "    },",
+      "    {",
+      "      \"id\": \"administrator\",",
+      "      \"permissions\": [\"*:*\" ]",
+      "    }",
+      "  ]",
+      "}"
+    ],
+    "description": "Role and permission configuration example"
+  },
+  "MedOrbits API Version Configuration": {
+    "scope": "json",
+    "prefix": "mo-api-version",
+    "body": [
+      "{",
+      "  \"api\": {",
+      "    \"name\": \"MedOrbits API\",",
+      "    \"defaultVersion\": \"v1\",",
+      "    \"versions\": [",
+      "      {",
+      "        \"version\": \"v1\",",
+      "        \"status\": \"active\",",
+      "        \"basePath\": \"/api/v1\",",
+      "        \"deprecated\": false",
+      "      }",
+      "    ]",
+      "  }",
+      "}"
+    ],
+    "description": "API version configuration"
+  },
+  "MedOrbits Import Map": {
+    "scope": "json",
+    "prefix": "mo-importmap",
+    "body": [
+      "{",
+      "  \"imports\": {",
+      "    \"${1:module-name}\": \"${2:/assets/js/module.js}\"",
+      "  }",
+      "}"
+    ],
+    "description": "Browser JavaScript import map"
+  },
+  "MedOrbits OpenAPI Metadata": {
+    "scope": "json",
+    "prefix": "mo-openapi-info",
+    "body": [
+      "{",
+      "  \"openapi\": \"3.1.0\",",
+      "  \"info\": {",
+      "    \"title\": \"MedOrbits API\",",
+      "    \"version\": \"${1:1.0.0}\",",
+      "    \"description\": \"${2:MedOrbits API documentation}\",",
+      "    \"contact\": {",
+      "      \"name\": \"MedOrbits Support\",",
+      "      \"url\": \"https://medorbits.in/contact.html\"",
+      "    }",
+      "  },",
+      "  \"servers\": [",
+      "    {",
+      "      \"url\": \"https://medorbits.in/api/v1\",",
+      "      \"description\": \"Production API\"",
+      "    }",
+      "  ],",
+      "  \"paths\": {},",
+      "  \"components\": {",
+      "    \"schemas\": {},",
+      "    \"responses\": {},",
+      "    \"parameters\": {}",
+      "  }",
+      "}"
+    ],
+    "description": "OpenAPI 3.1 document starter"
+  },
+  "MedOrbits JSON Array": {
+    "scope": "json",
+    "prefix": "mo-array",
+    "body": [
+      "[",
+      "  ${1:{}}",
+      "]"
+    ],
+    "description": "JSON array template"
+  },
+  "MedOrbits JSON Object": {
+    "scope": "json",
+    "prefix": "mo-object",
+    "body": [
+      "{",
+      "  \"${1:key}\": ${2:null}",
+      "}"
+    ],
+    "description": "JSON object template"
+  },
+  "MedOrbits JSON Enum": {
+    "scope": "json",
+    "prefix": "mo-enum",
+    "body": [
+      "{",
+      "  \"type\": \"string\",",
+      "  \"enum\": [",
+      "    \"${1:active}\",",
+      "    \"${2:inactive}\",",
+      "    \"${3:pending}\"",
+      "  ]",
+      "}"
+    ],
+    "description": "JSON Schema enum property"
+  },
+  "MedOrbits JSON Required Properties": {
+    "scope": "json",
+    "prefix": "mo-required",
+    "body": [
+      "\"required\": [",
+      "  \"${1:id}\",",
+      "  \"${2:name}\"",
+      "]"
+    ],
+    "description": "JSON Schema required properties list"
   }
 }

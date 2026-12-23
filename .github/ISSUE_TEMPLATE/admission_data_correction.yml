@@ -1,47 +1,40 @@
 # =============================================================================
-# MEDORBITS -- AUTOMATED ADMISSION DATA CORRECTION ISSUE FORM
-# =============================================================================
-# File        : /.github/ISSUE_TEMPLATE/admission_data_correction.yml
-# Project     : MedOrbits
-# Platform    : GitHub Issue Forms
-# Version     : 2.0.0
-# Status      : ACTIVE
+# MEDORBITS GLOBAL
+# GitHub Issue Form: Admission Data Correction
+# File: .github/ISSUE_TEMPLATE/admission_data_correction.yml
+# Version: 3.0.0
+# Policy: MO-ADMISSION-DATA-001
 #
 # PURPOSE
-#   Comprehensive structured admission-data collection and correction intake.
-#
-# COVERAGE
-#   Medical, dental, AYUSH, nursing, paramedical, university and
-#   other educational admission information.
+#   Structured intake for admission data corrections, updates, additions,
+#   removals, institutional records, eligibility, counselling, fees,
+#   seat matrices, cutoffs, notifications and academic-session data.
 #
 # AUTOMATION
-#   Structured issue collection
-#   Standardized classification
-#   Environment identification
-#   Source and evidence collection
-#   Data correction specifications
-#   Academic session tracking
-#   Review and publication status tracking
+#   Workflow: .github/workflows/admission-data-triage.yml
+#   Initial labels: admission-data, verification-required, needs-triage
+#
+# DATA GOVERNANCE
+#   - Official-source verification is required before publication.
+#   - Academic session and effective dates must be considered.
+#   - No private student, applicant or patient information.
+#   - Submission does not authorize database modification or publication.
 #
 # =============================================================================
 
 name: "🎓 Admission Data Correction"
 description: >
-  Submit a comprehensive correction, update, addition or removal
-  request for MedOrbits admission data, institutional records,
-  eligibility, counselling, fees, seat matrices and notifications.
-
+  Submit a correction, update, addition, removal or verification request
+  for MedOrbits admission data, institutional records, eligibility,
+  counselling, fees, seat matrices, cutoffs and notifications.
 title: "[ADMISSION-DATA]: "
-
 labels:
   - admission-data
   - verification-required
   - needs-triage
-
 assignees: []
 
 body:
-
   # ---------------------------------------------------------------------------
   # SECTION 01 -- INTRODUCTION
   # ---------------------------------------------------------------------------
@@ -53,9 +46,10 @@ body:
         ## Admission Data Correction and Update Request
 
         Submit complete information about the admission record requiring
-        correction, addition, update or removal.
+        correction, addition, update, verification or removal.
 
         This form supports:
+
         - MBBS, BDS, BAMS, BHMS, BUMS and BSMS
         - NEET UG, NEET PG, NEET MDS and INI-CET
         - Nursing and paramedical admissions
@@ -67,8 +61,14 @@ body:
         - Admission notifications and deadlines
 
         Provide the applicable academic session and supporting references.
-        Do not include private student records, passwords or personal
-        application credentials.
+
+        **Data protection:** Do not include private student records,
+        patient records, passwords, application credentials, Aadhaar
+        numbers, passport numbers, payment information or other
+        sensitive personal data.
+
+        **Verification:** Proposed corrections are not official until
+        reviewed against applicable authoritative sources.
 
   # ---------------------------------------------------------------------------
   # SECTION 02 -- REQUEST CLASSIFICATION
@@ -427,14 +427,14 @@ body:
       required: false
 
   # ---------------------------------------------------------------------------
-  # SECTION 06 -- EXISTING DATA
+  # SECTION 06 -- EXISTING AND CORRECTED DATA
   # ---------------------------------------------------------------------------
 
   - type: textarea
     id: existing_information
     attributes:
       label: "27. Existing Information"
-      description: "Provide the complete information currently displayed."
+      description: "Provide the information currently displayed."
       placeholder: |
         Existing record:
         Field name:
@@ -444,6 +444,7 @@ body:
         Course:
         Quota / category:
         Existing source URL:
+      render: markdown
     validations:
       required: true
 
@@ -462,6 +463,7 @@ body:
         Quota / category:
         Effective date:
         Supporting source:
+      render: markdown
     validations:
       required: true
 
@@ -474,6 +476,7 @@ body:
         Why is the current information incorrect?
         What should be changed?
         Does the correction apply to other records?
+      render: markdown
     validations:
       required: true
 
@@ -488,6 +491,7 @@ body:
         Academic session:
         Record identifiers:
         Related pages:
+      render: markdown
     validations:
       required: false
 
@@ -530,6 +534,7 @@ body:
         Reservation:
         Applicable Session:
         Official Reference:
+      render: markdown
     validations:
       required: false
 
@@ -559,6 +564,7 @@ body:
         Issuing authority:
         Applicable admission session:
         Official notification:
+      render: markdown
     validations:
       required: false
 
@@ -602,6 +608,7 @@ body:
         Applicable quota:
         Academic session:
         Official source:
+      render: markdown
     validations:
       required: false
 
@@ -633,6 +640,7 @@ body:
         Reserved category seats:
         Other seats:
         Official source:
+      render: markdown
     validations:
       required: false
 
@@ -684,6 +692,7 @@ body:
         Closing rank:
         Score:
         Official source:
+      render: markdown
     validations:
       required: false
 
@@ -729,6 +738,7 @@ body:
         Refundability:
         Applicable quota:
         Official source:
+      render: markdown
     validations:
       required: false
 
@@ -744,6 +754,7 @@ body:
         Application deadline:
         Academic session:
         Official application URL:
+      render: markdown
     validations:
       required: false
 
@@ -803,6 +814,7 @@ body:
         Applicable course:
         Academic session:
         Official notification URL:
+      render: markdown
     validations:
       required: false
 
@@ -823,6 +835,7 @@ body:
         Applicable categories:
         Academic session:
         Official source:
+      render: markdown
     validations:
       required: false
 
@@ -844,6 +857,7 @@ body:
         Page number:
         Relevant section:
         Academic session:
+      render: markdown
     validations:
       required: true
 
@@ -858,6 +872,7 @@ body:
         University prospectus:
         Counselling authority:
         Official college page:
+      render: markdown
     validations:
       required: false
 
@@ -912,6 +927,7 @@ body:
         Explain which part of the source supports the correction.
         Identify the exact page, table, section or paragraph.
         Explain any difference between the source and existing data.
+      render: markdown
     validations:
       required: true
 
@@ -1067,6 +1083,7 @@ body:
         Describe the affected information.
         Explain the potential impact.
         Identify the affected academic session and users.
+      render: markdown
     validations:
       required: false
 
@@ -1084,6 +1101,7 @@ body:
         3. Select the institution or course.
         4. Locate the incorrect field.
         5. Compare it with the official source.
+      render: text
     validations:
       required: false
 
@@ -1092,6 +1110,7 @@ body:
     attributes:
       label: "71. Expected Result"
       placeholder: "Describe the correct information and expected display."
+      render: markdown
     validations:
       required: false
 
@@ -1100,6 +1119,7 @@ body:
     attributes:
       label: "72. Actual Result"
       placeholder: "Describe the currently displayed information."
+      render: markdown
     validations:
       required: false
 
@@ -1127,12 +1147,13 @@ body:
     id: evidence_links
     attributes:
       label: "75. Screenshots / Evidence Links"
-      description: "Provide accessible URLs to relevant evidence."
+      description: "Provide public URLs to relevant evidence."
       placeholder: |
         Screenshot URL:
         Official document URL:
         Relevant webpage:
         Other evidence:
+      render: markdown
     validations:
       required: false
 
@@ -1143,6 +1164,7 @@ body:
       placeholder: |
         Include any additional information that may help identify,
         understand or reproduce the correction.
+      render: markdown
     validations:
       required: false
 
@@ -1203,6 +1225,7 @@ body:
         Additional public references:
         Clarification:
         Relevant technical details:
+      render: markdown
     validations:
       required: false
 
@@ -1218,25 +1241,18 @@ body:
       options:
         - label: I have selected the correct academic session.
           required: true
-
         - label: I have identified the institution and course.
           required: true
-
         - label: I have described the existing information.
           required: true
-
         - label: I have provided the proposed correction.
           required: true
-
         - label: I have included the available source references.
           required: true
-
         - label: I have identified the affected environment and module.
           required: true
-
         - label: I have not included private student or applicant information.
           required: true
-
         - label: I understand that publication follows review.
           required: true
 
@@ -1250,8 +1266,6 @@ body:
         ---
 
         ## MEDORBITS -- DATA PROCESSING WORKFLOW
-
-        Submitted issues can be processed through the following stages:
 
         1. **Submission Received** -- GitHub records the structured request.
         2. **Classification** -- The request is categorized by data type.
@@ -1275,11 +1289,13 @@ body:
           documents or personal identification numbers.
         - Admission information must be interpreted in the context of
           its applicable academic session.
+        - Historical information must not silently replace current-session
+          information.
 
         **Thank you for contributing to MedOrbits data accuracy.**
 
 # =============================================================================
 # END OF MEDORBITS ADMISSION DATA CORRECTION ISSUE FORM
 # POLICY: MO-ADMISSION-DATA-001
-# VERSION: 2.0.0
+# VERSION: 3.0.0
 # =============================================================================

@@ -1,0 +1,204 @@
+{
+  "$schema": "../../../schemas/fee-manifest.schema.json",
+  "version": "3.2.2",
+  "manifest_id": "MO-FEES-ENGINEERING-UG-MANIFEST-001",
+  "policy_id": "MO-FEES-ENGINEERING-UG-MANIFEST-POLICY-001",
+  "project": "MedOrbits Global",
+  "module": "Engineering Undergraduate Fee Data",
+  "module_name": "engineering-ug-fees",
+  "module_type": "fee-data",
+  "description": "Authoritative financial data registry for undergraduate engineering programmes, including counselling fees, financial cutoffs, scholarship eligibility, important financial dates, official notifications and seat-category fee structures.",
+  "data_root": "data/fees/engineering/ug",
+  "schema_root": "data/schemas",
+  "academic_years": {
+    "2025-26": {
+      "status": "historical",
+      "directory": "2025-26",
+      "datasets": [
+        {
+          "id": "counselling",
+          "file": "counselling.json",
+          "schema": "data/schemas/engineering-ug-fee-counselling.schema.json"
+        },
+        {
+          "id": "cutoffs",
+          "file": "cutoffs.json",
+          "schema": "data/schemas/engineering-ug-fee-cutoffs.schema.json"
+        },
+        {
+          "id": "eligibility",
+          "file": "eligibility.json",
+          "schema": "data/schemas/engineering-ug-fee-eligibility.schema.json"
+        },
+        {
+          "id": "important-dates",
+          "file": "important-dates.json",
+          "schema": "data/schemas/engineering-ug-fee-important-dates.schema.json"
+        },
+        {
+          "id": "official-notifications",
+          "file": "official-notifications.json",
+          "schema": "data/schemas/engineering-ug-fee-official-notifications.schema.json"
+        },
+        {
+          "id": "seat-matrix",
+          "file": "seat-matrix.json",
+          "schema": "data/schemas/engineering-ug-fee-seat-matrix.schema.json"
+        }
+      ]
+    },
+    "2026-27": {
+      "status": "current_cycle",
+      "directory": "2026-27",
+      "datasets": [
+        {
+          "id": "counselling",
+          "file": "counselling.json",
+          "schema": "data/schemas/engineering-ug-fee-counselling.schema.json"
+        },
+        {
+          "id": "cutoffs",
+          "file": "cutoffs.json",
+          "schema": "data/schemas/engineering-ug-fee-cutoffs.schema.json"
+        },
+        {
+          "id": "eligibility",
+          "file": "eligibility.json",
+          "schema": "data/schemas/engineering-ug-fee-eligibility.schema.json"
+        },
+        {
+          "id": "important-dates",
+          "file": "important-dates.json",
+          "schema": "data/schemas/engineering-ug-fee-important-dates.schema.json"
+        },
+        {
+          "id": "official-notifications",
+          "file": "official-notifications.json",
+          "schema": "data/schemas/engineering-ug-fee-official-notifications.schema.json"
+        },
+        {
+          "id": "seat-matrix",
+          "file": "seat-matrix.json",
+          "schema": "data/schemas/engineering-ug-fee-seat-matrix.schema.json"
+        }
+      ]
+    }
+  },
+  "supported_courses": [
+    "BE",
+    "BTECH",
+    "INTEGRATED_BTECH",
+    "DUAL_DEGREE",
+    "BTECH_MTECH",
+    "OTHER"
+  ],
+  "supported_examinations": [
+    "JEE_MAIN",
+    "JEE_ADVANCED",
+    "BITSAT",
+    "VITEEE",
+    "SRMJEEE",
+    "MET",
+    "COMEDK_UGET",
+    "MHT_CET",
+    "KCET",
+    "WBJEE",
+    "AP_EAPCET",
+    "TS_EAPCET",
+    "KEAM",
+    "OJEE",
+    "ASSAM_CEE",
+    "UNIVERSITY_ENTRANCE_EXAM",
+    "INSTITUTIONAL_EXAM",
+    "MERIT_BASED",
+    "OTHER"
+  ],
+  "supported_fee_categories": [
+    "COUNSELLING_REGISTRATION_FEE",
+    "NON_REFUNDABLE_REGISTRATION_FEE",
+    "REFUNDABLE_SECURITY_DEPOSIT",
+    "SEAT_ACCEPTANCE_FEE",
+    "PARTIAL_ADMISSION_FEE",
+    "INSTITUTE_ADMISSION_FEE",
+    "TUITION_FEE_DEPOSIT",
+    "UNIVERSITY_REGISTRATION_FEE",
+    "DOCUMENT_VERIFICATION_FEE",
+    "HOSTEL_FEE",
+    "MESS_FEE",
+    "OTHER"
+  ],
+  "supported_financial_assistance": [
+    "CENTRAL_GOVERNMENT_SCHOLARSHIP",
+    "STATE_GOVERNMENT_SCHOLARSHIP",
+    "AICTE_SCHOLARSHIP",
+    "TUITION_FEE_WAIVER",
+    "FEE_REIMBURSEMENT",
+    "MERIT_CUM_MEANS",
+    "MINORITY_SCHOLARSHIP",
+    "INSTITUTIONAL_SCHOLARSHIP",
+    "NEED_BASED_FINANCIAL_AID",
+    "OTHER"
+  ],
+  "data_relationships": {
+    "education_module": "data/education/engineering/ug",
+    "fee_module": "data/fees/engineering/ug",
+    "academic_eligibility": "data/education/engineering/ug",
+    "admission_cutoffs": "data/education/engineering/ug",
+    "actual_seat_counts": "data/education/engineering/ug",
+    "financial_eligibility": "data/fees/engineering/ug/2026-27/eligibility.json",
+    "financial_cutoffs": "data/fees/engineering/ug/2026-27/cutoffs.json",
+    "financial_counselling": "data/fees/engineering/ug/2026-27/counselling.json",
+    "financial_dates": "data/fees/engineering/ug/2026-27/important-dates.json",
+    "financial_notifications": "data/fees/engineering/ug/2026-27/official-notifications.json",
+    "financial_seat_structures": "data/fees/engineering/ug/2026-27/seat-matrix.json"
+  },
+  "data_governance": {
+    "currency": "INR",
+    "timezone": "Asia/Kolkata",
+    "official_source_required": true,
+    "academic_year_verification_required": true,
+    "institution_verification_required": true,
+    "course_verification_required": true,
+    "financial_amount_verification_required": true,
+    "refund_policy_verification_required": true,
+    "document_checksum_required": true,
+    "manual_review_required": true,
+    "preserve_original_notifications": true,
+    "preserve_revision_history": true,
+    "invented_fee_amounts_allowed": false,
+    "estimated_fee_amounts_publishable": false,
+    "unverified_records_publishable": false
+  },
+  "publication_policy": {
+    "default_visibility": "unpublished",
+    "require_official_source": true,
+    "require_document_checksum": true,
+    "manual_review_required": true,
+    "allow_unverified_publication": false,
+    "allow_estimated_amounts": false
+  },
+  "validation": {
+    "package_file": "data/fees/engineering/ug/package.json",
+    "manifest_schema": "data/schemas/fee-manifest.schema.json",
+    "dataset_schema_directory": "data/schemas",
+    "required_datasets_per_year": 6,
+    "required_academic_years": [
+      "2025-26",
+      "2026-27"
+    ],
+    "validation_commands": [
+      "npm run validate:json",
+      "npm run validate:schemas",
+      "npm run validate:fees"
+    ]
+  },
+  "sources": [],
+  "revision_history": [],
+  "integrity": {
+    "algorithm": "SHA-256",
+    "checksum": null,
+    "revision": 1,
+    "previous_revision": null,
+    "last_verified_at": null
+  }
+}

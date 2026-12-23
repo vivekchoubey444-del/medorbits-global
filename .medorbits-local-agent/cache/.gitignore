@@ -1,16 +1,28 @@
 # =============================================================================
-# MedOrbits Local Agent — Cache Exclusions
+# MEDORBITS LOCAL AGENT
 # File: .medorbits-local-agent/cache/.gitignore
-# Policy: Cache data is disposable, regenerable, and excluded from version control.
+# Version: 2.0.0
+# Policy: MO-CACHE-GIT-001
+#
+# PURPOSE
+#   - Exclude disposable runtime cache data from Git.
+#   - Preserve approved configuration and documentation.
+#   - Preserve directory placeholders only.
+#   - Prevent accidental commits of secrets and generated artifacts.
 # =============================================================================
 
 # -----------------------------------------------------------------------------
-# Runtime cache entries and indexes
+# Default deny: cache runtime contents
 # -----------------------------------------------------------------------------
 *
+
+# Preserve root-level policy and configuration files.
 !.gitignore
 !README.md
 !cache.config.json
+!cache.config.schema.json
+
+# Preserve approved runtime directory structures.
 !index/
 !application/
 !api/
@@ -19,7 +31,9 @@
 !locks/
 !quarantine/
 
-# Keep directory placeholders only; never track generated contents.
+# -----------------------------------------------------------------------------
+# Preserve directory placeholders only
+# -----------------------------------------------------------------------------
 index/*
 !index/.gitkeep
 
@@ -42,7 +56,7 @@ quarantine/*
 !quarantine/.gitkeep
 
 # -----------------------------------------------------------------------------
-# Cache payloads, serialized values, and indexes
+# Cache payloads, serialized values and generated indexes
 # -----------------------------------------------------------------------------
 *.cache
 *.cache.*
@@ -70,7 +84,7 @@ quarantine/*
 *.corrupt
 
 # -----------------------------------------------------------------------------
-# Temporary files and atomic-write staging files
+# Temporary files and atomic-write staging artifacts
 # -----------------------------------------------------------------------------
 .tmp/
 .tmp-*/
@@ -92,7 +106,6 @@ staging-*/
 *.lck
 *.pid
 *.sock
-locks/**
 
 # -----------------------------------------------------------------------------
 # Integrity metadata and generated diagnostics
@@ -117,7 +130,7 @@ locks/**
 *.encrypted
 
 # -----------------------------------------------------------------------------
-# Secrets and local environment material — never commit
+# Secrets and local environment material
 # -----------------------------------------------------------------------------
 .env
 .env.*
@@ -137,17 +150,18 @@ secrets.*
 .DS_Store
 Thumbs.db
 desktop.ini
-*.swp
-*.swo
 *~
 .idea/
 .vscode/
 
 # -----------------------------------------------------------------------------
-# Explicitly preserve only intentional documentation/configuration files
+# Final explicit preservation rules
 # -----------------------------------------------------------------------------
+!.gitignore
 !README.md
 !cache.config.json
+!cache.config.schema.json
+
 !index/.gitkeep
 !application/.gitkeep
 !api/.gitkeep
@@ -155,3 +169,7 @@ desktop.ini
 !temporary/.gitkeep
 !locks/.gitkeep
 !quarantine/.gitkeep
+
+# =============================================================================
+# END OF POLICY
+# =============================================================================

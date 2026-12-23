@@ -1,0 +1,258 @@
+{
+  "$schema": "../../../schemas/education-manifest.schema.json",
+  "version": "3.2.2",
+  "manifest_id": "MO-EDUCATION-MEDICAL-PG-NEET-PG-MANIFEST-001",
+  "policy_id": "MO-EDUCATION-MEDICAL-PG-NEET-PG-MANIFEST-POLICY-001",
+  "project": "MedOrbits Global",
+  "name": "NEET PG Academic Data Manifest",
+  "description": "Central manifest for NEET PG postgraduate medical admission datasets, including counselling, eligibility, cutoffs, important dates, official notifications and seat matrices.",
+  "category": "medical",
+  "level": "postgraduate",
+  "entrance_examination": "NEET_PG",
+  "root": "data/education/medical/pg/neet-pg/",
+  "status": "active",
+  "license": "UNLICENSED",
+  "maintainer": "MedOrbits Global",
+  "metadata": {
+    "created_at": null,
+    "last_updated": null,
+    "last_verified_at": null,
+    "timezone": "Asia/Kolkata",
+    "default_language": "en",
+    "verification_status": "pending"
+  },
+  "academic_years": [
+    {
+      "academic_year": "2026-2027",
+      "directory": "2026-27",
+      "status": "current_cycle",
+      "examination_year": 2026,
+      "verification_status": "pending",
+      "datasets": [
+        {
+          "id": "counselling",
+          "file": "counselling.json",
+          "schema": "data/schemas/neet-pg-counselling.schema.json",
+          "required": true
+        },
+        {
+          "id": "cutoffs",
+          "file": "cutoffs.json",
+          "schema": "data/schemas/neet-pg-cutoffs.schema.json",
+          "required": true
+        },
+        {
+          "id": "eligibility",
+          "file": "eligibility.json",
+          "schema": "data/schemas/neet-pg-eligibility.schema.json",
+          "required": true
+        },
+        {
+          "id": "important-dates",
+          "file": "important-dates.json",
+          "schema": "data/schemas/neet-pg-important-dates.schema.json",
+          "required": true
+        },
+        {
+          "id": "official-notifications",
+          "file": "official-notifications.json",
+          "schema": "data/schemas/neet-pg-official-notifications.schema.json",
+          "required": true
+        },
+        {
+          "id": "seat-matrix",
+          "file": "seat-matrix.json",
+          "schema": "data/schemas/neet-pg-seat-matrix.schema.json",
+          "required": true
+        }
+      ]
+    }
+  ],
+  "supported_courses": [
+    "MD",
+    "MS",
+    "PG_DIPLOMA",
+    "DNB",
+    "OTHER"
+  ],
+  "supported_examinations": [
+    "NEET_PG"
+  ],
+  "authorities": [
+    {
+      "id": "NBEMS",
+      "name": "National Board of Examinations in Medical Sciences",
+      "website": "https://natboard.edu.in",
+      "role": [
+        "examination",
+        "application",
+        "admit_card",
+        "result",
+        "scorecard"
+      ]
+    },
+    {
+      "id": "MCC",
+      "name": "Medical Counselling Committee",
+      "website": "https://mcc.nic.in",
+      "role": [
+        "all_india_quota_counselling",
+        "central_institution_counselling",
+        "deemed_university_counselling",
+        "seat_allotment"
+      ]
+    },
+    {
+      "id": "NMC",
+      "name": "National Medical Commission",
+      "website": "https://www.nmc.org.in",
+      "role": [
+        "medical_education_regulation",
+        "institution_recognition",
+        "postgraduate_medical_standards"
+      ]
+    },
+    {
+      "id": "STATE_COUNSELLING_AUTHORITIES",
+      "name": "State Medical Education and Counselling Authorities",
+      "website": null,
+      "role": [
+        "state_quota_counselling",
+        "state_seat_matrix",
+        "state_merit_list"
+      ]
+    }
+  ],
+  "dataset_definitions": {
+    "counselling": {
+      "description": "Counselling authorities, registration, choice filling, allotment, reporting and admission procedures.",
+      "primary_authority": "MCC",
+      "additional_authorities": [
+        "STATE_COUNSELLING_AUTHORITIES"
+      ]
+    },
+    "cutoffs": {
+      "description": "Qualifying thresholds and course, specialty, category, quota and round-wise admission cutoffs.",
+      "primary_authority": "NBEMS",
+      "additional_authorities": [
+        "MCC",
+        "STATE_COUNSELLING_AUTHORITIES"
+      ]
+    },
+    "eligibility": {
+      "description": "Academic qualifications, internship, medical registration, examination and category-specific eligibility.",
+      "primary_authority": "NBEMS",
+      "additional_authorities": [
+        "NMC",
+        "MCC",
+        "STATE_COUNSELLING_AUTHORITIES"
+      ]
+    },
+    "important-dates": {
+      "description": "Examination, application, result, counselling, allotment and reporting schedules.",
+      "primary_authority": "NBEMS",
+      "additional_authorities": [
+        "MCC",
+        "STATE_COUNSELLING_AUTHORITIES"
+      ]
+    },
+    "official-notifications": {
+      "description": "Official examination, counselling, regulatory and admission notices with source and revision tracking.",
+      "primary_authority": "NBEMS",
+      "additional_authorities": [
+        "MCC",
+        "NMC",
+        "STATE_COUNSELLING_AUTHORITIES"
+      ]
+    },
+    "seat-matrix": {
+      "description": "Institution-wise, specialty-wise, quota-wise, category-wise and round-wise seat availability.",
+      "primary_authority": "MCC",
+      "additional_authorities": [
+        "NMC",
+        "STATE_COUNSELLING_AUTHORITIES",
+        "NBEMS"
+      ]
+    }
+  },
+  "schema_registry": {
+    "base_directory": "data/schemas/",
+    "schemas": [
+      "neet-pg-counselling.schema.json",
+      "neet-pg-cutoffs.schema.json",
+      "neet-pg-eligibility.schema.json",
+      "neet-pg-important-dates.schema.json",
+      "neet-pg-official-notifications.schema.json",
+      "neet-pg-seat-matrix.schema.json"
+    ],
+    "validation_required": true,
+    "schema_version": "2.0.0"
+  },
+  "data_governance": {
+    "official_sources_required": true,
+    "source_url_required": true,
+    "publication_date_required_where_available": true,
+    "verification_before_publication": true,
+    "unverified_factual_data_publishable": false,
+    "historical_data_must_remain_immutable": true,
+    "revised_notifications_must_be_versioned": true,
+    "duplicate_seat_records_prohibited": true,
+    "qualifying_cutoff_and_admission_cutoff_must_be_separate": true,
+    "examination_and_counselling_authorities_must_be_separate": true,
+    "state_and_all_india_quota_data_must_be_separate": true,
+    "personal_candidate_data_must_not_be_stored": true
+  },
+  "validation": {
+    "required": true,
+    "commands": {
+      "all": "npm run validate",
+      "json": "npm run validate:json",
+      "schemas": "npm run validate:schemas",
+      "admissions": "npm run validate:admissions",
+      "current_year": "npm run validate:2026-27",
+      "format": "npm run format:check",
+      "audit": "npm run audit"
+    },
+    "checks": [
+      "JSON syntax",
+      "JSON Schema compliance",
+      "academic year consistency",
+      "dataset metadata consistency",
+      "official source traceability",
+      "date and timezone validity",
+      "cutoff unit consistency",
+      "seat matrix reconciliation",
+      "duplicate record detection",
+      "notification revision integrity"
+    ],
+    "fail_on_missing_required_dataset": true,
+    "fail_on_schema_error": true,
+    "fail_on_invalid_academic_year": true,
+    "fail_on_unverified_publication": true
+  },
+  "publication": {
+    "enabled": false,
+    "require_all_required_datasets": true,
+    "require_schema_validation": true,
+    "require_source_verification": true,
+    "require_integrity_check": true,
+    "require_manual_approval": true,
+    "public_api_exposure": false
+  },
+  "security": {
+    "store_candidate_personal_data": false,
+    "store_credentials": false,
+    "allow_untrusted_external_data": false,
+    "require_https_sources": true,
+    "sanitize_external_text": true,
+    "audit_dataset_changes": true
+  },
+  "integrity": {
+    "algorithm": "SHA-256",
+    "manifest_checksum": null,
+    "dataset_checksums": {},
+    "revision": 1,
+    "previous_revision": null,
+    "checksum_generated_at": null
+  }
+}

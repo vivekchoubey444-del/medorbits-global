@@ -1,0 +1,91 @@
+{
+  "$schema": "../../../../schemas/management-pg-eligibility.schema.json",
+  "version": "2.0.0",
+  "metadata": {
+    "dataset_id": "MANAGEMENT-PG-ELIGIBILITY-2025-26",
+    "academic_year": "2025-2026",
+    "status": "historical",
+    "verification_status": "pending",
+    "last_updated": null
+  },
+  "supported_courses": [
+    "MBA",
+    "PGDM",
+    "MMS",
+    "EXECUTIVE_MBA",
+    "MCA",
+    "MA",
+    "MSC",
+    "MCOM",
+    "PG_DIPLOMA",
+    "OTHER"
+  ],
+  "qualification_levels": [
+    "bachelor_degree",
+    "equivalent_qualification",
+    "professional_qualification",
+    "other"
+  ],
+  "eligibility_records": [],
+  "record_structure": {
+    "eligibility_id": null,
+    "academic_year": "2025-2026",
+    "institution_id": null,
+    "institution_name": null,
+    "university": null,
+    "course": null,
+    "specialisation": null,
+    "campus": null,
+    "nationality": [
+      "indian",
+      "nri",
+      "oci",
+      "foreign"
+    ],
+    "minimum_qualification": "bachelor_degree",
+    "accepted_streams": [],
+    "required_subjects": [],
+    "minimum_degree_duration_years": null,
+    "minimum_aggregate_percentage": null,
+    "subject_wise_minimum_percentage": null,
+    "calculation_method": null,
+    "entrance_exam_required": null,
+    "accepted_entrance_exams": [],
+    "minimum_entrance_score": null,
+    "minimum_percentile": null,
+    "work_experience_required": null,
+    "minimum_work_experience_months": null,
+    "age_limit": {
+      "minimum": null,
+      "maximum": null,
+      "cutoff_date": null
+    },
+    "reservation_policy": null,
+    "domicile_requirement": null,
+    "additional_requirements": [],
+    "official_source": null,
+    "verification_status": "unverified",
+    "last_verified": null
+  },
+  "general_guidelines": {
+    "graduation": "Many postgraduate management programmes require a recognised bachelor's degree or equivalent qualification. Exact requirements depend on the programme and institution.",
+    "minimum_marks": "Minimum aggregate marks and category-based relaxations must be taken from the applicable official admission notice.",
+    "entrance_examinations": "Accepted examinations may include CAT, MAT, CMAT, XAT, GMAT, ATMA, NMAT, SNAP, CUET-PG or institution-specific examinations.",
+    "mca_requirements": "MCA programmes may require Mathematics or specified subjects at Class 12 or graduation level.",
+    "specialised_programmes": "MA, MSc, MCom and postgraduate diploma programmes may require a relevant bachelor's degree or subject-specific background.",
+    "executive_programmes": "Executive programmes may prescribe professional experience and additional admission requirements.",
+    "reservation": "Reservation and category relaxations depend on applicable regulations and institutional policies."
+  },
+  "verification": {
+    "official_source_required": true,
+    "require_course_specific_criteria": true,
+    "require_institution_specific_criteria": true,
+    "require_admin_approval": true,
+    "allow_unverified_publication": false
+  },
+  "publication": {
+    "status": "draft",
+    "verified": false
+  },
+  "disclaimer": "Eligibility criteria vary by institution, course, specialisation, university, entrance examination and admission category. This dataset is a historical 2025-26 data structure and does not establish universal eligibility requirements."
+}

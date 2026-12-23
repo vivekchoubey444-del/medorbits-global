@@ -1,7 +1,7 @@
 {
   "$schema": "./cache.config.schema.json",
-  "schema_version": "1.0.0",
-  "config_version": "1.0.0",
+  "schema_version": "2.0.0",
+  "config_version": "2.0.0",
   "application": {
     "name": "medorbits-local-agent",
     "component": "cache",
@@ -25,7 +25,9 @@
       "namespace_prefix": "medorbits",
       "include_schema_version": true,
       "normalize": true,
-      "max_length": 512
+      "max_length": 512,
+      "reject_empty_keys": true,
+      "reject_control_characters": true
     },
     "storage": {
       "index_directory": "index",
@@ -39,7 +41,9 @@
       "encoding": "utf-8",
       "create_directories": true,
       "fsync_on_write": true,
-      "verify_on_read": true
+      "verify_on_read": true,
+      "atomic_index_updates": true,
+      "reject_symlink_entries": true
     },
     "ttl": {
       "default": 3600,
@@ -57,7 +61,10 @@
       "max_entries": 10000,
       "max_key_length": 512,
       "max_value_depth": 20,
-      "max_serialized_value_bytes": 5242880
+      "max_serialized_value_bytes": 5242880,
+      "max_namespace_count": 32,
+      "max_read_bytes": 5242880,
+      "max_write_bytes": 5242880
     },
     "eviction": {
       "policy": "lru",
@@ -65,14 +72,19 @@
       "target_usage_ratio": 0.85,
       "remove_expired_first": true,
       "preserve_pinned_entries": true,
-      "max_deletions_per_cycle": 500
+      "max_deletions_per_cycle": 500,
+      "minimum_free_space_bytes": 10485760,
+      "stop_on_filesystem_error": true
     },
     "integrity": {
       "enabled": true,
       "algorithm": "sha256",
       "verify_on_read": true,
+      "verify_on_write": true,
       "quarantine_corrupt_entries": true,
-      "delete_unrecoverable_entries": false
+      "delete_unrecoverable_entries": false,
+      "include_metadata_in_checksum": true,
+      "reject_checksum_mismatch": true
     },
     "locking": {
       "enabled": true,
@@ -80,13 +92,19 @@
       "timeout_ms": 5000,
       "stale_lock_after_ms": 30000,
       "retry_interval_ms": 100,
-      "release_on_shutdown": true
+      "release_on_shutdown": true,
+      "automatic_stale_lock_removal": false,
+      "verify_lock_ownership": true,
+      "lock_owner_metadata": true
     },
     "concurrency": {
       "single_writer_per_namespace": true,
       "atomic_rename": true,
       "reject_duplicate_writes": false,
-      "max_parallel_operations": 16
+      "max_parallel_operations": 16,
+      "max_pending_operations": 256,
+      "queue_timeout_ms": 10000,
+      "prevent_concurrent_index_rebuild": true
     },
     "refresh": {
       "enabled": false,
@@ -151,9 +169,15 @@
         "refresh_token",
         "session",
         "card_number",
-        "cvv"
+        "cvv",
+        "otp",
+        "credential",
+        "client_secret",
+        "database_url"
       ],
-      "allowlist_only_for_api_cache": true
+      "allowlist_only_for_api_cache": true,
+      "reject_unclassified_api_responses": true,
+      "never_log_cached_values": true
     },
     "api_cache": {
       "enabled": true,
@@ -177,15 +201,24 @@
         "/payments/**",
         "/webhook/**",
         "/documents/**",
-        "/applications/private/**"
-      ]
+        "/applications/private/**",
+        "/admin/**",
+        "/sessions/**",
+        "/profile/**"
+      ],
+      "reject_set_cookie_responses": true,
+      "reject_private_cache_control": true,
+      "reject_no_store": true,
+      "reject_no_cache": true
     },
     "dependencies": {
       "cache_package_metadata": true,
       "cache_install_artifacts": false,
       "cache_security_advisories": false,
       "invalidate_on_lockfile_change": true,
-      "invalidate_on_runtime_version_change": true
+      "invalidate_on_runtime_version_change": true,
+      "invalidate_on_config_change": true,
+      "invalidate_on_schema_change": true
     },
     "observability": {
       "metrics_enabled": true,
@@ -194,6 +227,7 @@
       "log_evictions": true,
       "log_integrity_failures": true,
       "emit_events": true,
+      "never_log_values": true,
       "metrics": [
         "hits",
         "misses",
@@ -204,7 +238,11 @@
         "corrupt_entries",
         "bytes_used",
         "entry_count",
-        "operation_duration_ms"
+        "operation_duration_ms",
+        "lock_timeouts",
+        "write_failures",
+        "read_failures",
+        "index_rebuilds"
       ]
     },
     "maintenance": {
@@ -213,20 +251,27 @@
       "verify_index_on_startup": true,
       "rebuild_index_if_corrupt": true,
       "purge_temporary_files_on_startup": true,
-      "purge_quarantine_automatically": false
+      "purge_quarantine_automatically": false,
+      "maintenance_lock_required": true,
+      "maintenance_timeout_ms": 30000
     },
     "failure_handling": {
       "on_read_error": "treat_as_miss",
       "on_write_error": "log_and_continue",
       "on_lock_timeout": "fail_operation",
       "on_corrupt_entry": "quarantine",
-      "cache_failure_must_not_block_primary_operation": true
+      "on_index_corruption": "rebuild_if_safe",
+      "on_disk_full": "disable_writes",
+      "cache_failure_must_not_block_primary_operation": true,
+      "never_return_unverified_entry": true
     },
     "shutdown": {
       "flush_pending_writes": true,
       "wait_for_active_operations": true,
       "timeout_ms": 10000,
-      "release_locks": true
+      "release_locks": true,
+      "cancel_background_refresh": true,
+      "preserve_unfinished_operations": false
     },
     "security": {
       "prevent_path_traversal": true,
@@ -237,14 +282,20 @@
       "directory_mode": "0700",
       "encrypt_at_rest": false,
       "encryption_key_source": "environment",
-      "never_store_secrets": true
+      "never_store_secrets": true,
+      "reject_untrusted_serialized_objects": true,
+      "limit_json_parse_depth": 20,
+      "validate_namespace_names": true,
+      "restrict_cache_root_access": true
     },
     "feature_flags": {
       "stale_while_revalidate": false,
       "distributed_cache": false,
       "compression": false,
       "encryption": false,
-      "background_refresh": false
+      "background_refresh": false,
+      "automatic_cache_migration": false,
+      "cache_warming": false
     }
   },
   "metadata": {
@@ -255,7 +306,12 @@
       "Cache entries are disposable and must be regenerable from authoritative sources.",
       "Do not cache credentials, session tokens, payment data, health data, or private documents.",
       "Configuration values are policy defaults; the cache implementation must enforce them.",
-      "Validate this file against the matching JSON Schema before enabling the cache."
+      "Validate this file against the matching JSON Schema before enabling the cache.",
+      "Cache operations must remain within the configured cache root.",
+      "Do not automatically remove stale locks without verifying process ownership.",
+      "Never return corrupted or unverified cache entries.",
+      "Do not treat cache availability as a requirement for primary application availability.",
+      "Keep runtime cache files out of version control."
     ]
   }
 }

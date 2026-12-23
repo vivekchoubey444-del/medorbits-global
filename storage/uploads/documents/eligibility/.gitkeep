@@ -1,0 +1,56 @@
+===============================================================================
+MEDORBITS GLOBAL | PRIVATE ELIGIBILITY DOCUMENT STORAGE
+===============================================================================
+
+DIRECTORY       : /storage/uploads/documents/eligibility/
+POLICY ID       : MO-STORAGE-ELIGIBILITY-001
+VERSION         : 1.0.0
+CLASSIFICATION  : RESTRICTED / CONFIDENTIAL
+STORAGE MODEL   : PRIVATE FILESYSTEM
+ACCESS          : AUTHENTICATED AND AUTHORIZED SERVICES ONLY
+GIT POLICY      : TRACK DIRECTORY PLACEHOLDER ONLY
+
+PURPOSE
+------------------------------------------------------------------------------
+Stores applicant eligibility documents for admission qualification,
+academic verification, entrance examinations, domicile, nationality,
+reservation, disability, income and course-specific requirements.
+
+SECURITY REQUIREMENTS
+------------------------------------------------------------------------------
+- Storage must remain outside the public web root.
+- Direct public access and directory listing are prohibited.
+- Applicant ownership and staff authorization must be verified server-side.
+- Uploaded files must pass format, signature and size validation.
+- Malware scanning is mandatory before document availability.
+- Documents must be encrypted at rest using approved key management.
+- SHA-256 integrity verification is required.
+- Original filenames must not be used as physical storage filenames.
+- Document access, verification and deletion must be audited.
+- Retention and legal-hold rules must be enforced by the central service.
+
+GIT AND DATA PROTECTION
+------------------------------------------------------------------------------
+- This file exists only to preserve the directory in version control.
+- Runtime applicant documents must never be committed to Git.
+- Do not store credentials, encryption keys or sensitive metadata here.
+- Configure .gitignore to exclude uploaded files and runtime directories.
+- Keep this placeholder file under version control.
+
+RELATED CONFIGURATION
+------------------------------------------------------------------------------
+eligibility-document-types.json
+eligibility-document.schema.json
+eligibility-security.config.json
+eligibility-storage.config.json
+eligibility-upload.config.json
+
+OPERATIONAL NOTICE
+------------------------------------------------------------------------------
+This placeholder does not create storage permissions, enforce encryption,
+validate uploads or provide access control. Those controls must be implemented
+by the MedOrbits backend, private storage service and infrastructure.
+
+===============================================================================
+MEDORBITS GLOBAL | END OF DIRECTORY PLACEHOLDER
+===============================================================================

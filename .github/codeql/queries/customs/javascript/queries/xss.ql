@@ -1,56 +1,84 @@
 /**
  * ============================================================================
  * MEDORBITS GLOBAL | CODEQL JAVASCRIPT CROSS-SITE SCRIPTING DETECTION
- * File: /.github/codeql/queries/customs/javascript/queries/xss.ql
- * Version: 2.0.0
+ * ============================================================================
+ * File: .github/codeql/queries/customs/javascript/queries/xss.ql
+ * Version: 2.1.0
+ * Project version: 3.2.3
+ * Policy: MO-CODEQL-JAVASCRIPT-001
  *
  * Query: medorbits/javascript-xss
  * Language: JavaScript / TypeScript
  * Kind: path-problem
  * Severity: error
+ * Security severity: 7.8
  * Precision: high
  *
  * PURPOSE
- *   Detect potentially untrusted data flowing into browser HTML execution
- *   and DOM manipulation sinks.
- *
- * SOURCES AND SINKS
- *   Uses CodeQL's standard JavaScript DOM-based XSS data-flow model.
+ *   Detect untrusted data flowing into potentially unsafe HTML and DOM
+ *   operations that may result in cross-site scripting.
  *
  * DETECTION
- *   - Untrusted data reaching modeled DOM-based XSS sinks.
- *   - Source-to-sink paths for security investigation.
- *   - Framework and browser APIs supported by the installed CodeQL library.
+ *   Uses CodeQL's standard JavaScript XSS source, sink and sanitizer models.
+ *
+ * SECURITY COVERAGE
+ *   - Untrusted data reaching HTML injection sinks.
+ *   - Unsafe DOM manipulation.
+ *   - Browser-side HTML rendering vulnerabilities.
+ *   - XSS flows modeled by the standard CodeQL library.
  *
  * LIMITATIONS
- *   - Coverage depends on the installed CodeQL library's source and sink models.
- *   - Custom sanitizers and application-specific trust boundaries may require
- *     additional modeling.
+ *   - Custom rendering frameworks may require additional modeling.
+ *   - Detection depends on source, sink and sanitizer coverage.
+ *   - Context-sensitive output encoding remains necessary.
  *
- * SECURITY
- *   - Prefer textContent over innerHTML for plain text.
- *   - Use framework-supported output encoding.
- *   - Sanitize HTML with a maintained allowlist-based sanitizer.
- *   - Avoid unsafe DOM APIs with untrusted data.
+ * SECURITY REQUIREMENTS
+ *   - Avoid assigning untrusted input to innerHTML.
+ *   - Prefer textContent for plain text.
+ *   - Use context-aware output encoding.
+ *   - Sanitize HTML using a maintained security library when HTML is required.
+ *   - Apply framework-supported safe rendering mechanisms.
  * ============================================================================
  */
 
 /**
- * @id medorbits/javascript-xss
+ * @name Cross-site scripting
+ * @description Writing untrusted data into an unsafe HTML or DOM context
+ *              may allow attackers to execute malicious JavaScript.
  * @kind path-problem
  * @problem.severity error
+ * @security-severity 7.8
  * @precision high
+ * @id medorbits/javascript-xss
  * @tags security
+ *       external/cwe/cwe-079
+ *       external/cwe/cwe-116
  */
 
 import javascript
-import semmle.javascript.security.dataflow.DomBasedXssQuery
-import DomBasedXss::PathGraph
+import semmle.javascript.security.dataflow.Xss
 
-from DomBasedXss::PathNode source,
-     DomBasedXss::PathNode sink
+/**
+ * Standard CodeQL XSS flow graph.
+ *
+ * Xss::Shared provides the shared XSS tracking configuration.
+ */
+import Xss::Shared
+
+/**
+ * Report untrusted data reaching an XSS sink.
+ */
+from
+  Xss::Shared::XssFlow::PathNode source,
+  Xss::Shared::XssFlow::PathNode sink
 where
-  DomBasedXss::flowPath(source, sink)
-select sink.getNode(), source, sink,
-  "Untrusted data may reach a DOM-based XSS sink. Use safe DOM APIs, "
-  + "context-aware output encoding, or a maintained HTML sanitizer."
+  Xss::Shared::XssFlow::flowPath(source, sink)
+select
+  sink.getNode(),
+  source,
+  sink,
+  "Potential cross-site scripting: this HTML or DOM operation depends "
+  + "on a $@. Use safe text rendering or context-appropriate HTML "
+  + "sanitization.",
+  source.getNode(),
+  "user-controlled value"

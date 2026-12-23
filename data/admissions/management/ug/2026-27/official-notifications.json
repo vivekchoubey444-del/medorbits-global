@@ -1,0 +1,110 @@
+{
+  "$schema": "../../../../schemas/management-ug-official-notifications.schema.json",
+  "version": "2.0.0",
+  "metadata": {
+    "dataset_id": "MANAGEMENT-UG-OFFICIAL-NOTIFICATIONS-2026-27",
+    "academic_year": "2026-2027",
+    "status": "current_cycle",
+    "verification_status": "pending",
+    "last_updated": null
+  },
+  "authorities": [
+    "NTA",
+    "AIMA",
+    "IIM",
+    "UNIVERSITY",
+    "STATE_AUTHORITY",
+    "INSTITUTION",
+    "OTHER"
+  ],
+  "notification_categories": [
+    "admission",
+    "application",
+    "eligibility",
+    "entrance_examination",
+    "admit_card",
+    "answer_key",
+    "result",
+    "merit_list",
+    "shortlist",
+    "interview",
+    "group_discussion",
+    "written_ability_test",
+    "counselling",
+    "seat_matrix",
+    "fee_structure",
+    "allotment",
+    "document_verification",
+    "admission_confirmation",
+    "extension",
+    "corrigendum",
+    "postponement",
+    "cancellation",
+    "reservation",
+    "scholarship",
+    "other"
+  ],
+  "notifications": [],
+  "notification_record_structure": {
+    "notification_id": null,
+    "academic_year": "2026-2027",
+    "authority_code": null,
+    "authority_name": null,
+    "notification_category": null,
+    "title": null,
+    "summary": null,
+    "description": null,
+    "applicable_courses": [],
+    "entrance_examination": null,
+    "institution_id": null,
+    "institution_name": null,
+    "notification_number": null,
+    "publication_date": null,
+    "effective_date": null,
+    "application_start_date": null,
+    "application_end_date": null,
+    "official_url": null,
+    "document_url": null,
+    "document_format": null,
+    "language": "en",
+    "supersedes_notification_id": null,
+    "related_notification_ids": [],
+    "is_corrigendum": false,
+    "is_revised": false,
+    "revision_history": [],
+    "verification_status": "unverified",
+    "verified_by": null,
+    "verified_at": null,
+    "content_hash": {
+      "algorithm": "SHA-256",
+      "value": null
+    },
+    "remarks": []
+  },
+  "source_policy": {
+    "accepted_sources": [
+      "official_exam_authority_website",
+      "official_university_website",
+      "official_institution_website",
+      "official_government_portal",
+      "official_signed_document"
+    ],
+    "third_party_sources_allowed_for_discovery_only": true,
+    "official_document_required_for_verification": true,
+    "preserve_original_document": true,
+    "verify_publication_date": true,
+    "verify_revisions_and_corrigenda": true
+  },
+  "integrity": {
+    "hash_algorithm": "SHA-256",
+    "duplicate_detection": true,
+    "preserve_revision_history": true,
+    "immutable_source_archive": true
+  },
+  "publication": {
+    "status": "draft",
+    "verified": false,
+    "allow_unverified_publication": false
+  },
+  "disclaimer": "Only notifications published by recognised examination authorities, universities, institutions or competent government bodies should be treated as authoritative. Verify the original notice, applicable programme, publication date and subsequent revisions before publishing."
+}

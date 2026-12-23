@@ -1,75 +1,33 @@
-<!—
-===============================================================================
-MEDORBITS
-ENGINEERING CONTRIBUTOR HANDBOOK
-SOFTWARE DEVELOPMENT & CONTRIBUTION GOVERNANCE STANDARD
-===============================================================================
-
-DOCUMENT CONTROL
--——————————————————————————
-Document ID             : MO-ENG-CONTRIBUTING-001
-Document Version        : 4.0.0
-Document Status         : ACTIVE — SUBJECT TO MAINTAINER APPROVAL
-Document Classification : INTERNAL | ENGINEERING GOVERNANCE
-Policy Owner            : MedOrbits Engineering
-Technical Authority     : Authorized Repository Maintainers
-Applies To              : Contributors, Developers, Reviewers, Testers,
-                          Documentation Authors and Maintainers
-Primary File            : /CONTRIBUTING.md
-Contribution Method     : Git and GitHub Pull Requests
-Source Control          : Git
-Package Manager         : npm, where configured
-Runtime Baseline        : Defined by authoritative project configuration
-Module System           : ECMAScript Modules, where configured
-Review Frequency        : Annual and following material changes
-Effective Date          : Upon formal adoption
-Last Updated            : 12 December 2026
-
-ORGANIZATION
--——————————————————————————
-Project                 : MedOrbits
-Official Website        : https://medorbits.in
-Official Repository     : https://github.com/vivekchoubey444-del/MedOrbits
-
-SUPERSEDES
--——————————————————————————
-Previous Version        : 3.0.0
-
-GOVERNANCE NOTICE
--——————————————————————————
-This handbook defines the intended engineering and contribution standards
-for MedOrbits. Actual technical enforcement depends on the repository’s
-package configuration, workflows, access controls, branch protection,
-deployment infrastructure and approved operational procedures.
-
-===============================================================================
-END OF DOCUMENT CONTROL
-===============================================================================
-—>
-
 # MEDORBITS
-
-## Engineering Contributor Handbook
-
-**SOFTWARE ENGINEERING | DEVELOPMENT STANDARDS | SECURITY | QUALITY | GOVERNANCE**
+# ENGINEERING CONTRIBUTOR HANDBOOK
+## SOFTWARE DEVELOPMENT & CONTRIBUTION GOVERNANCE STANDARD
 
 | Document attribute | Controlled information |
 |—|—|
 | Document ID | `MO-ENG-CONTRIBUTING-001` |
-| Version | `4.0.0` |
+| Version | `5.0.0` |
 | Classification | Internal — Engineering Governance |
-| Status | Active — subject to maintainer approval |
+| Status | Proposed — Pending Authorized Maintainer Approval |
 | Policy owner | MedOrbits Engineering |
 | Technical authority | Authorized Repository Maintainers |
-| Applies to | Contributors, Developers, Reviewers, Testers and Maintainers |
+| Applies to | Contributors, developers, reviewers, testers, documentation authors and maintainers |
 | Primary file | `/CONTRIBUTING.md` |
-| Contribution method | Git and GitHub Pull Requests |
+| Contribution method | Git and GitHub pull requests |
+| Source control | Git |
+| Package manager | npm, where configured |
+| Runtime baseline | Authoritative package and runtime configuration |
+| Module system | ECMAScript Modules, where configured |
 | Review frequency | Annual and following material changes |
-| Last updated | 12 December 2026 |
+| Last updated | 22 December 2026 |
+| Effective date | Upon formal approval and publication |
 
-**Official website:** https://medorbits.in
-
+**Project:** MedOrbits  
+**Official website:** https://medorbits.in  
 **Official repository:** https://github.com/vivekchoubey444-del/MedOrbits
+
+**Supersedes:** Version 4.0.0 upon approval.
+
+Copyright © 2026 MedOrbits. All rights reserved.
 
 —
 
@@ -77,7 +35,7 @@ END OF DOCUMENT CONTROL
 
 ## Policy purpose
 
-This handbook establishes the engineering standards, contribution procedures, development requirements, quality expectations and governance responsibilities applicable to work submitted to the MedOrbits repository.
+This handbook establishes engineering standards, contribution procedures, development requirements, quality expectations and governance responsibilities applicable to work submitted to the MedOrbits repository.
 
 It provides a consistent framework for software development, technical documentation, architecture, security, data management, testing, deployment and professional collaboration.
 
@@ -89,9 +47,17 @@ Material amendments must follow the repository’s approved change-management an
 
 ## Document interpretation
 
-This handbook describes the intended development baseline. Actual technical requirements must be verified against the current repository configuration.
+This handbook describes the intended engineering baseline. Actual technical requirements must be verified against current repository configuration.
 
 A documented command, tool, workflow or security control must not be represented as operational until its configuration and availability have been verified.
+
+## Version history
+
+| Version | Description | Status |
+|—|—|—|
+| 3.0.0 | Previous engineering contribution standard | Superseded |
+| 4.0.0 | Expanded engineering handbook and governance requirements | Previous version |
+| 5.0.0 | Architecture alignment, security engineering, testing, data governance and release accountability revision | Proposed |
 
 —
 
@@ -101,7 +67,7 @@ Welcome to MedOrbits.
 
 MedOrbits is a technology and guidance platform focused on education, admissions, career development, recruitment and related digital services.
 
-The purpose of this handbook is to establish a disciplined and consistent approach to engineering contributions across the project.
+This handbook establishes a disciplined and consistent approach to engineering contributions across the project.
 
 It applies to:
 
@@ -139,15 +105,7 @@ Every accepted contribution should improve at least one of the following:
 
 MedOrbits welcomes constructive contributions from individuals with different technical backgrounds and experience levels.
 
-All contributions remain subject to applicable:
-
-- Engineering standards.
-- Security requirements.
-- Licensing conditions.
-- Repository policies.
-- Technical review.
-- Approval requirements.
-- Project priorities.
+All contributions remain subject to applicable engineering standards, security requirements, licensing conditions, repository policies, technical review and approval requirements.
 
 Submission does not guarantee acceptance, approval, merging, release or deployment.
 
@@ -161,36 +119,27 @@ Contributors must comply with applicable repository policies.
 |—|—|
 | `CODE_OF_CONDUCT.md` | Community conduct and professional behavior |
 | `SECURITY.md` | Vulnerability disclosure and security requirements |
-| `GOVERNANCE.md` | Project governance and decision authority |
+| `GOVERNANCE.md` | Project governance, where published |
 | `LICENSE` | Copyright and licensing conditions |
-| `VERSION` | Project version information, where maintained |
 | `CONTRIBUTING.md` | Development and contribution requirements |
 | `SUPPORT.md` | Support and assistance procedures |
+| `PRIVACY.md` | Privacy requirements, where published |
 | `.github/CODEOWNERS` | File ownership and review responsibility |
-| `.github/pull_request_template.md` | Pull request submission requirements |
+| Pull request template | Pull request submission requirements |
+| CI/CD workflows | Automated validation and release controls |
 
-Additional technical requirements may be established through:
-
-- Architecture documentation.
-- API specifications.
-- Database migration procedures.
-- CI/CD workflows.
-- Deployment instructions.
-- Package manifests and lockfiles.
-- Repository configuration.
-- Approved engineering decisions.
+Additional technical requirements may be established through architecture documentation, API specifications, database migration procedures, deployment instructions and approved engineering decisions.
 
 ## 2.1 Policy interpretation
 
 Specialized policies govern their respective subject areas.
-
-For example:
 
 - Security vulnerability reporting follows `SECURITY.md`.
 - Community conduct follows `CODE_OF_CONDUCT.md`.
 - File ownership follows `.github/CODEOWNERS`.
 - Contribution acceptance follows the applicable review process.
 - Licensing follows the repository’s `LICENSE`.
+- Personal information handling follows applicable privacy requirements.
 
 Informal instructions must not be used to bypass mandatory security, licensing, access-control or repository protection requirements.
 
@@ -200,9 +149,9 @@ The actual repository configuration determines which tools, scripts, dependencie
 
 Before executing or documenting a development procedure, contributors must inspect:
 
-- `package.json`.
-- `package-lock.json`.
+- Root `package.json`.
 - Nested package manifests.
+- `package-lock.json`.
 - Runtime configuration.
 - CI workflows.
 - Docker configuration.
@@ -249,15 +198,7 @@ Contributors must:
 
 ## 3.3 No guaranteed acceptance
 
-Authorized maintainers may accept, reject, defer or request modifications based on:
-
-- Technical suitability.
-- Security implications.
-- Project priorities.
-- Compatibility.
-- Available resources.
-- Architectural consistency.
-- Governance requirements.
+Authorized maintainers may accept, reject, defer or request modifications based on technical suitability, security, project priorities, compatibility, available resources, architectural consistency and governance requirements.
 
 —
 
@@ -331,15 +272,7 @@ Educational information must satisfy the verification requirements in Section 12
 
 ## 4.6 Contribution exclusions
 
-Contributions may be rejected if they:
-
-- Introduce unauthorized access.
-- Contain malicious or deceptive functionality.
-- Violate applicable licenses.
-- Expose private information.
-- Introduce unsupported regulatory or institutional claims.
-- Circumvent mandatory review procedures.
-- Materially conflict with approved architecture without justification.
+Contributions may be rejected if they introduce unauthorized access, malicious functionality, licensing violations, private information exposure, unsupported regulatory claims, review circumvention or material architectural conflicts without justification.
 
 —
 
@@ -382,14 +315,7 @@ Use an existing issue or approved discussion channel where available.
 
 ## 5.3 Implementation discipline
 
-Avoid introducing:
-
-- Duplicate functionality.
-- Unnecessary abstractions.
-- Redundant dependencies.
-- Unrelated refactoring.
-- Unapproved architectural changes.
-- Undocumented configuration requirements.
+Avoid introducing duplicate functionality, unnecessary abstractions, redundant dependencies, unrelated refactoring, unapproved architectural changes or undocumented configuration requirements.
 
 Every material change should have a clear technical purpose.
 
@@ -399,20 +325,22 @@ Every material change should have a clear technical purpose.
 
 ## 6.1 Runtime and tooling baseline
 
-The following represents the intended development baseline. The authoritative requirements must be checked against the repository configuration.
+The following reflects the documented project runtime baseline. The root manifest, nested manifests and lockfiles remain authoritative.
 
 | Component | Development requirement |
 |—|—|
-| Node.js | 22.0.0 or later, subject to package configuration |
-| npm | 10.8.0 or later, subject to lockfile compatibility |
+| Node.js | `^22.19.0 || ^24.0.0 || >=26.0.0` |
+| npm | `>=10.9.0` |
 | Module system | ECMAScript Modules, where configured |
 | Source control | Git |
 | Package manager | npm, where configured |
+| Backend | Node.js and Express |
+| Frontend | React and Vite workspace |
 | Database | Configured project database |
-| Operating system | Compatible development environment |
+| Python | Python 3.12 or later where required |
 | Container tooling | As required by project configuration |
 
-A nested application may define additional runtime requirements.
+Nested applications may define additional runtime requirements.
 
 ## 6.2 Authoritative runtime configuration
 
@@ -427,20 +355,7 @@ Check:
 - Docker configuration.
 - Deployment configuration.
 
-Where `engines` is defined, contributors should use compatible runtime versions.
-
-Illustrative example:
-
-```json
-{
-  “engines”: {
-    “node”: “>=22.0.0”,
-    “npm”: “>=10.8.0”
-  }
-}
-```
-
-This example is not a replacement for the existing package manifest. Preserve existing metadata, scripts, dependencies and configuration when updating runtime requirements.
+Do not change runtime requirements merely to make a local environment work without assessing compatibility.
 
 ## 6.3 Clone the repository
 
@@ -478,7 +393,7 @@ If the repository contains multiple independently managed npm packages, install 
 
 Where environment variables are required:
 
-1. Inspect `.env.example` or the applicable configuration documentation.
+1. Inspect `.env.example` or applicable configuration documentation.
 2. Create a local development environment file.
 3. Use development-only credentials.
 4. Configure required local services.
@@ -487,29 +402,29 @@ Where environment variables are required:
 
 Never copy production credentials into local development configuration.
 
-Never commit:
-
-- Secret-bearing `.env` files.
-- Database passwords.
-- Private keys.
-- API tokens.
-- Session secrets.
-- Production certificates.
-- Confidential user records.
+Never commit secret-bearing environment files, database passwords, private keys, API tokens, session secrets, production certificates or confidential user records.
 
 ## 6.7 Start the application
 
 Use scripts declared in the relevant `package.json`.
 
-Example:
+Examples:
 
 ```bash
 npm run dev
+npm run build
+npm run preview
 ```
 
-The command must exist in the configured scripts before it is used.
+The command must exist in the applicable package scripts before it is used.
 
-Do not assume optional services, database servers, development servers or test frameworks are installed or configured.
+Inspect available scripts with:
+
+```bash
+npm run
+```
+
+Do not assume optional services, databases, development servers or test frameworks are installed or configured.
 
 —
 
@@ -547,14 +462,7 @@ Do not introduce unnecessary architectural layers solely for appearance.
 
 ## 7.3 Configuration management
 
-Configuration should be:
-
-- Centralized where practical.
-- Environment-aware.
-- Validated at startup where appropriate.
-- Free of hardcoded production secrets.
-- Documented.
-- Compatible with the existing configuration architecture.
+Configuration should be centralized where practical, environment-aware, validated where appropriate, free of hardcoded production secrets, documented and compatible with the existing configuration architecture.
 
 ## 7.4 Module boundaries
 
@@ -573,6 +481,19 @@ Avoid:
 ## 7.5 Architectural deviations
 
 Significant deviations require technical justification and appropriate maintainer review.
+
+## 7.6 Workspace boundaries
+
+Where npm workspaces are configured, contributors must:
+
+- Preserve the workspace manifest.
+- Use the appropriate package directory.
+- Avoid duplicating dependency declarations unnecessarily.
+- Maintain compatible lockfile state.
+- Verify root and workspace scripts independently.
+- Avoid changing workspace package names without approval.
+
+The root backend and `apps/web` frontend must be treated according to their actual package configurations rather than assumed to be a single application.
 
 —
 
@@ -737,7 +658,24 @@ API changes should consider:
 
 Do not expose sensitive internal data through API responses.
 
-## 9.6 Code quality
+## 9.6 Express backend considerations
+
+The current backend uses Express 4.
+
+Contributors must follow the installed Express version’s error-handling behavior.
+
+In particular:
+
+- Asynchronous route errors must be forwarded to the applicable error-handling middleware.
+- Do not assume Express 5 automatic promise rejection forwarding.
+- Validate route parameters and request bodies.
+- Avoid wildcard route patterns that are incompatible with the installed router dependencies.
+- Maintain centralized error handling.
+- Avoid leaking stack traces or database errors to clients.
+
+A future Express major-version upgrade requires a separate compatibility review.
+
+## 9.7 Code quality
 
 Avoid:
 
@@ -812,6 +750,14 @@ Contributors should:
 
 Never commit production database connection strings, passwords, private certificates or database backups containing personal information.
 
+## 10.6 Database recovery
+
+Application rollback does not automatically reverse database changes.
+
+Changes involving data transformation must identify recovery implications, backup dependencies and any irreversible operations.
+
+Production restoration must follow authorized operational procedures.
+
 —
 
 # 11. TESTING, QUALITY ASSURANCE AND VALIDATION
@@ -834,27 +780,42 @@ The extent of testing must be appropriate to the risk and scope of the change.
 | Accessibility tests | Verify accessible interaction |
 | Performance tests | Evaluate resource usage and responsiveness |
 
-## 11.2 Common validation commands
+## 11.2 Project test commands
 
-Commands must be taken from the actual package configuration.
+The following commands correspond to documented root package scripts. Confirm that the relevant dependencies and test environments are available before execution.
+
+| Command | Purpose |
+|—|—|
+| `npm test` | Central CI test runner |
+| `npm run test:ci` | CI test runner |
+| `npm run test:node` | Node.js test suite |
+| `npm run test:watch` | Watch-mode Node.js tests |
+| `npm run test:db` | Database test suite |
+| `npm run test:vitest` | Vitest test suite |
+| `npm run test:vitest:ci` | CI Vitest test run |
+| `npm run test:coverage` | Coverage execution |
+| `npm run test:e2e` | Playwright end-to-end tests |
+
+## 11.3 Validation commands
+
+Use scripts declared in the applicable package manifest.
 
 Examples:
 
 ```bash
 npm test
-npm run lint
-npm run build
+npm run test:node
+npm run test:vitest:ci
+npm run test:db
+npm run test:e2e
+npm run test:coverage
 ```
 
-Do not assume these scripts exist.
+Database and end-to-end tests may require configured services and environment variables.
 
-Inspect available scripts with:
+Do not assume these commands will succeed without their required infrastructure.
 
-```bash
-npm run
-```
-
-## 11.3 Required testing considerations
+## 11.4 Required testing considerations
 
 Depending on the affected component, verify:
 
@@ -871,7 +832,7 @@ Depending on the affected component, verify:
 - Browser compatibility.
 - External service failure behavior.
 
-## 11.4 Test integrity
+## 11.5 Test integrity
 
 Contributors must not:
 
@@ -882,7 +843,7 @@ Contributors must not:
 - Hide known failures.
 - Use production user data in test fixtures without appropriate authorization and safeguards.
 
-## 11.5 Failed and skipped checks
+## 11.6 Failed and skipped checks
 
 If a check cannot be executed, document:
 
@@ -948,7 +909,9 @@ Unverified information must not be presented as official or confirmed.
 
 ## 12.4 Data provenance
 
-Where the repository’s data schema supports it, educational records should identify:
+Where the repository’s data schema supports it, educational records should identify source, academic year, verification date and verification status.
+
+Illustrative JSON:
 
 ```json
 {
@@ -956,11 +919,11 @@ Where the repository’s data schema supports it, educational records should ide
   “source_name”: “”,
   “academic_year”: “”,
   “verified_at”: “”,
-  “verification_status”: “”
+  “verification_status”: “pending”
 }
 ```
 
-This is an illustrative example, not a mandatory schema replacement.
+This example is not a mandatory schema replacement.
 
 Contributors must follow the actual data structure defined by the project.
 
@@ -1032,15 +995,7 @@ Integrations must:
 
 Automated operations must not perform destructive or sensitive actions without appropriate authorization and safeguards.
 
-Examples include:
-
-- Account modification.
-- Document processing.
-- Application status changes.
-- Database updates.
-- Payment-related actions.
-- Recruitment decisions.
-- Administrative permission changes.
+Examples include account modification, document processing, application status changes, database updates, payment-related actions, recruitment decisions and administrative permission changes.
 
 —
 
@@ -1269,6 +1224,26 @@ Do not publish exploitable vulnerability details through public issues or pull r
 
 Changes to authentication, authorization, secrets management, file access, payment processing, deployment infrastructure or sensitive data handling require appropriate additional review.
 
+## 17.5 CodeQL and static analysis
+
+Where CodeQL is configured, contributors should:
+
+- Preserve query-pack manifests and dependency declarations.
+- Validate custom query changes against the installed CodeQL CLI.
+- Include relevant regression tests.
+- Review SARIF findings.
+- Avoid suppressing findings without documented justification.
+- Distinguish query compilation from successful security analysis.
+- Avoid claiming that a query detects vulnerability classes beyond its implemented logic.
+
+GitHub Actions workflow analysis and JavaScript or TypeScript source analysis must use their appropriate CodeQL language extractors and query libraries.
+
+## 17.6 Security exceptions
+
+A security exception must be documented, justified, approved by an authorized reviewer and subject to an appropriate review or expiry date.
+
+A contributor must not unilaterally waive a mandatory security requirement.
+
 —
 
 # 18. DEPENDENCY AND THIRD-PARTY MANAGEMENT
@@ -1307,7 +1282,15 @@ Dependency updates should be reviewed for:
 - Build implications.
 - Test coverage.
 
-## 18.4 External services
+## 18.4 Dependency automation
+
+Where Dependabot or Renovate is configured, contributors should review automated updates rather than assuming they are safe because they were generated automatically.
+
+Automerge must not be assumed to be enabled.
+
+Security updates should receive timely review even where ordinary dependency updates are subject to release-age or scheduling controls.
+
+## 18.5 External services
 
 External service integrations must document their purpose, required permissions, configuration, failure behavior and relevant privacy implications.
 
@@ -1360,19 +1343,19 @@ Update relevant documentation when a change affects:
 
 Comments should explain non-obvious behavior, constraints or decisions.
 
-Avoid:
-
-- Redundant comments.
-- Outdated explanations.
-- Misleading documentation.
-- Unnecessary commented-out code.
-- Undocumented configuration requirements.
+Avoid redundant comments, outdated explanations, misleading documentation, unnecessary commented-out code and undocumented configuration requirements.
 
 ## 20.3 Examples
 
 Examples must be accurate, safe and consistent with the actual implementation.
 
 Never include real credentials, confidential data or private production records in documentation.
+
+## 20.4 Documentation accuracy
+
+A documented feature, command or workflow must be identified as implemented, planned or illustrative where that distinction is material.
+
+Do not describe a proposed control as active without evidence of implementation.
 
 —
 
@@ -1427,6 +1410,14 @@ Maintainers must not:
 - Suppress legitimate technical criticism.
 
 Maintainer decisions remain subject to `CODE_OF_CONDUCT.md` and applicable project governance requirements.
+
+## 22.2 Ownership and review
+
+CODEOWNERS identifies requested reviewers for matching files.
+
+It does not independently guarantee independent review or enforce approval requirements.
+
+Repository rulesets or branch protection must be configured separately.
 
 —
 
@@ -1507,11 +1498,21 @@ Where applicable, deployment owners should verify:
 - Logging and monitoring.
 - Security-sensitive functionality.
 
+The backend’s documented health endpoints include:
+
+- `/health/live`
+- `/health/ready`
+- `/health`
+
+Do not substitute undocumented health endpoints without verifying the actual implementation.
+
 ## 24.4 Rollback
 
 Changes with material operational impact should have an appropriate rollback or recovery strategy.
 
 Database rollback must consider data integrity and whether a migration is reversible.
+
+Application rollback does not automatically reverse database changes or external financial transactions.
 
 —
 
@@ -1610,10 +1611,10 @@ Serious misconduct or deliberate security violations may result in additional ac
 
 - `CODE_OF_CONDUCT.md`
 - `SECURITY.md`
-- `GOVERNANCE.md`
-- Applicable repository access procedures.
+- `GOVERNANCE.md`, where published
+- Applicable repository access procedures
 
-Enforcement must be proportionate and consistent with the applicable policies.
+Enforcement must be proportionate and consistent with applicable policies.
 
 —
 
@@ -1623,8 +1624,8 @@ Enforcement must be proportionate and consistent with the applicable policies.
 |—|—|
 | Policy owner | MedOrbits Engineering |
 | Document ID | `MO-ENG-CONTRIBUTING-001` |
-| Current version | `4.0.0` |
-| Superseded version | `3.0.0` |
+| Current version | `5.0.0` |
+| Superseded version | `4.0.0` |
 | Review authority | Authorized Repository Maintainers |
 | Review frequency | Annual or when materially required |
 
@@ -1680,6 +1681,19 @@ Examples include:
 
 Documentation alone is not proof of implementation.
 
+## 29.2 Verification evidence
+
+Material validation claims should identify:
+
+- The command or procedure executed.
+- The relevant environment.
+- The date of execution.
+- The outcome.
+- Any failure or limitation.
+- The associated build or commit where applicable.
+
+Never fabricate validation records.
+
 —
 
 # 30. FINAL CONTRIBUTOR DECLARATION
@@ -1713,6 +1727,7 @@ Thank you for contributing to MedOrbits.
 | Approval status | Pending maintainer confirmation |
 | Approval date | To be recorded |
 | Publication date | To be recorded |
+| Effective date | Upon approval and publication |
 | Next review | 12 months after approval |
 
 ## Version history
@@ -1722,7 +1737,8 @@ Thank you for contributing to MedOrbits.
 | 1.0.0 | Superseded | Initial contributor guidance |
 | 2.0.0 | Superseded | Expanded development and engineering policy |
 | 3.0.0 | Superseded | Strengthened engineering governance, security, testing and review standards |
-| 4.0.0 | Proposed | Corporate engineering handbook, refined development lifecycle, technical governance, validation and accountability standards |
+| 4.0.0 | Previous version | Expanded engineering handbook and governance |
+| 5.0.0 | Proposed | Architecture alignment, security engineering, testing, data governance and release accountability |
 
 —
 
@@ -1733,7 +1749,7 @@ Thank you for contributing to MedOrbits.
 **Engineering responsibly. Building reliably. Contributing transparently.**
 
 Document ID: `MO-ENG-CONTRIBUTING-001`  
-Version: `4.0.0`  
+Version: `5.0.0`  
 Classification: Internal — Engineering Governance
 
 Official website: https://medorbits.in

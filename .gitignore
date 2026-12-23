@@ -1,23 +1,40 @@
 # ==============================================================================
 # MEDORBITS GLOBAL | REPOSITORY IGNORE AND SECRET PROTECTION
-# File: /.gitignore
-# Version: 6.1.0
-# Policy: MO-SEC-ENV-001
+# ==============================================================================
+#
+# File          : /.gitignore
+# Version       : 9.0.0
+# Previous      : 8.0.0
+# Policy        : MO-SEC-ENV-002
+# Storage Policy: MO-STORAGE-ADMISSION-003
+# Python Policy : MO-PYTHON-TOOLS-001
+# Application   : MedOrbits Global
+# Release       : 4.1.0
+# Classification: INTERNAL / SECURITY
+# License       : UNLICENSED
 #
 # PURPOSE:
-#   Protect credentials, environment overrides, private key material,
-#   machine-specific state, generated artifacts, caches and local reports.
+#   Protect credentials, private keys, environment overrides, production
+#   documents, private storage, local state, generated artifacts and reports.
 #
-# SECURITY POLICY:
+# SECURITY PRINCIPLES:
 #   - Never commit real credentials or private key material.
 #   - Keep approved placeholder-only templates trackable.
+#   - Never commit production applicant documents.
+#   - Preserve approved JSON configurations and JSON schemas.
+#   - Preserve required .gitkeep directory markers.
 #   - Never use ignore rules to bypass secret scanning.
-#   - Review every negation and exception before merging.
+#   - Never assume ignored files are safe.
 #   - Rotate credentials exposed in repository history.
+#   - Review every exception before merging.
+#   - Protect temporary Python processing artifacts by default.
+#   - Keep production backup operations outside development directories.
 #
 # IMPORTANT:
-#   Git ignore rules do not untrack files already committed.
+#   Git ignore rules do not untrack previously committed files.
 #   Git ignore rules do not replace secret scanning.
+#   Ignored files can still contain sensitive information.
+#
 # ==============================================================================
 
 
@@ -25,43 +42,61 @@
 # 01. ENVIRONMENT FILES
 # ------------------------------------------------------------------------------
 
-# Root environment files.
 .env
 .env.*
+
+# Approved root environment templates.
 !.env.example
-!.env.production.example
-!.env.development.example
-!.env.test.example
-!.env.e2e.example
 !.env.sample
 !.env.template
+!.env.*.example
+
+# Approved environment-specific templates.
+!.env.production.example
+!.env.development.example
+!.env.staging.example
+!.env.test.example
+!.env.e2e.example
+!.env.ci.example
 
 # Nested environment files.
 **/.env
 **/.env.*
+
+# Approved nested templates.
 !**/.env.example
-!**/.env.production.example
-!**/.env.development.example
-!**/.env.test.example
-!**/.env.e2e.example
 !**/.env.sample
 !**/.env.template
+!**/.env.*.example
 
 # Explicit local overrides.
 .env.local
 .env.development
 .env.test
 .env.production
-.env.production.local
+.env.staging
 .env.e2e
+.env.ci
+
+.env.production.local
+.env.development.local
+.env.test.local
+.env.staging.local
 .env.e2e.local
 
+# Nested local overrides.
 **/.env.local
 **/.env.development
 **/.env.test
 **/.env.production
-**/.env.production.local
+**/.env.staging
 **/.env.e2e
+**/.env.ci
+
+**/.env.production.local
+**/.env.development.local
+**/.env.test.local
+**/.env.staging.local
 **/.env.e2e.local
 
 # Environment backups.
@@ -70,12 +105,14 @@
 .env.bak
 .env.*.bak
 .env.*.backup
+.env.*.old
 
 **/.env.backup
 **/.env.old
 **/.env.bak
 **/.env.*.bak
 **/.env.*.backup
+**/.env.*.old
 
 
 # ------------------------------------------------------------------------------
@@ -85,6 +122,7 @@
 *.secret
 *.secrets
 *.credentials
+
 *.secret.*
 *.secrets.*
 *.credentials.*
@@ -95,38 +133,43 @@ service-account.json
 serviceAccountKey.json
 service-account-key.json
 
-**/credentials.json
-**/credentials.*.json
-**/service-account.json
-**/serviceAccountKey.json
-**/service-account-key.json
-
 secret.json
 secrets.json
 secrets.yaml
 secrets.yml
 
-**/secret.json
-**/secrets.json
-**/secrets.yaml
-**/secrets.yml
-
-*.token
-*.tokens
-*.session
-*.cookie
-
 auth.json
 token.json
 session.json
 
+**/credentials.json
+**/credentials.*.json
+**/service-account.json
+**/serviceAccountKey.json
+**/service-account-key.json
+**/secret.json
+**/secrets.json
+**/secrets.yaml
+**/secrets.yml
 **/auth.json
 **/token.json
 **/session.json
 
+# Cloud credential exports.
+*-service-account*.json
+*-service-account-key*.json
+**/*-service-account*.json
+**/*-service-account-key*.json
+
+# Local credential databases.
+*.credential-store
+*.credential-store.*
+*.vault-secret
+*.vault-secret.*
+
 
 # ------------------------------------------------------------------------------
-# 03. LOCAL SECRET DIRECTORIES
+# 03. PRIVATE SECRET DIRECTORIES
 # ------------------------------------------------------------------------------
 
 /secrets/
@@ -142,6 +185,10 @@ session.json
 **/.deployment-secrets/
 **/.deploy-credentials/
 **/private-credentials/
+
+# Preserve reviewed directory markers.
+!/secrets/.gitkeep
+!/private-secrets/.gitkeep
 
 
 # ------------------------------------------------------------------------------
@@ -171,24 +218,44 @@ id_ed25519
 
 identity
 identity.*
+
 **/identity
 **/identity.*
 
-# Public certificates and keys require explicit security review.
+# Public certificates are ignored by default.
+# Add explicit exceptions only after security review.
 *.crt
 *.cer
 *.der
 
+# Private encryption and signing material.
+*.private-key
+*.private-key.*
+*.encryption-key
+*.encryption-key.*
+*.signing-key
+*.signing-key.*
+
 
 # ------------------------------------------------------------------------------
-# 05. CERTIFICATE AUTHORITIES
+# 05. CERTIFICATE AUTHORITIES AND TLS MATERIAL
 # ------------------------------------------------------------------------------
 
 .local-ca/
 .private-ca/
+.certificate-authorities/
 
 **/.local-ca/
 **/.private-ca/
+**/.certificate-authorities/
+
+*.csr
+*.srl
+*.keytab
+
+**/*.csr
+**/*.srl
+**/*.keytab
 
 
 # ------------------------------------------------------------------------------
@@ -205,11 +272,21 @@ identity.*
 **/.gcloud/
 **/.google/
 
-*-service-account*.json
-*-service-account-key*.json
+.aws/credentials
+.aws/config
 
-**/*-service-account*.json
-**/*-service-account-key*.json
+**/.aws/credentials
+**/.aws/config
+
+.azure/accessTokens.json
+.azure/azureProfile.json
+
+**/.azure/accessTokens.json
+**/.azure/azureProfile.json
+
+.gcloud/application_default_credentials.json
+
+**/.gcloud/application_default_credentials.json
 
 
 # ------------------------------------------------------------------------------
@@ -234,6 +311,15 @@ deployment-secrets/
 **/.deployment/
 **/deployment-secrets/
 
+.render/
+**/.render/
+
+.serverless/
+**/.serverless/
+
+.sst/
+**/.sst/
+
 
 # ------------------------------------------------------------------------------
 # 08. DATABASE AND CONNECTION SECRETS
@@ -255,16 +341,32 @@ database.secret.*
 **/database.secret
 **/database.secret.*
 
-# Local database exports and backups.
+.pgpass
+.pg_service.conf
+
+**/.pgpass
+**/.pg_service.conf
+
+# Local database backups.
 *.sql.bak
+*.sql.backup
 *.dump
 *.backup
 *.db-backup
+*.database-backup
+
+# SQLite runtime databases.
+*.sqlite
+*.sqlite3
 *.sqlite-wal
 *.sqlite-shm
 
-.pgpass
-.pg_service.conf
+# Local database directories.
+database-backups/
+db-backups/
+
+**/database-backups/
+**/db-backups/
 
 
 # ------------------------------------------------------------------------------
@@ -280,7 +382,13 @@ kubeconfig.*
 **/kubeconfig
 **/kubeconfig.*
 
-# Terraform state and local secret variables.
+*-secret.yaml
+*-secret.yml
+
+**/*-secret.yaml
+**/*-secret.yml
+
+# Terraform state and secret variables.
 *.tfvars
 *.tfvars.json
 *.tfstate
@@ -288,6 +396,12 @@ kubeconfig.*
 
 .terraform/
 **/.terraform/
+
+crash.log
+crash.*.log
+
+.docker/config.json
+**/.docker/config.json
 
 
 # ------------------------------------------------------------------------------
@@ -304,7 +418,6 @@ kubeconfig.*
 **/.npmrc.local
 **/.pypirc
 
-# SSH and local authentication directories.
 .ssh/
 **/.ssh/
 
@@ -325,11 +438,26 @@ kubeconfig.*
 
 .envrc
 .direnv/
+
 **/.direnv/
+
+.npmrc.auth
+.npmrc.secret
+
+**/.npmrc.auth
+**/.npmrc.secret
+
+.bash_history
+.zsh_history
+.python_history
+
+**/.bash_history
+**/.zsh_history
+**/.python_history
 
 
 # ------------------------------------------------------------------------------
-# 12. LOCAL BACKUPS AND TEMPORARY SECRET EXPORTS
+# 12. LOCAL BACKUPS AND TEMPORARY FILES
 # ------------------------------------------------------------------------------
 
 *.secret.bak
@@ -340,6 +468,33 @@ kubeconfig.*
 *.old
 *.orig
 *.rej
+
+*.tmp
+*.temp
+*.swp
+*.swo
+
+# Temporary deployment exports.
+*.export.tmp
+*.snapshot.tmp
+
+# Backup archives.
+*.zip.backup
+*.tar.backup
+*.dump.backup
+
+# Additional temporary and partial artifacts.
+*.partial
+*.part
+*.incomplete
+*.unfinished
+*.staging
+*.stage
+
+# Editor temporary files.
+*~
+*.bak~
+*.backup.tmp
 
 
 # ------------------------------------------------------------------------------
@@ -373,6 +528,19 @@ dist/
 .eggs/
 pip-wheel-metadata/
 
+.pybuild/
+.python-version.local
+
+# Python profiling and debugging.
+*.prof
+*.profile
+*.pstats
+*.py,cover
+
+# Python package build artifacts.
+*.whl
+*.pybundle
+
 
 # ------------------------------------------------------------------------------
 # 14. JAVASCRIPT AND FRONTEND ARTIFACTS
@@ -383,6 +551,7 @@ node_modules/
 
 .npm/
 .pnpm-store/
+
 .yarn/cache/
 .yarn/unplugged/
 .yarn/install-state.gz
@@ -400,7 +569,11 @@ node_modules/
 coverage/
 **/coverage/
 
-# Keep source package manifests and lockfiles trackable.
+# Keep source manifests and lockfiles tracked:
+# package.json
+# package-lock.json
+# pnpm-lock.yaml
+# yarn.lock
 
 
 # ------------------------------------------------------------------------------
@@ -410,21 +583,44 @@ coverage/
 *.log
 *.log.*
 
-# Runtime logs and temporary directories.
 logs/
 **/logs/
 
 .tmp/
 temp/
-tmp/
+
+# Root-level temporary directory only.
+# Python tools temporary storage is handled in Section 22.
+/tmp/
 
 .cache/
 .cache-*/
 **/.cache/
 
-# Repository enforcement reports and repair backups.
+.runtime/
+.local/
+.local-state/
+
+**/.runtime/
+**/.local-state/
+
+# Repository enforcement reports.
 /tools/repository-reports/enforce/
 /tools/repository-reports/backups/enforce/
+
+# Environment management reports.
+/reports/environment/
+/tools/environment/reports/
+/tools/environment/backups/
+
+# Security and audit output.
+/reports/security/
+/reports/audit/
+/security-reports/
+
+# Diagnostics.
+/diagnostics-output/
+/health-reports/
 
 
 # ------------------------------------------------------------------------------
@@ -439,16 +635,17 @@ Desktop.ini
 
 .idea/
 
-# Keep only reviewed, non-sensitive VS Code configuration.
 .vscode/*
 !.vscode/extensions.json
-!.vscode/settings.json
 !.vscode/launch.json
 !.vscode/tasks.json
 
-*.swp
-*.swo
+.history/
+**/.history/
+
 *~
+
+*.code-workspace.local
 
 
 # ------------------------------------------------------------------------------
@@ -457,26 +654,168 @@ Desktop.ini
 
 playwright-report/
 test-results/
+
 .nyc_output/
 artifacts/
 *.lcov
 
-# Temporary test outputs.
 pytestdebug.log
 test-output.log
 
+test-databases/
+test-uploads/
+test-downloads/
+test-backups/
+
+**/test-databases/
+**/test-uploads/
+**/test-downloads/
+**/test-backups/
+
+benchmark-results/
+performance-reports/
+
 
 # ------------------------------------------------------------------------------
-# 18. SECURITY POLICY AND VALIDATION
+# 18. GENERATED BUILD AND DEPLOYMENT OUTPUT
+# ------------------------------------------------------------------------------
+
+/release/
+/releases/
+/deployment-output/
+
+**/deployment-output/
+
+docker-build/
+container-build/
+
+# Generated archives.
+*.tar
+*.tgz
+
+# Do not globally ignore *.zip or *.tar.gz:
+# reviewed project fixtures and source assets may use these formats.
+
+
+# ------------------------------------------------------------------------------
+# 19. PRIVATE STORAGE AND UPLOAD PROTECTION
+# ------------------------------------------------------------------------------
+
+# IMPORTANT:
+# Do not blanket-ignore /storage/.
+# MedOrbits stores approved schemas and configuration files inside storage.
+# Those files must remain version-controlled.
+
+# Production applicant document payloads.
+/storage/uploads/documents/admission/*.pdf
+/storage/uploads/documents/admission/*.PDF
+/storage/uploads/documents/admission/*.jpg
+/storage/uploads/documents/admission/*.jpeg
+/storage/uploads/documents/admission/*.png
+
+/storage/uploads/documents/admission/**/*.pdf
+/storage/uploads/documents/admission/**/*.PDF
+/storage/uploads/documents/admission/**/*.jpg
+/storage/uploads/documents/admission/**/*.jpeg
+/storage/uploads/documents/admission/**/*.png
+
+# Other private uploaded document formats.
+/storage/uploads/documents/admission/**/*.doc
+/storage/uploads/documents/admission/**/*.docx
+/storage/uploads/documents/admission/**/*.xls
+/storage/uploads/documents/admission/**/*.xlsx
+/storage/uploads/documents/admission/**/*.zip
+/storage/uploads/documents/admission/**/*.rar
+
+# Encrypted document payloads.
+/storage/uploads/documents/admission/**/*.enc
+/storage/uploads/documents/admission/**/*.encrypted
+/storage/uploads/documents/admission/**/*.cipher
+
+# Runtime admission document directories.
+/storage/uploads/tmp/admission/
+/storage/quarantine/admission/
+/storage/backups/admission/
+/storage/metadata/admission/records/
+/storage/logs/admission/
+
+# Other private uploads.
+/storage/uploads/tmp/
+/storage/uploads/private/
+/storage/uploads/quarantine/
+
+# Generic runtime storage directories.
+/storage/cache/
+/storage/runtime/
+/storage/sessions/
+/storage/temporary/
+/storage/tmp/
+
+# Preserve required directory markers.
+/storage/uploads/documents/admission/.gitkeep
+/storage/uploads/tmp/admission/.gitkeep
+/storage/quarantine/admission/.gitkeep
+/storage/backups/admission/.gitkeep
+/storage/metadata/admission/.gitkeep
+/storage/logs/admission/.gitkeep
+
+# Preserve approved admission configuration and schema files.
+!/storage/uploads/documents/admission/admission-document-types.json
+!/storage/uploads/documents/admission/admission-document.schema.json
+!/storage/uploads/documents/admission/admission-security.config.json
+!/storage/uploads/documents/admission/admission-storage.config.json
+!/storage/uploads/documents/admission/admission-upload.config.json
+
+# Never commit production document metadata, manifests or indexes.
+# Keep approved static configuration files outside runtime record directories.
+
+
+# ------------------------------------------------------------------------------
+# 20. APPLICATION UPLOAD AND DOWNLOAD RUNTIME DIRECTORIES
+# ------------------------------------------------------------------------------
+
+/uploads/
+/downloads/
+/backups/
+/cache/
+
+# Preserve approved placeholders.
+!/uploads/.gitkeep
+!/downloads/.gitkeep
+!/backups/.gitkeep
+!/cache/.gitkeep
+
+# Nested private runtime directories.
+**/uploads/tmp/
+**/uploads/private/
+**/uploads/quarantine/
+**/downloads/private/
+**/backups/private/
+
+# Never commit generated applicant files.
+**/uploads/**/*.pdf
+**/uploads/**/*.jpg
+**/uploads/**/*.jpeg
+**/uploads/**/*.png
+
+**/downloads/**/*.pdf
+**/downloads/**/*.jpg
+**/downloads/**/*.jpeg
+**/downloads/**/*.png
+
+
+# ------------------------------------------------------------------------------
+# 21. SECURITY POLICY AND VALIDATION
 # ------------------------------------------------------------------------------
 
 # NEVER:
 #   - Commit real credentials, access tokens or private keys.
 #   - Commit production .env files.
-#   - Put actual secrets in approved environment templates.
-#   - Add broad exceptions that hide source from secret scanners.
+#   - Put actual secrets in environment templates.
+#   - Commit production admission documents.
+#   - Commit private document backups or quarantine payloads.
+#   - Add broad exceptions that expose sensitive data.
 #   - Disable secret scanning to make CI pass.
-#   - Assume ignored files are safe without checking Git tracking status.
 #
 # Ignore rules do not affect files already tracked by Git.
 #
@@ -489,36 +828,454 @@ test-output.log
 #   git ls-files | grep -Ei \
 #     '(^|/)(credentials|secrets?|auth|token)([._-]|$)'
 #
-# Check root environment ignore decisions:
+# Inspect tracked private-key patterns:
+#
+#   git ls-files | grep -Ei \
+#     '(\.pem$|\.key$|\.p12$|\.pfx$|id_rsa$|id_ed25519$)'
+#
+# Check production environment exclusions:
 #
 #   git check-ignore -v --no-index .env
 #   git check-ignore -v --no-index .env.production
 #   git check-ignore -v --no-index .env.local
 #
-# Approved templates must remain trackable:
+# Verify approved templates remain trackable:
 #
 #   git check-ignore -v --no-index .env.example
-#   git check-ignore -v --no-index path/to/.env.example
+#   git check-ignore -v --no-index .env.test.example
+#   git check-ignore -v --no-index .env.e2e.example
+#
+# Verify admission document protection:
+#
+#   git check-ignore -v --no-index \
+#     storage/uploads/documents/admission/sample.pdf
+#
+# Verify admission configuration remains trackable:
+#
+#   git check-ignore -v --no-index \
+#     storage/uploads/documents/admission/admission-document-types.json
+#
+# Verify directory marker remains trackable:
+#
+#   git check-ignore -v --no-index \
+#     storage/uploads/documents/admission/.gitkeep
+#
+# Inspect tracked files:
+#
+#   git ls-files storage/uploads/documents/admission/
 #
 # Stop tracking a local environment file without deleting it locally:
 #
 #   git rm --cached -- .env
-#   git rm --cached -- .env.e2e
 #
-# For nested environment files:
+# For a previously tracked production document:
 #
-#   git rm --cached -- path/to/.env
+#   git rm --cached -- path/to/private-document.pdf
 #
-# After an exposure:
-#   1. Revoke or rotate the affected credentials.
-#   2. Review access and deployment logs.
+# Removing a file from the current Git index does not remove it
+# from earlier commits or repository history.
+#
+# AFTER SECRET EXPOSURE:
+#
+#   1. Revoke or rotate affected credentials.
+#   2. Review deployment and access logs.
 #   3. Remove exposed secrets from active repository content.
-#   4. Follow the approved Git history remediation process.
+#   4. Follow approved Git history remediation procedures.
 #   5. Run secret scanning again.
+#   6. Verify repository and deployment environments.
 #
-# Do not force-add files containing real credentials.
+# Never force-add files containing real credentials.
+
+
+# ------------------------------------------------------------------------------
+# 22. MEDORBITS PYTHON TOOLS | TEMPORARY FILES AND ARTIFACT PROTECTION
+# ------------------------------------------------------------------------------
+
+# Policy     : MO-PY-TOOLS-TEMP-001
+# Parent     : MO-PYTHON-TOOLS-001
+# Directory  : /python/tools/tmp/
+#
+# PURPOSE:
+#   Protect temporary processing files, intermediate datasets, partial writes,
+#   generated artifacts, logs, reports and runtime diagnostics.
+#
+# PRIMARY RULE:
+#   Ignore everything inside the Python tools temporary directory.
+#
+# APPROVED EXCEPTIONS:
+#   - .gitkeep
+#   - README.md
+#
+# Ignore all temporary directory contents.
+python/tools/tmp/*
+
+# Preserve parent directories so Git can evaluate the exceptions.
+!python/
+!python/tools/
+!python/tools/tmp/
+
+# Preserve approved documentation and directory marker.
+!python/tools/tmp/.gitkeep
+!python/tools/tmp/README.md
+
+
+# ------------------------------------------------------------------------------
+# 22.1 TEMPORARY FILE EXTENSIONS
+# ------------------------------------------------------------------------------
+
+python/tools/tmp/**/*.tmp
+python/tools/tmp/**/*.temp
+python/tools/tmp/**/*.temporary
+python/tools/tmp/**/*.part
+python/tools/tmp/**/*.partial
+python/tools/tmp/**/*.incomplete
+python/tools/tmp/**/*.unfinished
+python/tools/tmp/**/*.pending
+python/tools/tmp/**/*.staging
+python/tools/tmp/**/*.stage
+python/tools/tmp/**/*.work
+python/tools/tmp/**/*.working
+
+python/tools/tmp/**/*.swp
+python/tools/tmp/**/*.swo
+python/tools/tmp/**/*.orig
+python/tools/tmp/**/*.rej
+python/tools/tmp/**/*~
+
+
+# ------------------------------------------------------------------------------
+# 22.2 TEMPORARY PROCESSING AND CACHE ARTIFACTS
+# ------------------------------------------------------------------------------
+
+python/tools/tmp/**/*.cache
+python/tools/tmp/**/*.cache-*
+python/tools/tmp/**/*.log
+python/tools/tmp/**/*.log.*
+python/tools/tmp/**/*.trace
+python/tools/tmp/**/*.traceback
+python/tools/tmp/**/*.debug
+python/tools/tmp/**/*.pid
+python/tools/tmp/**/*.lock
+python/tools/tmp/**/*.lck
+python/tools/tmp/**/*.sock
+python/tools/tmp/**/*.state
+python/tools/tmp/**/*.runtime
+python/tools/tmp/**/*.session
+
+
+# ------------------------------------------------------------------------------
+# 22.3 DOWNLOAD AND NETWORK PROCESSING ARTIFACTS
+# ------------------------------------------------------------------------------
+
+python/tools/tmp/**/*.download
+python/tools/tmp/**/*.downloading
+python/tools/tmp/**/*.crdownload
+python/tools/tmp/**/*.filepart
+python/tools/tmp/**/*.http
+python/tools/tmp/**/*.response
+python/tools/tmp/**/*.request
+python/tools/tmp/**/*.payload
+python/tools/tmp/**/*.stream
+python/tools/tmp/**/*.chunk
+python/tools/tmp/**/*.chunks
+python/tools/tmp/**/*.multipart
+python/tools/tmp/**/*.transfer
+
+
+# ------------------------------------------------------------------------------
+# 22.4 DATA IMPORT AND EXPORT STAGING
+# ------------------------------------------------------------------------------
+
+python/tools/tmp/**/*.csv.tmp
+python/tools/tmp/**/*.json.tmp
+python/tools/tmp/**/*.jsonl.tmp
+python/tools/tmp/**/*.ndjson.tmp
+python/tools/tmp/**/*.xml.tmp
+python/tools/tmp/**/*.yaml.tmp
+python/tools/tmp/**/*.yml.tmp
+python/tools/tmp/**/*.tsv.tmp
+
+python/tools/tmp/**/*.import
+python/tools/tmp/**/*.importing
+python/tools/tmp/**/*.export
+python/tools/tmp/**/*.exporting
+python/tools/tmp/**/*.normalized
+python/tools/tmp/**/*.transformed
+python/tools/tmp/**/*.processed
+python/tools/tmp/**/*.intermediate
+python/tools/tmp/**/*.staged
+python/tools/tmp/**/*.converted
+
+
+# ------------------------------------------------------------------------------
+# 22.5 DATABASE AND QUERY ARTIFACTS
+# ------------------------------------------------------------------------------
+
+python/tools/tmp/**/*.sqlite
+python/tools/tmp/**/*.sqlite3
+python/tools/tmp/**/*.sqlite-wal
+python/tools/tmp/**/*.sqlite-shm
+python/tools/tmp/**/*.db
+python/tools/tmp/**/*.db-wal
+python/tools/tmp/**/*.db-shm
+python/tools/tmp/**/*.sql.tmp
+python/tools/tmp/**/*.query
+python/tools/tmp/**/*.query-result
+python/tools/tmp/**/*.transaction
+python/tools/tmp/**/*.journal
+python/tools/tmp/**/*.db-journal
+
+
+# ------------------------------------------------------------------------------
+# 22.6 BACKUP AND RECOVERY STAGING ARTIFACTS
+# ------------------------------------------------------------------------------
+
+python/tools/tmp/**/*.bak
+python/tools/tmp/**/*.backup
+python/tools/tmp/**/*.backup.tmp
+python/tools/tmp/**/*.old
+python/tools/tmp/**/*.restore
+python/tools/tmp/**/*.restoring
+python/tools/tmp/**/*.rollback
+python/tools/tmp/**/*.snapshot
+python/tools/tmp/**/*.snapshot.tmp
+python/tools/tmp/**/*.recovery
+python/tools/tmp/**/*.recovery.tmp
+python/tools/tmp/**/*.dump
+python/tools/tmp/**/*.sql
+python/tools/tmp/**/*.db-backup
+
+
+# ------------------------------------------------------------------------------
+# 22.7 ARCHIVE AND EXTRACTION STAGING
+# ------------------------------------------------------------------------------
+
+python/tools/tmp/**/*.zip
+python/tools/tmp/**/*.tar
+python/tools/tmp/**/*.tgz
+python/tools/tmp/**/*.gz
+python/tools/tmp/**/*.bz2
+python/tools/tmp/**/*.xz
+python/tools/tmp/**/*.7z
+python/tools/tmp/**/*.rar
+python/tools/tmp/**/*.zst
+python/tools/tmp/**/*.lz4
+python/tools/tmp/**/*.archive
+python/tools/tmp/**/*.extracting
+python/tools/tmp/**/*.compressed
+python/tools/tmp/**/*.decompressed
+
+
+# ------------------------------------------------------------------------------
+# 22.8 VALIDATION AND INTEGRITY ARTIFACTS
+# ------------------------------------------------------------------------------
+
+python/tools/tmp/**/*.validation
+python/tools/tmp/**/*.validation.tmp
+python/tools/tmp/**/*.validation-result
+python/tools/tmp/**/*.integrity
+python/tools/tmp/**/*.checksum
+python/tools/tmp/**/*.sha256
+python/tools/tmp/**/*.hash
+python/tools/tmp/**/*.manifest.tmp
+python/tools/tmp/**/*.verification
+python/tools/tmp/**/*.verification-result
+python/tools/tmp/**/*.integrity-report
+
+
+# ------------------------------------------------------------------------------
+# 22.9 GENERATED REPORTS AND DIAGNOSTICS
+# ------------------------------------------------------------------------------
+
+python/tools/tmp/**/*.report
+python/tools/tmp/**/*.report.tmp
+python/tools/tmp/**/*.diagnostic
+python/tools/tmp/**/*.diagnostics
+python/tools/tmp/**/*.metrics
+python/tools/tmp/**/*.profile
+python/tools/tmp/**/*.prof
+python/tools/tmp/**/*.coverage
+python/tools/tmp/**/*.benchmark
+python/tools/tmp/**/*.benchmark-result
+python/tools/tmp/**/*.statistics
+python/tools/tmp/**/*.summary.tmp
+
+
+# ------------------------------------------------------------------------------
+# 22.10 PYTHON RUNTIME ARTIFACTS
+# ------------------------------------------------------------------------------
+
+python/tools/tmp/**/__pycache__/
+python/tools/tmp/**/*.pyc
+python/tools/tmp/**/*.pyo
+python/tools/tmp/**/*.pyd
+python/tools/tmp/**/*.so
+python/tools/tmp/**/*.class
+
+
+# ------------------------------------------------------------------------------
+# 22.11 TEMPORARY SPREADSHEET AND DOCUMENT ARTIFACTS
+# ------------------------------------------------------------------------------
+
+python/tools/tmp/**/*.xlsx
+python/tools/tmp/**/*.xls
+python/tools/tmp/**/*.ods
+python/tools/tmp/**/*.docx
+python/tools/tmp/**/*.doc
+python/tools/tmp/**/*.pptx
+python/tools/tmp/**/*.ppt
+python/tools/tmp/**/*.pdf
+python/tools/tmp/**/*.odt
+python/tools/tmp/**/*.rtf
+python/tools/tmp/**/*.csv
+python/tools/tmp/**/*.tsv
+
+
+# ------------------------------------------------------------------------------
+# 22.12 IMAGE AND MEDIA PROCESSING ARTIFACTS
+# ------------------------------------------------------------------------------
+
+python/tools/tmp/**/*.thumbnail
+python/tools/tmp/**/*.preview
+python/tools/tmp/**/*.render
+python/tools/tmp/**/*.rendering
+python/tools/tmp/**/*.image.tmp
+python/tools/tmp/**/*.video.tmp
+python/tools/tmp/**/*.audio.tmp
+python/tools/tmp/**/*.transcode
+python/tools/tmp/**/*.transcoding
+python/tools/tmp/**/*.frames
+python/tools/tmp/**/*.sprite
+python/tools/tmp/**/*.media-cache
+
+
+# ------------------------------------------------------------------------------
+# 22.13 SECURITY-SENSITIVE TEMPORARY ARTIFACTS
+# ------------------------------------------------------------------------------
+
+python/tools/tmp/**/*.secret
+python/tools/tmp/**/*.secrets
+python/tools/tmp/**/*.credentials
+python/tools/tmp/**/*.token
+python/tools/tmp/**/*.private
+python/tools/tmp/**/*.private-key
+python/tools/tmp/**/*.encryption-key
+python/tools/tmp/**/*.certificate
+python/tools/tmp/**/*.key
+python/tools/tmp/**/*.pem
+python/tools/tmp/**/*.p12
+python/tools/tmp/**/*.pfx
+python/tools/tmp/**/*.credential-store
+python/tools/tmp/**/*.auth
+python/tools/tmp/**/*.authorization
+
+
+# ------------------------------------------------------------------------------
+# 22.14 TEST EXECUTION ARTIFACTS
+# ------------------------------------------------------------------------------
+
+python/tools/tmp/**/pytest-*/
+python/tools/tmp/**/.pytest_cache/
+python/tools/tmp/**/.mypy_cache/
+python/tools/tmp/**/.ruff_cache/
+python/tools/tmp/**/.hypothesis/
+python/tools/tmp/**/test-results/
+python/tools/tmp/**/test-output/
+python/tools/tmp/**/test-artifacts/
+python/tools/tmp/**/coverage/
+python/tools/tmp/**/htmlcov/
+python/tools/tmp/**/benchmark-results/
+
+
+# ------------------------------------------------------------------------------
+# 22.15 FUTURE TEMPORARY ARTIFACT PROTECTION
+# ------------------------------------------------------------------------------
+
+# The broad directory rule in Section 22 is the primary protection.
+#
+# New temporary file extensions are automatically ignored by the directory
+# rule without requiring an additional extension-specific pattern.
+#
+# Approved trackable files:
+#
+#   python/tools/tmp/.gitkeep
+#   python/tools/tmp/README.md
+#
+# Do not add broad exceptions such as:
+#
+#   !python/tools/tmp/**
+#
+# Such an exception could expose runtime artifacts and sensitive data.
+#
+# New permanent source files must be stored outside this temporary directory.
 #
 # ==============================================================================
+# END OF SECTION 22
+# ==============================================================================
 
+
+# ------------------------------------------------------------------------------
+# 23. MEDORBITS PYTHON TOOLS | BACKUP ARTIFACT PROTECTION
+# ------------------------------------------------------------------------------
+
+# Policy     : MO-PY-TOOLS-BACKUP-001
+# Directory  : /python/tools/backups/
+#
+# Ignore runtime backup contents.
+python/tools/backups/*
+
+# Preserve parent directories.
+!python/
+!python/tools/
+!python/tools/backups/
+
+# Preserve approved documentation and placeholder.
+!python/tools/backups/.gitkeep
+!python/tools/backups/README.md
+
+# Backup archives and snapshots.
+python/tools/backups/**/*.bak
+python/tools/backups/**/*.backup
+python/tools/backups/**/*.old
+python/tools/backups/**/*.orig
+python/tools/backups/**/*.dump
+python/tools/backups/**/*.sql
+python/tools/backups/**/*.db
+python/tools/backups/**/*.sqlite
+python/tools/backups/**/*.sqlite3
+
+python/tools/backups/**/*.zip
+python/tools/backups/**/*.tar
+python/tools/backups/**/*.tgz
+python/tools/backups/**/*.gz
+python/tools/backups/**/*.7z
+python/tools/backups/**/*.rar
+python/tools/backups/**/*.zst
+
+# Backup metadata and integrity artifacts.
+python/tools/backups/**/*.manifest
+python/tools/backups/**/*.manifest.json
+python/tools/backups/**/*.checksum
+python/tools/backups/**/*.sha256
+python/tools/backups/**/*.integrity
+
+# Partial and temporary backup files.
+python/tools/backups/**/*.tmp
+python/tools/backups/**/*.part
+python/tools/backups/**/*.partial
+python/tools/backups/**/*.staging
+python/tools/backups/**/*.incomplete
+
+# Sensitive backup artifacts.
+python/tools/backups/**/*.secret
+python/tools/backups/**/*.credentials
+python/tools/backups/**/*.private
+python/tools/backups/**/*.private-key
+python/tools/backups/**/*.pem
+python/tools/backups/**/*.key
+python/tools/backups/**/*.p12
+python/tools/backups/**/*.pfx
+
+# ==============================================================================
 # END OF MEDORBITS REPOSITORY IGNORE AND SECRET PROTECTION
 # ==============================================================================

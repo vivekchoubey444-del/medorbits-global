@@ -1,18 +1,20 @@
 # =============================================================================
-# MEDORBITS -- FEATURE REQUEST ISSUE FORM
+# MEDORBITS GLOBAL
+# ENTERPRISE FEATURE REQUEST AND PRODUCT ENHANCEMENT ISSUE FORM
 # =============================================================================
-# File: /.github/ISSUE_TEMPLATE/feature_request.yml
-# Version: 2.1.0
+# File: .github/ISSUE_TEMPLATE/feature_request.yml
+# Version: 3.0.0
 # Platform: GitHub Issue Forms
-# Project: MedOrbits
+# Project: MedOrbits Global
+# Policy: MO-FEATURE-REQUEST-001
 #
 # PURPOSE
-#   Standardize feature proposals, product enhancements, workflow improvements
-#   and platform capability requests across the MedOrbits ecosystem.
+#   Standardize feature proposals, product enhancements, workflow
+#   improvements, integrations and platform capability requests.
 #
 # COVERAGE
 #   - Student and applicant experience
-#   - MBBS, BDS, BAMS and other admission workflows
+#   - MBBS, BDS, BAMS, BHMS, BUMS and other admission workflows
 #   - College and university discovery
 #   - Admission and counselling intelligence
 #   - AI-powered services and automation
@@ -20,6 +22,7 @@
 #   - Security, privacy and compliance
 #   - Career assistance and recruitment
 #   - Performance, accessibility and scalability
+#   - Infrastructure, DevOps and developer experience
 #
 # GOVERNANCE
 #   - Structured product requirements
@@ -29,6 +32,11 @@
 #   - Dependencies and acceptance criteria
 #   - Duplicate request prevention
 #   - Implementation and regression planning
+#   - Release and operational readiness
+#
+# IMPORTANT
+#   Submission is a proposal, not an implementation commitment,
+#   product approval or guaranteed release schedule.
 #
 # =============================================================================
 
@@ -49,7 +57,7 @@ assignees: []
 body:
 
   # ---------------------------------------------------------------------------
-  # SECTION 01 -- INTRODUCTION
+  # SECTION 01 -- INTRODUCTION AND SUBMISSION GUIDANCE
   # ---------------------------------------------------------------------------
 
   - type: markdown
@@ -57,13 +65,13 @@ body:
       value: |
         # MedOrbits -- Feature Proposal
 
-        Help improve the capabilities, usability, reliability and long-term
-        development of the MedOrbits platform.
+        Help improve the capabilities, usability, reliability and
+        long-term development of the MedOrbits platform.
 
         Use this form to propose new functionality, product improvements,
         integrations, workflow automation or architectural enhancements.
 
-        Before submitting:
+        ## Before submitting
 
         - Search existing feature requests.
         - Clearly identify the problem being addressed.
@@ -71,14 +79,29 @@ body:
         - Identify the intended users and affected modules.
         - Consider usability, accessibility, security and privacy.
         - Include measurable acceptance criteria where possible.
+        - Identify dependencies and potential implementation risks.
         - Avoid including personal or confidential information.
+
+        ## Proposal quality
+
+        A useful proposal explains:
+
+        1. Who experiences the problem?
+        2. What is difficult or currently unavailable?
+        3. Why should MedOrbits address it?
+        4. What should the proposed feature accomplish?
+        5. How can its success be measured?
 
         **Review notice**
 
-        Feature proposals are subject to product review, technical feasibility
-        assessment, security evaluation and project prioritization.
+        Feature proposals are subject to product review, technical
+        feasibility assessment, security evaluation and prioritization.
 
-        Submission does not guarantee implementation or a specific release date.
+        Submission does not guarantee implementation, approval or
+        a specific release date.
+
+        Do not submit credentials, private applicant information,
+        patient records or confidential business information.
 
   # ---------------------------------------------------------------------------
   # SECTION 02 -- FEATURE CLASSIFICATION
@@ -143,6 +166,7 @@ body:
         - Technical Modernization
         - Data Management Improvement
         - Accessibility Enhancement
+        - Reliability Improvement
         - Other
     validations:
       required: true
@@ -184,7 +208,7 @@ body:
       required: true
 
   # ---------------------------------------------------------------------------
-  # SECTION 03 -- FEATURE OVERVIEW
+  # SECTION 03 -- FEATURE OVERVIEW AND PROBLEM DISCOVERY
   # ---------------------------------------------------------------------------
 
   - type: input
@@ -209,6 +233,9 @@ body:
         How will users interact with it?
 
         What capability will it introduce?
+
+        What makes this feature valuable?
+      render: markdown
     validations:
       required: true
 
@@ -224,9 +251,14 @@ body:
 
         How frequently does it occur?
 
+        What evidence indicates that the problem exists?
+
         Why should MedOrbits address it?
 
         What happens if the problem remains unresolved?
+
+        Is this a user problem, business problem or technical limitation?
+      render: markdown
     validations:
       required: true
 
@@ -245,11 +277,16 @@ body:
         Manual steps or workarounds:
 
         Related modules:
+
+        Known pain points:
+
+        Existing alternatives:
+      render: markdown
     validations:
       required: false
 
   # ---------------------------------------------------------------------------
-  # SECTION 04 -- PROPOSED SOLUTION
+  # SECTION 04 -- PROPOSED SOLUTION AND USER EXPERIENCE
   # ---------------------------------------------------------------------------
 
   - type: textarea
@@ -267,7 +304,13 @@ body:
         - Expected system behaviour
         - Important business rules
         - Required inputs and outputs
+        - Validation requirements
+        - Permission requirements
         - Expected error handling
+        - Important limitations
+
+        Clearly distinguish mandatory functionality from optional
+        enhancements or future ideas.
       render: markdown
     validations:
       required: true
@@ -285,6 +328,9 @@ body:
         5. System processes...
         6. User receives...
         7. User completes...
+
+        Include alternative paths, cancellation and failure handling
+        where relevant.
       render: markdown
     validations:
       required: false
@@ -300,6 +346,13 @@ body:
         I want [capability or action],
 
         So that [expected benefit or outcome].
+
+        Optional additional user stories:
+
+        As a...
+        I want...
+        So that...
+      render: markdown
     validations:
       required: false
 
@@ -307,17 +360,29 @@ body:
     id: acceptance_criteria
     attributes:
       label: "12. Acceptance Criteria"
-      description: "Define measurable conditions for considering the feature complete."
+      description: >
+        Define measurable conditions for considering the feature complete.
       placeholder: |
+        Functional requirements:
+
         - [ ] Required functionality works as specified.
         - [ ] Input validation is implemented.
         - [ ] Appropriate error handling is provided.
         - [ ] Permissions are enforced.
+
+        User experience:
+
         - [ ] Responsive layout is supported.
         - [ ] Accessibility requirements are satisfied.
+        - [ ] Loading, empty and error states are handled.
+
+        Engineering:
+
         - [ ] Relevant automated tests are passing.
-        - [ ] Documentation is updated.
         - [ ] Existing functionality remains unaffected.
+        - [ ] Documentation is updated.
+
+        Add feature-specific, objectively verifiable criteria.
       render: markdown
     validations:
       required: true
@@ -341,6 +406,7 @@ body:
         - Technical Stability
         - Reduced Operational Cost
         - Long-Term Strategic Improvement
+        - Risk Reduction
         - Other
     validations:
       required: true
@@ -349,13 +415,16 @@ body:
     id: priority
     attributes:
       label: "14. Suggested Priority"
-      description: "Indicate the requested implementation priority."
+      description: >
+        Indicate the requested implementation priority.
+        Final priority is determined through project review.
       options:
         - P0 -- Critical
         - P1 -- High
         - P2 -- Normal
         - P3 -- Low
         - P4 -- Future Consideration
+        - Not Sure
     validations:
       required: true
 
@@ -387,6 +456,7 @@ body:
         - Reduces Operational Work
         - Reduces Manual Data Entry
         - Introduces New Capabilities
+        - Improves Transparency
         - Other
     validations:
       required: false
@@ -400,13 +470,22 @@ body:
         Potential success indicators:
 
         - User adoption:
+        - Active usage:
         - Task completion rate:
         - Time saved:
         - Error reduction:
         - Performance improvement:
         - Operational efficiency:
-        - Other measurable outcomes:
-      render: text
+        - User satisfaction:
+        - Support request reduction:
+
+        Baseline value:
+        Target value:
+        Measurement period:
+        Data source:
+
+        Avoid presenting unsupported estimates as actual results.
+      render: markdown
     validations:
       required: false
 
@@ -462,8 +541,14 @@ body:
 
         Infrastructure:
 
+        Data model changes:
+
+        Authentication / authorization requirements:
+
         Other requirements:
-      render: text
+
+        Identify known constraints and unknowns.
+      render: markdown
     validations:
       required: false
 
@@ -483,10 +568,20 @@ body:
 
         Authentication Requirements:
 
+        Permission Requirements:
+
         Expected Integration Behaviour:
 
+        Rate Limits:
+
         Failure Handling:
-      render: text
+
+        Data Synchronization:
+
+        External Service Availability:
+
+        Do not include API keys, tokens or private credentials.
+      render: markdown
     validations:
       required: false
 
@@ -508,6 +603,7 @@ body:
         - Accessibility Standards
         - Existing User Accounts
         - Existing Data Structures
+        - Existing Integrations
         - Not Applicable
     validations:
       required: false
@@ -537,7 +633,9 @@ body:
     id: compliance_considerations
     attributes:
       label: "23. Potential Compliance Considerations"
-      description: "Select any relevant considerations."
+      description: >
+        Select applicable considerations. Do not select "No Special
+        Considerations Identified" together with other options.
       options:
         - label: Student / Applicant Data Privacy
         - label: Personal Information Protection
@@ -567,6 +665,14 @@ body:
         - Data retention and deletion
         - Secure file handling
         - Third-party access restrictions
+        - Abuse prevention and rate limiting
+        - Authentication and session security
+
+        Data classification:
+        Sensitive data involved:
+        Access restrictions:
+        Expected retention:
+        Security review requirements:
 
         Do not include credentials, secrets or actual personal data.
       render: markdown
@@ -589,11 +695,18 @@ body:
 
         Layout suggestions:
 
+        Interaction behaviour:
+
         Responsive behaviour:
 
         Accessibility considerations:
 
+        Design system compatibility:
+
         Attach screenshots or design references after creating the issue.
+
+        Remove personal and confidential information from attachments.
+      render: markdown
     validations:
       required: false
 
@@ -614,7 +727,11 @@ body:
         Related Issue:
 
         Related Pull Request:
-      render: text
+
+        Product Reference:
+
+        Explain the relevance of each reference.
+      render: markdown
     validations:
       required: false
 
@@ -636,8 +753,14 @@ body:
 
         Disadvantages:
 
+        Implementation complexity:
+
+        Operational trade-offs:
+
         Why the proposed solution is preferred:
-      render: text
+
+        Are existing platform capabilities sufficient?
+      render: markdown
     validations:
       required: false
 
@@ -657,8 +780,14 @@ body:
 
         Migration requirements:
 
+        API dependencies:
+
+        Infrastructure requirements:
+
         Known blockers:
-      render: text
+
+        Unresolved technical questions:
+      render: markdown
     validations:
       required: false
 
@@ -677,6 +806,9 @@ body:
         - Documentation Update
         - Monitoring and Logging
         - Rollback Plan
+        - Data Migration
+        - Security Review
+        - Performance Monitoring
         - No Special Rollout Requirements
         - Not Yet Determined
     validations:
@@ -717,10 +849,18 @@ body:
 
         API or data changes:
 
+        Database migration considerations:
+
+        Permission model:
+
         Testing approach:
 
+        Monitoring requirements:
+
         Additional engineering notes:
-      render: text
+
+        Distinguish verified repository details from assumptions.
+      render: markdown
     validations:
       required: false
 
@@ -736,6 +876,8 @@ body:
 
         API tests:
 
+        Database tests:
+
         UI / E2E tests:
 
         Accessibility tests:
@@ -745,7 +887,13 @@ body:
         Security tests:
 
         Regression tests:
-      render: text
+
+        Compatibility tests:
+
+        Acceptance verification:
+
+        Required test environments:
+      render: markdown
     validations:
       required: false
 
@@ -766,7 +914,13 @@ body:
         Supporting references:
 
         Other observations:
-      render: text
+
+        Known limitations:
+
+        Unresolved questions:
+
+        Other relevant information:
+      render: markdown
     validations:
       required: false
 
@@ -804,6 +958,9 @@ body:
         - label: I understand that feature requests require review and approval.
           required: true
 
+        - label: I understand that submission does not guarantee implementation or a release date.
+          required: true
+
   # ---------------------------------------------------------------------------
   # SECTION 13 -- CLOSING INFORMATION
   # ---------------------------------------------------------------------------
@@ -827,18 +984,24 @@ body:
         8. Testing and regression prevention.
         9. Documentation and operational readiness.
         10. Deployment, monitoring and rollback considerations.
+        11. Long-term maintenance and support costs.
+        12. Measurable acceptance and success criteria.
 
-        **Review and implementation**
+        ## Review and implementation
 
         - Submission does not constitute implementation approval.
         - Priority may be adjusted after technical review.
         - Proposed solutions may be modified during engineering.
         - Dependencies and risks may affect implementation timelines.
+        - Security-sensitive proposals may require private discussion.
         - Approved changes must satisfy applicable testing and review
           requirements before merging.
+        - Release decisions remain subject to authorized project governance.
 
         Thank you for helping shape the future of MedOrbits.
 
 # =============================================================================
 # END OF MEDORBITS FEATURE REQUEST ISSUE FORM
+# POLICY: MO-FEATURE-REQUEST-001
+# VERSION: 3.0.0
 # =============================================================================

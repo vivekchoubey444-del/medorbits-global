@@ -1,0 +1,259 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "metadata": {
+    "document": "production-rollback-decision",
+    "documentVersion": "1.0.0",
+    "project": "MedOrbits Global",
+    "projectVersion": "3.2.3",
+    "recordType": "rollback-decision",
+    "rollbackId": "ROLLBACK-ID",
+    "status": "NOT_VERIFIED",
+    "createdAt": null,
+    "updatedAt": null,
+    "environment": "production",
+    "classification": "RESTRICTED_OPERATIONAL"
+  },
+  "decision": {
+    "decisionId": null,
+    "decisionStatus": "PENDING",
+    "decision": "NOT_DECIDED",
+    "decisionTimestamp": null,
+    "decisionOwner": null,
+    "authorizedBy": [],
+    "approvalReference": null,
+    "approvalEvidence": [],
+    "decisionScope": {
+      "application": true,
+      "backend": true,
+      "frontend": true,
+      "database": false,
+      "infrastructure": false,
+      "externalIntegrations": false,
+      "paymentSystems": false,
+      "fileStorage": false
+    },
+    "reason": {
+      "summary": null,
+      "incidentId": null,
+      "trigger": null,
+      "severity": "UNASSESSED",
+      "businessImpact": null,
+      "technicalImpact": null,
+      "securityImpact": null,
+      "customerImpact": null
+    }
+  },
+  "availableActions": [
+    "ROLLBACK_APPROVED",
+    "ROLLBACK_REJECTED",
+    "ROLLBACK_DEFERRED",
+    "ROLLBACK_CANCELLED",
+    "ROLLBACK_COMPLETED"
+  ],
+  "assessment": {
+    "releaseUnderReview": {
+      "releaseId": null,
+      "version": null,
+      "commitSha": null,
+      "deploymentId": null,
+      "deploymentTimestamp": null
+    },
+    "lastKnownGoodRelease": {
+      "releaseId": null,
+      "version": null,
+      "commitSha": null,
+      "artifactDigest": null,
+      "deploymentId": null,
+      "verificationStatus": "NOT_VERIFIED",
+      "evidenceReference": null
+    },
+    "rollbackTarget": {
+      "targetVersion": null,
+      "targetCommitSha": null,
+      "artifactReference": null,
+      "artifactDigest": null,
+      "configurationVersion": null,
+      "compatibilityStatus": "NOT_EVALUATED"
+    },
+    "evidenceReviewed": [],
+    "healthAssessment": {
+      "liveEndpoint": {
+        "endpoint": "/health/live",
+        "status": "NOT_CHECKED",
+        "checkedAt": null,
+        "evidenceReference": null
+      },
+      "readyEndpoint": {
+        "endpoint": "/health/ready",
+        "status": "NOT_CHECKED",
+        "checkedAt": null,
+        "evidenceReference": null
+      },
+      "healthEndpoint": {
+        "endpoint": "/health",
+        "status": "NOT_CHECKED",
+        "checkedAt": null,
+        "evidenceReference": null
+      },
+      "database": "NOT_CHECKED",
+      "frontend": "NOT_CHECKED",
+      "criticalWorkflows": "NOT_CHECKED"
+    }
+  },
+  "riskAssessment": {
+    "overallRisk": "UNASSESSED",
+    "risks": [
+      {
+        "riskId": "RISK-001",
+        "category": "DATABASE_COMPATIBILITY",
+        "description": "The previous application version may not be compatible with database schema changes introduced by the current release.",
+        "likelihood": "UNASSESSED",
+        "impact": "HIGH",
+        "mitigation": "Verify backward compatibility and migration history before approving rollback.",
+        "owner": null,
+        "status": "OPEN"
+      },
+      {
+        "riskId": "RISK-002",
+        "category": "DATA_INTEGRITY",
+        "description": "Rollback of application code does not reverse database writes or restore previously changed business data.",
+        "likelihood": "UNASSESSED",
+        "impact": "HIGH",
+        "mitigation": "Preserve current database state, assess data changes, and perform an independently approved recovery only when necessary.",
+        "owner": null,
+        "status": "OPEN"
+      },
+      {
+        "riskId": "RISK-003",
+        "category": "PAYMENT_RECONCILIATION",
+        "description": "Application rollback does not reverse payment-provider transactions or automatically reconcile payment records.",
+        "likelihood": "UNASSESSED",
+        "impact": "HIGH",
+        "mitigation": "Reconcile payment-provider records, application records, refunds, and pending transactions separately.",
+        "owner": null,
+        "status": "OPEN"
+      },
+      {
+        "riskId": "RISK-004",
+        "category": "EXTERNAL_INTEGRATIONS",
+        "description": "Previous application behavior may differ from external integration state.",
+        "likelihood": "UNASSESSED",
+        "impact": "MEDIUM",
+        "mitigation": "Verify integration compatibility, credentials, webhook behavior, and queued events.",
+        "owner": null,
+        "status": "OPEN"
+      }
+    ],
+    "riskAcceptance": {
+      "accepted": false,
+      "acceptedBy": null,
+      "acceptedAt": null,
+      "justification": null,
+      "evidenceReference": null
+    }
+  },
+  "preconditions": {
+    "incidentConfirmed": false,
+    "rollbackTargetVerified": false,
+    "artifactIntegrityVerified": false,
+    "configurationCompatibilityVerified": false,
+    "databaseCompatibilityReviewed": false,
+    "backupAvailabilityVerified": false,
+    "currentStatePreservationPlanned": false,
+    "monitoringAvailable": false,
+    "recoveryOwnerAssigned": false,
+    "communicationPlanPrepared": false,
+    "securityImpactReviewed": false,
+    "approvalObtained": false
+  },
+  "executionAuthorization": {
+    "authorized": false,
+    "authorizationStatus": "PENDING",
+    "authorizedAt": null,
+    "authorizedBy": null,
+    "executionOwner": null,
+    "executionWindow": {
+      "start": null,
+      "end": null,
+      "timezone": "Asia/Kolkata"
+    },
+    "scopeRestrictions": [],
+    "mandatoryControls": [
+      "Preserve the pre-rollback deployment and database evidence.",
+      "Verify rollback artifact integrity before deployment.",
+      "Confirm database compatibility before changing application versions.",
+      "Do not perform destructive database recovery without separate approval.",
+      "Do not assume external payment transactions are reversible.",
+      "Monitor health endpoints and critical business workflows after rollback.",
+      "Record actual execution results and deviations."
+    ]
+  },
+  "decisionAlternatives": {
+    "rollback": {
+      "considered": true,
+      "selected": false,
+      "justification": null
+    },
+    "forwardFix": {
+      "considered": true,
+      "selected": false,
+      "justification": null
+    },
+    "trafficIsolation": {
+      "considered": true,
+      "selected": false,
+      "justification": null
+    },
+    "deploymentPause": {
+      "considered": true,
+      "selected": false,
+      "justification": null
+    },
+    "decisionRationale": null
+  },
+  "communications": {
+    "stakeholdersIdentified": false,
+    "notificationsRequired": [],
+    "notificationsSent": [],
+    "customerCommunicationRequired": false,
+    "customerCommunicationReference": null,
+    "regulatoryNotificationAssessment": "NOT_EVALUATED",
+    "communicationOwner": null
+  },
+  "postDecisionReview": {
+    "reviewRequired": true,
+    "reviewStatus": "PENDING",
+    "reviewedAt": null,
+    "reviewedBy": null,
+    "executionRecordReference": null,
+    "healthCheckEvidenceReference": null,
+    "databaseRecoveryEvidenceReference": null,
+    "finalAssessmentReference": null,
+    "outcome": "NOT_EVALUATED",
+    "outstandingRisks": [],
+    "lessonsLearnedReference": null
+  },
+  "audit": {
+    "recordCreatedBy": null,
+    "recordCreatedAt": null,
+    "lastUpdatedBy": null,
+    "lastUpdatedAt": null,
+    "changeHistory": [],
+    "integrity": {
+      "algorithm": "SHA-256",
+      "digest": null,
+      "verified": false,
+      "verificationTimestamp": null
+    }
+  },
+  "finalStatus": {
+    "status": "PENDING",
+    "rollbackApproved": false,
+    "rollbackExecuted": false,
+    "rollbackVerified": false,
+    "closureApproved": false,
+    "closedAt": null,
+    "closureOwner": null,
+    "closureEvidenceReference": null
+  }
+}

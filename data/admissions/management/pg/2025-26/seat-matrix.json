@@ -1,0 +1,130 @@
+{
+  "$schema": "../../../../schemas/management-pg-seat-matrix.schema.json",
+  "version": "2.0.0",
+  "metadata": {
+    "dataset_id": "MANAGEMENT-PG-SEATS-2025-26",
+    "academic_year": "2025-2026",
+    "status": "historical",
+    "verification_status": "pending",
+    "last_updated": null
+  },
+  "supported_courses": [
+    "MBA",
+    "PGDM",
+    "MMS",
+    "EXECUTIVE_MBA",
+    "MCA",
+    "MA",
+    "MSC",
+    "MCOM",
+    "PG_DIPLOMA",
+    "OTHER"
+  ],
+  "seat_types": [
+    "sanctioned_intake",
+    "approved_intake",
+    "counselling_available",
+    "institutional_available",
+    "management_quota",
+    "nri_quota",
+    "allotted",
+    "occupied",
+    "vacant"
+  ],
+  "quota_categories": [
+    "general",
+    "ews",
+    "obc_ncl",
+    "sc",
+    "st",
+    "pwd",
+    "state_quota",
+    "all_india",
+    "management",
+    "institutional",
+    "nri",
+    "other"
+  ],
+  "reservation_categories": [
+    "general",
+    "ews",
+    "obc_ncl",
+    "sc",
+    "st",
+    "pwd",
+    "other"
+  ],
+  "institutions": [],
+  "seat_records": [],
+  "seat_record_structure": {
+    "record_id": null,
+    "academic_year": "2025-2026",
+    "institution_id": null,
+    "institution_name": null,
+    "institution_type": null,
+    "university": null,
+    "course": null,
+    "specialisation": null,
+    "program_duration": null,
+    "campus": null,
+    "admission_authority": null,
+    "entrance_exam": null,
+    "counselling_authority": null,
+    "round": null,
+    "seat_type": null,
+    "quota": null,
+    "category": null,
+    "sanctioned_intake": null,
+    "approved_intake": null,
+    "available_seats": null,
+    "allotted_seats": null,
+    "occupied_seats": null,
+    "vacant_seats": null,
+    "source_notification_id": null,
+    "source_url": null,
+    "verification_status": "unverified",
+    "last_verified": null
+  },
+  "counselling_rounds": [
+    "round_1",
+    "round_2",
+    "round_3",
+    "mop_up",
+    "stray_vacancy",
+    "institutional_round",
+    "other"
+  ],
+  "aggregation_rules": {
+    "do_not_sum_across_counselling_rounds": true,
+    "do_not_merge_different_quotas": true,
+    "distinguish_sanctioned_and_available_seats": true,
+    "distinguish_allotted_and_occupied_seats": true,
+    "vacancy_must_reference_round": true,
+    "require_official_source_for_seat_counts": true
+  },
+  "verification": {
+    "verification_statuses": [
+      "unverified",
+      "pending",
+      "verified",
+      "rejected",
+      "superseded"
+    ],
+    "require_official_source": true,
+    "require_admin_approval": true
+  },
+  "publication": {
+    "status": "draft",
+    "allow_unverified_publication": false
+  },
+  "statistics": {
+    "total_institutions": 0,
+    "total_programs": 0,
+    "total_sanctioned_seats": 0,
+    "total_available_seats": 0,
+    "total_allotted_seats": 0,
+    "total_vacant_seats": 0,
+    "last_calculated": null
+  },
+  "disclaimer": "Management postgraduate seat intake and availability vary by institution, course, specialisation, quota and admission round. Historical seat counts must be verified against official approval documents and admission notices."
+}

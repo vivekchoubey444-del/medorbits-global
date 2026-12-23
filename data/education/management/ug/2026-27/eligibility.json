@@ -1,0 +1,614 @@
+{
+  "$schema": "../../../../../schemas/management-ug-eligibility.schema.json",
+  "version": "2.0.0",
+  "metadata": {
+    "dataset_id": "MANAGEMENT-UG-ELIGIBILITY-2026-27",
+    "project": "MedOrbits Global",
+    "category": "management",
+    "level": "undergraduate",
+    "academic_year": "2026-27",
+    "status": "current_cycle",
+    "verification_status": "pending",
+    "last_updated": null,
+    "timezone": "Asia/Kolkata",
+    "description": "Course-wise and institution-specific undergraduate management eligibility requirements covering qualifying examinations, subject combinations, minimum marks, entrance examinations, age conditions, domicile, reservations and candidate categories."
+  },
+  "supported_courses": [
+    "BBA",
+    "BMS",
+    "BBM",
+    "BHM",
+    "BCA",
+    "INTEGRATED_MBA",
+    "INTEGRATED_MCA",
+    "OTHER"
+  ],
+  "entrance_examinations": [
+    "CUET_UG",
+    "IPMAT",
+    "JIPMAT",
+    "NPAT",
+    "SET",
+    "AIMA_UGAT",
+    "INSTITUTIONAL_EXAM",
+    "MERIT_BASED",
+    "OTHER"
+  ],
+  "general_eligibility": {
+    "minimum_qualification": "Class 12 or an equivalent qualifying examination from a recognised board, subject to the specific course and institution requirements.",
+    "minimum_percentage": null,
+    "minimum_subject_requirements": [],
+    "recognised_board_required": true,
+    "final_year_candidates_allowed": null,
+    "result_awaited_candidates_allowed": null,
+    "entrance_examination_required": null,
+    "age_limit": null,
+    "nationality_requirements": [],
+    "institution_specific_rules_apply": true,
+    "verification_status": "pending"
+  },
+  "course_eligibility": [
+    {
+      "course": "BBA",
+      "qualifying_examination": [
+        "CLASS_12",
+        "EQUIVALENT_RECOGNISED_QUALIFICATION"
+      ],
+      "eligible_streams": [
+        "ARTS",
+        "COMMERCE",
+        "SCIENCE",
+        "VOCATIONAL",
+        "AS_SPECIFIED_BY_INSTITUTION"
+      ],
+      "required_subjects": [],
+      "minimum_percentage": null,
+      "entrance_examinations": [
+        "CUET_UG",
+        "NPAT",
+        "SET",
+        "AIMA_UGAT",
+        "INSTITUTIONAL_EXAM",
+        "MERIT_BASED",
+        "OTHER"
+      ],
+      "mathematics_required": null,
+      "english_required": null,
+      "final_year_candidates_allowed": null,
+      "age_limit": null,
+      "additional_requirements": [],
+      "verification_status": "pending"
+    },
+    {
+      "course": "BMS",
+      "qualifying_examination": [
+        "CLASS_12",
+        "EQUIVALENT_RECOGNISED_QUALIFICATION"
+      ],
+      "eligible_streams": [
+        "ARTS",
+        "COMMERCE",
+        "SCIENCE",
+        "AS_SPECIFIED_BY_INSTITUTION"
+      ],
+      "required_subjects": [],
+      "minimum_percentage": null,
+      "entrance_examinations": [
+        "CUET_UG",
+        "INSTITUTIONAL_EXAM",
+        "MERIT_BASED",
+        "OTHER"
+      ],
+      "mathematics_required": null,
+      "english_required": null,
+      "final_year_candidates_allowed": null,
+      "age_limit": null,
+      "additional_requirements": [],
+      "verification_status": "pending"
+    },
+    {
+      "course": "BBM",
+      "qualifying_examination": [
+        "CLASS_12",
+        "EQUIVALENT_RECOGNISED_QUALIFICATION"
+      ],
+      "eligible_streams": [
+        "ARTS",
+        "COMMERCE",
+        "SCIENCE",
+        "VOCATIONAL",
+        "AS_SPECIFIED_BY_INSTITUTION"
+      ],
+      "required_subjects": [],
+      "minimum_percentage": null,
+      "entrance_examinations": [
+        "CUET_UG",
+        "INSTITUTIONAL_EXAM",
+        "MERIT_BASED",
+        "OTHER"
+      ],
+      "mathematics_required": null,
+      "english_required": null,
+      "final_year_candidates_allowed": null,
+      "age_limit": null,
+      "additional_requirements": [],
+      "verification_status": "pending"
+    },
+    {
+      "course": "BHM",
+      "qualifying_examination": [
+        "CLASS_12",
+        "EQUIVALENT_RECOGNISED_QUALIFICATION"
+      ],
+      "eligible_streams": [
+        "ARTS",
+        "COMMERCE",
+        "SCIENCE",
+        "VOCATIONAL",
+        "AS_SPECIFIED_BY_INSTITUTION"
+      ],
+      "required_subjects": [],
+      "minimum_percentage": null,
+      "entrance_examinations": [
+        "CUET_UG",
+        "AIMA_UGAT",
+        "INSTITUTIONAL_EXAM",
+        "MERIT_BASED",
+        "OTHER"
+      ],
+      "mathematics_required": null,
+      "english_required": null,
+      "final_year_candidates_allowed": null,
+      "age_limit": null,
+      "additional_requirements": [
+        "Practical, communication or language requirements may apply where specified by the institution."
+      ],
+      "verification_status": "pending"
+    },
+    {
+      "course": "BCA",
+      "qualifying_examination": [
+        "CLASS_12",
+        "EQUIVALENT_RECOGNISED_QUALIFICATION"
+      ],
+      "eligible_streams": [
+        "SCIENCE",
+        "COMMERCE",
+        "ARTS",
+        "VOCATIONAL",
+        "AS_SPECIFIED_BY_INSTITUTION"
+      ],
+      "required_subjects": [],
+      "minimum_percentage": null,
+      "entrance_examinations": [
+        "CUET_UG",
+        "INSTITUTIONAL_EXAM",
+        "MERIT_BASED",
+        "OTHER"
+      ],
+      "mathematics_required": null,
+      "computer_science_required": null,
+      "english_required": null,
+      "final_year_candidates_allowed": null,
+      "age_limit": null,
+      "additional_requirements": [
+        "Mathematics, computer science or equivalent subject requirements must be verified for each institution."
+      ],
+      "verification_status": "pending"
+    },
+    {
+      "course": "INTEGRATED_MBA",
+      "qualifying_examination": [
+        "CLASS_12",
+        "EQUIVALENT_RECOGNISED_QUALIFICATION"
+      ],
+      "eligible_streams": [
+        "ARTS",
+        "COMMERCE",
+        "SCIENCE",
+        "AS_SPECIFIED_BY_INSTITUTION"
+      ],
+      "required_subjects": [],
+      "minimum_percentage": null,
+      "entrance_examinations": [
+        "IPMAT",
+        "JIPMAT",
+        "CUET_UG",
+        "INSTITUTIONAL_EXAM",
+        "OTHER"
+      ],
+      "mathematics_required": null,
+      "english_required": null,
+      "final_year_candidates_allowed": null,
+      "age_limit": null,
+      "additional_requirements": [
+        "Integrated programme eligibility and selection criteria are institution-specific.",
+        "Examination-specific age, year-of-passing and attempt conditions must be checked independently."
+      ],
+      "verification_status": "pending"
+    },
+    {
+      "course": "INTEGRATED_MCA",
+      "qualifying_examination": [
+        "CLASS_12",
+        "EQUIVALENT_RECOGNISED_QUALIFICATION"
+      ],
+      "eligible_streams": [
+        "SCIENCE",
+        "COMMERCE",
+        "ARTS",
+        "AS_SPECIFIED_BY_INSTITUTION"
+      ],
+      "required_subjects": [],
+      "minimum_percentage": null,
+      "entrance_examinations": [
+        "CUET_UG",
+        "INSTITUTIONAL_EXAM",
+        "MERIT_BASED",
+        "OTHER"
+      ],
+      "mathematics_required": null,
+      "computer_science_required": null,
+      "final_year_candidates_allowed": null,
+      "age_limit": null,
+      "additional_requirements": [
+        "Mathematics and other subject requirements depend on the programme and institution."
+      ],
+      "verification_status": "pending"
+    },
+    {
+      "course": "OTHER",
+      "qualifying_examination": [
+        "AS_SPECIFIED_BY_INSTITUTION"
+      ],
+      "eligible_streams": [
+        "AS_SPECIFIED_BY_INSTITUTION"
+      ],
+      "required_subjects": [],
+      "minimum_percentage": null,
+      "entrance_examinations": [
+        "INSTITUTIONAL_EXAM",
+        "MERIT_BASED",
+        "OTHER"
+      ],
+      "mathematics_required": null,
+      "final_year_candidates_allowed": null,
+      "age_limit": null,
+      "additional_requirements": [],
+      "verification_status": "pending"
+    }
+  ],
+  "minimum_marks_policy": {
+    "minimum_percentage": null,
+    "calculation_method": null,
+    "aggregate_or_best_of_subjects": null,
+    "theory_and_practical_inclusion": null,
+    "improvement_examination_accepted": null,
+    "compartment_candidates_accepted": null,
+    "equivalent_grade_conversion": null,
+    "institution_specific_rules": true,
+    "verification_status": "pending"
+  },
+  "subject_requirements": {
+    "mathematics": {
+      "universally_required": false,
+      "course_specific_requirement": true,
+      "minimum_marks": null,
+      "applicable_courses": [
+        "BCA",
+        "INTEGRATED_MCA",
+        "OTHER"
+      ],
+      "verification_status": "pending"
+    },
+    "english": {
+      "universally_required": false,
+      "course_specific_requirement": true,
+      "minimum_marks": null,
+      "applicable_courses": [
+        "BBA",
+        "BMS",
+        "BBM",
+        "BHM",
+        "BCA",
+        "INTEGRATED_MBA",
+        "INTEGRATED_MCA",
+        "OTHER"
+      ],
+      "verification_status": "pending"
+    },
+    "computer_science": {
+      "universally_required": false,
+      "course_specific_requirement": true,
+      "minimum_marks": null,
+      "applicable_courses": [
+        "BCA",
+        "INTEGRATED_MCA",
+        "OTHER"
+      ],
+      "verification_status": "pending"
+    }
+  },
+  "candidate_types": [
+    {
+      "type": "CLASS_12_PASSED",
+      "eligibility": true,
+      "conditions": [
+        "Must satisfy the qualifying examination and programme-specific requirements."
+      ]
+    },
+    {
+      "type": "CLASS_12_APPEARING",
+      "eligibility": null,
+      "conditions": [
+        "Acceptance depends on the applicable examination and institution rules.",
+        "Required qualifying documents must be submitted within the prescribed deadline."
+      ]
+    },
+    {
+      "type": "RESULT_AWAITED",
+      "eligibility": null,
+      "conditions": [
+        "Provisional application or admission is subject to institution-specific rules and document verification."
+      ]
+    },
+    {
+      "type": "DIPLOMA_HOLDER",
+      "eligibility": null,
+      "conditions": [
+        "Equivalence or alternative entry eligibility must be confirmed by the institution."
+      ]
+    },
+    {
+      "type": "INTERNATIONAL_CANDIDATE",
+      "eligibility": null,
+      "conditions": [
+        "Foreign qualification equivalence, nationality, visa and admission requirements must be checked."
+      ]
+    },
+    {
+      "type": "NRI_CANDIDATE",
+      "eligibility": null,
+      "conditions": [
+        "NRI eligibility and applicable admission category must be verified for the institution."
+      ]
+    }
+  ],
+  "category_relaxations": [
+    {
+      "category": "GENERAL",
+      "minimum_percentage_relaxation": null,
+      "applicable_rules": [],
+      "verification_status": "pending"
+    },
+    {
+      "category": "EWS",
+      "minimum_percentage_relaxation": null,
+      "applicable_rules": [],
+      "verification_status": "pending"
+    },
+    {
+      "category": "OBC_NCL",
+      "minimum_percentage_relaxation": null,
+      "applicable_rules": [],
+      "verification_status": "pending"
+    },
+    {
+      "category": "SC",
+      "minimum_percentage_relaxation": null,
+      "applicable_rules": [],
+      "verification_status": "pending"
+    },
+    {
+      "category": "ST",
+      "minimum_percentage_relaxation": null,
+      "applicable_rules": [],
+      "verification_status": "pending"
+    },
+    {
+      "category": "PWD",
+      "minimum_percentage_relaxation": null,
+      "applicable_rules": [],
+      "verification_status": "pending"
+    },
+    {
+      "category": "OTHER",
+      "minimum_percentage_relaxation": null,
+      "applicable_rules": [],
+      "verification_status": "pending"
+    }
+  ],
+  "age_requirements": {
+    "universal_age_limit": false,
+    "minimum_age": null,
+    "maximum_age": null,
+    "calculation_date": null,
+    "examination_specific_age_rules": true,
+    "institution_specific_age_rules": true,
+    "verification_status": "pending"
+  },
+  "domicile_and_reservation": {
+    "state_domicile_required": null,
+    "state_quota_applicable": null,
+    "home_state_definition": null,
+    "reservation_applicable": null,
+    "category_certificate_required": null,
+    "ews_certificate_required": null,
+    "pwd_certificate_required": null,
+    "institution_specific_rules": true,
+    "verification_status": "pending"
+  },
+  "entrance_exam_requirements": {
+    "entrance_exam_required": null,
+    "accepted_examinations": [
+      "CUET_UG",
+      "IPMAT",
+      "JIPMAT",
+      "NPAT",
+      "SET",
+      "AIMA_UGAT",
+      "INSTITUTIONAL_EXAM",
+      "MERIT_BASED",
+      "OTHER"
+    ],
+    "multiple_exam_scores_accepted": null,
+    "score_validity": null,
+    "minimum_score": null,
+    "minimum_percentile": null,
+    "subject_combination_required": null,
+    "institution_specific_rules": true,
+    "verification_status": "pending"
+  },
+  "documents_required": {
+    "academic": [
+      "CLASS_10_MARKSHEET",
+      "CLASS_10_CERTIFICATE",
+      "CLASS_12_MARKSHEET",
+      "CLASS_12_PASS_CERTIFICATE",
+      "EQUIVALENCE_CERTIFICATE_IF_REQUIRED"
+    ],
+    "entrance_examination": [
+      "ENTRANCE_EXAM_SCORECARD",
+      "ENTRANCE_EXAM_ADMIT_CARD"
+    ],
+    "identity": [
+      "GOVERNMENT_PHOTO_ID",
+      "PASSPORT_SIZE_PHOTOGRAPHS"
+    ],
+    "category": [
+      "CATEGORY_CERTIFICATE_IF_APPLICABLE",
+      "EWS_CERTIFICATE_IF_APPLICABLE",
+      "PWD_CERTIFICATE_IF_APPLICABLE"
+    ],
+    "additional": [
+      "DOMICILE_CERTIFICATE_IF_REQUIRED",
+      "TRANSFER_CERTIFICATE_IF_REQUIRED",
+      "MIGRATION_CERTIFICATE_IF_REQUIRED",
+      "CHARACTER_CERTIFICATE_IF_REQUIRED",
+      "GAP_CERTIFICATE_IF_REQUIRED",
+      "BIRTH_DATE_PROOF_IF_REQUIRED",
+      "FOREIGN_QUALIFICATION_EQUIVALENCE_IF_REQUIRED"
+    ]
+  },
+  "eligibility_record_schema": {
+    "record_id": null,
+    "academic_year": "2026-27",
+    "institution_id": null,
+    "institution_name": null,
+    "institution_type": null,
+    "university_name": null,
+    "state": null,
+    "course": null,
+    "specialisation": null,
+    "qualifying_examination": null,
+    "eligible_streams": [],
+    "required_subjects": [],
+    "minimum_percentage": null,
+    "category": null,
+    "entrance_examination": null,
+    "age_limit": null,
+    "domicile_requirement": null,
+    "final_year_candidates_allowed": null,
+    "additional_conditions": [],
+    "source_id": null,
+    "source_url": null,
+    "verification_status": "pending",
+    "remarks": null
+  },
+  "official_source_registry": [
+    {
+      "id": "NTA_CUET_UG",
+      "name": "Common University Entrance Test Undergraduate",
+      "authority": "National Testing Agency",
+      "url": "https://exams.nta.nic.in/cuet-ug/",
+      "scope": "CUET UG examination eligibility and information bulletins."
+    },
+    {
+      "id": "NTA_JIPMAT",
+      "name": "Joint Integrated Programme in Management Admission Test",
+      "authority": "National Testing Agency",
+      "url": "https://exams.nta.nic.in/jipmat/",
+      "scope": "JIPMAT examination eligibility and participating institution requirements."
+    },
+    {
+      "id": "IPMAT",
+      "name": "Integrated Programme in Management Aptitude Test",
+      "authority": "Participating Institutions",
+      "url": null,
+      "scope": "Institution-specific IPMAT eligibility and admission conditions."
+    },
+    {
+      "id": "NMIMS",
+      "name": "Narsee Monjee Institute of Management Studies",
+      "authority": "NMIMS",
+      "url": "https://www.nmims.edu",
+      "scope": "NPAT and institution-specific undergraduate programme eligibility."
+    },
+    {
+      "id": "SYMBIOSIS",
+      "name": "Symbiosis International University",
+      "authority": "Symbiosis International University",
+      "url": "https://www.set-test.org",
+      "scope": "SET examination and applicable undergraduate programme eligibility."
+    },
+    {
+      "id": "AIMA",
+      "name": "All India Management Association",
+      "authority": "AIMA",
+      "url": "https://www.aima.in",
+      "scope": "UGAT examination information and participating institution requirements."
+    },
+    {
+      "id": "UGC",
+      "name": "University Grants Commission",
+      "authority": "UGC",
+      "url": "https://www.ugc.gov.in",
+      "scope": "Applicable university recognition and higher education regulations."
+    },
+    {
+      "id": "STATE_AUTHORITIES",
+      "name": "State Admission Authorities",
+      "authority": "State Governments and Designated Admission Bodies",
+      "url": null,
+      "scope": "State-specific eligibility, domicile, reservation and admission requirements."
+    },
+    {
+      "id": "UNIVERSITY_AUTHORITIES",
+      "name": "University Admission Authorities",
+      "authority": "Individual Universities",
+      "url": null,
+      "scope": "University-specific qualifying examination, subject and programme eligibility."
+    },
+    {
+      "id": "INSTITUTIONAL_AUTHORITIES",
+      "name": "Institutional Admission Authorities",
+      "authority": "Individual Institutions",
+      "url": null,
+      "scope": "Institution-specific academic, examination, age and admission requirements."
+    }
+  ],
+  "sources": [],
+  "data_quality": {
+    "official_source_required": true,
+    "source_verification_required": true,
+    "course_specific_eligibility_required": true,
+    "institution_specific_rules_required": true,
+    "subject_requirements_must_be_verified": true,
+    "minimum_marks_must_be_verified": true,
+    "category_relaxations_must_be_verified": true,
+    "age_rules_must_be_verified": true,
+    "examination_specific_rules_must_be_verified": true,
+    "foreign_qualification_rules_must_be_verified": true,
+    "unverified_eligibility_publication_allowed": false,
+    "invented_percentage_requirements_allowed": false,
+    "invented_subject_requirements_allowed": false,
+    "invented_age_limits_allowed": false,
+    "universal_mathematics_requirement_allowed": false
+  },
+  "integrity": {
+    "algorithm": "SHA-256",
+    "checksum": null,
+    "revision": 1,
+    "previous_revision": null
+  }
+}

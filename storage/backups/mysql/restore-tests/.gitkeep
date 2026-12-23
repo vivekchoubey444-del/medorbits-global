@@ -1,0 +1,35 @@
+# MEDORBITS GLOBAL
+# MySQL Backup Restoration Test Storage
+
+Policy: MO-MYSQL-RESTORE-TEST-001
+Version: 1.0.0
+Classification: Internal
+
+PURPOSE
+Reserved for MySQL backup restoration test evidence and recovery validation records.
+
+GOVERNANCE
+- Store evidence from actual restoration tests only.
+- Use unique test identifiers and UTC timestamps.
+- Record backup references and verification outcomes.
+- Execute tests in isolated environments.
+- Validate database connectivity and data integrity.
+- Never classify an untested backup as successfully restorable.
+
+SECURITY
+- Restrict access to authorized recovery personnel and services.
+- Never store credentials, tokens, or private keys.
+- Protect sensitive test evidence.
+- Sanitize logs and reports before external sharing.
+
+RETENTION
+- Apply approved test-evidence retention policies.
+- Preserve failed-test evidence for investigation.
+- Remove expired records through authorized cleanup.
+
+GIT POLICY
+- Never commit production restoration evidence.
+- Track this directory marker only.
+
+IMPLEMENTATION
+Restoration testing, validation, evidence generation, and retention are responsibilities of the MySQL backup and recovery service.

@@ -1,0 +1,445 @@
+{
+  "$schema": "../../../../../schemas/engineering-pg-official-notifications.schema.json",
+  "version": "2.0.0",
+  "metadata": {
+    "dataset_id": "ENGINEERING-PG-OFFICIAL-NOTIFICATIONS-2026-27",
+    "project": "MedOrbits Global",
+    "category": "engineering",
+    "level": "postgraduate",
+    "academic_year": "2026-27",
+    "status": "current_cycle",
+    "verification_status": "pending",
+    "last_updated": null,
+    "timezone": "Asia/Kolkata",
+    "language": "en",
+    "description": "Official notifications, admission brochures, examination notices, counselling schedules, eligibility updates, cutoff announcements, seat matrices, allotment results and corrigenda for postgraduate engineering admissions in India."
+  },
+  "supported_courses": [
+    "MTECH",
+    "ME",
+    "MS_ENGINEERING",
+    "INTEGRATED_MTECH",
+    "MTECH_RESEARCH",
+    "PG_DIPLOMA_ENGINEERING",
+    "OTHER"
+  ],
+  "supported_examinations": [
+    "GATE",
+    "CEED",
+    "CUET_PG",
+    "TANCET",
+    "AP_PGECET",
+    "TS_PGECET",
+    "KARNATAKA_PGCET",
+    "WBUT_PGET",
+    "OJEE_PG",
+    "UNIVERSITY_ENTRANCE_EXAM",
+    "INSTITUTIONAL_EXAM",
+    "MERIT_BASED",
+    "OTHER"
+  ],
+  "notification_categories": [
+    "OFFICIAL_INFORMATION_BULLETIN",
+    "ADMISSION_BROCHURE",
+    "APPLICATION_OPENING",
+    "APPLICATION_EXTENSION",
+    "APPLICATION_CORRECTION",
+    "ELIGIBILITY_CRITERIA",
+    "EXAMINATION_SCHEDULE",
+    "EXAM_CITY_INTIMATION",
+    "ADMIT_CARD",
+    "EXAMINATION_POSTPONEMENT",
+    "ANSWER_KEY",
+    "ANSWER_KEY_OBJECTION",
+    "RESULT",
+    "SCORECARD",
+    "RANK_LIST",
+    "QUALIFYING_CUTOFF",
+    "ADMISSION_CUTOFF",
+    "COUNSELLING_REGISTRATION",
+    "COUNSELLING_SCHEDULE",
+    "CHOICE_FILLING",
+    "CHOICE_LOCKING",
+    "MOCK_ALLOTMENT",
+    "SEAT_MATRIX",
+    "SEAT_ALLOTMENT",
+    "DOCUMENT_VERIFICATION",
+    "FEE_PAYMENT",
+    "REPORTING_INSTRUCTIONS",
+    "SPOT_ADMISSION",
+    "VACANCY_LIST",
+    "INTERVIEW_SCHEDULE",
+    "SELECTION_LIST",
+    "WAITLIST",
+    "ADMISSION_CANCELLATION",
+    "CORRIGENDUM",
+    "CLARIFICATION",
+    "WITHDRAWAL",
+    "OTHER"
+  ],
+  "official_authorities": [
+    {
+      "authority_id": "GATE_ORGANISING_INSTITUTE",
+      "authority_name": "GATE 2026 Organising Institute",
+      "website": "https://gate2026.iitg.ac.in",
+      "responsibility": [
+        "GATE 2026 examination information",
+        "Application and examination notices",
+        "Admit cards and results",
+        "Scorecards and qualifying marks"
+      ]
+    },
+    {
+      "authority_id": "CCMT",
+      "authority_name": "Centralized Counselling for MTech, MArch and MPlan",
+      "website": "https://ccmt.admissions.nic.in",
+      "responsibility": [
+        "Participating institution information",
+        "Counselling registration",
+        "Choice filling",
+        "Seat matrix",
+        "Round-wise allotment",
+        "Reporting instructions"
+      ]
+    },
+    {
+      "authority_id": "COAP",
+      "authority_name": "Common Offer Acceptance Portal",
+      "website": "https://coap.iisc.ac.in",
+      "responsibility": [
+        "Participating institute admission offer acceptance",
+        "Offer status and response instructions"
+      ]
+    },
+    {
+      "authority_id": "NTA",
+      "authority_name": "National Testing Agency",
+      "website": "https://nta.ac.in",
+      "responsibility": [
+        "CUET PG examination notifications",
+        "Application and examination updates",
+        "Results and scorecards"
+      ]
+    },
+    {
+      "authority_id": "AICTE",
+      "authority_name": "All India Council for Technical Education",
+      "website": "https://www.aicte-india.org",
+      "responsibility": [
+        "Technical education regulatory notices",
+        "Approval and institutional information"
+      ]
+    },
+    {
+      "authority_id": "STATE_AUTHORITIES",
+      "authority_name": "State Entrance Examination and Counselling Authorities",
+      "website": null,
+      "responsibility": [
+        "State entrance examination notices",
+        "State eligibility requirements",
+        "State counselling and allotment notices"
+      ]
+    },
+    {
+      "authority_id": "INSTITUTIONS",
+      "authority_name": "Universities and Engineering Institutions",
+      "website": null,
+      "responsibility": [
+        "Institution-specific admission brochures",
+        "Departmental selection notices",
+        "Interview schedules",
+        "Programme-specific eligibility and admission decisions"
+      ]
+    }
+  ],
+  "notifications": [],
+  "notification_record_schema": {
+    "required_fields": [
+      "notification_id",
+      "academic_year",
+      "title",
+      "authority",
+      "category",
+      "publication_date",
+      "official_url",
+      "verification_status"
+    ],
+    "fields": {
+      "notification_id": null,
+      "academic_year": "2026-27",
+      "examination_year": 2026,
+      "title": null,
+      "short_description": null,
+      "full_description": null,
+      "authority": null,
+      "authority_name": null,
+      "category": null,
+      "sub_category": null,
+      "examination": null,
+      "course": null,
+      "specialization": null,
+      "institution_id": null,
+      "institution_name": null,
+      "state": null,
+      "counselling_authority": null,
+      "publication_date": null,
+      "effective_date": null,
+      "application_start_date": null,
+      "application_deadline": null,
+      "event_date": null,
+      "notification_status": "active",
+      "importance": "normal",
+      "official_url": null,
+      "document_url": null,
+      "document_type": "PDF",
+      "document_language": "en",
+      "page_count": null,
+      "document_checksum": null,
+      "supersedes_notification_id": null,
+      "related_notification_ids": [],
+      "revision_number": 1,
+      "source": {
+        "authority": null,
+        "title": null,
+        "url": null,
+        "publication_date": null,
+        "page_number": null,
+        "document_checksum": null
+      },
+      "verification_status": "pending",
+      "verified_at": null,
+      "verified_by": null,
+      "tags": [],
+      "notes": []
+    }
+  },
+  "notification_status_types": [
+    "active",
+    "superseded",
+    "revised",
+    "withdrawn",
+    "cancelled",
+    "archived",
+    "under_review"
+  ],
+  "importance_levels": [
+    "critical",
+    "high",
+    "normal",
+    "low"
+  ],
+  "document_types": [
+    "PDF",
+    "HTML",
+    "DOC",
+    "DOCX",
+    "XLS",
+    "XLSX",
+    "OTHER"
+  ],
+  "notification_workflows": [
+    {
+      "workflow_id": "EXAMINATION",
+      "name": "Entrance Examination Notifications",
+      "authority_group": [
+        "GATE_ORGANISING_INSTITUTE",
+        "NTA",
+        "STATE_AUTHORITIES",
+        "INSTITUTIONS"
+      ],
+      "categories": [
+        "OFFICIAL_INFORMATION_BULLETIN",
+        "APPLICATION_OPENING",
+        "APPLICATION_EXTENSION",
+        "APPLICATION_CORRECTION",
+        "EXAMINATION_SCHEDULE",
+        "EXAM_CITY_INTIMATION",
+        "ADMIT_CARD",
+        "ANSWER_KEY",
+        "RESULT",
+        "SCORECARD",
+        "RANK_LIST",
+        "QUALIFYING_CUTOFF"
+      ]
+    },
+    {
+      "workflow_id": "CENTRAL_COUNSELLING",
+      "name": "CCMT Counselling Notifications",
+      "authority_group": [
+        "CCMT"
+      ],
+      "categories": [
+        "COUNSELLING_REGISTRATION",
+        "COUNSELLING_SCHEDULE",
+        "CHOICE_FILLING",
+        "CHOICE_LOCKING",
+        "MOCK_ALLOTMENT",
+        "SEAT_MATRIX",
+        "SEAT_ALLOTMENT",
+        "DOCUMENT_VERIFICATION",
+        "FEE_PAYMENT",
+        "REPORTING_INSTRUCTIONS",
+        "SPOT_ADMISSION",
+        "VACANCY_LIST",
+        "CORRIGENDUM"
+      ]
+    },
+    {
+      "workflow_id": "OFFER_ACCEPTANCE",
+      "name": "COAP Offer Acceptance Notifications",
+      "authority_group": [
+        "COAP"
+      ],
+      "categories": [
+        "SELECTION_LIST",
+        "INTERVIEW_SCHEDULE",
+        "WAITLIST",
+        "OTHER"
+      ],
+      "notes": [
+        "COAP offer responses must not be represented as CCMT seat allotments."
+      ]
+    },
+    {
+      "workflow_id": "STATE_ADMISSIONS",
+      "name": "State-Level Admission Notifications",
+      "authority_group": [
+        "STATE_AUTHORITIES"
+      ],
+      "categories": [
+        "ADMISSION_BROCHURE",
+        "APPLICATION_OPENING",
+        "ELIGIBILITY_CRITERIA",
+        "EXAMINATION_SCHEDULE",
+        "RESULT",
+        "COUNSELLING_SCHEDULE",
+        "SEAT_MATRIX",
+        "SEAT_ALLOTMENT",
+        "REPORTING_INSTRUCTIONS",
+        "CORRIGENDUM"
+      ]
+    },
+    {
+      "workflow_id": "INSTITUTION_ADMISSIONS",
+      "name": "Institution-Level Admission Notifications",
+      "authority_group": [
+        "INSTITUTIONS"
+      ],
+      "categories": [
+        "ADMISSION_BROCHURE",
+        "APPLICATION_OPENING",
+        "ELIGIBILITY_CRITERIA",
+        "INTERVIEW_SCHEDULE",
+        "SELECTION_LIST",
+        "WAITLIST",
+        "FEE_PAYMENT",
+        "REPORTING_INSTRUCTIONS",
+        "CORRIGENDUM"
+      ]
+    }
+  ],
+  "notification_revision_policy": {
+    "preserve_original_notification": true,
+    "preserve_corrigenda": true,
+    "preserve_superseded_documents": true,
+    "require_revision_number": true,
+    "link_revised_notification_to_original": true,
+    "never_overwrite_original_document": true,
+    "record_withdrawal_and_cancellation": true,
+    "require_publication_date_when_available": true
+  },
+  "document_integrity": {
+    "checksum_algorithm": "SHA-256",
+    "checksum_required_for_downloaded_documents": true,
+    "verify_checksum_after_download": true,
+    "store_original_document": true,
+    "preserve_official_filename": true,
+    "record_document_size": true,
+    "record_mime_type": true,
+    "record_download_timestamp": true,
+    "reject_untrusted_document_sources": true
+  },
+  "source_validation": {
+    "official_domain_required": true,
+    "https_required": true,
+    "source_authority_required": true,
+    "publication_date_validation_required": true,
+    "academic_year_validation_required": true,
+    "document_checksum_validation_required": true,
+    "duplicate_notification_detection_required": true,
+    "superseded_notification_detection_required": true,
+    "unverified_notifications_publishable": false
+  },
+  "official_sources": [
+    {
+      "source_id": "SRC-GATE-2026",
+      "authority": "GATE_ORGANISING_INSTITUTE",
+      "title": "GATE 2026 Official Portal",
+      "url": "https://gate2026.iitg.ac.in",
+      "source_type": "examination_notifications"
+    },
+    {
+      "source_id": "SRC-CCMT",
+      "authority": "CCMT",
+      "title": "CCMT Admissions Portal",
+      "url": "https://ccmt.admissions.nic.in",
+      "source_type": "counselling_notifications"
+    },
+    {
+      "source_id": "SRC-COAP",
+      "authority": "COAP",
+      "title": "Common Offer Acceptance Portal",
+      "url": "https://coap.iisc.ac.in",
+      "source_type": "offer_notifications"
+    },
+    {
+      "source_id": "SRC-NTA",
+      "authority": "NTA",
+      "title": "National Testing Agency",
+      "url": "https://nta.ac.in",
+      "source_type": "examination_notifications"
+    },
+    {
+      "source_id": "SRC-AICTE",
+      "authority": "AICTE",
+      "title": "All India Council for Technical Education",
+      "url": "https://www.aicte-india.org",
+      "source_type": "regulatory_notifications"
+    },
+    {
+      "source_id": "SRC-OJEE",
+      "authority": "OJEE",
+      "title": "Odisha Joint Entrance Examination",
+      "url": "https://ojee.nic.in",
+      "source_type": "state_admission_notifications"
+    }
+  ],
+  "data_quality": {
+    "verification_status": "pending",
+    "last_verified_at": null,
+    "official_source_required": true,
+    "original_document_preservation_required": true,
+    "revision_history_required": true,
+    "document_checksum_required": true,
+    "notification_authority_verification_required": true,
+    "academic_year_verification_required": true,
+    "unverified_records_publishable": false,
+    "review_notes": [
+      "No unverified notification records are included.",
+      "Examination authority notices and admission counselling notices must remain separate.",
+      "CCMT seat allotments must not be confused with COAP offer acceptance.",
+      "Institutional and state-level notices must be attributed to the issuing authority.",
+      "Preserve all corrigenda, extensions, postponements and cancellation notices.",
+      "Do not infer a notification's publication date from its download date.",
+      "Do not invent notification titles, dates, document URLs or admission deadlines.",
+      "Verify every document against its original official source before publication."
+    ]
+  },
+  "sources": [],
+  "integrity": {
+    "checksum_algorithm": "SHA-256",
+    "checksum": null,
+    "revision": 1,
+    "previous_revision": null
+  }
+}

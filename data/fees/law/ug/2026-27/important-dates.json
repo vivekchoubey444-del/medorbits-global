@@ -1,0 +1,229 @@
+{
+  "$schema": "../../../../../schemas/law-ug-fee-important-dates.schema.json",
+  "version": "2.0.0",
+  "dataset": "law-ug-fee-important-dates",
+  "academic_year": "2026-27",
+  "status": "current_cycle",
+  "category": "law",
+  "level": "ug",
+  "currency": "INR",
+  "timezone": "Asia/Kolkata",
+  "last_updated": null,
+  "verification": {
+    "status": "pending",
+    "verified_at": null,
+    "verified_by": null,
+    "review_required": true,
+    "notes": "All financial deadlines must be verified against official 2026-27 counselling schedules, institutional fee notices or scholarship guidelines before publication."
+  },
+  "scope": {
+    "description": "Financial payment and assistance deadlines associated with undergraduate law admissions for the 2026-27 academic session.",
+    "included_programmes": [
+      "BA_LLB",
+      "BBA_LLB",
+      "BSC_LLB",
+      "BCOM_LLB",
+      "BLS_LLB",
+      "LLB_INTEGRATED",
+      "OTHER"
+    ],
+    "included_examinations": [
+      "CLAT_UG",
+      "AILET_UG",
+      "CUET_UG",
+      "MH_CET_LAW",
+      "KLEE",
+      "TS_LAWCET",
+      "AP_LAWCET",
+      "TG_LAWCET",
+      "RULET",
+      "ULSAT",
+      "SLAT",
+      "UNIVERSITY_ENTRANCE_EXAM",
+      "INSTITUTIONAL_EXAM",
+      "MERIT_BASED",
+      "OTHER"
+    ],
+    "included_event_types": [
+      "COUNSELLING_REGISTRATION_PAYMENT",
+      "CHOICE_FILLING_PAYMENT",
+      "SEAT_ACCEPTANCE_PAYMENT",
+      "CONFIRMATION_DEPOSIT",
+      "SECURITY_DEPOSIT",
+      "PARTIAL_ADMISSION_PAYMENT",
+      "TUITION_FEE_PAYMENT",
+      "INSTITUTIONAL_ADMISSION_PAYMENT",
+      "SCHOLARSHIP_APPLICATION",
+      "SCHOLARSHIP_DOCUMENT_SUBMISSION",
+      "FEE_REIMBURSEMENT_APPLICATION",
+      "FEE_REIMBURSEMENT_DOCUMENT_SUBMISSION",
+      "FEE_WAIVER_APPLICATION",
+      "WITHDRAWAL_DEADLINE",
+      "REFUND_REQUEST_DEADLINE",
+      "REFUND_PROCESSING",
+      "OTHER"
+    ],
+    "excluded_event_types": [
+      "ENTRANCE_EXAMINATION_DATE",
+      "ENTRANCE_EXAMINATION_APPLICATION_DEADLINE",
+      "RESULT_DECLARATION",
+      "ACADEMIC_ADMISSION_CUTOFF",
+      "MERIT_LIST_PUBLICATION",
+      "GENERAL_ACADEMIC_CALENDAR"
+    ]
+  },
+  "authorities": [
+    {
+      "id": "CLAT_CONSORTIUM",
+      "name": "Consortium of National Law Universities",
+      "scope": "CLAT UG counselling payment and seat acceptance deadlines",
+      "official_website": "https://consortiumofnlus.ac.in/",
+      "verification_status": "pending"
+    },
+    {
+      "id": "NLU_DELHI",
+      "name": "National Law University Delhi",
+      "scope": "AILET UG admission and institutional payment deadlines",
+      "official_website": "https://nludelhi.ac.in/",
+      "verification_status": "pending"
+    },
+    {
+      "id": "NTA",
+      "name": "National Testing Agency",
+      "scope": "CUET UG examination; participating universities publish their own financial admission deadlines",
+      "official_website": "https://exams.nta.ac.in/CUET-UG/",
+      "verification_status": "pending"
+    },
+    {
+      "id": "STATE_AUTHORITIES",
+      "name": "State counselling and scholarship authorities",
+      "scope": "State-specific law counselling payments and financial assistance deadlines",
+      "official_website": null,
+      "verification_status": "pending"
+    },
+    {
+      "id": "UNIVERSITIES_AND_INSTITUTIONS",
+      "name": "Universities and law institutions",
+      "scope": "Institution-specific admission payments, tuition deadlines and refund schedules",
+      "official_website": null,
+      "verification_status": "pending"
+    },
+    {
+      "id": "NATIONAL_SCHOLARSHIP_PORTAL",
+      "name": "National Scholarship Portal",
+      "scope": "Applicable scholarship application and verification deadlines",
+      "official_website": "https://scholarships.gov.in/",
+      "verification_status": "pending"
+    }
+  ],
+  "event_categories": [
+    {
+      "id": "COUNSELLING_PAYMENT",
+      "name": "Counselling payment",
+      "description": "Payment deadlines for counselling registration, choice filling and seat acceptance."
+    },
+    {
+      "id": "ADMISSION_PAYMENT",
+      "name": "Admission payment",
+      "description": "Institutional admission deposits, confirmation payments and tuition payments."
+    },
+    {
+      "id": "SCHOLARSHIP",
+      "name": "Scholarship deadline",
+      "description": "Application, renewal, document submission and verification deadlines for financial assistance."
+    },
+    {
+      "id": "FEE_REIMBURSEMENT",
+      "name": "Fee reimbursement deadline",
+      "description": "Application and document submission deadlines for applicable reimbursement schemes."
+    },
+    {
+      "id": "REFUND",
+      "name": "Refund and withdrawal deadline",
+      "description": "Withdrawal requests, refund applications and published refund processing dates."
+    },
+    {
+      "id": "OTHER",
+      "name": "Other financial deadline",
+      "description": "Other verified financial events related to undergraduate law admissions."
+    }
+  ],
+  "events": [],
+  "payment_deadlines": [],
+  "scholarship_deadlines": [],
+  "reimbursement_deadlines": [],
+  "withdrawal_and_refund_deadlines": [],
+  "date_rules": {
+    "date_format": "YYYY-MM-DD",
+    "datetime_format": "ISO_8601_WITH_TIMEZONE",
+    "timezone": "Asia/Kolkata",
+    "unknown_dates_must_be_null": true,
+    "date_changes_must_be_versioned": true,
+    "extended_deadlines_must_be_separate_events": true,
+    "original_deadline_must_be_preserved": true,
+    "late_fee_deadlines_must_be_separately_identified": true,
+    "payment_cutoff_time_must_be_recorded_when_published": true,
+    "official_notice_required_for_deadline_publication": true
+  },
+  "financial_event_fields": {
+    "required_identifiers": [
+      "event_id",
+      "event_type",
+      "academic_year",
+      "authority_id",
+      "programme",
+      "institution",
+      "source"
+    ],
+    "recommended_fields": [
+      "event_name",
+      "description",
+      "start_date",
+      "deadline",
+      "deadline_timezone",
+      "payment_amount",
+      "currency",
+      "payment_stage",
+      "payment_method",
+      "late_fee",
+      "refundability",
+      "applicability",
+      "source_document",
+      "verification_status"
+    ]
+  },
+  "notification_rules": {
+    "notify_before_deadline": true,
+    "default_reminder_intervals_days": [
+      7,
+      3,
+      1
+    ],
+    "reminder_timezone": "Asia/Kolkata",
+    "reminder_subject_to_user_consent": true,
+    "deadline_changes_require_updated_notification": true,
+    "unverified_deadlines_must_not_trigger_reminders": true
+  },
+  "publication_policy": {
+    "official_source_required": true,
+    "institution_and_authority_must_be_identified": true,
+    "academic_year_must_be_explicit": true,
+    "financial_and_academic_dates_must_be_separated": true,
+    "unverified_dates_must_not_be_published_as_confirmed": true,
+    "expired_deadlines_must_remain_historical": true,
+    "revised_deadlines_must_preserve_revision_history": true
+  },
+  "sources": [],
+  "change_history": [],
+  "notes": [
+    "Only financial deadlines belong in this dataset.",
+    "CLAT UG counselling payment dates must be sourced from official Consortium notifications.",
+    "AILET UG admission payment deadlines must be sourced from National Law University Delhi.",
+    "CUET UG examination dates are not university admission payment deadlines.",
+    "Participating CUET UG universities may have independent payment and counselling schedules.",
+    "State law counselling payment deadlines must be maintained separately by the responsible state authority.",
+    "Scholarship and reimbursement deadlines must be linked to their actual scheme and applicable student category.",
+    "A refund processing date must not be confused with a refund application deadline.",
+    "Do not invent dates, payment amounts, late fees or refund windows."
+  ]
+}

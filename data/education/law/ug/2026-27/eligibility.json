@@ -1,0 +1,386 @@
+{
+  "$schema": "../../../../../schemas/law-ug-eligibility.schema.json",
+  "version": "2.0.0",
+  "dataset_id": "MO-EDUCATION-LAW-UG-ELIGIBILITY-2026-27",
+  "dataset_name": "Undergraduate Law Admission Eligibility",
+  "category": "law",
+  "level": "ug",
+  "academic_year": "2026-27",
+  "status": "current_cycle",
+  "description": "Academic qualifications, subject requirements, minimum marks, entrance examination eligibility, age criteria, reservation provisions and institution-specific admission requirements for undergraduate law programmes.",
+  "metadata": {
+    "project": "MedOrbits Global",
+    "domain": "https://medorbits.in",
+    "data_type": "education",
+    "language": "en",
+    "timezone": "Asia/Kolkata",
+    "last_updated": null,
+    "last_verified_at": null
+  },
+  "programmes": [
+    {
+      "programme_id": "BA_LLB",
+      "name": "Bachelor of Arts and Bachelor of Laws",
+      "level": "undergraduate",
+      "duration": null,
+      "qualifying_education": "Class 12 or equivalent",
+      "subject_requirements": null,
+      "minimum_marks": null,
+      "entrance_examinations": [
+        "CLAT_UG",
+        "AILET_UG",
+        "CUET_UG",
+        "UNIVERSITY_ENTRANCE_EXAM",
+        "INSTITUTIONAL_EXAM",
+        "MERIT_BASED",
+        "OTHER"
+      ],
+      "age_limit": null,
+      "additional_requirements": [],
+      "verification_status": "institution_specific_verification_required"
+    },
+    {
+      "programme_id": "BBA_LLB",
+      "name": "Bachelor of Business Administration and Bachelor of Laws",
+      "level": "undergraduate",
+      "duration": null,
+      "qualifying_education": "Class 12 or equivalent",
+      "subject_requirements": null,
+      "minimum_marks": null,
+      "entrance_examinations": [
+        "CLAT_UG",
+        "CUET_UG",
+        "UNIVERSITY_ENTRANCE_EXAM",
+        "INSTITUTIONAL_EXAM",
+        "MERIT_BASED",
+        "OTHER"
+      ],
+      "age_limit": null,
+      "additional_requirements": [],
+      "verification_status": "institution_specific_verification_required"
+    },
+    {
+      "programme_id": "BSC_LLB",
+      "name": "Bachelor of Science and Bachelor of Laws",
+      "level": "undergraduate",
+      "duration": null,
+      "qualifying_education": "Class 12 or equivalent",
+      "subject_requirements": null,
+      "minimum_marks": null,
+      "entrance_examinations": [
+        "CLAT_UG",
+        "CUET_UG",
+        "UNIVERSITY_ENTRANCE_EXAM",
+        "INSTITUTIONAL_EXAM",
+        "MERIT_BASED",
+        "OTHER"
+      ],
+      "age_limit": null,
+      "additional_requirements": [],
+      "verification_status": "institution_specific_verification_required"
+    },
+    {
+      "programme_id": "BCOM_LLB",
+      "name": "Bachelor of Commerce and Bachelor of Laws",
+      "level": "undergraduate",
+      "duration": null,
+      "qualifying_education": "Class 12 or equivalent",
+      "subject_requirements": null,
+      "minimum_marks": null,
+      "entrance_examinations": [
+        "CLAT_UG",
+        "CUET_UG",
+        "UNIVERSITY_ENTRANCE_EXAM",
+        "INSTITUTIONAL_EXAM",
+        "MERIT_BASED",
+        "OTHER"
+      ],
+      "age_limit": null,
+      "additional_requirements": [],
+      "verification_status": "institution_specific_verification_required"
+    },
+    {
+      "programme_id": "BLS_LLB",
+      "name": "Bachelor of Legal Science and Bachelor of Laws",
+      "level": "undergraduate",
+      "duration": null,
+      "qualifying_education": "Class 12 or equivalent",
+      "subject_requirements": null,
+      "minimum_marks": null,
+      "entrance_examinations": [
+        "MH_CET_LAW",
+        "UNIVERSITY_ENTRANCE_EXAM",
+        "INSTITUTIONAL_EXAM",
+        "OTHER"
+      ],
+      "age_limit": null,
+      "additional_requirements": [],
+      "verification_status": "institution_specific_verification_required"
+    },
+    {
+      "programme_id": "LLB_INTEGRATED",
+      "name": "Integrated Bachelor of Laws",
+      "level": "undergraduate",
+      "duration": null,
+      "qualifying_education": "Class 12 or equivalent",
+      "subject_requirements": null,
+      "minimum_marks": null,
+      "entrance_examinations": [
+        "CLAT_UG",
+        "AILET_UG",
+        "CUET_UG",
+        "UNIVERSITY_ENTRANCE_EXAM",
+        "INSTITUTIONAL_EXAM",
+        "MERIT_BASED",
+        "OTHER"
+      ],
+      "age_limit": null,
+      "additional_requirements": [],
+      "verification_status": "institution_specific_verification_required"
+    },
+    {
+      "programme_id": "OTHER",
+      "name": "Other Undergraduate Integrated Law Programmes",
+      "level": "undergraduate",
+      "duration": null,
+      "qualifying_education": null,
+      "subject_requirements": null,
+      "minimum_marks": null,
+      "entrance_examinations": [
+        "UNIVERSITY_ENTRANCE_EXAM",
+        "INSTITUTIONAL_EXAM",
+        "MERIT_BASED",
+        "OTHER"
+      ],
+      "age_limit": null,
+      "additional_requirements": [],
+      "verification_status": "programme_specific_verification_required"
+    }
+  ],
+  "general_eligibility": {
+    "qualifying_examination": "Class 12 or equivalent from a recognized board, subject to the applicable programme and institution rules.",
+    "recognized_boards": [],
+    "minimum_aggregate_percentage": null,
+    "subject_combinations": null,
+    "compartment_candidate_policy": null,
+    "appearing_candidate_policy": null,
+    "equivalence_requirements": null,
+    "age_limit": null,
+    "age_limit_policy": "Verify the applicable 2026-27 examination and institution notification. Do not assume a universal upper age limit.",
+    "verification_status": "institution_specific_verification_required"
+  },
+  "reservation_eligibility": {
+    "categories": [
+      "GENERAL",
+      "EWS",
+      "OBC",
+      "SC",
+      "ST",
+      "PWD",
+      "OTHER_AUTHORIZED_CATEGORY"
+    ],
+    "minimum_marks_relaxation": null,
+    "category_certificate_requirements": null,
+    "certificate_issuing_authority": null,
+    "validity_requirements": null,
+    "reservation_percentage": null,
+    "rules": [
+      "Apply reservation provisions only where authorized by the applicable institution or counselling authority.",
+      "Do not assume identical reservation policies across all universities.",
+      "Verify certificate format, issuing authority and validity period from the official admission notification."
+    ],
+    "verification_status": "authority_specific_verification_required"
+  },
+  "entrance_examination_eligibility": [
+    {
+      "examination": "CLAT_UG",
+      "authority": "Consortium of National Law Universities",
+      "official_website": "https://consortiumofnlus.ac.in/",
+      "eligibility_source": null,
+      "minimum_marks": null,
+      "age_limit": null,
+      "appearing_candidate_policy": null,
+      "additional_requirements": [],
+      "verification_status": "2026_27_notification_verification_required"
+    },
+    {
+      "examination": "AILET_UG",
+      "authority": "National Law University Delhi",
+      "official_website": "https://nludelhi.ac.in/",
+      "eligibility_source": null,
+      "minimum_marks": null,
+      "age_limit": null,
+      "appearing_candidate_policy": null,
+      "additional_requirements": [],
+      "verification_status": "2026_27_notification_verification_required"
+    },
+    {
+      "examination": "CUET_UG",
+      "authority": "National Testing Agency",
+      "official_website": "https://nta.ac.in/",
+      "eligibility_source": null,
+      "minimum_marks": null,
+      "age_limit": null,
+      "appearing_candidate_policy": null,
+      "additional_requirements": [
+        "Participating universities determine their own programme-specific eligibility and admission criteria."
+      ],
+      "verification_status": "institution_specific_verification_required"
+    },
+    {
+      "examination": "MH_CET_LAW",
+      "authority": "Maharashtra State CET Cell",
+      "official_website": "https://cetcell.mahacet.org/",
+      "eligibility_source": null,
+      "minimum_marks": null,
+      "age_limit": null,
+      "appearing_candidate_policy": null,
+      "additional_requirements": [],
+      "verification_status": "2026_27_notification_verification_required"
+    },
+    {
+      "examination": "KLEE",
+      "authority": "Commissioner for Entrance Examinations, Kerala",
+      "official_website": "https://cee.kerala.gov.in/",
+      "eligibility_source": null,
+      "minimum_marks": null,
+      "age_limit": null,
+      "appearing_candidate_policy": null,
+      "additional_requirements": [],
+      "verification_status": "2026_27_notification_verification_required"
+    },
+    {
+      "examination": "TS_LAWCET",
+      "authority": "Telangana State Law Common Entrance Test",
+      "official_website": null,
+      "eligibility_source": null,
+      "minimum_marks": null,
+      "age_limit": null,
+      "appearing_candidate_policy": null,
+      "additional_requirements": [],
+      "verification_status": "2026_27_notification_verification_required"
+    },
+    {
+      "examination": "AP_LAWCET",
+      "authority": "Andhra Pradesh Law Common Entrance Test",
+      "official_website": null,
+      "eligibility_source": null,
+      "minimum_marks": null,
+      "age_limit": null,
+      "appearing_candidate_policy": null,
+      "additional_requirements": [],
+      "verification_status": "2026_27_notification_verification_required"
+    },
+    {
+      "examination": "OTHER",
+      "authority": null,
+      "official_website": null,
+      "eligibility_source": null,
+      "minimum_marks": null,
+      "age_limit": null,
+      "appearing_candidate_policy": null,
+      "additional_requirements": [],
+      "verification_status": "authority_verification_required"
+    }
+  ],
+  "institution_specific_rules": [],
+  "document_requirements": {
+    "commonly_requested_documents": [
+      "Class 10 certificate or marksheet",
+      "Class 12 certificate or marksheet",
+      "Entrance examination admit card, where applicable",
+      "Entrance examination scorecard or rank document, where applicable",
+      "Valid photo identity document",
+      "Recent passport-size photographs",
+      "Category certificate, where applicable",
+      "EWS certificate, where applicable",
+      "PwD certificate, where applicable",
+      "Domicile certificate, where applicable",
+      "Transfer certificate, where applicable",
+      "Migration certificate, where applicable",
+      "Character certificate, where applicable"
+    ],
+    "official_document_list_required": true,
+    "institution_specific_verification_required": true
+  },
+  "admission_rules": {
+    "admission_authority": "Applicable university, examination authority or authorized counselling body",
+    "merit_basis": null,
+    "entrance_exam_requirement": null,
+    "institutional_selection_policy": null,
+    "domicile_requirement": null,
+    "reservation_policy": null,
+    "verification_status": "authority_specific_verification_required"
+  },
+  "data_relationships": {
+    "counselling_dataset": "counselling.json",
+    "cutoffs_dataset": "cutoffs.json",
+    "important_dates_dataset": "important-dates.json",
+    "official_notifications_dataset": "official-notifications.json",
+    "seat_matrix_dataset": "seat-matrix.json",
+    "fee_data_location": "data/fees/law/ug",
+    "rules": [
+      "Academic admission criteria belong in this dataset.",
+      "Entrance examination qualifying marks and admission cutoffs belong in cutoffs.json.",
+      "Counselling procedures belong in counselling.json.",
+      "Admission schedules belong in important-dates.json.",
+      "Tuition fees and financial concessions belong in the corresponding fee datasets."
+    ]
+  },
+  "source_governance": {
+    "official_sources_required": true,
+    "source_url_required": true,
+    "source_authority_required": true,
+    "publication_date_required_when_available": true,
+    "retrieval_date_required": true,
+    "verification_status_required": true,
+    "accepted_source_categories": [
+      "BAR_COUNCIL_OF_INDIA",
+      "CLAT_CONSORTIUM_OFFICIAL",
+      "NLU_DELHI_OFFICIAL",
+      "NTA_OFFICIAL",
+      "STATE_EXAM_AUTHORITY",
+      "UNIVERSITY_OFFICIAL",
+      "INSTITUTION_OFFICIAL",
+      "GOVERNMENT_NOTIFICATION"
+    ],
+    "unverified_data_policy": "Do not publish unverified requirements as confirmed admission rules."
+  },
+  "data_quality": {
+    "allow_empty_records": true,
+    "allow_unverified_publication": false,
+    "allow_assumed_minimum_marks": false,
+    "allow_assumed_age_limits": false,
+    "allow_assumed_subject_requirements": false,
+    "require_academic_year": true,
+    "require_programme_classification": true,
+    "require_authority_traceability": true,
+    "require_source_traceability": true
+  },
+  "validation": {
+    "strict_mode": true,
+    "checks": [
+      "JSON_SYNTAX",
+      "JSON_SCHEMA",
+      "ACADEMIC_YEAR_CONSISTENCY",
+      "PROGRAMME_VALIDATION",
+      "EXAMINATION_VALIDATION",
+      "MINIMUM_MARKS_VALIDATION",
+      "AGE_CRITERIA_VALIDATION",
+      "RESERVATION_RULE_VALIDATION",
+      "SOURCE_PROVENANCE_VALIDATION",
+      "INSTITUTION_REFERENCE_VALIDATION",
+      "EDUCATION_FEE_DATA_SEPARATION"
+    ],
+    "publish_on_validation_failure": false
+  },
+  "integrity": {
+    "algorithm": "SHA-256",
+    "checksum": null,
+    "verified_at": null,
+    "status": "pending"
+  },
+  "records": [],
+  "source_registry": [],
+  "last_updated": null
+}

@@ -1,0 +1,30 @@
+# MEDORBITS GLOBAL
+# MySQL Temporary Backup Storage
+
+Policy: MO-MYSQL-TEMP-001
+Version: 1.0.0
+Classification: Internal
+
+PURPOSE
+Reserved for temporary MySQL backup-processing and recovery artifacts.
+
+GOVERNANCE
+- Store only temporary operational files.
+- Use unique filenames to prevent conflicts.
+- Restrict access to authorized backup services.
+- Validate artifacts before finalization.
+- Remove temporary files after successful processing.
+- Preserve files required by active backup or recovery operations.
+
+SECURITY
+- Apply restricted filesystem permissions.
+- Encrypt sensitive temporary artifacts.
+- Never store credentials, tokens, or private keys.
+- Prevent unauthorized access or modification.
+
+GIT POLICY
+- Never commit temporary backup artifacts.
+- Track this directory marker only.
+
+IMPLEMENTATION
+Temporary file creation, validation, cleanup, and lifecycle management are responsibilities of the MySQL backup service.

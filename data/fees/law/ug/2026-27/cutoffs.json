@@ -1,0 +1,207 @@
+{
+  "$schema": "../../../../../schemas/law-ug-fee-cutoffs.schema.json",
+  "version": "2.0.0",
+  "dataset": "law-ug-fee-cutoffs",
+  "academic_year": "2026-27",
+  "status": "current_cycle",
+  "category": "law",
+  "level": "ug",
+  "currency": "INR",
+  "timezone": "Asia/Kolkata",
+  "last_updated": null,
+  "verification": {
+    "status": "pending",
+    "verified_at": null,
+    "verified_by": null,
+    "review_required": true,
+    "notes": "Financial thresholds must be verified against official 2026-27 government, scholarship, university or institutional documents before publication."
+  },
+  "scope": {
+    "description": "Financial eligibility thresholds and monetary limits relevant to undergraduate law programme fees, scholarships, concessions, fee waivers and reimbursement schemes.",
+    "included_programmes": [
+      "BA_LLB",
+      "BBA_LLB",
+      "BSC_LLB",
+      "BCOM_LLB",
+      "BLS_LLB",
+      "LLB_INTEGRATED",
+      "OTHER"
+    ],
+    "included_examinations": [
+      "CLAT_UG",
+      "AILET_UG",
+      "CUET_UG",
+      "MH_CET_LAW",
+      "KLEE",
+      "TS_LAWCET",
+      "AP_LAWCET",
+      "TG_LAWCET",
+      "RULET",
+      "ULSAT",
+      "SLAT",
+      "UNIVERSITY_ENTRANCE_EXAM",
+      "INSTITUTIONAL_EXAM",
+      "MERIT_BASED",
+      "OTHER"
+    ],
+    "included_cutoff_types": [
+      "ANNUAL_FAMILY_INCOME_LIMIT",
+      "PARENTAL_INCOME_LIMIT",
+      "SCHOLARSHIP_INCOME_CEILING",
+      "FEE_WAIVER_INCOME_THRESHOLD",
+      "REIMBURSEMENT_INCOME_LIMIT",
+      "MINIMUM_FINANCIAL_NEED_THRESHOLD",
+      "MAXIMUM_SCHOLARSHIP_AMOUNT",
+      "MAXIMUM_REIMBURSEMENT_AMOUNT",
+      "MAXIMUM_TUITION_FEE_COVERAGE",
+      "OTHER"
+    ],
+    "excluded_metrics": [
+      "CLAT_UG_CUTOFF_RANK",
+      "AILET_UG_CUTOFF_RANK",
+      "CUET_UG_CUTOFF_SCORE",
+      "ENTRANCE_EXAM_MARKS",
+      "ENTRANCE_EXAM_PERCENTILE",
+      "ADMISSION_MERIT_RANK",
+      "CLASS_12_ACADEMIC_ELIGIBILITY",
+      "MINIMUM_ADMISSION_PERCENTAGE",
+      "SEAT_ALLOTMENT_CUTOFF"
+    ]
+  },
+  "cutoff_categories": [
+    {
+      "id": "INCOME_LIMIT",
+      "name": "Income eligibility threshold",
+      "description": "Maximum permitted family or parental income for a financial assistance scheme."
+    },
+    {
+      "id": "SCHOLARSHIP_THRESHOLD",
+      "name": "Scholarship financial threshold",
+      "description": "Monetary limits or financial conditions governing scholarship eligibility."
+    },
+    {
+      "id": "FEE_WAIVER_THRESHOLD",
+      "name": "Fee waiver threshold",
+      "description": "Financial criteria or monetary limits for tuition fee waivers and concessions."
+    },
+    {
+      "id": "REIMBURSEMENT_THRESHOLD",
+      "name": "Fee reimbursement threshold",
+      "description": "Income limits and maximum reimbursable fee amounts under applicable schemes."
+    },
+    {
+      "id": "FINANCIAL_ASSISTANCE_LIMIT",
+      "name": "Financial assistance limit",
+      "description": "Maximum monetary support available under a verified financial assistance programme."
+    },
+    {
+      "id": "OTHER",
+      "name": "Other financial cutoff",
+      "description": "Other officially documented monetary thresholds."
+    }
+  ],
+  "authorities": [
+    {
+      "id": "MINISTRY_SOCIAL_JUSTICE",
+      "name": "Ministry of Social Justice and Empowerment",
+      "scope": "Applicable central scholarship and financial assistance schemes",
+      "official_website": "https://socialjustice.gov.in/",
+      "verification_status": "pending"
+    },
+    {
+      "id": "MINISTRY_TRIBAL_AFFAIRS",
+      "name": "Ministry of Tribal Affairs",
+      "scope": "Applicable scholarship and financial assistance schemes for eligible students",
+      "official_website": "https://tribal.nic.in/",
+      "verification_status": "pending"
+    },
+    {
+      "id": "MINISTRY_EDUCATION",
+      "name": "Ministry of Education",
+      "scope": "Applicable central education scholarship and financial assistance schemes",
+      "official_website": "https://www.education.gov.in/",
+      "verification_status": "pending"
+    },
+    {
+      "id": "NATIONAL_SCHOLARSHIP_PORTAL",
+      "name": "National Scholarship Portal",
+      "scope": "Scholarship scheme applications and published eligibility conditions",
+      "official_website": "https://scholarships.gov.in/",
+      "verification_status": "pending"
+    },
+    {
+      "id": "STATE_AUTHORITIES",
+      "name": "State scholarship and fee reimbursement authorities",
+      "scope": "State-specific financial eligibility and reimbursement limits",
+      "official_website": null,
+      "verification_status": "pending"
+    },
+    {
+      "id": "UNIVERSITIES_AND_INSTITUTIONS",
+      "name": "Universities and law institutions",
+      "scope": "Institution-specific scholarships, fee waivers and financial assistance",
+      "official_website": null,
+      "verification_status": "pending"
+    }
+  ],
+  "cutoffs": [],
+  "scheme_records": [],
+  "financial_metrics": {
+    "income_basis": [
+      "ANNUAL_FAMILY_INCOME",
+      "ANNUAL_PARENTAL_INCOME",
+      "INDIVIDUAL_INCOME",
+      "OTHER"
+    ],
+    "amount_types": [
+      "MINIMUM_AMOUNT",
+      "MAXIMUM_AMOUNT",
+      "FIXED_AMOUNT",
+      "ANNUAL_LIMIT",
+      "TOTAL_PROGRAMME_LIMIT",
+      "TUITION_FEE_CEILING",
+      "REIMBURSEMENT_CEILING",
+      "OTHER"
+    ],
+    "benefit_types": [
+      "FULL_TUITION_WAIVER",
+      "PARTIAL_TUITION_WAIVER",
+      "SCHOLARSHIP",
+      "FEE_REIMBURSEMENT",
+      "MAINTENANCE_ALLOWANCE",
+      "FINANCIAL_ASSISTANCE",
+      "OTHER"
+    ]
+  },
+  "applicability_rules": {
+    "programme_specific": true,
+    "institution_specific": true,
+    "state_specific": true,
+    "category_specific_where_applicable": true,
+    "academic_year_specific": true,
+    "income_certificate_requirements_must_be_verified": true,
+    "scheme_conditions_must_be_verified": true,
+    "benefit_amounts_must_not_be_assumed": true
+  },
+  "financial_disclosures": {
+    "currency": "INR",
+    "income_period_must_be_identified": true,
+    "annual_and_total_programme_limits_must_be_distinguished": true,
+    "tuition_coverage_and_total_fee_coverage_must_be_distinguished": true,
+    "scholarship_and_reimbursement_must_not_be_double_counted": true,
+    "academic_admission_cutoffs_are_excluded": true,
+    "unverified_thresholds_must_not_be_published_as_facts": true
+  },
+  "sources": [],
+  "change_history": [],
+  "notes": [
+    "This file stores monetary and financial eligibility thresholds only.",
+    "CLAT UG, AILET UG and CUET UG admission ranks or scores must be maintained in education cutoffs data.",
+    "Scholarship income ceilings vary by scheme, category, state, institution and academic year.",
+    "Fee waiver and reimbursement limits must be distinguished from scholarship amounts.",
+    "A published maximum scholarship amount does not guarantee that every eligible student receives that amount.",
+    "Do not assume a universal family income ceiling for undergraduate law programmes.",
+    "Do not publish historical thresholds as current 2026-27 rules without confirmation.",
+    "Every published cutoff must retain its official source, applicable period and verification status."
+  ]
+}

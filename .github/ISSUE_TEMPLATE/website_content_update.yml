@@ -1,25 +1,37 @@
-# ============================================================
-# MedOrbits -- Website Content Update Request
-# File: /.github/ISSUE_TEMPLATE/website_content_update.yml
+# =============================================================================
+# MEDORBITS GLOBAL
+# GitHub Issue Form: Website Content Update Request
+# File: .github/ISSUE_TEMPLATE/website_content_update.yml
+# Version: 2.0.0
+# Policy: MO-CONTENT-UPDATE-001
 #
-# Purpose:
-#   Collect structured website content changes, corrections,
-#   additions, and publishing requests.
+# PURPOSE
+#   - Report inaccurate, outdated, incomplete or unclear website content.
+#   - Request new content, revisions, removals and localization.
+#   - Collect official references for factual and regulatory verification.
+#   - Support editorial, compliance, accessibility and SEO review.
 #
-# Template:
-#   GitHub Issue Forms
-# ============================================================
+# GOVERNANCE
+#   - Submission does not authorize publication.
+#   - All factual and admission-related claims require appropriate review.
+#   - No confidential student, applicant or personal information.
+#   - No security vulnerability reports through this form.
+#
+# =============================================================================
 
 name: "📝 Website Content Update"
-description: "Report incorrect website information or request new or revised content."
+description: "Report incorrect website information or request new, revised, or updated content."
 title: "[CONTENT]: "
 labels:
   - "type: content"
   - "status: triage"
-
 assignees: []
 
 body:
+  # ---------------------------------------------------------------------------
+  # INTRODUCTION AND SUBMISSION GUIDANCE
+  # ---------------------------------------------------------------------------
+
   - type: markdown
     attributes:
       value: |
@@ -28,17 +40,31 @@ body:
         Use this form to report inaccurate website content, request new
         content, suggest improvements, or propose updates to existing pages.
 
-        **Important:**
-        - Provide the exact page URL whenever possible.
-        - Include reliable references for factual or regulatory corrections.
-        - Do not submit confidential student information or personal documents.
-        - Content changes are subject to editorial and compliance review.
+        ### Before submitting
+
+        - Provide the exact affected page URL whenever possible.
+        - Quote the existing content when reporting a correction.
+        - Provide reliable references for factual, educational, admission
+          or regulatory changes.
+        - Specify the applicable academic session and geographic scope.
+        - Do not submit confidential student information, personal documents,
+          login credentials, payment information or other sensitive data.
+        - Do not use this form to report security vulnerabilities. Use the
+          repository's private security reporting channel instead.
+
+        **Important:** Every request is subject to editorial, factual,
+        compliance and publication review. Submission does not guarantee
+        acceptance or publication.
+
+  # ---------------------------------------------------------------------------
+  # REQUEST CLASSIFICATION
+  # ---------------------------------------------------------------------------
 
   - type: dropdown
     id: request_type
     attributes:
       label: Content request type
-      description: Select the purpose of this request.
+      description: Select the primary purpose of this request.
       options:
         - Correct inaccurate information
         - Update outdated information
@@ -58,21 +84,29 @@ body:
     validations:
       required: true
 
-  - type: input
-    id: page_url
+  - type: dropdown
+    id: content_category
     attributes:
-      label: Affected page URL
-      description: Enter the complete URL of the page that needs an update.
-      placeholder: "https://medorbits.in/pages/example"
-    validations:
-      required: true
-
-  - type: input
-    id: page_title
-    attributes:
-      label: Page title
-      description: Name or heading of the affected page.
-      placeholder: "Example: MBBS Admission Guide"
+      label: Content category
+      description: Identify the subject area affected by the request.
+      options:
+        - General website information
+        - Medical education
+        - Admission eligibility
+        - Entrance examination
+        - Counselling rules
+        - College information
+        - University information
+        - Course duration and structure
+        - Fee structure
+        - Scholarships and financial assistance
+        - Important dates and deadlines
+        - Government regulations
+        - Student guidance
+        - Career opportunities
+        - Institutional announcements
+        - Marketing and promotional content
+        - Other
     validations:
       required: true
 
@@ -80,6 +114,7 @@ body:
     id: content_section
     attributes:
       label: Website section
+      description: Select the primary website section affected.
       options:
         - Homepage
         - About MedOrbits
@@ -103,14 +138,51 @@ body:
     validations:
       required: true
 
+  # ---------------------------------------------------------------------------
+  # AFFECTED PAGE
+  # ---------------------------------------------------------------------------
+
+  - type: input
+    id: page_url
+    attributes:
+      label: Affected page URL
+      description: Enter the complete URL of the affected MedOrbits page.
+      placeholder: "https://medorbits.in/pages/example"
+    validations:
+      required: true
+
+  - type: input
+    id: page_title
+    attributes:
+      label: Page title
+      description: Provide the current page title or main heading.
+      placeholder: "Example: MBBS Admission Guide"
+    validations:
+      required: true
+
+  - type: input
+    id: affected_section
+    attributes:
+      label: Specific heading or content location
+      description: Identify the heading, paragraph, table, component or section.
+      placeholder: "Example: Eligibility Criteria > Educational Qualification"
+    validations:
+      required: false
+
+  # ---------------------------------------------------------------------------
+  # EXISTING AND PROPOSED CONTENT
+  # ---------------------------------------------------------------------------
+
   - type: textarea
     id: current_content
     attributes:
       label: Current website content
       description: Quote or summarize the existing content that needs attention.
       placeholder: |
-        Paste the current heading, paragraph, table entry,
-        fee figure, date, or other relevant content.
+        Paste the existing heading, paragraph, table entry, fee figure,
+        date, eligibility statement or other relevant content.
+
+        If the content is lengthy, include only the relevant extract.
       render: markdown
     validations:
       required: false
@@ -121,11 +193,13 @@ body:
       label: Proposed replacement or new content
       description: Provide the exact text or information you recommend publishing.
       placeholder: |
-        Suggested heading:
+        ## Suggested heading
 
-        Suggested content:
+        Suggested replacement or new content:
 
-        Additional notes:
+        Additional editorial notes:
+
+        Relevant links or references:
       render: markdown
     validations:
       required: true
@@ -134,52 +208,44 @@ body:
     id: issue_description
     attributes:
       label: Description and reason for the update
-      description: Explain what is incorrect, missing, outdated, or unclear.
+      description: Explain what is incorrect, missing, outdated or unclear.
       placeholder: |
         Explain:
+
         - What needs to change?
         - Why is the change necessary?
-        - Who is affected by the current content?
-        - What is the expected result?
+        - What evidence supports the request?
+        - Who may be affected by the current content?
+        - What should the updated content communicate?
+      render: markdown
     validations:
       required: true
 
-  - type: dropdown
-    id: content_category
-    attributes:
-      label: Content category
-      options:
-        - General website information
-        - Medical education
-        - Admission eligibility
-        - Entrance examination
-        - Counselling rules
-        - College information
-        - University information
-        - Course duration and structure
-        - Fee structure
-        - Scholarships and financial assistance
-        - Important dates and deadlines
-        - Government regulations
-        - Student guidance
-        - Career opportunities
-        - Institutional announcements
-        - Marketing and promotional content
-        - Other
-    validations:
-      required: true
+  # ---------------------------------------------------------------------------
+  # OFFICIAL SOURCES AND FACTUAL VERIFICATION
+  # ---------------------------------------------------------------------------
 
   - type: textarea
     id: source_references
     attributes:
       label: Official sources and references
-      description: Provide the official source supporting the proposed information.
+      description: Provide direct links or document references supporting the proposed update.
       placeholder: |
-        Official website:
-        Government notification:
+        Official government website:
+
         Regulatory authority:
-        Official prospectus:
-        Circular or document reference:
+
+        Official counselling authority:
+
+        University or college website:
+
+        Official admission prospectus:
+
+        Government notification or circular:
+
+        Document title and reference number:
+
+        Relevant page or section:
       render: markdown
     validations:
       required: false
@@ -188,7 +254,7 @@ body:
     id: source_authority
     attributes:
       label: Source authority
-      description: Identify the source type used to support the update.
+      description: Select the most authoritative available supporting source.
       options:
         - Government department or official portal
         - Statutory or regulatory authority
@@ -207,16 +273,52 @@ body:
     id: source_publication_date
     attributes:
       label: Source publication or notification date
-      description: Enter the date of the supporting document, if available.
+      description: Enter the publication date of the supporting source, if available.
       placeholder: "YYYY-MM-DD"
     validations:
       required: false
 
   - type: input
+    id: source_effective_date
+    attributes:
+      label: Source effective date
+      description: Specify when the proposed rule, fee, notification or information becomes effective.
+      placeholder: "YYYY-MM-DD"
+    validations:
+      required: false
+
+  - type: input
+    id: source_reference_number
+    attributes:
+      label: Official document or notification reference number
+      description: Provide the reference number where applicable.
+      placeholder: "Example: Notification No. ABC/2026/001"
+    validations:
+      required: false
+
+  - type: dropdown
+    id: source_verification_status
+    attributes:
+      label: Source verification status
+      description: Indicate whether you have checked the supporting reference.
+      options:
+        - Verified against the official source
+        - Official source identified but not fully verified
+        - Secondary source only
+        - Reference requires further research
+        - No supporting source currently available
+    validations:
+      required: true
+
+  # ---------------------------------------------------------------------------
+  # ACADEMIC AND GEOGRAPHIC APPLICABILITY
+  # ---------------------------------------------------------------------------
+
+  - type: input
     id: academic_session
     attributes:
       label: Applicable academic session
-      description: Specify the academic year if the request concerns admissions or education.
+      description: Specify the academic year for admission or education-related changes.
       placeholder: "Example: 2026-27"
     validations:
       required: false
@@ -225,6 +327,7 @@ body:
     id: geographic_scope
     attributes:
       label: Geographic scope
+      description: Identify the state, region or country to which the content applies.
       options:
         - India -- National
         - Assam
@@ -237,6 +340,15 @@ body:
       required: true
 
   - type: input
+    id: geographic_details
+    attributes:
+      label: Additional geographic details
+      description: Specify the state, district, institution or jurisdiction if needed.
+      placeholder: "Example: Silchar, Assam or a specific counselling authority"
+    validations:
+      required: false
+
+  - type: input
     id: language
     attributes:
       label: Required content language
@@ -245,10 +357,15 @@ body:
     validations:
       required: false
 
+  # ---------------------------------------------------------------------------
+  # CONTENT FORMAT AND MEDIA
+  # ---------------------------------------------------------------------------
+
   - type: dropdown
     id: content_format
     attributes:
       label: Content format
+      description: Select the primary format of the requested change.
       options:
         - Text or paragraph
         - Heading or page title
@@ -270,27 +387,53 @@ body:
     id: media_assets
     attributes:
       label: Media and asset references
-      description: Provide links to proposed images, documents, or other assets.
+      description: Provide links and licensing information for proposed media assets.
       placeholder: |
         Image URL:
+
         Document URL:
+
         Existing asset path:
-        Attribution or licence information:
+
+        Asset description:
+
+        Copyright owner:
+
+        Attribution requirements:
+
+        Licence type and source:
+
+        Permission or usage restrictions:
+      render: markdown
     validations:
       required: false
+
+  # ---------------------------------------------------------------------------
+  # SEO AND ACCESSIBILITY
+  # ---------------------------------------------------------------------------
 
   - type: textarea
     id: seo_requirements
     attributes:
       label: SEO requirements
-      description: Complete this section if the request involves search optimization.
+      description: Complete this section when the request involves search optimization.
       placeholder: |
         Proposed page title:
+
         Meta description:
+
         Primary keyword:
+
         Secondary keywords:
+
         Canonical URL:
+
         Suggested internal links:
+
+        Search intent:
+
+        Structured data considerations:
+      render: markdown
     validations:
       required: false
 
@@ -298,20 +441,30 @@ body:
     id: accessibility_requirements
     attributes:
       label: Accessibility requirements
-      description: Mention any accessibility-related content changes.
+      description: Describe accessibility-related content and presentation changes.
       placeholder: |
-        - Alternative text for images
+        - Alternative text for meaningful images
         - Clear and descriptive link text
-        - Proper heading hierarchy
-        - Readable table structure
+        - Logical heading hierarchy
+        - Accessible table structure
+        - Sufficient text contrast
+        - Keyboard-accessible content controls
+        - Captions or transcripts for relevant media
         - Accessible document alternatives
+        - Clear language and readable content
+      render: markdown
     validations:
       required: false
+
+  # ---------------------------------------------------------------------------
+  # PRIORITY AND PUBLICATION SCHEDULING
+  # ---------------------------------------------------------------------------
 
   - type: dropdown
     id: urgency
     attributes:
       label: Update priority
+      description: Select priority based on the potential impact of the current content.
       options:
         - Critical -- Incorrect information may cause significant harm
         - High -- Time-sensitive or admission-related correction
@@ -325,7 +478,16 @@ body:
     id: requested_publish_date
     attributes:
       label: Requested publication date
-      description: Provide the preferred date, if applicable.
+      description: Provide the preferred publication date, if applicable.
+      placeholder: "YYYY-MM-DD"
+    validations:
+      required: false
+
+  - type: input
+    id: publication_expiry_date
+    attributes:
+      label: Content expiry or review date
+      description: Specify when temporary or time-sensitive content should be reviewed or removed.
       placeholder: "YYYY-MM-DD"
     validations:
       required: false
@@ -334,16 +496,24 @@ body:
     id: impact
     attributes:
       label: Expected impact
-      description: Explain how the update will improve the website or user experience.
+      description: Explain how the update will improve website accuracy or user experience.
       placeholder: |
         Expected benefits:
+
         - Improved information accuracy
         - Better student understanding
         - Updated admission guidance
+        - Reduced confusion
         - Improved accessibility
         - Better search visibility
+        - Improved content consistency
+      render: markdown
     validations:
       required: false
+
+  # ---------------------------------------------------------------------------
+  # ACCEPTANCE CRITERIA
+  # ---------------------------------------------------------------------------
 
   - type: textarea
     id: acceptance_criteria
@@ -351,42 +521,82 @@ body:
       label: Acceptance criteria
       description: Define the conditions required to consider this update complete.
       placeholder: |
-        - [ ] Content has been reviewed.
+        - [ ] Requested content has been reviewed.
+        - [ ] Existing information has been compared with the proposal.
         - [ ] Factual claims have been verified.
         - [ ] Official references have been checked where applicable.
-        - [ ] Academic session and dates are correct.
-        - [ ] Formatting and links have been checked.
+        - [ ] Academic session and effective dates are correct.
+        - [ ] Geographic applicability has been confirmed.
+        - [ ] Fees and eligibility information have been verified where applicable.
+        - [ ] Copyright and media licensing have been considered.
+        - [ ] Formatting and internal/external links have been checked.
         - [ ] Mobile presentation has been reviewed.
         - [ ] Accessibility requirements have been considered.
         - [ ] SEO metadata has been reviewed where applicable.
-        - [ ] Final content has been approved for publication.
+        - [ ] Content has received the required editorial approval.
+        - [ ] Final publication has been verified.
+      render: markdown
     validations:
       required: true
+
+  # ---------------------------------------------------------------------------
+  # RELATED WORK AND ADDITIONAL CONTEXT
+  # ---------------------------------------------------------------------------
+
+  - type: input
+    id: related_issue
+    attributes:
+      label: Related GitHub issue or pull request
+      description: Link an existing issue or pull request, if applicable.
+      placeholder: "https://github.com/OWNER/REPOSITORY/issues/123"
+    validations:
+      required: false
 
   - type: textarea
     id: additional_context
     attributes:
       label: Additional context
-      description: Add related issues, screenshots, or other non-sensitive information.
-      placeholder: "Include any additional details that may help the reviewer."
+      description: Add related non-sensitive information that may help the reviewer.
+      placeholder: |
+        Additional explanation:
+
+        Relevant screenshots or public links:
+
+        Related page references:
+
+        Other useful information:
+      render: markdown
     validations:
       required: false
+
+  # ---------------------------------------------------------------------------
+  # SUBMISSION DECLARATIONS
+  # ---------------------------------------------------------------------------
 
   - type: checkboxes
     id: submission_checklist
     attributes:
       label: Submission checklist
+      description: Confirm each statement before submitting the request.
       options:
         - label: I checked for an existing content update issue.
           required: true
         - label: I provided the affected page URL.
           required: true
+        - label: I have described the requested change clearly.
+          required: true
         - label: I have not included confidential or sensitive personal information.
           required: true
         - label: I have identified supporting sources where factual verification is required.
           required: true
-        - label: I understand that submission does not guarantee publication.
+        - label: I have considered copyright and licensing requirements for supplied media.
           required: true
+        - label: I understand that submission does not guarantee acceptance or publication.
+          required: true
+
+  # ---------------------------------------------------------------------------
+  # EDITORIAL AND COMPLIANCE NOTICE
+  # ---------------------------------------------------------------------------
 
   - type: markdown
     attributes:
@@ -397,16 +607,39 @@ body:
 
         MedOrbits maintainers may review:
 
-        - Accuracy and reliability of information
+        - Accuracy, completeness and reliability of information
         - Official admission and regulatory references
-        - Academic session applicability
-        - Copyright and media licensing
+        - Academic session and geographic applicability
+        - Eligibility, fee and deadline accuracy
+        - Copyright, attribution and media licensing
         - Privacy and data protection
         - Accessibility and responsive presentation
         - SEO and content consistency
+        - Relevance to the MedOrbits website and its users
 
-        Admission rules, eligibility, fees, deadlines, and regulatory
-        information must be verified against applicable official sources
-        before publication.
+        ### Admission and regulatory information
+
+        Admission rules, eligibility criteria, counselling procedures, fees,
+        deadlines, seat information and regulatory requirements must be
+        checked against the applicable official sources before publication.
+
+        Where information is session-specific, the applicable academic year,
+        effective date and issuing authority must be clearly identified.
+
+        Secondary sources, promotional material and unverified statements
+        must not be treated as authoritative regulatory confirmation.
+
+        ### Review and publication
+
+        - Submission creates a request for review, not an approved change.
+        - Maintainers may request additional evidence or clarification.
+        - Proposed content may be edited for accuracy, consistency and compliance.
+        - Content may be rejected if it is unsupported, misleading, unlawful,
+          duplicated, unsuitable or outside the website's scope.
+        - Publication timing depends on review, approval and implementation.
 
         **Submission of a request does not constitute approval or publication.**
+
+# =============================================================================
+# END OF ISSUE FORM
+# =============================================================================

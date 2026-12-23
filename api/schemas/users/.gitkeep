@@ -1,0 +1,10 @@
+# This directory contains reusable JSON Schema definitions for MedOrbits user management APIs.
+# Schemas cover user registration, user profiles, personal information,
+# contact details, email addresses, phone numbers, residential addresses,
+# account credentials, authentication references, role assignments,
+# permissions, access control, account verification, profile preferences,
+# education details, professional information, uploaded documents,
+# account activation, suspension, deactivation, account recovery,
+# password management, multi-factor authentication, session management,
+# privacy preferences, consent records, notification settings,
+# user activity metadata, account audit records, and user lifecycle workflows.

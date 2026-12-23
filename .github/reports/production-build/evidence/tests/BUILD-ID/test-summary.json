@@ -1,0 +1,227 @@
+{
+  "evidenceType": "consolidated-test-summary",
+  "schemaVersion": "1.0.0",
+  "project": {
+    "name": "MedOrbits Global",
+    "version": "3.2.3",
+    "repository": "https://github.com/vivekchoubey444-del/medorbits-global"
+  },
+  "build": {
+    "id": "BUILD-ID",
+    "commit": null,
+    "branch": null,
+    "runId": null,
+    "runAttempt": null,
+    "runUrl": null,
+    "createdAt": null,
+    "environment": null
+  },
+  "execution": {
+    "status": "NOT_RUN",
+    "startedAt": null,
+    "completedAt": null,
+    "durationSeconds": null,
+    "nodeVersion": null,
+    "npmVersion": null,
+    "operatingSystem": null,
+    "architecture": null
+  },
+  "testSuites": {
+    "unit": {
+      "status": "NOT_RUN",
+      "command": "npm run test:node",
+      "resultFile": null,
+      "total": null,
+      "passed": null,
+      "failed": null,
+      "skipped": null,
+      "durationSeconds": null,
+      "exitCode": null
+    },
+    "vitest": {
+      "status": "NOT_RUN",
+      "command": "npm run test:vitest:ci",
+      "resultFile": null,
+      "total": null,
+      "passed": null,
+      "failed": null,
+      "skipped": null,
+      "durationSeconds": null,
+      "exitCode": null
+    },
+    "integration": {
+      "status": "NOT_RUN",
+      "command": "npm run test:db",
+      "resultFile": "integration-test-results.json",
+      "total": null,
+      "passed": null,
+      "failed": null,
+      "skipped": null,
+      "durationSeconds": null,
+      "exitCode": null
+    },
+    "endToEnd": {
+      "status": "NOT_RUN",
+      "command": "npm run test:e2e",
+      "resultFile": "e2e-test-results.json",
+      "total": null,
+      "passed": null,
+      "failed": null,
+      "skipped": null,
+      "flaky": null,
+      "durationSeconds": null,
+      "exitCode": null
+    },
+    "coverage": {
+      "status": "NOT_RUN",
+      "command": "npm run test:coverage",
+      "resultFile": "coverage-summary.json",
+      "statementsPct": null,
+      "branchesPct": null,
+      "functionsPct": null,
+      "linesPct": null,
+      "exitCode": null
+    },
+    "centralTestRunner": {
+      "status": "NOT_RUN",
+      "command": "npm test",
+      "resultFile": null,
+      "durationSeconds": null,
+      "exitCode": null
+    }
+  },
+  "totals": {
+    "suites": {
+      "total": null,
+      "passed": null,
+      "failed": null,
+      "skipped": null
+    },
+    "tests": {
+      "total": null,
+      "passed": null,
+      "failed": null,
+      "skipped": null,
+      "flaky": null,
+      "todo": null,
+      "cancelled": null
+    },
+    "assertions": {
+      "total": null,
+      "passed": null,
+      "failed": null
+    }
+  },
+  "qualityChecks": {
+    "applicationStartup": {
+      "status": "NOT_VERIFIED",
+      "details": []
+    },
+    "apiBehavior": {
+      "status": "NOT_VERIFIED",
+      "details": []
+    },
+    "authentication": {
+      "status": "NOT_VERIFIED",
+      "details": []
+    },
+    "authorization": {
+      "status": "NOT_VERIFIED",
+      "details": []
+    },
+    "databaseIntegrity": {
+      "status": "NOT_VERIFIED",
+      "details": []
+    },
+    "admissionsWorkflows": {
+      "status": "NOT_VERIFIED",
+      "details": []
+    },
+    "careerAndRecruitmentWorkflows": {
+      "status": "NOT_VERIFIED",
+      "details": []
+    },
+    "studentServices": {
+      "status": "NOT_VERIFIED",
+      "details": []
+    },
+    "documentManagement": {
+      "status": "NOT_VERIFIED",
+      "details": []
+    },
+    "paymentWorkflows": {
+      "status": "NOT_VERIFIED",
+      "details": []
+    },
+    "frontendBehavior": {
+      "status": "NOT_VERIFIED",
+      "details": []
+    },
+    "responsiveBehavior": {
+      "status": "NOT_VERIFIED",
+      "details": []
+    },
+    "accessibility": {
+      "status": "NOT_VERIFIED",
+      "details": []
+    },
+    "errorHandling": {
+      "status": "NOT_VERIFIED",
+      "details": []
+    }
+  },
+  "failures": [],
+  "flakyTests": [],
+  "skippedTests": [],
+  "knownIssues": [],
+  "environmentIssues": [],
+  "artifacts": {
+    "coverageSummary": "coverage-summary.json",
+    "integrationResults": "integration-test-results.json",
+    "e2eResults": "e2e-test-results.json",
+    "unitTestResults": null,
+    "vitestResults": null,
+    "centralRunnerLogs": null,
+    "playwrightReport": null,
+    "screenshots": [],
+    "videos": [],
+    "traces": [],
+    "sha256": null
+  },
+  "qualityGate": {
+    "status": "NOT_EVALUATED",
+    "requiredSuitesCompleted": false,
+    "allRequiredTestsPassed": false,
+    "noUnresolvedCriticalFailures": false,
+    "coverageThresholdsPassed": null,
+    "integrationChecksPassed": false,
+    "e2eChecksPassed": false,
+    "evidenceComplete": false,
+    "failedCriteria": [],
+    "approvalRequired": true
+  },
+  "provenance": {
+    "workflow": null,
+    "workflowFile": null,
+    "workflowRunUrl": null,
+    "packageLockSha256": null,
+    "testConfigurationSha256": null,
+    "testSourceCommit": null
+  },
+  "verification": {
+    "status": "NOT_VERIFIED",
+    "verifiedBy": null,
+    "verifiedAt": null,
+    "verificationMethod": null,
+    "evidenceReferences": [],
+    "limitations": [
+      "This file is a template until populated from actual test execution.",
+      "Do not add results from different commits or build identifiers to the same summary.",
+      "Do not add overlapping test-run totals together without accounting for duplicated tests.",
+      "A missing test suite must not be represented as passed.",
+      "Coverage percentages must come from the actual generated coverage report.",
+      "The central test runner and individual test commands may execute overlapping tests.",
+      "A successful test run does not constitute a complete security or production-readiness assessment."
+    ]
+  }
+}

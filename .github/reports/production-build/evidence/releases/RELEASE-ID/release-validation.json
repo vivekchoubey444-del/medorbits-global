@@ -1,0 +1,505 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "metadata": {
+    "document": "production-release-validation",
+    "documentVersion": "1.0.0",
+    "project": "MedOrbits Global",
+    "projectVersion": "3.2.3",
+    "recordType": "release-validation",
+    "releaseId": "RELEASE-ID",
+    "environment": "production",
+    "status": "NOT_VERIFIED",
+    "classification": "RESTRICTED_OPERATIONAL",
+    "createdAt": null,
+    "updatedAt": null
+  },
+  "validation": {
+    "validationId": null,
+    "validationRunId": null,
+    "validationStatus": "NOT_RUN",
+    "validationType": "PRODUCTION_RELEASE_GATE",
+    "startedAt": null,
+    "completedAt": null,
+    "durationSeconds": null,
+    "executedBy": null,
+    "executionEnvironment": null,
+    "executionPlatform": null,
+    "validationCommitSha": null,
+    "releaseVersion": null,
+    "releaseTag": null,
+    "buildId": null,
+    "workflowRunId": null,
+    "overallResult": "NOT_EVALUATED"
+  },
+  "sourceValidation": {
+    "status": "NOT_RUN",
+    "checks": {
+      "repositoryIdentityVerified": false,
+      "releaseBranchVerified": false,
+      "commitShaRecorded": false,
+      "commitIntegrityReviewed": false,
+      "workingTreeStateRecorded": false,
+      "requiredReviewsSatisfied": false,
+      "branchProtectionRequirementsSatisfied": false,
+      "releaseTagVerified": false,
+      "noUnapprovedSourceChanges": false
+    },
+    "repository": "https://github.com/vivekchoubey444-del/medorbits-global",
+    "branch": null,
+    "commitSha": null,
+    "releaseTag": null,
+    "evidenceReferences": [],
+    "findings": []
+  },
+  "runtimeValidation": {
+    "status": "NOT_RUN",
+    "checks": {
+      "nodeVersion": {
+        "required": "^22.19.0 || ^24.0.0 || >=26.0.0",
+        "actual": null,
+        "status": "NOT_RUN"
+      },
+      "npmVersion": {
+        "required": ">=10.9.0",
+        "actual": null,
+        "status": "NOT_RUN"
+      },
+      "packageManager": {
+        "expected": "npm@10.9.0",
+        "actual": null,
+        "status": "NOT_RUN"
+      },
+      "pythonVersion": {
+        "required": ">=3.12",
+        "actual": null,
+        "requiredForRelease": false,
+        "status": "NOT_RUN"
+      },
+      "operatingSystem": {
+        "actual": null,
+        "status": "NOT_RUN"
+      },
+      "architecture": {
+        "actual": null,
+        "status": "NOT_RUN"
+      }
+    },
+    "evidenceReferences": [],
+    "findings": []
+  },
+  "dependencyValidation": {
+    "status": "NOT_RUN",
+    "checks": {
+      "packageJsonValid": false,
+      "packageLockPresent": false,
+      "packageLockConsistent": false,
+      "npmCiCompleted": false,
+      "workspaceResolutionVerified": false,
+      "productionDependenciesResolved": false,
+      "dependencyAuditCompleted": false,
+      "licenseReviewCompleted": false
+    },
+    "packageLock": {
+      "file": "package-lock.json",
+      "sha256": null,
+      "verified": false
+    },
+    "dependencyAudit": {
+      "status": "NOT_RUN",
+      "critical": null,
+      "high": null,
+      "moderate": null,
+      "low": null,
+      "informational": null,
+      "reportReference": null
+    },
+    "evidenceReferences": [],
+    "findings": []
+  },
+  "buildValidation": {
+    "status": "NOT_RUN",
+    "checks": {
+      "rootPackageValidation": false,
+      "metadataValidation": false,
+      "backendSyntaxValidation": false,
+      "backendBuildValidation": false,
+      "frontendTypecheck": false,
+      "frontendBuild": false,
+      "artifactGeneration": false,
+      "artifactCompleteness": false,
+      "buildLogsCaptured": false
+    },
+    "commands": [
+      "npm ci",
+      "npm test",
+      "npm --workspace apps/web run typecheck",
+      "npm --workspace apps/web run build"
+    ],
+    "results": [],
+    "buildLogReference": null,
+    "artifactReference": null,
+    "evidenceReferences": [],
+    "findings": []
+  },
+  "testValidation": {
+    "status": "NOT_RUN",
+    "checks": {
+      "centralTestRunner": false,
+      "nodeUnitTests": false,
+      "vitestTests": false,
+      "databaseIntegrationTests": false,
+      "playwrightEndToEndTests": false,
+      "coverageReportGenerated": false,
+      "regressionTestsReviewed": false,
+      "criticalWorkflowsVerified": false
+    },
+    "commands": {
+      "central": "npm test",
+      "node": "npm run test:node",
+      "vitest": "npm run test:vitest:ci",
+      "database": "npm run test:db",
+      "endToEnd": "npm run test:e2e",
+      "coverage": "npm run test:coverage"
+    },
+    "summary": {
+      "total": null,
+      "passed": null,
+      "failed": null,
+      "skipped": null,
+      "flaky": null,
+      "durationSeconds": null
+    },
+    "coverage": {
+      "statementsPercent": null,
+      "branchesPercent": null,
+      "functionsPercent": null,
+      "linesPercent": null,
+      "thresholdsConfigured": false,
+      "thresholdsSatisfied": false
+    },
+    "evidenceReferences": [],
+    "findings": []
+  },
+  "securityValidation": {
+    "status": "NOT_RUN",
+    "checks": {
+      "dependencyAuditReviewed": false,
+      "secretScanCompleted": false,
+      "staticAnalysisCompleted": false,
+      "codeqlResultsReviewed": false,
+      "containerScanCompleted": false,
+      "authenticationReviewed": false,
+      "authorizationReviewed": false,
+      "apiSecurityReviewed": false,
+      "databaseSecurityReviewed": false,
+      "fileUploadSecurityReviewed": false,
+      "paymentSecurityReviewed": false,
+      "privacyControlsReviewed": false,
+      "securityFindingsDispositioned": false
+    },
+    "findings": {
+      "critical": null,
+      "high": null,
+      "moderate": null,
+      "low": null,
+      "informational": null,
+      "acceptedExceptions": []
+    },
+    "evidenceReferences": [],
+    "securityAssessmentReference": null
+  },
+  "databaseValidation": {
+    "status": "NOT_RUN",
+    "engine": "PostgreSQL",
+    "checks": {
+      "databaseConnectivityVerified": false,
+      "schemaCompatibilityReviewed": false,
+      "migrationStatusReviewed": false,
+      "migrationExecutionVerified": false,
+      "backupAvailabilityVerified": false,
+      "backupIntegrityVerified": false,
+      "transactionIntegrityReviewed": false,
+      "dataIntegrityChecksCompleted": false,
+      "recoveryPlanReviewed": false,
+      "rollbackCompatibilityReviewed": false
+    },
+    "schemaVersion": null,
+    "migrationReference": null,
+    "backupReference": null,
+    "recoveryEvidenceReference": null,
+    "findings": [],
+    "evidenceReferences": []
+  },
+  "artifactValidation": {
+    "status": "NOT_RUN",
+    "checks": {
+      "artifactExists": false,
+      "artifactCompletenessVerified": false,
+      "artifactDigestGenerated": false,
+      "artifactDigestVerified": false,
+      "artifactProvenanceReviewed": false,
+      "sbomReviewed": false,
+      "artifactAccessReviewed": false,
+      "artifactRetentionReviewed": false
+    },
+    "algorithm": "SHA-256",
+    "artifacts": [],
+    "manifestReference": null,
+    "provenanceReference": null,
+    "sbomReference": null,
+    "integrityEvidenceReference": null,
+    "findings": []
+  },
+  "configurationValidation": {
+    "status": "NOT_RUN",
+    "checks": {
+      "productionEnvironmentReviewed": false,
+      "requiredEnvironmentVariablesReviewed": false,
+      "secretReferencesVerified": false,
+      "noSecretValuesExposed": true,
+      "corsConfigurationReviewed": false,
+      "securityHeadersReviewed": false,
+      "rateLimitsReviewed": false,
+      "loggingConfigurationReviewed": false,
+      "configurationConsistencyReviewed": false
+    },
+    "environment": "production",
+    "configurationRevision": null,
+    "findings": [],
+    "evidenceReferences": []
+  },
+  "applicationValidation": {
+    "status": "NOT_RUN",
+    "backend": {
+      "status": "NOT_RUN",
+      "entryPoint": "server.js",
+      "framework": "Express 4",
+      "checks": {
+        "serverStartupVerified": false,
+        "databaseStartupDependencyVerified": false,
+        "routeRegistrationReviewed": false,
+        "errorHandlingReviewed": false,
+        "authenticationReviewed": false,
+        "authorizationReviewed": false,
+        "apiWorkflowsVerified": false
+      },
+      "healthEndpoints": {
+        "live": {
+          "path": "/health/live",
+          "status": "NOT_CHECKED",
+          "responseCode": null,
+          "checkedAt": null
+        },
+        "ready": {
+          "path": "/health/ready",
+          "status": "NOT_CHECKED",
+          "responseCode": null,
+          "checkedAt": null
+        },
+        "health": {
+          "path": "/health",
+          "status": "NOT_CHECKED",
+          "responseCode": null,
+          "checkedAt": null
+        }
+      },
+      "evidenceReferences": []
+    },
+    "frontend": {
+      "status": "NOT_RUN",
+      "workspace": "apps/web",
+      "framework": "React",
+      "bundler": "Vite",
+      "checks": {
+        "typecheckPassed": false,
+        "productionBuildPassed": false,
+        "routingReviewed": false,
+        "assetLoadingVerified": false,
+        "responsiveLayoutReviewed": false,
+        "accessibilityReviewed": false,
+        "browserCompatibilityReviewed": false
+      },
+      "hostingIntegrationVerified": false,
+      "evidenceReferences": []
+    }
+  },
+  "integrationValidation": {
+    "status": "NOT_RUN",
+    "checks": {
+      "emailIntegrationReviewed": false,
+      "notificationIntegrationReviewed": false,
+      "paymentIntegrationReviewed": false,
+      "webhookSecurityReviewed": false,
+      "fileStorageIntegrationReviewed": false,
+      "externalApiCompatibilityReviewed": false,
+      "backgroundWorkerReadinessReviewed": false
+    },
+    "integrations": [],
+    "findings": [],
+    "evidenceReferences": []
+  },
+  "deploymentReadiness": {
+    "status": "NOT_EVALUATED",
+    "checks": {
+      "releaseApprovalAvailable": false,
+      "deploymentTargetConfirmed": false,
+      "deploymentWindowApproved": false,
+      "deploymentOwnerAssigned": false,
+      "rollbackTargetAvailable": false,
+      "rollbackProcedureReviewed": false,
+      "monitoringReady": false,
+      "alertingReady": false,
+      "incidentResponseReady": false,
+      "supportTeamReady": false,
+      "postDeploymentValidationPrepared": false
+    },
+    "deploymentPlatform": null,
+    "deploymentTarget": null,
+    "approvalRecordReference": "approval-record.json",
+    "rollbackRecordReference": null,
+    "deploymentEvidenceReference": null,
+    "findings": []
+  },
+  "releaseGateSummary": {
+    "totalGates": 12,
+    "passed": 0,
+    "failed": 0,
+    "blocked": 0,
+    "pending": 12,
+    "notApplicable": 0,
+    "gates": [
+      {
+        "gate": "source",
+        "status": "NOT_RUN",
+        "required": true,
+        "evidenceReference": null
+      },
+      {
+        "gate": "runtime",
+        "status": "NOT_RUN",
+        "required": true,
+        "evidenceReference": null
+      },
+      {
+        "gate": "dependencies",
+        "status": "NOT_RUN",
+        "required": true,
+        "evidenceReference": null
+      },
+      {
+        "gate": "build",
+        "status": "NOT_RUN",
+        "required": true,
+        "evidenceReference": null
+      },
+      {
+        "gate": "tests",
+        "status": "NOT_RUN",
+        "required": true,
+        "evidenceReference": null
+      },
+      {
+        "gate": "security",
+        "status": "NOT_RUN",
+        "required": true,
+        "evidenceReference": null
+      },
+      {
+        "gate": "database",
+        "status": "NOT_RUN",
+        "required": true,
+        "evidenceReference": null
+      },
+      {
+        "gate": "artifacts",
+        "status": "NOT_RUN",
+        "required": true,
+        "evidenceReference": null
+      },
+      {
+        "gate": "configuration",
+        "status": "NOT_RUN",
+        "required": true,
+        "evidenceReference": null
+      },
+      {
+        "gate": "application",
+        "status": "NOT_RUN",
+        "required": true,
+        "evidenceReference": null
+      },
+      {
+        "gate": "integrations",
+        "status": "NOT_RUN",
+        "required": true,
+        "evidenceReference": null
+      },
+      {
+        "gate": "deployment-readiness",
+        "status": "NOT_EVALUATED",
+        "required": true,
+        "evidenceReference": null
+      }
+    ]
+  },
+  "findings": {
+    "total": 0,
+    "critical": 0,
+    "high": 0,
+    "moderate": 0,
+    "low": 0,
+    "informational": 0,
+    "items": [],
+    "unresolved": [],
+    "acceptedRisks": [],
+    "waivers": []
+  },
+  "decision": {
+    "result": "PENDING",
+    "releaseEligible": false,
+    "deploymentAuthorized": false,
+    "blockingReasons": [
+      "Release validation has not been executed.",
+      "Mandatory release gates have not been verified.",
+      "Release approval has not been recorded."
+    ],
+    "approvedExceptions": [],
+    "decisionOwner": null,
+    "decisionTimestamp": null,
+    "approvalEvidenceReference": null
+  },
+  "evidence": {
+    "references": [],
+    "testSummary": null,
+    "securitySummary": null,
+    "buildSummary": null,
+    "artifactIntegrity": null,
+    "databaseRecovery": null,
+    "deploymentReadiness": null,
+    "evidenceCompletenessStatus": "NOT_VERIFIED"
+  },
+  "audit": {
+    "createdBy": null,
+    "createdAt": null,
+    "updatedBy": null,
+    "updatedAt": null,
+    "changeHistory": [],
+    "integrity": {
+      "algorithm": "SHA-256",
+      "digest": null,
+      "verified": false,
+      "verifiedAt": null
+    }
+  },
+  "finalStatus": {
+    "status": "PENDING",
+    "validationCompleted": false,
+    "allMandatoryGatesPassed": false,
+    "blockingFindingsResolved": false,
+    "releaseEligible": false,
+    "deploymentAuthorized": false,
+    "closed": false,
+    "closedAt": null,
+    "closedBy": null
+  }
+}

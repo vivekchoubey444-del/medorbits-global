@@ -1,0 +1,412 @@
+# =============================================================================
+# MEDORBITS GLOBAL
+# Workflow: Automated Accessibility Issue Triage
+# File: .github/workflows/accessibility-triage.yml
+# Version: 1.0.0
+# Policy: MO-ACCESSIBILITY-TRIAGE-001
+#
+# PURPOSE
+#   - Classify accessibility issue submissions.
+#   - Synchronize accessibility impact labels.
+#   - Classify WCAG conformance level.
+#   - Identify the affected accessibility area.
+#   - Create missing managed labels.
+#   - Re-evaluate classification after issue edits and reopening.
+#
+# SECURITY
+#   - No repository checkout.
+#   - No secrets required.
+#   - Issue content is treated as untrusted input.
+#   - Permissions are restricted to issue management.
+#
+# LIMITATIONS
+#   - Does not independently determine WCAG conformance.
+#   - Does not automatically assign maintainers.
+#   - Does not close issues or approve fixes.
+#   - Does not execute issue content.
+#
+# =============================================================================
+
+name: "♿ Automated Accessibility Triage"
+
+on:
+  issues:
+    types:
+      - opened
+      - edited
+      - reopened
+
+permissions:
+  issues: write
+
+concurrency:
+  group: accessibility-triage-${{ github.event.issue.number }}
+  cancel-in-progress: true
+
+jobs:
+  classify:
+    name: Classify Accessibility Report
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    if: contains(github.event.issue.labels.*.name, 'accessibility')
+
+    steps:
+      - name: Classify and synchronize accessibility labels
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const issue = context.payload.issue;
+            const body = issue.body || "";
+
+            const owner = context.repo.owner;
+            const repo = context.repo.repo;
+            const issue_number = issue.number;
+
+            // --------------------------------------------------------------
+            // Extract a rendered GitHub Issue Form field.
+            // --------------------------------------------------------------
+
+            function getField(heading) {
+              const escaped = heading.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+              const expression = new RegExp(
+                "^###\\s+" + escaped + "\\s*\\r?\\n+([\\s\\S]*?)(?=\\r?\\n###\\s|$)",
+                "mi"
+              );
+
+              const match = body.match(expression);
+
+              if (!match) {
+                return "";
+              }
+
+              return match[1]
+                .trim()
+                .replace(/^_No response_$/i, "");
+            }
+
+            // --------------------------------------------------------------
+            // Extract selected form values.
+            // --------------------------------------------------------------
+
+            const impact = getField("2. Accessibility Impact");
+            const category = getField("1. Accessibility Issue Category");
+            const wcagLevel = getField("3. Relevant WCAG Conformance Level");
+
+            core.info(`Issue: #${issue_number}`);
+            core.info(`Reported impact: ${impact || "Not available"}`);
+            core.info(`Reported category: ${category || "Not available"}`);
+            core.info(`Reported WCAG level: ${wcagLevel || "Not available"}`);
+
+            // --------------------------------------------------------------
+            // Map reported accessibility impact.
+            // --------------------------------------------------------------
+
+            const severityMap = [
+              {
+                match: /^Critical\s*--/i,
+                label: "accessibility-severity: critical",
+                color: "b60205",
+                description: "Reported critical accessibility impact"
+              },
+              {
+                match: /^High\s*--/i,
+                label: "accessibility-severity: high",
+                color: "d93f0b",
+                description: "Reported high accessibility impact"
+              },
+              {
+                match: /^Medium\s*--/i,
+                label: "accessibility-severity: medium",
+                color: "fbca04",
+                description: "Reported medium accessibility impact"
+              },
+              {
+                match: /^Low\s*--/i,
+                label: "accessibility-severity: low",
+                color: "0e8a16",
+                description: "Reported low accessibility impact"
+              },
+              {
+                match: /^Informational\s*--/i,
+                label: "accessibility-severity: informational",
+                color: "c5def5",
+                description: "Reported accessibility improvement recommendation"
+              }
+            ];
+
+            // --------------------------------------------------------------
+            // Map accessibility categories to managed area labels.
+            // --------------------------------------------------------------
+
+            const areaMap = [
+              {
+                match: /Keyboard Navigation/i,
+                label: "accessibility-area: keyboard"
+              },
+              {
+                match: /Screen Reader Compatibility/i,
+                label: "accessibility-area: screen-reader"
+              },
+              {
+                match: /Color Contrast|Visual Accessibility/i,
+                label: "accessibility-area: visual"
+              },
+              {
+                match: /Semantic HTML|ARIA Implementation/i,
+                label: "accessibility-area: semantics-aria"
+              },
+              {
+                match: /Focus Management|Focus Visibility/i,
+                label: "accessibility-area: focus"
+              },
+              {
+                match: /Form Accessibility|Error Identification and Validation/i,
+                label: "accessibility-area: forms"
+              },
+              {
+                match: /Accessible Authentication|Authentication and Security/i,
+                label: "accessibility-area: authentication"
+              },
+              {
+                match: /Navigation and Landmarks|Heading Structure/i,
+                label: "accessibility-area: navigation"
+              },
+              {
+                match: /Images and Alternative Text/i,
+                label: "accessibility-area: images"
+              },
+              {
+                match: /Audio \/ Video Captions|Transcripts and Media Alternatives/i,
+                label: "accessibility-area: media"
+              },
+              {
+                match: /Motion and Animation|Reduced Motion/i,
+                label: "accessibility-area: motion"
+              },
+              {
+                match: /Responsive Accessibility|Mobile Accessibility|Touch Target Accessibility/i,
+                label: "accessibility-area: mobile-responsive"
+              },
+              {
+                match: /Tables and Data Presentation/i,
+                label: "accessibility-area: data-presentation"
+              },
+              {
+                match: /Dialogs \/ Modals/i,
+                label: "accessibility-area: dialogs"
+              },
+              {
+                match: /Notifications and Live Regions/i,
+                label: "accessibility-area: notifications"
+              },
+              {
+                match: /Language and Localization/i,
+                label: "accessibility-area: localization"
+              },
+              {
+                match: /Cognitive Accessibility|Reading Order/i,
+                label: "accessibility-area: cognitive-content"
+              },
+              {
+                match: /Accessible Documents/i,
+                label: "accessibility-area: documents"
+              },
+              {
+                match: /Session Timeout and Recovery/i,
+                label: "accessibility-area: session-management"
+              },
+              {
+                match: /Dragging and Pointer Gestures/i,
+                label: "accessibility-area: pointer-interaction"
+              },
+              {
+                match: /Accessibility Regression/i,
+                label: "accessibility-area: regression"
+              }
+            ];
+
+            // --------------------------------------------------------------
+            // Map the reported WCAG level.
+            // --------------------------------------------------------------
+
+            const wcagMap = [
+              {
+                match: /^WCAG 2\.2 Level A$/i,
+                label: "wcag-level: 2.2-a"
+              },
+              {
+                match: /^WCAG 2\.2 Level AA$/i,
+                label: "wcag-level: 2.2-aa"
+              },
+              {
+                match: /^WCAG 2\.2 Level AAA$/i,
+                label: "wcag-level: 2.2-aaa"
+              },
+              {
+                match: /^WCAG 2\.1 Requirement$/i,
+                label: "wcag-level: 2.1"
+              },
+              {
+                match: /^General Accessibility Concern$/i,
+                label: "wcag-level: general"
+              },
+              {
+                match: /^Not Sure$/i,
+                label: "wcag-level: unclassified"
+              }
+            ];
+
+            function findMapping(value, mappings) {
+              return mappings.find((item) => item.match.test(value));
+            }
+
+            const selectedSeverity = findMapping(impact, severityMap);
+            const selectedArea = findMapping(category, areaMap);
+            const selectedWcag = findMapping(wcagLevel, wcagMap);
+
+            const desiredLabels = [
+              selectedSeverity,
+              selectedArea,
+              selectedWcag
+            ].filter(Boolean);
+
+            // --------------------------------------------------------------
+            // Define labels managed by this workflow.
+            // --------------------------------------------------------------
+
+            const definitions = new Map();
+
+            for (const item of severityMap) {
+              definitions.set(item.label, {
+                color: item.color,
+                description: item.description
+              });
+            }
+
+            for (const item of areaMap) {
+              definitions.set(item.label, {
+                color: "1d76db",
+                description: `Accessibility area: ${item.label.replace("accessibility-area: ", "")}`
+              });
+            }
+
+            for (const item of wcagMap) {
+              definitions.set(item.label, {
+                color: "5319e7",
+                description: `Reporter-selected WCAG reference: ${item.label.replace("wcag-level: ", "")}. Not a conformance determination.`
+              });
+            }
+
+            // --------------------------------------------------------------
+            // Create labels when they do not exist.
+            // --------------------------------------------------------------
+
+            for (const item of desiredLabels) {
+              const definition = definitions.get(item.label);
+
+              try {
+                await github.rest.issues.getLabel({
+                  owner,
+                  repo,
+                  name: item.label
+                });
+              } catch (error) {
+                if (error.status !== 404) {
+                  throw error;
+                }
+
+                try {
+                  await github.rest.issues.createLabel({
+                    owner,
+                    repo,
+                    name: item.label,
+                    color: definition.color,
+                    description: definition.description
+                  });
+
+                  core.info(`Created label: ${item.label}`);
+                } catch (createError) {
+                  // Another workflow or maintainer may have created it.
+                  if (createError.status !== 422) {
+                    throw createError;
+                  }
+
+                  core.info(`Label already exists: ${item.label}`);
+                }
+              }
+            }
+
+            // --------------------------------------------------------------
+            // Synchronize labels owned by this workflow only.
+            // --------------------------------------------------------------
+
+            const managedPrefixes = [
+              "accessibility-severity:",
+              "accessibility-area:",
+              "wcag-level:"
+            ];
+
+            const currentLabels = issue.labels.map((label) =>
+              typeof label === "string" ? label : label.name
+            );
+
+            const currentManagedLabels = currentLabels.filter((name) =>
+              managedPrefixes.some((prefix) => name.startsWith(prefix))
+            );
+
+            const desiredNames = desiredLabels.map((item) => item.label);
+
+            for (const label of currentManagedLabels) {
+              if (desiredNames.includes(label)) {
+                continue;
+              }
+
+              try {
+                await github.rest.issues.removeLabel({
+                  owner,
+                  repo,
+                  issue_number,
+                  name: label
+                });
+
+                core.info(`Removed outdated managed label: ${label}`);
+              } catch (error) {
+                if (error.status !== 404) {
+                  throw error;
+                }
+              }
+            }
+
+            if (desiredNames.length > 0) {
+              await github.rest.issues.addLabels({
+                owner,
+                repo,
+                issue_number,
+                labels: desiredNames
+              });
+
+              core.info(`Applied labels: ${desiredNames.join(", ")}`);
+            } else {
+              core.warning(
+                "No recognized accessibility classification was found."
+              );
+            }
+
+            // --------------------------------------------------------------
+            // Preserve the triage workflow.
+            // --------------------------------------------------------------
+
+            if (!currentLabels.includes("needs-triage")) {
+              await github.rest.issues.addLabels({
+                owner,
+                repo,
+                issue_number,
+                labels: ["needs-triage"]
+              });
+            }
+
+            core.info(
+              `Accessibility triage completed for issue #${issue_number}.`
+            );

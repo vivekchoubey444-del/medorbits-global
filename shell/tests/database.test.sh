@@ -2,17 +2,17 @@
 # =============================================================================
 # MEDORBITS GLOBAL
 # File: shell/tests/database.test.sh
-# Version: 2.0.0
-# Policy: MO-DATABASE-TEST-002
+# Version: 3.0.0
+# Policy: MO-DATABASE-TEST-003
 #
 # PURPOSE
-#   - Validate database configuration and runtime requirements.
-#   - Validate PostgreSQL configuration files.
-#   - Validate the centralized database module.
-#   - Validate database driver availability.
-#   - Check optional PostgreSQL connectivity.
-#   - Discover database schemas and migrations.
-#   - Execute optional repository database test commands.
+#   - Validate database runtime requirements and configuration.
+#   - Validate PostgreSQL JSON configuration files.
+#   - Validate database module syntax without importing it.
+#   - Verify PostgreSQL driver availability.
+#   - Optionally verify PostgreSQL connectivity.
+#   - Discover database schemas and migration files.
+#   - Optionally execute a trusted repository database test command.
 #   - Generate CI-compatible test summaries.
 #
 # RUNTIME
@@ -26,24 +26,42 @@
 #   bash shell/tests/database.test.sh --help
 #
 # ENVIRONMENT
-#   DATABASE_URL       PostgreSQL connection URL.
-#   DATABASE_CLIENT    postgres (primary supported provider).
-#   DATABASE_TEST_CMD  Optional repository database test command.
-#   DATABASE_REQUIRED  true or false.
-#   DATABASE_TEST_SKIP_CONNECTIVITY  true or false.
+#   DATABASE_URL
+#       PostgreSQL connection URL.
+#
+#   DATABASE_CLIENT
+#       Expected provider: postgres.
+#
+#   DATABASE_TEST_CMD
+#       Optional trusted shell command for database tests.
+#       Executes with the repository root as the working directory.
+#
+#   DATABASE_REQUIRED
+#       true or false. Defaults to false.
+#
+#   DATABASE_TEST_SKIP_CONNECTIVITY
+#       true or false. Defaults to false.
 #
 # CONFIGURATION
 #   src/config/database/
 #
 # DATABASE MODULE
 #   src/database/database.js
+#
+# SECURITY
+#   - Never prints DATABASE_URL or database credentials.
+#   - Does not import or initialize the production database module.
+#   - DATABASE_TEST_CMD executes shell code and must only contain
+#     commands explicitly trusted by the repository maintainer.
 # =============================================================================
 
 set -Eeuo pipefail
 IFS=$'\n\t'
 
 readonly SCRIPT_NAME="database.test.sh"
-readonly SCRIPT_VERSION="2.0.0"
+readonly SCRIPT_VERSION="3.0.0"
+readonly PROJECT_VERSION="4.1.0"
+readonly POLICY_ID="MO-DATABASE-TEST-003"
 
 readonly ROOT_DIR="$(
   cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." &&
@@ -70,13 +88,11 @@ FAILED=0
 SKIPPED=0
 WARNINGS=0
 
-declare -a FAILURES=()
-declare -a SKIPS=()
+FAILURES=()
+SKIPS=()
 
 START_TIME="$(date +%s)"
 CURRENT_STEP="initialization"
-
-mkdir -p -- "${LOG_DIR}"
 
 # =============================================================================
 # 01. LOGGING
@@ -157,46 +173,51 @@ write_ci_summary() {
 
   [[ -n "${GITHUB_STEP_SUMMARY:-}" ]] || return 0
 
+  [[ -d "$(dirname -- "${GITHUB_STEP_SUMMARY}")" ]] || return 0
+
   {
-    echo "## MedOrbits Database Test Report"
-    echo
-    echo "- Version: ${SCRIPT_VERSION}"
-    echo "- Result: **${result}**"
-    echo "- Duration: ${duration}s"
-    echo "- Total: ${TOTAL}"
-    echo "- Passed: ${PASSED}"
-    echo "- Failed: ${FAILED}"
-    echo "- Skipped: ${SKIPPED}"
-    echo "- Warnings: ${WARNINGS}"
-    echo
-    echo "### Database configuration"
-    echo "- Configuration: \`src/config/database/\`"
-    echo "- Database module: \`src/database/database.js\`"
-    echo "- Provider: PostgreSQL"
-    echo
-    echo "### Failures"
+    printf '%s\n' "## MedOrbits Database Test Report"
+    printf '\n'
+    printf '%s\n' "- Project version: ${PROJECT_VERSION}"
+    printf '%s\n' "- Test version: ${SCRIPT_VERSION}"
+    printf '%s\n' "- Policy: ${POLICY_ID}"
+    printf '%s\n' "- Result: **${result}**"
+    printf '%s\n' "- Duration: ${duration}s"
+    printf '%s\n' "- Total: ${TOTAL}"
+    printf '%s\n' "- Passed: ${PASSED}"
+    printf '%s\n' "- Failed: ${FAILED}"
+    printf '%s\n' "- Skipped: ${SKIPPED}"
+    printf '%s\n' "- Warnings: ${WARNINGS}"
+    printf '\n'
+    printf '%s\n' "### Database configuration"
+    printf '%s\n' "- Configuration: \`src/config/database/\`"
+    printf '%s\n' "- Database module: \`src/database/database.js\`"
+    printf '%s\n' "- Provider: PostgreSQL"
+    printf '\n'
+    printf '%s\n' "### Failures"
 
     if (( ${#FAILURES[@]} == 0 )); then
-      echo "None."
+      printf '%s\n' "None."
     else
       for item in "${FAILURES[@]}"; do
-        echo "- ${item}"
+        printf '%s\n' "- ${item}"
       done
     fi
 
-    echo
-    echo "### Skipped checks"
+    printf '\n'
+    printf '%s\n' "### Skipped checks"
 
     if (( ${#SKIPS[@]} == 0 )); then
-      echo "None."
+      printf '%s\n' "None."
     else
       for item in "${SKIPS[@]}"; do
-        echo "- ${item}"
+        printf '%s\n' "- ${item}"
       done
     fi
 
-    echo
-    echo "Log: \`${LOG_FILE#${ROOT_DIR}/}\`"
+    printf '\n'
+    printf '%s\n' "### Log"
+    printf '%s\n' "\`${LOG_FILE#${ROOT_DIR}/}\`"
   } >> "${GITHUB_STEP_SUMMARY}"
 }
 
@@ -210,6 +231,8 @@ finish() {
   local duration
   local result
 
+  trap - EXIT ERR
+
   end_time="$(date +%s)"
   duration=$((end_time - START_TIME))
 
@@ -219,18 +242,24 @@ finish() {
     result="FAILED"
   fi
 
-  log "SUMMARY" "Result: ${result}"
-  log "SUMMARY" "Total: ${TOTAL}"
-  log "SUMMARY" "Passed: ${PASSED}"
-  log "SUMMARY" "Failed: ${FAILED}"
-  log "SUMMARY" "Skipped: ${SKIPPED}"
-  log "SUMMARY" "Warnings: ${WARNINGS}"
-  log "SUMMARY" "Duration: ${duration}s"
+  if [[ -f "${LOG_FILE}" ]]; then
+    log "SUMMARY" "Result: ${result}"
+    log "SUMMARY" "Total: ${TOTAL}"
+    log "SUMMARY" "Passed: ${PASSED}"
+    log "SUMMARY" "Failed: ${FAILED}"
+    log "SUMMARY" "Skipped: ${SKIPPED}"
+    log "SUMMARY" "Warnings: ${WARNINGS}"
+    log "SUMMARY" "Duration: ${duration}s"
 
-  write_ci_summary "${result}" "${duration}"
+    if (( exit_code != 0 )); then
+      log "ERROR" "Stopped during: ${CURRENT_STEP}"
+    fi
+  fi
 
-  if (( exit_code != 0 )); then
-    log "ERROR" "Stopped during: ${CURRENT_STEP}"
+  write_ci_summary "${result}" "${duration}" || true
+
+  if (( FAILED > 0 )); then
+    exit 1
   fi
 
   exit "${exit_code}"
@@ -240,6 +269,8 @@ on_error() {
   local exit_code="$1"
   local line="$2"
   local command="$3"
+
+  trap - ERR
 
   log "ERROR" "Unexpected execution failure."
   log "ERROR" "Exit code: ${exit_code}"
@@ -264,8 +295,8 @@ Usage:
   bash shell/tests/database.test.sh [options]
 
 Options:
-  --strict    Require database connection configuration.
-  --help      Display help.
+  --strict    Require database configuration and connectivity.
+  --help      Display this help message.
 
 Environment:
   DATABASE_URL
@@ -279,6 +310,9 @@ Database configuration:
 
 Database module:
   src/database/database.js
+
+Reports:
+  reports/tests/database-test.log
 EOF
 }
 
@@ -300,24 +334,58 @@ for argument in "$@"; do
   esac
 done
 
-case "${DATABASE_REQUIRED,,}" in
-  true|false) ;;
-  *)
-    printf '[ERROR] DATABASE_REQUIRED must be true or false.\n' >&2
-    exit 2
-    ;;
-esac
+# =============================================================================
+# 06. ENVIRONMENT VALIDATION
+# =============================================================================
 
-case "${SKIP_CONNECTIVITY,,}" in
-  true|false) ;;
-  *)
-    printf '[ERROR] DATABASE_TEST_SKIP_CONNECTIVITY must be true or false.\n' >&2
-    exit 2
-    ;;
-esac
+normalize_boolean() {
+  case "${1,,}" in
+    true|false)
+      return 0
+      ;;
+    *)
+      return 1
+      ;;
+  esac
+}
+
+if ! normalize_boolean "${DATABASE_REQUIRED}"; then
+  printf '[ERROR] DATABASE_REQUIRED must be true or false.\n' >&2
+  exit 2
+fi
+
+if ! normalize_boolean "${SKIP_CONNECTIVITY}"; then
+  printf '[ERROR] DATABASE_TEST_SKIP_CONNECTIVITY must be true or false.\n' >&2
+  exit 2
+fi
+
+DATABASE_REQUIRED="${DATABASE_REQUIRED,,}"
+SKIP_CONNECTIVITY="${SKIP_CONNECTIVITY,,}"
 
 # =============================================================================
-# 06. VERSION VALIDATION
+# 07. INITIALIZATION
+# =============================================================================
+
+CURRENT_STEP="initialization"
+
+if ! mkdir -p -- "${LOG_DIR}"; then
+  printf '[ERROR] Unable to create test report directory.\n' >&2
+  exit 1
+fi
+
+if ! touch "${LOG_FILE}"; then
+  printf '[ERROR] Unable to create database test log.\n' >&2
+  exit 1
+fi
+
+info "Starting ${SCRIPT_NAME} version ${SCRIPT_VERSION}"
+info "Project version: ${PROJECT_VERSION}"
+info "Policy: ${POLICY_ID}"
+info "Repository: ${ROOT_DIR}"
+info "Database provider: PostgreSQL"
+
+# =============================================================================
+# 08. VERSION VALIDATION
 # =============================================================================
 
 version_at_least() {
@@ -328,12 +396,19 @@ version_at_least() {
 const actual = process.argv[2].split('.').map(Number);
 const required = process.argv[3].split('.').map(Number);
 
-for (let i = 0; i < 3; i += 1) {
-  const a = actual[i] || 0;
-  const b = required[i] || 0;
+if (
+  actual.length !== 3 ||
+  required.length !== 3 ||
+  [...actual, ...required].some(
+    (value) => !Number.isInteger(value) || value < 0
+  )
+) {
+  process.exit(1);
+}
 
-  if (a > b) process.exit(0);
-  if (a < b) process.exit(1);
+for (let i = 0; i < 3; i += 1) {
+  if (actual[i] > required[i]) process.exit(0);
+  if (actual[i] < required[i]) process.exit(1);
 }
 
 process.exit(0);
@@ -363,26 +438,50 @@ check_npm_runtime() {
   version_at_least "${version}" "${MIN_NPM_VERSION}"
 }
 
+CURRENT_STEP="runtime validation"
+
+run_check "Bash >= 4 is available" check_bash_version
+run_check "Node.js >= ${MIN_NODE_VERSION} is available" check_node_runtime
+run_check "npm >= ${MIN_NPM_VERSION} is available" check_npm_runtime
+
 # =============================================================================
-# 07. REPOSITORY VALIDATION
+# 09. REPOSITORY VALIDATION
 # =============================================================================
 
 CURRENT_STEP="repository validation"
 
-info "Starting ${SCRIPT_NAME} version ${SCRIPT_VERSION}"
-info "Repository: ${ROOT_DIR}"
-info "Database configuration: src/config/database/"
-info "Database module: src/database/database.js"
-
 run_check "Repository root exists" test -d "${ROOT_DIR}"
-
-run_check "Bash >= 4 is available" check_bash_version
-
-run_check "Node.js >= ${MIN_NODE_VERSION} is available" check_node_runtime
-
-run_check "npm >= ${MIN_NPM_VERSION} is available" check_npm_runtime
-
 run_check "Root package.json exists" test -f "${PACKAGE_FILE}"
+
+if [[ -f "${PACKAGE_FILE}" ]]; then
+  validate_package_json() {
+    node - "${PACKAGE_FILE}" <<'NODE'
+const fs = require('node:fs');
+
+try {
+  const pkg = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
+
+  if (pkg === null || typeof pkg !== 'object' || Array.isArray(pkg)) {
+    throw new Error('Package root must be an object.');
+  }
+
+  if (typeof pkg.name !== 'string' || !pkg.name.trim()) {
+    throw new Error('Package name is missing.');
+  }
+
+  if (typeof pkg.version !== 'string' || !pkg.version.trim()) {
+    throw new Error('Package version is missing.');
+  }
+} catch (error) {
+  console.error(error.message);
+  process.exit(1);
+}
+NODE
+  }
+
+  run_check "Root package.json is valid JSON with package metadata" \
+    validate_package_json
+fi
 
 run_check "Database configuration directory exists" \
   test -d "${DATABASE_CONFIG_DIR}"
@@ -390,12 +489,12 @@ run_check "Database configuration directory exists" \
 run_check "Database module exists" test -f "${DATABASE_MODULE}"
 
 # =============================================================================
-# 08. REQUIRED DATABASE CONFIGURATION FILES
+# 10. DATABASE CONFIGURATION VALIDATION
 # =============================================================================
 
 CURRENT_STEP="database configuration validation"
 
-readonly CONFIG_FILES=(
+CONFIG_FILES=(
   "health-check.config.json"
   "migrations.config.json"
   "pool.config.json"
@@ -413,13 +512,11 @@ validate_json_file() {
   node - "${file}" <<'NODE'
 const fs = require('node:fs');
 
-const file = process.argv[2];
-
 try {
-  const content = fs.readFileSync(file, 'utf8');
+  const content = fs.readFileSync(process.argv[2], 'utf8');
 
   if (!content.trim()) {
-    throw new Error('File is empty.');
+    throw new Error('Configuration file is empty.');
   }
 
   const parsed = JSON.parse(content);
@@ -429,7 +526,7 @@ try {
     typeof parsed !== 'object' ||
     Array.isArray(parsed)
   ) {
-    throw new Error('Configuration root must be an object.');
+    throw new Error('Configuration root must be a JSON object.');
   }
 } catch (error) {
   console.error(error.message);
@@ -454,7 +551,7 @@ else
 fi
 
 # =============================================================================
-# 09. DATABASE MODULE VALIDATION
+# 11. DATABASE MODULE VALIDATION
 # =============================================================================
 
 CURRENT_STEP="database module validation"
@@ -463,64 +560,18 @@ check_database_module_syntax() {
   node --check "${DATABASE_MODULE}"
 }
 
-check_database_module_exports() {
-  node - "${DATABASE_MODULE}" "${ROOT_DIR}" <<'NODE'
-const path = require('node:path');
-const { createRequire } = require('node:module');
-
-const modulePath = process.argv[2];
-const rootDir = process.argv[3];
-
-try {
-  const requireFromRoot = createRequire(
-    path.join(rootDir, 'package.json')
-  );
-
-  const pgPath = requireFromRoot.resolve('pg');
-
-  if (!pgPath) {
-    throw new Error('PostgreSQL driver unavailable.');
-  }
-
-  const database = require(modulePath);
-
-  const requiredExports = [
-    'database',
-    'initializeDatabase',
-    'closeDatabase',
-    'query',
-    'transaction',
-    'healthCheck',
-    'getDatabaseState',
-    'getPoolStatistics',
-  ];
-
-  for (const name of requiredExports) {
-    if (!(name in database)) {
-      throw new Error(`Missing database export: ${name}`);
-    }
-  }
-} catch (error) {
-  console.error(error.message);
-  process.exit(1);
-}
-NODE
-}
-
 if [[ -f "${DATABASE_MODULE}" ]]; then
   run_check "Database module JavaScript syntax is valid" \
     check_database_module_syntax
-
-  if [[ -f "${PACKAGE_FILE}" ]]; then
-    run_check "Database module exports are available" \
-      check_database_module_exports
-  fi
 else
-  record_skip "Database module validation requires src/database/database.js"
+  record_skip "Database module syntax check requires src/database/database.js"
 fi
 
+# The module is intentionally not imported. Importing production database
+# code may initialize a pool, read secrets, or create external connections.
+
 # =============================================================================
-# 10. DATABASE ENVIRONMENT VALIDATION
+# 12. DATABASE ENVIRONMENT VALIDATION
 # =============================================================================
 
 CURRENT_STEP="database environment validation"
@@ -533,10 +584,8 @@ check_database_url_format() {
   [[ -n "${DATABASE_URL:-}" ]] || return 1
 
   node - "${DATABASE_URL}" <<'NODE'
-const value = process.argv[2];
-
 try {
-  const parsed = new URL(value);
+  const parsed = new URL(process.argv[2]);
 
   if (!['postgres:', 'postgresql:'].includes(parsed.protocol)) {
     throw new Error('Only PostgreSQL URLs are supported.');
@@ -559,14 +608,14 @@ else
 fi
 
 if [[ -n "${DATABASE_URL:-}" ]]; then
-  run_check "DATABASE_URL has valid PostgreSQL format" \
+  run_check "DATABASE_URL has valid PostgreSQL URL format" \
     check_database_url_format
 else
   record_skip "DATABASE_URL is not configured"
 fi
 
 # =============================================================================
-# 11. POSTGRESQL DRIVER VALIDATION
+# 13. POSTGRESQL DRIVER VALIDATION
 # =============================================================================
 
 CURRENT_STEP="PostgreSQL driver validation"
@@ -591,54 +640,72 @@ NODE
 if check_postgres_driver; then
   record_pass "PostgreSQL Node.js driver pg is installed"
 else
-  record_fail "PostgreSQL Node.js driver pg is missing"
+  record_fail "PostgreSQL Node.js driver pg is missing or unresolved"
 fi
 
 # =============================================================================
-# 12. DATABASE CONNECTIVITY
+# 14. POSTGRESQL CONNECTIVITY
 # =============================================================================
 
 CURRENT_STEP="PostgreSQL connectivity validation"
 
 check_postgres_connection() {
-  command -v pg_isready >/dev/null 2>&1 || return 2
+  command -v pg_isready >/dev/null 2>&1 || return 127
 
   pg_isready -d "${DATABASE_URL}" >/dev/null 2>&1
 }
 
-if [[ "${SKIP_CONNECTIVITY,,}" == "true" ]]; then
-  record_skip "Connectivity validation disabled by configuration"
-elif [[ -n "${DATABASE_URL:-}" ]]; then
-  if [[ "${DATABASE_CLIENT:-postgres}" == "postgres" ]]; then
-    if check_postgres_connection; then
-      record_pass "PostgreSQL server is reachable"
-    else
-      status=$?
-
-      if (( status == 2 )); then
-        record_skip "pg_isready is not installed"
-      else
-        if [[ "${DATABASE_REQUIRED,,}" == "true" ]]; then
-          record_fail "PostgreSQL server is not reachable"
-        else
-          record_skip "PostgreSQL server is not reachable"
-        fi
-      fi
-    fi
+if [[ "${SKIP_CONNECTIVITY}" == "true" ]]; then
+  if [[ "${DATABASE_REQUIRED}" == "true" ]]; then
+    record_fail "Required database connectivity cannot be skipped"
+  else
+    record_skip "Connectivity validation disabled by configuration"
+  fi
+elif [[ -z "${DATABASE_URL:-}" ]]; then
+  if [[ "${DATABASE_REQUIRED}" == "true" ]]; then
+    record_fail "Database connectivity requires DATABASE_URL"
+  else
+    record_skip "Connectivity validation requires DATABASE_URL"
+  fi
+elif [[ "${DATABASE_CLIENT:-postgres}" != "postgres" ]]; then
+  if [[ "${DATABASE_REQUIRED}" == "true" ]]; then
+    record_fail "PostgreSQL connectivity requires DATABASE_CLIENT=postgres"
   else
     record_skip "PostgreSQL connectivity requires DATABASE_CLIENT=postgres"
   fi
 else
-  record_skip "Connectivity validation requires DATABASE_URL"
+  connection_status=0
+
+  check_postgres_connection || connection_status=$?
+
+  case "${connection_status}" in
+    0)
+      record_pass "PostgreSQL server is reachable"
+      ;;
+    127)
+      if [[ "${DATABASE_REQUIRED}" == "true" ]]; then
+        record_fail "pg_isready is required but is not installed"
+      else
+        record_skip "pg_isready is not installed"
+      fi
+      ;;
+    *)
+      if [[ "${DATABASE_REQUIRED}" == "true" ]]; then
+        record_fail "PostgreSQL server is not reachable"
+      else
+        record_skip "PostgreSQL server is not reachable"
+      fi
+      ;;
+  esac
 fi
 
 # =============================================================================
-# 13. DATABASE SCHEMA AND MIGRATION DISCOVERY
+# 15. DATABASE SCHEMA AND MIGRATION DISCOVERY
 # =============================================================================
 
 CURRENT_STEP="schema and migration discovery"
 
-readonly SCHEMA_DIRS=(
+SCHEMA_DIRS=(
   "${ROOT_DIR}/database"
   "${ROOT_DIR}/db"
   "${ROOT_DIR}/migrations"
@@ -667,7 +734,12 @@ for directory in "${SCHEMA_DIRS[@]}"; do
   done < <(
     find "${directory}" \
       -type d \
-      \( -name node_modules -o -name .git \) -prune \
+      \( \
+        -name node_modules \
+        -o -name .git \
+        -o -name .venv \
+        -o -name vendor \
+      \) -prune \
       -o \
       -type f \
       \( \
@@ -686,13 +758,13 @@ if (( SCHEMA_COUNT == 0 )); then
 fi
 
 # =============================================================================
-# 14. OPTIONAL DATABASE TEST COMMAND
+# 16. OPTIONAL DATABASE TEST COMMAND
 # =============================================================================
 
 CURRENT_STEP="optional database test command"
 
 if [[ -n "${DATABASE_TEST_CMD:-}" ]]; then
-  info "Executing configured DATABASE_TEST_CMD"
+  warning "Executing DATABASE_TEST_CMD as trusted shell code."
 
   if (
     cd "${ROOT_DIR}"
@@ -707,10 +779,10 @@ else
 fi
 
 # =============================================================================
-# 15. PACKAGE SCRIPT DISCOVERY
+# 17. PACKAGE DATABASE SCRIPT DISCOVERY
 # =============================================================================
 
-CURRENT_STEP="package script validation"
+CURRENT_STEP="package database script validation"
 
 check_package_script() {
   local script_name="$1"
@@ -720,8 +792,9 @@ const fs = require('node:fs');
 
 try {
   const pkg = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
+  const script = pkg.scripts?.[process.argv[3]];
 
-  if (typeof pkg.scripts?.[process.argv[3]] !== 'string') {
+  if (typeof script !== 'string' || !script.trim()) {
     process.exit(1);
   }
 } catch {
@@ -738,33 +811,34 @@ if [[ -f "${PACKAGE_FILE}" ]]; then
     "test:database"
   do
     if check_package_script "${script_name}"; then
-      record_pass "npm script exists: ${script_name}"
+      record_pass "npm database script exists: ${script_name}"
     else
-      record_skip "Optional npm script not defined: ${script_name}"
+      record_skip "Optional npm database script not defined: ${script_name}"
     fi
   done
+else
+  record_skip "Package script discovery requires root package.json"
 fi
 
 # =============================================================================
-# 16. STRICT MODE
+# 18. STRICT MODE VALIDATION
 # =============================================================================
 
 CURRENT_STEP="strict-mode validation"
 
-if [[ "${DATABASE_REQUIRED,,}" == "true" ]]; then
+if [[ "${DATABASE_REQUIRED}" == "true" ]]; then
   [[ -n "${DATABASE_URL:-}" ]] \
     || record_fail "Database is required but DATABASE_URL is missing"
 
   [[ "${DATABASE_CLIENT:-}" == "postgres" ]] \
     || record_fail "Database is required but DATABASE_CLIENT is not postgres"
 
-  if [[ "${SKIP_CONNECTIVITY,,}" == "true" ]]; then
-    record_fail "Strict mode cannot skip database connectivity validation"
-  fi
+  [[ "${SKIP_CONNECTIVITY}" != "true" ]] \
+    || record_fail "Required database connectivity validation is disabled"
 fi
 
 # =============================================================================
-# 17. FINAL REPORT
+# 19. FINAL REPORT
 # =============================================================================
 
 CURRENT_STEP="final reporting"
@@ -774,7 +848,9 @@ printf '%s\n' "============================================================"
 printf '%s\n' "MEDORBITS DATABASE TEST REPORT"
 printf '%s\n' "============================================================"
 
-printf 'Version      : %s\n' "${SCRIPT_VERSION}"
+printf 'Project      : %s\n' "${PROJECT_VERSION}"
+printf 'Test version : %s\n' "${SCRIPT_VERSION}"
+printf 'Policy       : %s\n' "${POLICY_ID}"
 printf 'Provider     : PostgreSQL\n'
 printf 'Total checks : %s\n' "${TOTAL}"
 printf 'Passed       : %s\n' "${PASSED}"

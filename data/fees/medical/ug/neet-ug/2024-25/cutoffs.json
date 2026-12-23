@@ -1,19 +1,49 @@
 {
   "$schema": "../../../../../schemas/neet-ug-cutoffs.schema.json",
   "metadata": {
+    "application": "MedOrbits Global",
     "dataset_id": "MO-NEET-UG-FEES-CUTOFFS-2024-25",
     "dataset_name": "NEET UG Admission Cutoff Records",
     "academic_year": "2024-25",
+    "dataset_type": "historical",
     "course": "MBBS",
     "examination": "NEET-UG",
     "country": "India",
-    "version": "1.0.0",
+    "currency": "INR",
+    "version": "2.0.0",
     "status": "pending_verification",
     "verification_status": "unverified",
+    "publication_status": "not_approved",
     "last_verified": null,
     "created_at": null,
     "updated_at": null,
-    "description": "Historical NEET UG 2024-25 qualifying, admission and closing-rank cutoff records. Official records must be verified before publication."
+    "timezone": "Asia/Kolkata",
+    "locale": "en-IN",
+    "description": "Historical NEET UG 2024-25 qualifying, admission, category-wise, institution-wise, quota-wise and counselling-round-wise cutoff records. Official records must be verified before publication.",
+    "historical_data": true,
+    "preserve_original_records": true
+  },
+  "settings": {
+    "enabled": true,
+    "public_display_enabled": false,
+    "show_verified_records_only": true,
+    "show_unverified_records": false,
+    "show_historical_records": true,
+    "require_official_source": true,
+    "require_verification_date": true,
+    "require_academic_year": true,
+    "require_admin_approval": true,
+    "allow_null_values": true,
+    "allow_estimated_values": false,
+    "default_sort": "course",
+    "default_order": "asc",
+    "default_page_size": 25,
+    "maximum_page_size": 100,
+    "date_format": "YYYY-MM-DD",
+    "timezone": "Asia/Kolkata",
+    "prevent_unverified_publication": true,
+    "exclude_withdrawn_records": true,
+    "exclude_superseded_records": true
   },
   "cutoff_types": [
     "qualifying_percentile",
@@ -24,19 +54,94 @@
     "state_rank",
     "category_cutoff",
     "college_cutoff",
-    "quota_cutoff"
+    "quota_cutoff",
+    "institution_cutoff",
+    "round_cutoff",
+    "seat_allocation_cutoff"
   ],
   "category_definitions": [
-    "UR",
-    "EWS",
-    "OBC",
-    "SC",
-    "ST",
-    "UR-PwD",
-    "EWS-PwD",
-    "OBC-PwD",
-    "SC-PwD",
-    "ST-PwD"
+    {
+      "id": "UR",
+      "name": "Unreserved",
+      "parent_category": null
+    },
+    {
+      "id": "EWS",
+      "name": "Economically Weaker Section",
+      "parent_category": null
+    },
+    {
+      "id": "OBC",
+      "name": "Other Backward Classes",
+      "parent_category": null
+    },
+    {
+      "id": "SC",
+      "name": "Scheduled Caste",
+      "parent_category": null
+    },
+    {
+      "id": "ST",
+      "name": "Scheduled Tribe",
+      "parent_category": null
+    },
+    {
+      "id": "UR-PwD",
+      "name": "Unreserved Persons with Benchmark Disabilities",
+      "parent_category": "UR"
+    },
+    {
+      "id": "EWS-PwD",
+      "name": "EWS Persons with Benchmark Disabilities",
+      "parent_category": "EWS"
+    },
+    {
+      "id": "OBC-PwD",
+      "name": "OBC Persons with Benchmark Disabilities",
+      "parent_category": "OBC"
+    },
+    {
+      "id": "SC-PwD",
+      "name": "SC Persons with Benchmark Disabilities",
+      "parent_category": "SC"
+    },
+    {
+      "id": "ST-PwD",
+      "name": "ST Persons with Benchmark Disabilities",
+      "parent_category": "ST"
+    }
+  ],
+  "quota_types": [
+    "all_india_quota",
+    "state_quota",
+    "central_institution_quota",
+    "deemed_university_quota",
+    "institutional_quota",
+    "nri_quota",
+    "other"
+  ],
+  "counselling_rounds": [
+    "round_1",
+    "round_2",
+    "round_3",
+    "mop_up",
+    "stray_vacancy",
+    "special_round",
+    "not_applicable"
+  ],
+  "institution_types": [
+    "government",
+    "government_aided",
+    "private",
+    "deemed_university",
+    "central_university",
+    "state_university",
+    "other"
+  ],
+  "cutoff_units": [
+    "marks",
+    "percentile",
+    "rank"
   ],
   "cutoff_records": [],
   "qualifying_cutoffs": [],
@@ -45,13 +150,319 @@
   "round_wise_cutoffs": [],
   "quota_wise_cutoffs": [],
   "special_category_cutoffs": [],
-  "sources": [],
+  "record_structure": {
+    "cutoff_record": {
+      "id": null,
+      "academic_year": "2024-25",
+      "course": "MBBS",
+      "examination": "NEET-UG",
+      "cutoff_type": null,
+      "cutoff_unit": null,
+      "cutoff_value": null,
+      "minimum_value": null,
+      "maximum_value": null,
+      "category": null,
+      "parent_category": null,
+      "quota_type": null,
+      "counselling_authority_id": null,
+      "state": null,
+      "institution_id": null,
+      "institution_name": null,
+      "institution_type": null,
+      "counselling_round": "not_applicable",
+      "opening_rank": null,
+      "closing_rank": null,
+      "marks": null,
+      "percentile": null,
+      "seat_type": null,
+      "course_type": "MBBS",
+      "source_id": null,
+      "official_source": null,
+      "source_document_title": null,
+      "source_document_url": null,
+      "source_document_reference": null,
+      "last_verified": null,
+      "verification_status": "unverified",
+      "status": "under_verification",
+      "notes": null,
+      "created_at": null,
+      "updated_at": null
+    }
+  },
+  "qualifying_cutoff_rules": {
+    "enabled": true,
+    "distinguish_qualifying_cutoff_from_admission_cutoff": true,
+    "distinguish_percentile_from_marks": true,
+    "distinguish_qualifying_eligibility_from_seat_allocation": true,
+    "require_official_examination_result_source": true,
+    "require_academic_year": true,
+    "require_category_mapping": true,
+    "records": []
+  },
+  "admission_cutoff_rules": {
+    "enabled": true,
+    "require_institution_reference": true,
+    "require_course_reference": true,
+    "require_quota": true,
+    "require_counselling_round": true,
+    "require_category": true,
+    "require_rank_type": true,
+    "require_official_counselling_source": true,
+    "allow_opening_rank": true,
+    "allow_closing_rank": true,
+    "allow_marks_when_officially_available": true,
+    "records": []
+  },
+  "comparison": {
+    "enabled": true,
+    "compare_by": [
+      "academic_year",
+      "course",
+      "state",
+      "institution",
+      "institution_type",
+      "category",
+      "quota_type",
+      "counselling_round",
+      "cutoff_type"
+    ],
+    "require_same_academic_year": true,
+    "require_same_course": true,
+    "require_same_cutoff_unit": true,
+    "require_same_quota": true,
+    "require_same_round": true,
+    "require_same_category": true,
+    "exclude_unverified_records": true,
+    "exclude_withdrawn_records": true,
+    "exclude_superseded_records": true,
+    "show_opening_rank": true,
+    "show_closing_rank": true,
+    "show_marks": true,
+    "show_percentile": true,
+    "show_category": true,
+    "show_quota": true,
+    "show_round": true,
+    "show_institution": true,
+    "show_verification_date": true,
+    "show_official_source": true
+  },
+  "verification": {
+    "enabled": true,
+    "official_source_required": true,
+    "last_verified_date_required": true,
+    "academic_year_required": true,
+    "category_mapping_required": true,
+    "quota_mapping_required": true,
+    "institution_mapping_required_for_college_records": true,
+    "round_mapping_required_for_round_records": true,
+    "source_document_reference_required": true,
+    "admin_approval_required": true,
+    "allow_secondary_sources_as_primary_verification": false,
+    "allow_estimated_values_as_verified": false,
+    "preserve_original_source_values": true,
+    "verification_history": []
+  },
+  "sources": [
+    {
+      "id": "nta",
+      "name": "National Testing Agency",
+      "url": "https://nta.ac.in/",
+      "source_type": "official_examination_authority",
+      "scope": "NEET UG 2024 examination results, qualifying criteria and official examination information",
+      "academic_year": "2024-25",
+      "verified": false,
+      "last_checked": null
+    },
+    {
+      "id": "neet-official",
+      "name": "NEET UG Official Website",
+      "url": "https://exams.nta.ac.in/NEET/",
+      "source_type": "official_examination_website",
+      "scope": "NEET UG official examination notices, results and information bulletins",
+      "academic_year": "2024-25",
+      "verified": false,
+      "last_checked": null
+    },
+    {
+      "id": "mcc",
+      "name": "Medical Counselling Committee",
+      "url": "https://mcc.nic.in/",
+      "source_type": "official_counselling_authority",
+      "scope": "All India medical counselling, seat allotment results and round-wise cutoff information",
+      "academic_year": "2024-25",
+      "verified": false,
+      "last_checked": null
+    },
+    {
+      "id": "nmc",
+      "name": "National Medical Commission",
+      "url": "https://www.nmc.org.in/",
+      "source_type": "official_regulatory_authority",
+      "scope": "Medical education and institutional regulatory information",
+      "academic_year": "2024-25",
+      "verified": false,
+      "last_checked": null
+    }
+  ],
   "change_history": [],
+  "audit": {
+    "enabled": true,
+    "append_only": true,
+    "allow_history_deletion": false,
+    "events": [
+      "record_created",
+      "record_updated",
+      "cutoff_value_changed",
+      "category_mapping_changed",
+      "quota_mapping_changed",
+      "institution_mapping_changed",
+      "source_added",
+      "source_changed",
+      "record_verified",
+      "record_approved",
+      "record_rejected",
+      "record_superseded",
+      "record_withdrawn",
+      "publication_approved",
+      "publication_rejected"
+    ],
+    "required_fields": [
+      "event_id",
+      "record_id",
+      "event_type",
+      "actor_id",
+      "timestamp",
+      "reason"
+    ],
+    "records": []
+  },
   "validation": {
     "official_source_required": true,
     "rank_data_verified": false,
     "marks_verified": false,
+    "percentile_verified": false,
     "category_mapping_verified": false,
-    "publication_approved": false
+    "quota_mapping_verified": false,
+    "institution_mapping_verified": false,
+    "publication_approved": false,
+    "required_fields": [
+      "id",
+      "academic_year",
+      "course",
+      "examination",
+      "cutoff_type",
+      "cutoff_unit",
+      "cutoff_value",
+      "category",
+      "status"
+    ],
+    "conditional_required_fields": {
+      "qualifying_percentile": [
+        "cutoff_value",
+        "cutoff_unit",
+        "category",
+        "official_source",
+        "last_verified"
+      ],
+      "qualifying_marks": [
+        "cutoff_value",
+        "cutoff_unit",
+        "category",
+        "official_source",
+        "last_verified"
+      ],
+      "opening_rank": [
+        "institution_id",
+        "quota_type",
+        "counselling_round",
+        "category",
+        "official_source"
+      ],
+      "closing_rank": [
+        "institution_id",
+        "quota_type",
+        "counselling_round",
+        "category",
+        "official_source"
+      ],
+      "college_cutoff": [
+        "institution_id",
+        "quota_type",
+        "counselling_round",
+        "category",
+        "official_source"
+      ]
+    },
+    "allowed_statuses": [
+      "verified",
+      "under_verification",
+      "provisional",
+      "superseded",
+      "withdrawn"
+    ],
+    "rules": {
+      "cutoff_value_must_be_numeric_or_null": true,
+      "cutoff_value_must_be_non_negative": true,
+      "rank_must_be_positive_integer_when_present": true,
+      "marks_must_be_within_official_exam_scale": true,
+      "percentile_must_be_between_zero_and_one_hundred": true,
+      "academic_year_must_match_dataset": true,
+      "course_must_match_dataset": true,
+      "official_source_required_for_verified_records": true,
+      "verification_date_required_for_verified_records": true,
+      "category_must_match_allowed_categories": true,
+      "quota_must_match_allowed_quotas": true,
+      "round_must_match_allowed_rounds": true,
+      "duplicate_records_not_allowed": true,
+      "unverified_records_must_not_be_public": true,
+      "withdrawn_records_must_not_be_public": true,
+      "superseded_records_must_not_be_public": true,
+      "verified_records_must_not_have_null_cutoff_value": true,
+      "historical_values_must_not_be_silently_modified": true,
+      "opening_rank_must_not_be_assumed_from_closing_rank": true,
+      "qualifying_cutoffs_must_not_be_mixed_with_admission_cutoffs": true,
+      "marks_must_not_be_interpreted_as_rank": true,
+      "percentile_must_not_be_interpreted_as_percentage_marks": true
+    }
+  },
+  "statistics": {
+    "calculated_from_records": true,
+    "total_records": 0,
+    "verified_records": 0,
+    "unverified_records": 0,
+    "under_verification_records": 0,
+    "provisional_records": 0,
+    "superseded_records": 0,
+    "withdrawn_records": 0,
+    "qualifying_records": 0,
+    "college_records": 0,
+    "state_records": 0,
+    "round_wise_records": 0,
+    "quota_wise_records": 0,
+    "institutions_covered": 0,
+    "states_covered": 0,
+    "categories_covered": 0,
+    "last_calculated": null
+  },
+  "publication": {
+    "enabled": false,
+    "approved": false,
+    "allowed_statuses": [
+      "verified"
+    ],
+    "require_admin_approval": true,
+    "require_official_source": true,
+    "require_verification_date": true,
+    "require_source_document_reference": true,
+    "block_null_cutoff_values": true,
+    "block_unverified_records": true,
+    "block_provisional_records": true,
+    "block_withdrawn_records": true,
+    "block_superseded_records": true,
+    "block_unapproved_records": true
+  },
+  "disclaimer": {
+    "enabled": true,
+    "text": "This dataset contains historical NEET UG 2024-25 qualifying and admission cutoff information. Qualifying marks, qualifying percentiles, All India Ranks, state ranks and college closing ranks are different measures and must not be treated as interchangeable. Admission cutoffs depend on the applicable institution, quota, category, counselling authority and counselling round. Verify all information against the relevant official examination and counselling authority records. Historical cutoffs do not guarantee admission in any subsequent academic year."
   }
 }

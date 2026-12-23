@@ -1,0 +1,493 @@
+{
+  "$schema": "../../../../../schemas/engineering-ug-important-dates.schema.json",
+  "version": "2.0.0",
+  "metadata": {
+    "dataset_id": "ENGINEERING-UG-IMPORTANT-DATES-2026-27",
+    "project": "MedOrbits Global",
+    "category": "engineering",
+    "level": "undergraduate",
+    "academic_year": "2026-27",
+    "status": "current_cycle",
+    "verification_status": "pending",
+    "last_updated": null,
+    "timezone": "Asia/Kolkata",
+    "language": "en",
+    "description": "Official examination, application, result, counselling, choice-filling, allotment and admission reporting dates for undergraduate engineering admissions in India for 2026-27."
+  },
+  "supported_courses": [
+    "BE",
+    "BTECH",
+    "INTEGRATED_BTECH",
+    "DUAL_DEGREE",
+    "BTECH_MTECH",
+    "OTHER"
+  ],
+  "examination_authorities": [
+    "NTA",
+    "JAB",
+    "BITS",
+    "VIT",
+    "SRM",
+    "MANIPAL",
+    "COMEDK",
+    "STATE_CET_AUTHORITIES",
+    "UNIVERSITIES",
+    "INSTITUTIONS",
+    "OTHER"
+  ],
+  "counselling_authorities": [
+    "JOSAA",
+    "CSAB",
+    "STATE_COUNSELLING_AUTHORITIES",
+    "UNIVERSITY_COUNSELLING_AUTHORITIES",
+    "INSTITUTIONAL_ADMISSION_AUTHORITIES",
+    "OTHER"
+  ],
+  "date_statuses": [
+    "announced",
+    "tentative",
+    "revised",
+    "postponed",
+    "cancelled",
+    "completed",
+    "unannounced",
+    "under_verification"
+  ],
+  "event_types": [
+    "NOTIFICATION",
+    "APPLICATION_START",
+    "APPLICATION_DEADLINE",
+    "FEE_PAYMENT_DEADLINE",
+    "APPLICATION_CORRECTION",
+    "ADMIT_CARD",
+    "EXAM_CITY_INTIMATION",
+    "EXAMINATION",
+    "ANSWER_KEY",
+    "ANSWER_KEY_OBJECTION",
+    "RESULT",
+    "RANK_LIST",
+    "COUNSELLING_REGISTRATION",
+    "DOCUMENT_VERIFICATION",
+    "CHOICE_FILLING",
+    "CHOICE_LOCKING",
+    "SEAT_ALLOTMENT",
+    "SEAT_ACCEPTANCE_FEE",
+    "REPORTING",
+    "WITHDRAWAL",
+    "ROUND_START",
+    "ROUND_END",
+    "INSTITUTE_REPORTING",
+    "CLASSES_COMMENCEMENT",
+    "OTHER"
+  ],
+  "examination_calendars": [
+    {
+      "examination": "JEE_MAIN",
+      "authority": "NTA",
+      "academic_year": "2026-27",
+      "applicable_courses": [
+        "BE",
+        "BTECH",
+        "OTHER"
+      ],
+      "official_portal": "https://jeemain.nta.nic.in",
+      "events": [],
+      "notes": [
+        "Maintain separate records for each examination session.",
+        "Record application, correction, city-intimation, admit-card, examination, answer-key and result dates independently.",
+        "Distinguish announced dates from tentative dates and revised schedules."
+      ],
+      "verification_status": "pending"
+    },
+    {
+      "examination": "JEE_ADVANCED",
+      "authority": "JAB",
+      "academic_year": "2026-27",
+      "applicable_courses": [
+        "BE",
+        "BTECH",
+        "DUAL_DEGREE",
+        "INTEGRATED_BTECH",
+        "BTECH_MTECH"
+      ],
+      "official_portal": "https://jeeadv.ac.in",
+      "events": [],
+      "notes": [
+        "Maintain examination dates separately from JEE Main dates.",
+        "Record registration eligibility, application, admit card, examination, response sheet, answer key and result events separately.",
+        "Do not infer IIT counselling dates from the examination schedule."
+      ],
+      "verification_status": "pending"
+    },
+    {
+      "examination": "BITSAT",
+      "authority": "BITS",
+      "academic_year": "2026-27",
+      "applicable_courses": [
+        "BE",
+        "BTECH",
+        "OTHER"
+      ],
+      "official_portal": null,
+      "events": [],
+      "notes": [
+        "Record separate session dates where multiple sessions are offered.",
+        "Maintain application and admission preference deadlines separately.",
+        "Verify all dates against the official BITS admission brochure."
+      ],
+      "verification_status": "pending"
+    },
+    {
+      "examination": "VITEEE",
+      "authority": "VIT",
+      "academic_year": "2026-27",
+      "applicable_courses": [
+        "BE",
+        "BTECH",
+        "OTHER"
+      ],
+      "official_portal": null,
+      "events": [],
+      "notes": [
+        "Record application, examination, result, rank and counselling events separately.",
+        "Verify the official institutional admission calendar."
+      ],
+      "verification_status": "pending"
+    },
+    {
+      "examination": "SRMJEEE",
+      "authority": "SRM",
+      "academic_year": "2026-27",
+      "applicable_courses": [
+        "BE",
+        "BTECH",
+        "OTHER"
+      ],
+      "official_portal": null,
+      "events": [],
+      "notes": [
+        "Maintain separate event records for each examination phase.",
+        "Verify institutional admission and counselling dates independently."
+      ],
+      "verification_status": "pending"
+    },
+    {
+      "examination": "MET",
+      "authority": "MANIPAL",
+      "academic_year": "2026-27",
+      "applicable_courses": [
+        "BE",
+        "BTECH",
+        "OTHER"
+      ],
+      "official_portal": null,
+      "events": [],
+      "notes": [
+        "Record each examination phase separately where applicable.",
+        "Verify application, examination, result and counselling dates from the official portal."
+      ],
+      "verification_status": "pending"
+    },
+    {
+      "examination": "COMEDK_UGET",
+      "authority": "COMEDK",
+      "academic_year": "2026-27",
+      "applicable_courses": [
+        "BE",
+        "BTECH"
+      ],
+      "official_portal": null,
+      "events": [],
+      "notes": [
+        "Record application, correction, admit-card, examination, answer-key, result and counselling events.",
+        "Keep COMEDK counselling separate from KCET and other Karnataka admission routes."
+      ],
+      "verification_status": "pending"
+    },
+    {
+      "examination": "STATE_CET",
+      "authority": "STATE_CET_AUTHORITIES",
+      "academic_year": "2026-27",
+      "applicable_courses": [
+        "BE",
+        "BTECH",
+        "OTHER"
+      ],
+      "examinations": [
+        "MHT_CET",
+        "KCET",
+        "WBJEE",
+        "AP_EAPCET",
+        "TS_EAPCET",
+        "KEAM",
+        "OJEE",
+        "ASSAM_CEE"
+      ],
+      "official_portal": null,
+      "events": [],
+      "notes": [
+        "Maintain an independent calendar for every state examination.",
+        "Do not treat state examination schedules as interchangeable.",
+        "Separate examination dates from state counselling registration and allotment schedules.",
+        "Verify domicile, category and document-verification schedules from the relevant state authority."
+      ],
+      "verification_status": "pending"
+    },
+    {
+      "examination": "UNIVERSITY_ENTRANCE_EXAM",
+      "authority": "UNIVERSITIES",
+      "academic_year": "2026-27",
+      "applicable_courses": [
+        "BE",
+        "BTECH",
+        "INTEGRATED_BTECH",
+        "DUAL_DEGREE",
+        "BTECH_MTECH",
+        "OTHER"
+      ],
+      "official_portal": null,
+      "events": [],
+      "notes": [
+        "University-specific application and examination calendars must be maintained separately.",
+        "Do not infer admission dates from another university's calendar."
+      ],
+      "verification_status": "pending"
+    },
+    {
+      "examination": "INSTITUTIONAL_EXAM",
+      "authority": "INSTITUTIONS",
+      "academic_year": "2026-27",
+      "applicable_courses": [
+        "BE",
+        "BTECH",
+        "INTEGRATED_BTECH",
+        "DUAL_DEGREE",
+        "BTECH_MTECH",
+        "OTHER"
+      ],
+      "official_portal": null,
+      "events": [],
+      "notes": [
+        "Institution-specific application, examination, merit-list and admission dates must be recorded independently.",
+        "Verify the applicable programme and campus before publishing dates."
+      ],
+      "verification_status": "pending"
+    }
+  ],
+  "counselling_calendars": [
+    {
+      "counselling": "JOSAA",
+      "authority": "JOSAA",
+      "academic_year": "2026-27",
+      "applicable_courses": [
+        "BE",
+        "BTECH",
+        "DUAL_DEGREE",
+        "INTEGRATED_BTECH",
+        "BTECH_MTECH"
+      ],
+      "official_portal": "https://josaa.nic.in",
+      "events": [],
+      "notes": [
+        "Record registration, choice filling, choice locking, each round of seat allocation, fee payment and reporting separately.",
+        "Keep IIT, NIT, IIIT and other participating institute eligibility conditions distinct.",
+        "Do not assume the same eligibility or seat-allocation rules apply to every participating institution."
+      ],
+      "verification_status": "pending"
+    },
+    {
+      "counselling": "CSAB",
+      "authority": "CSAB",
+      "academic_year": "2026-27",
+      "applicable_courses": [
+        "BE",
+        "BTECH",
+        "OTHER"
+      ],
+      "official_portal": "https://csab.nic.in",
+      "events": [],
+      "notes": [
+        "Maintain CSAB special-round dates separately from JoSAA rounds.",
+        "Record registration, choice filling, allotment, fee payment and reporting independently.",
+        "Verify eligibility and participation conditions for each CSAB process."
+      ],
+      "verification_status": "pending"
+    },
+    {
+      "counselling": "STATE_COUNSELLING",
+      "authority": "STATE_COUNSELLING_AUTHORITIES",
+      "academic_year": "2026-27",
+      "applicable_courses": [
+        "BE",
+        "BTECH",
+        "OTHER"
+      ],
+      "official_portal": null,
+      "events": [],
+      "notes": [
+        "Maintain separate calendars for each state and counselling authority.",
+        "Record domicile verification, category verification, registration, choice filling, allotment and reporting independently.",
+        "Do not assume a common national state-counselling schedule."
+      ],
+      "verification_status": "pending"
+    },
+    {
+      "counselling": "INSTITUTIONAL_COUNSELLING",
+      "authority": "INSTITUTIONAL_ADMISSION_AUTHORITIES",
+      "academic_year": "2026-27",
+      "applicable_courses": [
+        "BE",
+        "BTECH",
+        "INTEGRATED_BTECH",
+        "DUAL_DEGREE",
+        "BTECH_MTECH",
+        "OTHER"
+      ],
+      "official_portal": null,
+      "events": [],
+      "notes": [
+        "Maintain institution-wise and programme-wise admission schedules.",
+        "Record application, merit list, counselling, fee payment and final reporting dates separately."
+      ],
+      "verification_status": "pending"
+    }
+  ],
+  "event_record_schema": {
+    "required_fields": [
+      "event_id",
+      "academic_year",
+      "event_type",
+      "title",
+      "authority",
+      "status",
+      "source",
+      "verification_status"
+    ],
+    "fields": {
+      "event_id": null,
+      "academic_year": "2026-27",
+      "event_type": null,
+      "title": null,
+      "description": null,
+      "examination": null,
+      "counselling": null,
+      "authority": null,
+      "course": null,
+      "state": null,
+      "institution_id": null,
+      "round": null,
+      "start_date": null,
+      "end_date": null,
+      "start_time": null,
+      "end_time": null,
+      "timezone": "Asia/Kolkata",
+      "date_status": "unannounced",
+      "status": "unannounced",
+      "original_date": null,
+      "revised_date": null,
+      "revision_reason": null,
+      "source": {
+        "authority": null,
+        "title": null,
+        "url": null,
+        "publication_date": null,
+        "page_number": null,
+        "document_checksum": null
+      },
+      "verification_status": "pending",
+      "last_verified_at": null,
+      "notes": []
+    }
+  },
+  "date_management_rules": {
+    "timezone": "Asia/Kolkata",
+    "date_format": "YYYY-MM-DD",
+    "datetime_format": "ISO-8601",
+    "preserve_original_announced_dates": true,
+    "preserve_revised_dates": true,
+    "record_revision_reason": true,
+    "distinguish_tentative_and_confirmed_dates": true,
+    "distinguish_examination_and_counselling_dates": true,
+    "distinguish_application_and_fee_deadlines": true,
+    "distinguish_result_and_rank_list_publication": true,
+    "distinguish_choice_filling_and_choice_locking": true,
+    "distinguish_allotment_and_reporting": true,
+    "maintain_separate_state_calendars": true,
+    "maintain_separate_institutional_calendars": true,
+    "official_notification_required_for_publication": true,
+    "unverified_dates_publishable": false
+  },
+  "official_sources": [
+    {
+      "source_id": "SRC-NTA-JEE",
+      "authority": "NTA",
+      "title": "JEE Main Official Portal",
+      "url": "https://jeemain.nta.nic.in",
+      "source_type": "examination"
+    },
+    {
+      "source_id": "SRC-JAB",
+      "authority": "JAB",
+      "title": "JEE Advanced Official Portal",
+      "url": "https://jeeadv.ac.in",
+      "source_type": "examination"
+    },
+    {
+      "source_id": "SRC-JOSAA",
+      "authority": "JOSAA",
+      "title": "JoSAA Counselling Portal",
+      "url": "https://josaa.nic.in",
+      "source_type": "counselling"
+    },
+    {
+      "source_id": "SRC-CSAB",
+      "authority": "CSAB",
+      "title": "CSAB Counselling Portal",
+      "url": "https://csab.nic.in",
+      "source_type": "counselling"
+    },
+    {
+      "source_id": "SRC-NTA",
+      "authority": "NTA",
+      "title": "National Testing Agency",
+      "url": "https://nta.ac.in",
+      "source_type": "official_notifications"
+    },
+    {
+      "source_id": "SRC-AICTE",
+      "authority": "AICTE",
+      "title": "All India Council for Technical Education",
+      "url": "https://www.aicte-india.org",
+      "source_type": "regulatory"
+    }
+  ],
+  "data_quality": {
+    "verification_status": "pending",
+    "last_verified_at": null,
+    "official_source_required": true,
+    "original_notification_required": true,
+    "revised_schedule_tracking_required": true,
+    "examination_calendar_review_required": true,
+    "counselling_calendar_review_required": true,
+    "state_calendar_review_required": true,
+    "institution_calendar_review_required": true,
+    "unannounced_dates_must_remain_null": true,
+    "review_notes": [
+      "No dates are populated until verified against the relevant official 2026-27 notification.",
+      "Examination and counselling schedules are published by different authorities.",
+      "JoSAA and CSAB schedules must be maintained separately.",
+      "State CET and state counselling schedules must be maintained independently.",
+      "Institution-specific admission schedules must not be inferred from national examination calendars.",
+      "Revised notifications supersede earlier schedules only for the affected events.",
+      "Preserve original dates and revision history for auditability.",
+      "Do not publish tentative dates as confirmed dates."
+    ]
+  },
+  "sources": [],
+  "integrity": {
+    "checksum_algorithm": "SHA-256",
+    "checksum": null,
+    "revision": 1,
+    "previous_revision": null
+  }
+}

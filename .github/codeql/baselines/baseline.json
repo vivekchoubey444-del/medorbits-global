@@ -1,178 +1,360 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "metadata": {
+  "schemaVersion": "1.0.0",
+  "baseline": {
+    "id": "MEDORBITS-CODEQL-BASELINE",
     "name": "MedOrbits Global CodeQL Security Baseline",
-    "version": "2.0.0",
-    "classification": "internal",
-    "status": "active",
-    "created_at": null,
-    "updated_at": null,
-    "maintainer": "MedOrbits Global",
-    "description": "Repository security finding baseline, remediation tracking, risk acceptance and exception governance."
-  },
-  "policy": {
-    "baseline_mode": "monitor",
-    "fail_on_new_findings": true,
-    "fail_on_critical_findings": true,
-    "fail_on_high_findings": true,
-    "allow_automatic_suppression": false,
-    "require_justification": true,
-    "require_owner": true,
-    "require_review_date": true,
-    "allow_expired_exceptions": false,
-    "allow_untracked_findings": false,
-    "require_baseline_comparison": true,
-    "require_audit_history": true,
-    "comparison_branch": "main",
-    "finding_identity_strategy": "stable_fingerprint"
+    "version": "1.0.0",
+    "project": "MedOrbits Global",
+    "projectVersion": "3.2.3",
+    "policy": "MO-CODEQL-BASELINE-001",
+    "status": "NOT_VERIFIED",
+    "createdDate": "2026-12-22",
+    "lastReviewedDate": null,
+    "description": "Initial security-analysis baseline for CodeQL scanning, alert triage, and vulnerability remediation.",
+    "owner": "MedOrbits Global Security Engineering",
+    "repository": "vivekchoubey444-del/medorbits-global",
+    "defaultBranch": null,
+    "sourceRevision": null
   },
   "analysis": {
-    "tool": "CodeQL",
-    "tool_version": null,
+    "platform": "GitHub CodeQL",
+    "enabled": true,
     "languages": [
-      "javascript",
-      "python"
+      {
+        "language": "javascript",
+        "enabled": true,
+        "frameworks": [
+          "Node.js",
+          "Express",
+          "React",
+          "Vite"
+        ],
+        "sourcePaths": [
+          "apps/web",
+          "controllers",
+          "routes",
+          "services",
+          "middleware",
+          "models",
+          "workers",
+          "scripts",
+          "server.js"
+        ],
+        "notes": "Confirm actual repository paths and CodeQL language detection before enforcing path-specific assumptions."
+      },
+      {
+        "language": "python",
+        "enabled": true,
+        "frameworks": [],
+        "sourcePaths": [],
+        "notes": "Analyze Python files when present. Empty source paths do not establish that Python source currently exists."
+      }
     ],
-    "queries": [],
-    "query_packs": [
-      "medorbits/javascript-security",
-      "medorbits/python-security"
-    ],
-    "severity_levels": [
-      "critical",
-      "high",
-      "medium",
-      "low",
-      "note"
-    ],
-    "last_analysis": null,
-    "last_commit": null,
-    "last_branch": null,
-    "sarif_artifact": null,
-    "analysis_status": "not_run"
+    "queryConfiguration": {
+      "suites": [
+        "security-extended",
+        "security-and-quality"
+      ],
+      "queryPacks": [],
+      "customQueries": [],
+      "customizations": [],
+      "disableDefaultQueries": false,
+      "notes": [
+        "Use supported CodeQL query suites for each detected language.",
+        "Verify query-suite compatibility with the selected CodeQL action version.",
+        "Do not silently exclude security queries to reduce alert counts.",
+        "Do not treat this JSON file as a native CodeQL workflow configuration."
+      ]
+    },
+    "triggerPolicy": {
+      "pullRequest": true,
+      "push": true,
+      "scheduled": true,
+      "manual": true,
+      "scheduleFrequency": "weekly",
+      "pullRequestBranches": [
+        "main"
+      ],
+      "notes": [
+        "The actual GitHub Actions workflow determines execution triggers.",
+        "Branch names must be aligned with repository configuration.",
+        "Scheduled and manual execution must be configured in the workflow."
+      ]
+    }
   },
-  "summary": {
-    "total_findings": 0,
-    "new_findings": 0,
-    "existing_findings": 0,
-    "critical": 0,
-    "high": 0,
-    "medium": 0,
-    "low": 0,
-    "note": 0,
-    "open": 0,
-    "in_progress": 0,
-    "accepted_risk": 0,
-    "false_positive": 0,
-    "accepted_exceptions": 0,
-    "expired_exceptions": 0,
-    "remediated": 0,
-    "reopened": 0
+  "severityPolicy": {
+    "critical": {
+      "priority": "P0",
+      "disposition": "BLOCK_RELEASE",
+      "remediationRequired": true,
+      "approvalRequired": true
+    },
+    "high": {
+      "priority": "P1",
+      "disposition": "BLOCK_RELEASE",
+      "remediationRequired": true,
+      "approvalRequired": true
+    },
+    "medium": {
+      "priority": "P2",
+      "disposition": "REVIEW_REQUIRED",
+      "remediationRequired": true,
+      "approvalRequired": true
+    },
+    "low": {
+      "priority": "P3",
+      "disposition": "REVIEW_REQUIRED",
+      "remediationRequired": true,
+      "approvalRequired": false
+    },
+    "note": {
+      "priority": "P4",
+      "disposition": "INFORMATIONAL",
+      "remediationRequired": false,
+      "approvalRequired": false
+    },
+    "unknown": {
+      "priority": "UNCLASSIFIED",
+      "disposition": "REVIEW_REQUIRED",
+      "remediationRequired": true,
+      "approvalRequired": true
+    }
   },
-  "findings": [],
-  "exceptions": [],
-  "history": [],
-  "validation": {
-    "require_unique_finding_ids": true,
-    "require_unique_fingerprints": true,
-    "require_valid_severity": true,
-    "require_explicit_status": true,
-    "require_exception_expiry": true,
-    "require_finding_owner": true,
-    "require_query_id": true,
-    "require_file_location": true,
-    "require_stable_fingerprint": true,
-    "require_valid_commit_reference": true,
-    "require_summary_consistency": true,
-    "require_history_entries": true,
-    "reject_unknown_fields": false,
-    "reject_duplicate_exceptions": true,
-    "reject_expired_exceptions": true
+  "baselinePolicy": {
+    "initialFindingCount": null,
+    "verifiedFindingCount": null,
+    "acceptedFindingCount": 0,
+    "suppressedFindingCount": 0,
+    "unresolvedFindingCount": null,
+    "baselineEstablished": false,
+    "baselineEvidence": null,
+    "baselineCommit": null,
+    "baselineDate": null,
+    "rules": [
+      "Do not assume that the initial repository has zero security findings.",
+      "Do not automatically accept existing findings as safe.",
+      "Do not suppress alerts merely because they predate the baseline.",
+      "Every accepted risk must have a documented justification and approval.",
+      "New critical and high findings block release.",
+      "Existing findings must remain visible until resolved or formally dispositioned.",
+      "Baseline updates must be traceable to a reviewed source revision.",
+      "Reassess findings when relevant source code changes.",
+      "Do not treat alert counts as proof of application security."
+    ]
   },
-  "finding_schema": {
-    "required_fields": [
-      "id",
-      "fingerprint",
-      "query_id",
-      "rule_id",
+  "findingManagement": {
+    "requiredFields": [
+      "alertId",
+      "ruleId",
+      "ruleName",
+      "language",
       "severity",
+      "filePath",
+      "lineNumber",
+      "firstDetected",
+      "lastDetected",
       "status",
-      "message",
-      "location",
-      "first_detected_at",
-      "last_detected_at",
-      "owner"
-    ],
-    "allowed_severities": [
-      "critical",
-      "high",
-      "medium",
-      "low",
-      "note"
-    ],
-    "allowed_statuses": [
-      "open",
-      "in_progress",
-      "accepted_risk",
-      "false_positive",
-      "remediated",
-      "reopened"
-    ],
-    "location_required_fields": [
-      "path",
-      "start_line"
-    ]
-  },
-  "exception_schema": {
-    "required_fields": [
-      "id",
-      "finding_id",
-      "reason",
-      "justification",
+      "disposition",
       "owner",
-      "approved_by",
-      "created_at",
-      "expires_at",
-      "review_date",
-      "status"
+      "remediation"
     ],
-    "allowed_reasons": [
-      "false_positive",
-      "accepted_business_risk",
-      "compensating_control",
-      "temporary_remediation_exception"
+    "allowedStatuses": [
+      "OPEN",
+      "IN_PROGRESS",
+      "FIXED",
+      "DISMISSED",
+      "REOPENED",
+      "NOT_VERIFIED"
     ],
-    "allowed_statuses": [
-      "pending",
-      "approved",
-      "rejected",
-      "expired",
-      "revoked"
+    "allowedDispositions": [
+      "REMEDIATE",
+      "ACCEPTED_RISK",
+      "FALSE_POSITIVE",
+      "DUPLICATE",
+      "NOT_APPLICABLE",
+      "PENDING_REVIEW"
     ],
-    "maximum_validity_days": 30,
-    "require_security_owner_approval": true
+    "acceptanceRequirements": {
+      "justificationRequired": true,
+      "securityApprovalRequired": true,
+      "expirationRequired": true,
+      "compensatingControlsRequired": true,
+      "reviewRequired": true
+    },
+    "dismissalPolicy": {
+      "automaticDismissal": false,
+      "requireHumanReview": true,
+      "requireDocumentedReason": true,
+      "preserveAuditHistory": true
+    }
   },
-  "history_schema": {
-    "required_fields": [
-      "event_id",
-      "event_type",
-      "timestamp",
-      "actor",
-      "description"
-    ],
-    "allowed_event_types": [
-      "baseline_created",
-      "analysis_completed",
-      "finding_added",
-      "finding_updated",
-      "finding_remediated",
-      "finding_reopened",
-      "exception_requested",
-      "exception_approved",
-      "exception_rejected",
-      "exception_expired",
-      "exception_revoked",
-      "baseline_updated"
+  "securityDomains": {
+    "injection": {
+      "enabled": true,
+      "reviewRequired": true
+    },
+    "authentication": {
+      "enabled": true,
+      "reviewRequired": true
+    },
+    "authorization": {
+      "enabled": true,
+      "reviewRequired": true
+    },
+    "pathTraversal": {
+      "enabled": true,
+      "reviewRequired": true
+    },
+    "crossSiteScripting": {
+      "enabled": true,
+      "reviewRequired": true
+    },
+    "crossSiteRequestForgery": {
+      "enabled": true,
+      "reviewRequired": true
+    },
+    "sensitiveDataExposure": {
+      "enabled": true,
+      "reviewRequired": true
+    },
+    "cryptography": {
+      "enabled": true,
+      "reviewRequired": true
+    },
+    "serverSideRequestForgery": {
+      "enabled": true,
+      "reviewRequired": true
+    },
+    "deserialization": {
+      "enabled": true,
+      "reviewRequired": true
+    },
+    "fileHandling": {
+      "enabled": true,
+      "reviewRequired": true
+    },
+    "databaseSecurity": {
+      "enabled": true,
+      "reviewRequired": true
+    },
+    "commandExecution": {
+      "enabled": true,
+      "reviewRequired": true
+    },
+    "secretsHandling": {
+      "enabled": true,
+      "reviewRequired": true
+    },
+    "insecureConfiguration": {
+      "enabled": true,
+      "reviewRequired": true
+    }
+  },
+  "exclusions": {
+    "paths": [],
+    "rules": [],
+    "queries": [],
+    "generatedCode": {
+      "excluded": false,
+      "reviewRequiredBeforeExclusion": true
+    },
+    "testCode": {
+      "excluded": false,
+      "reviewRequiredBeforeExclusion": true
+    },
+    "policy": [
+      "No blanket source-directory exclusions.",
+      "No security-query exclusions without documented technical justification.",
+      "All exclusions require security review.",
+      "Exclusions must be as narrow as possible.",
+      "Review exclusions periodically.",
+      "Do not exclude code solely because it is difficult to analyze."
     ]
+  },
+  "releaseGates": {
+    "blockOnCritical": true,
+    "blockOnHigh": true,
+    "requireMediumReview": true,
+    "requireSecurityApprovalForAcceptedRisk": true,
+    "requireBaselineVerification": true,
+    "requireSuccessfulAnalysis": true,
+    "allowMissingAnalysis": false,
+    "allowUnverifiedBaseline": false,
+    "requireRemediationEvidence": true,
+    "requireAuditTrail": true
+  },
+  "remediation": {
+    "critical": {
+      "target": "Immediate remediation before release",
+      "escalation": "Security and engineering leadership"
+    },
+    "high": {
+      "target": "Remediate before release",
+      "escalation": "Security and engineering owners"
+    },
+    "medium": {
+      "target": "Prioritized remediation under an approved security plan",
+      "escalation": "Security review"
+    },
+    "low": {
+      "target": "Track and remediate according to assessed risk",
+      "escalation": "Assigned engineering owner"
+    },
+    "note": {
+      "target": "Review when relevant to application security",
+      "escalation": "Not required by default"
+    }
+  },
+  "evidence": {
+    "required": true,
+    "directory": ".github/reports/production-build/evidence/security/",
+    "expectedRecords": [
+      "static-analysis-summary.json",
+      "security-summary.json"
+    ],
+    "requiredMetadata": [
+      "repository",
+      "commit",
+      "branch",
+      "workflowRunId",
+      "analysisTimestamp",
+      "toolVersion",
+      "querySuite",
+      "analyzedLanguages",
+      "findingSummary",
+      "executionStatus"
+    ],
+    "retention": {
+      "policy": "Follow the approved repository evidence-retention policy.",
+      "preserveReleaseEvidence": true,
+      "preserveSecurityIncidentEvidence": true
+    }
+  },
+  "governance": {
+    "reviewFrequency": "quarterly",
+    "reviewOnMajorSecurityChange": true,
+    "reviewOnCodeQLConfigurationChange": true,
+    "reviewOnMajorDependencyChange": true,
+    "reviewOnNewLanguageIntroduction": true,
+    "reviewOnReleasePolicyChange": true,
+    "requiredApprovals": [
+      "Security Reviewer",
+      "Engineering Owner"
+    ],
+    "changeControl": {
+      "requirePullRequest": true,
+      "requireReview": true,
+      "requireChangeDescription": true,
+      "requireEvidenceForBaselineUpdates": true
+    }
+  },
+  "validation": {
+    "jsonSyntax": "REQUIRED",
+    "schemaValidation": "RECOMMENDED",
+    "repositoryPathVerification": "REQUIRED",
+    "codeqlWorkflowCompatibility": "REQUIRED",
+    "baselineFindingVerification": "REQUIRED",
+    "status": "NOT_VERIFIED"
   }
 }

@@ -1,0 +1,166 @@
+{
+  "$schema": "https://json.schemastore.org/package.json",
+  "name": "@medorbits/law-ug-education",
+  "version": "3.2.2",
+  "private": true,
+  "license": "UNLICENSED",
+  "type": "module",
+  "description": "MedOrbits Global undergraduate law education datasets covering admission counselling, eligibility, examination cutoffs, important dates, official notifications and seat matrices.",
+  "homepage": "https://medorbits.in",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/vivekchoubey366-dot/MedOrbits-global.git",
+    "directory": "data/education/law/ug"
+  },
+  "engines": {
+    "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
+    "npm": ">=10.9.0"
+  },
+  "packageManager": "npm@10.9.0",
+  "sideEffects": false,
+  "main": "./manifest.json",
+  "exports": {
+    ".": "./manifest.json",
+    "./package": "./package.json",
+    "./manifest": "./manifest.json",
+    "./counselling": "./counselling.json",
+    "./cutoffs": "./cutoffs.json",
+    "./eligibility": "./eligibility.json",
+    "./important-dates": "./important-dates.json",
+    "./official-notifications": "./official-notifications.json",
+    "./seat-matrix": "./seat-matrix.json",
+    "./2026-27/counselling": "./2026-27/counselling.json",
+    "./2026-27/cutoffs": "./2026-27/cutoffs.json",
+    "./2026-27/eligibility": "./2026-27/eligibility.json",
+    "./2026-27/important-dates": "./2026-27/important-dates.json",
+    "./2026-27/official-notifications": "./2026-27/official-notifications.json",
+    "./2026-27/seat-matrix": "./2026-27/seat-matrix.json",
+    "./2025-26/*": "./2025-26/*"
+  },
+  "files": [
+    "manifest.json",
+    "package.json",
+    "README.md",
+    "2025-26/",
+    "2026-27/",
+    "schemas/"
+  ],
+  "medorbits": {
+    "module_id": "MO-EDUCATION-LAW-UG",
+    "module_type": "education",
+    "category": "law",
+    "level": "ug",
+    "version": "3.2.2",
+    "data_format": "JSON",
+    "schema_standard": "JSON Schema Draft 2020-12",
+    "academic_years": {
+      "current": "2026-27",
+      "previous": "2025-26",
+      "current_status": "current_cycle",
+      "historical_status": "historical",
+      "preserve_historical_data": true,
+      "historical_data_immutable": true
+    },
+    "programmes": [
+      "BA_LLB",
+      "BBA_LLB",
+      "BSC_LLB",
+      "BCOM_LLB",
+      "BLS_LLB",
+      "LLB_INTEGRATED",
+      "OTHER"
+    ],
+    "entrance_examinations": [
+      "CLAT_UG",
+      "AILET_UG",
+      "CUET_UG",
+      "MH_CET_LAW",
+      "KLEE",
+      "TS_LAWCET",
+      "AP_LAWCET",
+      "TG_LAWCET",
+      "RULET",
+      "ULSAT",
+      "SLAT",
+      "UNIVERSITY_ENTRANCE_EXAM",
+      "INSTITUTIONAL_EXAM",
+      "MERIT_BASED",
+      "OTHER"
+    ],
+    "datasets": [
+      "counselling",
+      "cutoffs",
+      "eligibility",
+      "important-dates",
+      "official-notifications",
+      "seat-matrix"
+    ],
+    "dataset_directory": "2026-27",
+    "schema_directory": "../../schemas",
+    "manifest": "manifest.json",
+    "governance": {
+      "policy_id": "MO-DATA-PACKAGE-001",
+      "require_official_sources": true,
+      "require_source_traceability": true,
+      "require_academic_year_consistency": true,
+      "require_historical_preservation": true,
+      "allow_unverified_publication": false,
+      "allow_fabricated_cutoffs": false,
+      "allow_fabricated_seat_counts": false,
+      "allow_fabricated_admission_dates": false,
+      "separate_financial_data": true
+    },
+    "authority_separation": {
+      "clat": "Consortium of National Law Universities",
+      "ailet": "National Law University Delhi",
+      "cuet_ug": "National Testing Agency",
+      "state_examinations": "Respective state examination authorities",
+      "admission_authorities": "Participating universities and authorized counselling bodies"
+    },
+    "data_separation": {
+      "education_data": [
+        "academic eligibility",
+        "examination information",
+        "qualifying criteria",
+        "admission cutoffs",
+        "counselling processes",
+        "admission schedules",
+        "seat matrices",
+        "official admission notifications"
+      ],
+      "fee_data_location": "data/fees/law/ug",
+      "financial_data_included": false
+    },
+    "validation": {
+      "strict_json": true,
+      "strict_schema_validation": true,
+      "manifest_validation": true,
+      "reference_validation": true,
+      "academic_year_validation": true,
+      "source_validation": true,
+      "cross_dataset_validation": true,
+      "financial_data_separation_validation": true,
+      "checksum_validation": true
+    }
+  },
+  "scripts": {
+    "check:package": "node -e \"JSON.parse(require('fs').readFileSync('data/education/law/ug/package.json','utf8'))\"",
+    "check:manifest": "python -m json.tool data/education/law/ug/manifest.json",
+    "check:counselling": "python -m json.tool data/education/law/ug/2026-27/counselling.json",
+    "check:cutoffs": "python -m json.tool data/education/law/ug/2026-27/cutoffs.json",
+    "check:eligibility": "python -m json.tool data/education/law/ug/2026-27/eligibility.json",
+    "check:important-dates": "python -m json.tool data/education/law/ug/2026-27/important-dates.json",
+    "check:notifications": "python -m json.tool data/education/law/ug/2026-27/official-notifications.json",
+    "check:seat-matrix": "python -m json.tool data/education/law/ug/2026-27/seat-matrix.json",
+    "check:json": "npm run check:manifest && npm run check:counselling && npm run check:cutoffs && npm run check:eligibility && npm run check:important-dates && npm run check:notifications && npm run check:seat-matrix",
+    "validate": "npm run check:package && npm run check:json",
+    "test": "npm run validate",
+    "ci": "npm run validate"
+  },
+  "dependencies": {},
+  "devDependencies": {},
+  "publishConfig": {
+    "access": "restricted"
+  },
+  "last_updated": null
+}

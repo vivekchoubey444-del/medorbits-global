@@ -1,0 +1,349 @@
+{
+  "$schema": "../../../../schemas/engineering-pg-counselling.schema.json",
+  "version": "2.0.0",
+  "metadata": {
+    "dataset_id": "ENGINEERING-PG-COUNSELLING-2026-27",
+    "project": "MedOrbits Global",
+    "category": "engineering",
+    "level": "postgraduate",
+    "academic_year": "2026-2027",
+    "status": "current_cycle",
+    "verification_status": "pending",
+    "last_updated": null,
+    "timezone": "Asia/Kolkata",
+    "language": "en",
+    "description": "Postgraduate engineering admission counselling authorities, registration procedures, choice filling, seat allotment, document verification, reporting and admission processes."
+  },
+  "supported_courses": [
+    "MTECH",
+    "ME",
+    "MS_ENGINEERING",
+    "INTEGRATED_MTECH",
+    "MTECH_RESEARCH",
+    "PG_DIPLOMA_ENGINEERING",
+    "OTHER"
+  ],
+  "entrance_examinations": [
+    "GATE",
+    "CEED",
+    "CUET_PG",
+    "TANCET",
+    "AP_PGECET",
+    "TS_PGECET",
+    "KARNATAKA_PGCET",
+    "WBUT_PGET",
+    "OJEE_PG",
+    "UNIVERSITY_ENTRANCE_EXAM",
+    "INSTITUTIONAL_EXAM",
+    "MERIT_BASED",
+    "OTHER"
+  ],
+  "counselling_overview": {
+    "central_counselling": [],
+    "national_counselling": [],
+    "state_counselling": [],
+    "university_counselling": [],
+    "institutional_counselling": [],
+    "private_institution_counselling": [],
+    "sponsored_candidate_admission": [],
+    "part_time_and_working_professional_admission": []
+  },
+  "authorities": [],
+  "counselling_processes": [
+    {
+      "process_id": "CC-001",
+      "name": "Centralized Postgraduate Engineering Admission",
+      "authority": null,
+      "applicable_courses": [
+        "MTECH",
+        "ME",
+        "OTHER"
+      ],
+      "entrance_examinations": [
+        "GATE"
+      ],
+      "participating_institutions": [],
+      "registration_required": null,
+      "choice_filling_required": null,
+      "seat_allotment_required": null,
+      "document_verification_required": null,
+      "reporting_mode": null,
+      "official_website": null,
+      "source_urls": [],
+      "verification_status": "pending"
+    },
+    {
+      "process_id": "CC-002",
+      "name": "State-Level Postgraduate Engineering Admission",
+      "authority": null,
+      "applicable_courses": [
+        "MTECH",
+        "ME",
+        "OTHER"
+      ],
+      "entrance_examinations": [
+        "STATE_ENTRANCE_EXAM",
+        "GATE",
+        "OTHER"
+      ],
+      "participating_institutions": [],
+      "registration_required": null,
+      "choice_filling_required": null,
+      "seat_allotment_required": null,
+      "document_verification_required": null,
+      "reporting_mode": null,
+      "official_website": null,
+      "source_urls": [],
+      "verification_status": "pending"
+    },
+    {
+      "process_id": "CC-003",
+      "name": "Institution-Level Postgraduate Engineering Admission",
+      "authority": null,
+      "applicable_courses": [
+        "MTECH",
+        "ME",
+        "MS_ENGINEERING",
+        "INTEGRATED_MTECH",
+        "MTECH_RESEARCH",
+        "OTHER"
+      ],
+      "entrance_examinations": [
+        "GATE",
+        "UNIVERSITY_ENTRANCE_EXAM",
+        "INSTITUTIONAL_EXAM",
+        "MERIT_BASED",
+        "OTHER"
+      ],
+      "participating_institutions": [],
+      "registration_required": null,
+      "choice_filling_required": null,
+      "seat_allotment_required": null,
+      "document_verification_required": null,
+      "reporting_mode": null,
+      "official_website": null,
+      "source_urls": [],
+      "verification_status": "pending"
+    }
+  ],
+  "registration": {
+    "registration_required": null,
+    "registration_start_date": null,
+    "registration_end_date": null,
+    "application_fee": {
+      "amount": null,
+      "currency": "INR",
+      "category_wise_fees": [],
+      "refund_policy": null,
+      "source_urls": []
+    },
+    "registration_portals": [],
+    "required_information": [
+      "Candidate details",
+      "Academic qualifications",
+      "Entrance examination details",
+      "Category and reservation details where applicable",
+      "Contact information"
+    ]
+  },
+  "choice_filling": {
+    "enabled": null,
+    "start_date": null,
+    "end_date": null,
+    "choice_locking_required": null,
+    "auto_locking_policy": null,
+    "modification_allowed": null,
+    "participating_institutions": [],
+    "available_specializations": [],
+    "source_urls": []
+  },
+  "allotment": {
+    "rounds": [],
+    "mock_allotment_available": null,
+    "upgrade_option_available": null,
+    "freeze_option_available": null,
+    "float_option_available": null,
+    "slide_option_available": null,
+    "seat_acceptance_fee": {
+      "amount": null,
+      "currency": "INR",
+      "refund_policy": null,
+      "source_urls": []
+    },
+    "allotment_results": []
+  },
+  "document_verification": {
+    "required": null,
+    "mode": null,
+    "verification_authorities": [],
+    "documents": [
+      {
+        "document": "Class 10 certificate or equivalent",
+        "mandatory": null,
+        "applicability": "As specified by the admitting authority"
+      },
+      {
+        "document": "Class 12 certificate or equivalent",
+        "mandatory": null,
+        "applicability": "As specified by the admitting authority"
+      },
+      {
+        "document": "Bachelor's degree certificate",
+        "mandatory": null,
+        "applicability": "For applicable postgraduate engineering programmes"
+      },
+      {
+        "document": "Bachelor's degree semester-wise mark sheets",
+        "mandatory": null,
+        "applicability": "As specified by the institution"
+      },
+      {
+        "document": "GATE scorecard",
+        "mandatory": null,
+        "applicability": "For GATE-based admissions"
+      },
+      {
+        "document": "Entrance examination admit card",
+        "mandatory": null,
+        "applicability": "Where required"
+      },
+      {
+        "document": "Category certificate",
+        "mandatory": null,
+        "applicability": "For candidates claiming applicable reservation"
+      },
+      {
+        "document": "EWS certificate",
+        "mandatory": null,
+        "applicability": "For candidates claiming EWS reservation"
+      },
+      {
+        "document": "OBC-NCL certificate",
+        "mandatory": null,
+        "applicability": "For candidates claiming OBC-NCL reservation"
+      },
+      {
+        "document": "PwD certificate",
+        "mandatory": null,
+        "applicability": "For candidates claiming applicable disability reservation"
+      },
+      {
+        "document": "Domicile certificate",
+        "mandatory": null,
+        "applicability": "Where required by state or institutional rules"
+      },
+      {
+        "document": "Transfer or migration certificate",
+        "mandatory": null,
+        "applicability": "Where required by the admitting institution"
+      },
+      {
+        "document": "Character certificate",
+        "mandatory": null,
+        "applicability": "Where required"
+      },
+      {
+        "document": "Photo identity proof",
+        "mandatory": null,
+        "applicability": "As specified by the admitting authority"
+      },
+      {
+        "document": "Passport-size photographs",
+        "mandatory": null,
+        "applicability": "As specified by the admitting authority"
+      },
+      {
+        "document": "Sponsorship or employer certificate",
+        "mandatory": null,
+        "applicability": "For applicable sponsored or employer-supported programmes"
+      },
+      {
+        "document": "Experience certificate",
+        "mandatory": null,
+        "applicability": "Where required for professional or sponsored programmes"
+      }
+    ],
+    "source_urls": []
+  },
+  "reporting_and_admission": {
+    "reporting_required": null,
+    "reporting_mode": null,
+    "reporting_start_date": null,
+    "reporting_end_date": null,
+    "institution_reporting_details": [],
+    "original_documents_required": null,
+    "admission_confirmation_required": null,
+    "tuition_fee_payment_required": null,
+    "withdrawal_policy": null,
+    "non_reporting_consequences": null,
+    "source_urls": []
+  },
+  "special_admission_categories": [
+    "GATE_QUALIFIED",
+    "NON_GATE",
+    "SPONSORED",
+    "PART_TIME",
+    "INSTITUTE_FUNDED",
+    "INDUSTRY_SPONSORED",
+    "INTERNATIONAL",
+    "NRI",
+    "OTHER"
+  ],
+  "reservation_and_quotas": {
+    "categories": [
+      "GENERAL",
+      "EWS",
+      "OBC_NCL",
+      "SC",
+      "ST",
+      "PWD",
+      "STATE_QUOTA",
+      "INSTITUTIONAL_QUOTA",
+      "SPONSORED_QUOTA",
+      "OTHER"
+    ],
+    "rules": [],
+    "institution_specific_reservations": [],
+    "source_urls": []
+  },
+  "fees_and_payments": {
+    "counselling_fee": null,
+    "registration_fee": null,
+    "seat_acceptance_fee": null,
+    "institute_admission_fee": null,
+    "security_deposit": null,
+    "refund_rules": [],
+    "currency": "INR",
+    "source_urls": []
+  },
+  "important_links": {
+    "official_counselling_portals": [],
+    "official_institution_portals": [],
+    "official_entrance_examination_portals": [],
+    "official_information_bulletins": [],
+    "official_notifications": []
+  },
+  "rounds": [],
+  "sources": [],
+  "data_quality": {
+    "official_source_verified": false,
+    "institution_rules_verified": false,
+    "fee_details_verified": false,
+    "dates_verified": false,
+    "eligibility_cross_checked": false,
+    "last_verified_at": null,
+    "review_notes": [
+      "Do not assume all postgraduate engineering programmes use GATE.",
+      "Centralized, state-level and institutional admission processes must remain separate.",
+      "GATE-based admission and institute-specific non-GATE admission requirements must be recorded independently.",
+      "Sponsored, part-time and research programmes may have additional eligibility and documentation requirements.",
+      "Do not publish unverified counselling dates, fees, seat availability or allotment results."
+    ]
+  },
+  "integrity": {
+    "checksum_algorithm": "SHA-256",
+    "checksum": null,
+    "revision": 1,
+    "previous_revision": null
+  }
+}

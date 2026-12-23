@@ -2,36 +2,66 @@
 
 **Directory:** `/tools/environment/`  
 **Package:** MedOrbits Global  
-**Documentation Version:** 1.0.0  
+**Documentation Version:** 2.0.0  
+**Project Version:** 4.1.0  
 **Policy:** MO-ENVIRONMENT-TOOLKIT-001  
 **Status:** Active Development  
 **Runtime:** Node.js `^22.19.0 || ^24.0.0 || >=26.0.0`  
-**Package Manager:** npm `>=10.9.0`
+**Package Manager:** npm `>=10.9.0`  
+**Database Standard:** PostgreSQL  
+**License:** UNLICENSED
 
 —
 
 ## 1. Purpose
 
-The MedOrbits Environment Management Toolkit provides a centralized collection of utilities for discovering, reading, validating, securing, repairing, backing up, and reporting application environment configuration.
+The MedOrbits Environment Management Toolkit provides a centralized collection of utilities for discovering, reading, validating, securing, repairing, backing up, synchronizing, and reporting application environment configuration.
+
+The toolkit establishes a consistent operational interface for environment management across:
+
+- Local development
+- Automated testing
+- Continuous integration
+- Staging deployments
+- Production deployments
+- Administrative maintenance
+- Configuration recovery
 
 Its objectives are to:
 
-- Discover environment files and configuration variables.
-- Read environment configuration without exposing secrets.
-- Validate configuration against a centralized JSON Schema.
-- Detect missing, malformed, duplicated, and unsafe configuration.
-- Identify environment-file permission and repository-exposure risks.
-- Generate consistent environment templates from schemas.
-- Back up environment files using authenticated encryption.
-- Repair supported configuration issues through controlled operations.
-- Generate machine-readable and human-readable audit reports.
-- Support local development, CI, staging, and production workflows.
+1. Discover environment files and declared variable names.
+2. Read configuration without unnecessarily exposing secrets.
+3. Validate configuration against a centralized JSON Schema.
+4. Detect missing, malformed, duplicated, and unsupported configuration.
+5. Identify environment-file permission and repository-exposure risks.
+6. Generate consistent environment templates from the central schema.
+7. Create encrypted backups of protected environment files.
+8. Perform approved configuration repairs.
+9. Generate sanitized machine-readable and human-readable reports.
+10. Integrate environment checks into CI/CD workflows.
 
-The toolkit must not expose secret values in terminal output, reports, logs, or CI artifacts.
+### Security principle
+
+Environment values are sensitive by default unless explicitly classified otherwise.
+
+The toolkit must never expose secret values through:
+
+- Terminal output
+- Application logs
+- Error messages
+- JSON reports
+- Markdown reports
+- CI/CD artifacts
+- Debug output
+- Exception stack traces containing configuration values
+
+A variable name and its validation status may be reported without revealing its value.
 
 —
 
 ## 2. Directory Structure
+
+The intended directory structure is:
 
 ```text
 tools/
@@ -52,22 +82,35 @@ tools/
 
 | File | Responsibility |
 |—|—|
-| `environment-backup.js` | Creates encrypted backups of environment files. |
+| `environment-backup.js` | Creates authenticated encrypted backups of eligible environment files. |
 | `environment-discovery.js` | Discovers environment files and declared variable names. |
-| `environment-reader.js` | Reads and normalizes environment configuration. |
+| `environment-reader.js` | Reads and normalizes configuration using an explicit profile and precedence policy. |
 | `environment-repair.js` | Performs approved and controlled environment repairs. |
-| `environment-reporter.js` | Produces consolidated environment audit reports. |
+| `environment-reporter.js` | Produces consolidated sanitized environment audit reports. |
 | `environment-schema-sync.js` | Synchronizes environment templates with the central schema. |
-| `environment-security.js` | Audits environment-file security and exposure risks. |
-| `environment-validator.js` | Validates configuration against the environment schema. |
+| `environment-security.js` | Audits environment-file security and repository exposure. |
+| `environment-validator.js` | Validates environment configuration against the central schema. |
 
-Each utility should remain independently executable where practical and expose reusable functions only through documented module exports.
+### Implementation requirements
+
+Each utility should:
+
+- Be independently executable where practical.
+- Export documented reusable functions.
+- Use repository-root-relative path resolution.
+- Avoid modifying configuration during read-only operations.
+- Return consistent structured results.
+- Use explicit exit codes.
+- Avoid source-time side effects.
+- Avoid logging configuration values.
+
+The reader is the shared configuration-loading component. Other utilities should consume its documented interface rather than implementing competing parsing and precedence rules.
 
 —
 
 ## 3. Configuration Sources
 
-The toolkit uses the following configuration sources:
+The toolkit recognizes the following conventional configuration files:
 
 ```text
 Repository Root
@@ -78,6 +121,8 @@ Repository Root
 ├── .env.production
 ├── .env.test
 ├── .env.example
+├── .env.development.example
+├── .env.production.example
 │
 ├── config/
 │   └── environment.schema.json
@@ -92,7 +137,9 @@ Repository Root
     └── environment/
 ```
 
-### Environment-file classification
+This is a discovery convention, not a declaration that every file or directory already exists.
+
+### 3.1 Environment-file classification
 
 | File | Classification |
 |—|—|
@@ -104,9 +151,39 @@ Repository Root
 | `.env.example` | Non-secret configuration template |
 | `.env.*.example` | Non-secret configuration template |
 
-Template files must never contain production credentials, access tokens, private keys, or real passwords.
+### 3.2 Configuration precedence
 
-The actual loading precedence is determined by `environment-reader.js`. Do not assume that the file list above defines precedence.
+The actual loading precedence must be implemented and documented in `environment-reader.js`.
+
+The reader must define:
+
+- Profile selection.
+- File discovery order.
+- Override precedence.
+- Handling of existing `process.env` values.
+- Duplicate declaration behavior.
+- Missing-file behavior.
+- Missing-variable behavior.
+- Whether empty values override earlier values.
+- Whether values are expanded or interpolated.
+- Whether variable references are supported.
+
+Do not infer loading precedence from filenames or this README.
+
+### 3.3 Environment-file safety
+
+Template files must never contain:
+
+- Production credentials.
+- Real database passwords.
+- API access tokens.
+- Session secrets.
+- Private keys.
+- Backup passphrases.
+- Payment-provider secrets.
+- OAuth client secrets.
+
+Use clearly identified placeholders where values are required.
 
 —
 
@@ -118,10 +195,12 @@ The actual loading precedence is determined by `environment-reader.js`. Do not a
 config/environment.schema.json
 ```
 
-This schema should define:
+The central schema is the authoritative validation contract for supported application environment variables.
 
-- Required environment variables.
-- Optional environment variables.
+It should define:
+
+- Required variables.
+- Optional variables.
 - Data types.
 - Accepted formats.
 - Allowed values.
@@ -129,10 +208,14 @@ This schema should define:
 - Validation patterns.
 - Sensitive-variable classifications.
 - Environment-specific requirements.
-- Default values where safe.
-- Documentation descriptions.
+- Safe defaults where applicable.
+- Descriptions and operational guidance.
 
-Example structure:
+### 4.1 Schema requirements
+
+The schema should use JSON Schema Draft 2020-12.
+
+Example fragment:
 
 ```json
 {
@@ -149,35 +232,81 @@ Example structure:
         “test”,
         “staging”,
         “production”
-      ]
+      ],
+      “description”: “Application execution environment.”
     },
     “PORT”: {
       “type”: “integer”,
       “minimum”: 1,
-      “maximum”: 65535
+      “maximum”: 65535,
+      “description”: “Application listening port.”
+    },
+    “DATABASE_CLIENT”: {
+      “type”: “string”,
+      “const”: “postgres”,
+      “description”: “Canonical database client.”
     },
     “DATABASE_URL”: {
       “type”: “string”,
       “minLength”: 1,
-      “format”: “uri”
+      “format”: “uri”,
+      “writeOnly”: true,
+      “description”: “PostgreSQL connection URL.”
     },
     “SESSION_SECRET”: {
       “type”: “string”,
       “minLength”: 32,
-      “writeOnly”: true
+      “writeOnly”: true,
+      “description”: “Application session signing secret.”
     }
   },
   “required”: [
     “NODE_ENV”,
+    “DATABASE_CLIENT”,
     “DATABASE_URL”,
     “SESSION_SECRET”
   ]
 }
 ```
 
-This is an illustrative schema fragment, not a complete production schema. The actual schema must account for every supported deployment profile and database connection format.
+This is an illustrative fragment, not a complete production schema.
 
-**Important:** Environment variables are normally read as strings. The reader or validator must perform deliberate type conversion before validating integer, number, and boolean properties.
+### 4.2 Schema design considerations
+
+The production schema must account for every supported environment variable consumed by the actual application.
+
+In particular:
+
+- `additionalProperties: false` requires an accurate inventory of supported variables.
+- Optional integration variables must be declared if the application consumes them.
+- Development, test, staging and production profiles may have different requirements.
+- Conditional validation should be used where requirements depend on another variable.
+- PostgreSQL URL validation must account for supported connection-string formats.
+- Unknown variables should be classified according to an explicit policy rather than silently discarded.
+
+### 4.3 Type conversion
+
+Environment variables are normally received as strings.
+
+The reader or validator must perform deliberate type conversion before schema validation.
+
+Supported conversions should include:
+
+- String to integer.
+- String to number.
+- String to boolean.
+- String to enumerated value.
+- URL and connection-string parsing.
+
+Conversion must reject malformed values rather than silently replacing them.
+
+### 4.4 Sensitive-field classification
+
+JSON Schema’s `writeOnly` is an annotation; it does not automatically redact values from application output.
+
+The toolkit must independently implement sensitive-variable classification and redaction.
+
+All consumers must honor that classification.
 
 —
 
@@ -191,35 +320,41 @@ This is an illustrative schema fragment, not a complete production schema. The a
 Purpose:
 
 - Locate eligible environment files.
-- Encrypt their contents before backup.
+- Encrypt file contents before writing backups.
 - Use authenticated encryption.
-- Protect encryption keys through a passphrase-derived key.
+- Derive encryption keys from a protected passphrase.
 - Restrict backup directory and file permissions.
-- Avoid exposing plaintext environment contents.
+- Preserve backup metadata without exposing plaintext.
+- Support dry-run operation.
 
-Security characteristics:
+#### Required encryption
+
+The backup implementation should use:
 
 - AES-256-GCM authenticated encryption.
 - Scrypt-based key derivation.
-- Unique salt and initialization vector per backup.
-- Authentication tag verification.
-- SHA-256 integrity metadata.
+- A unique cryptographically secure salt per backup.
+- A unique initialization vector per backup.
+- Authentication-tag verification.
+- SHA-256 checksums for backup-file integrity metadata.
 - Atomic output-file creation.
-- Restricted filesystem permissions.
+- Restrictive filesystem permissions.
 
-Required secret:
+#### Required secret
 
 ```text
 MEDORBITS_BACKUP_PASSPHRASE
 ```
 
-The passphrase must be at least 16 characters long.
+The passphrase must contain at least 16 characters.
 
-Example:
+The implementation should obtain it from an approved secret-management mechanism or protected process environment.
+
+Do not place the passphrase directly in command-line arguments, shell history, source files, or reports.
+
+#### Examples
 
 ```bash
-export MEDORBITS_BACKUP_PASSPHRASE=“use-a-secure-secret-from-your-secret-manager”
-
 node tools/environment/environment-backup.js
 ```
 
@@ -235,7 +370,28 @@ Custom repository root:
 node tools/environment/environment-backup.js —root .
 ```
 
-**Operational restriction:** A backup is not a recovery procedure. A corresponding authenticated decryption and restore utility must be implemented and tested before relying on these backups for disaster recovery.
+#### Backup security requirements
+
+The backup implementation must:
+
+1. Reject symbolic-link input files.
+2. Reject unsafe output directories.
+3. Avoid writing plaintext temporary backups.
+4. Use exclusive file creation where appropriate.
+5. Prevent accidental overwrite of existing backups.
+6. Use unique backup identifiers.
+7. Authenticate encrypted data before accepting it as valid.
+8. Avoid exposing passphrases or file contents in errors.
+9. Clean up incomplete temporary files.
+10. Record backup metadata without recording secrets.
+
+#### Important recovery limitation
+
+A backup utility is not a complete disaster-recovery solution.
+
+A corresponding authenticated decryption and restore implementation must be developed and tested before relying on these backups for recovery.
+
+A checksum is useful for detecting file corruption, but it does not replace AES-GCM authentication.
 
 —
 
@@ -246,12 +402,13 @@ node tools/environment/environment-backup.js —root .
 
 Purpose:
 
-- Discover environment files.
+- Discover recognized environment files.
 - Identify declared variable names.
 - Detect duplicate declarations.
 - Identify missing required variables.
 - Detect empty or placeholder sensitive values.
 - Inspect file permissions.
+- Identify repository-tracked environment files.
 - Produce a configuration inventory.
 
 Example:
@@ -278,7 +435,14 @@ Dry run:
 node tools/environment/environment-discovery.js —dry-run
 ```
 
-Discovery must not execute environment files or print secret values.
+Discovery must not:
+
+- Execute environment files.
+- Change `process.env`.
+- Modify configuration files.
+- Print secret values.
+- Treat a discovered variable as automatically valid.
+- Treat a missing file as proof that the application is misconfigured without considering the selected profile.
 
 —
 
@@ -290,12 +454,12 @@ Purpose:
 
 - Read eligible environment configuration.
 - Normalize variable names and values.
-- Apply a documented profile and precedence policy.
+- Apply an explicit profile and precedence policy.
 - Detect duplicate declarations.
-- Return configuration metadata for other toolkit utilities.
-- Avoid unintended changes to `process.env`.
+- Provide configuration metadata to other utilities.
+- Avoid unintended modifications to `process.env`.
 
-Expected integration contract:
+#### Expected integration contract
 
 ```javascript
 const environment = await readEnvironment({
@@ -304,20 +468,34 @@ const environment = await readEnvironment({
 });
 ```
 
-The exact return structure must be documented in the implementation and kept consistent across all consumers.
-
-Recommended conceptual return structure:
+#### Recommended return structure
 
 ```javascript
 {
   values: {},
   variableNames: [],
   files: [],
-  profile: “development”
+  profile: “development”,
+  diagnostics: []
 }
 ```
 
-Secret values must never be copied into reports or diagnostic messages.
+The actual return structure must be documented in the implementation.
+
+#### Reader requirements
+
+- Do not mutate `process.env` unless explicitly requested.
+- Do not log parsed values.
+- Distinguish missing variables from empty variables.
+- Reject unsupported profile names.
+- Define duplicate-variable behavior.
+- Define file-loading precedence.
+- Detect malformed declarations.
+- Reject symbolic links for protected environment files.
+- Enforce repository-root path containment.
+- Provide sanitized diagnostics.
+
+The reader must not silently change the configuration selected by the application.
 
 —
 
@@ -327,36 +505,52 @@ Secret values must never be copied into reports or diagnostic messages.
 
 Purpose:
 
-- Identify supported environment configuration defects.
+- Identify supported configuration defects.
 - Propose safe corrections.
-- Apply only explicitly authorized repairs.
+- Apply explicitly authorized repairs.
 - Preserve original files before modification.
 - Record changes without recording secret values.
 
-Recommended safeguards:
+#### Required safeguards
 
 1. Default to audit or dry-run mode.
-2. Never generate production secrets automatically without explicit authorization.
-3. Never replace an existing secret silently.
+2. Never silently replace an existing secret.
+3. Never generate production secrets without explicit authorization.
 4. Never overwrite an environment file without a recoverable backup.
 5. Reject symbolic links and unsafe filesystem targets.
-6. Write files atomically.
-7. Restrict file permissions.
-8. Report changed variable names, not values.
+6. Enforce repository-root path containment.
+7. Use atomic file replacement.
+8. Restrict permissions on generated files.
+9. Report changed variable names, not values.
+10. Preserve unrelated variables and comments where practical.
 
-Example interface:
+#### Dry-run
 
 ```bash
 node tools/environment/environment-repair.js —dry-run
 ```
 
-Apply authorized repairs only after reviewing the proposed changes:
+#### Apply authorized repairs
 
 ```bash
 node tools/environment/environment-repair.js —apply
 ```
 
-The `—apply` option must be supported by the implementation before use.
+The `—apply` option must be explicitly implemented and tested before use.
+
+#### Repair restrictions
+
+The utility must distinguish:
+
+- Missing non-secret variables.
+- Missing secret variables.
+- Invalid values.
+- Unsupported values.
+- Duplicate declarations.
+- Obsolete declarations.
+- Environment-specific policy violations.
+
+A repair operation must not invent database credentials, payment credentials, authentication tokens, or production secrets.
 
 —
 
@@ -369,17 +563,12 @@ Purpose:
 - Aggregate environment discovery results.
 - Include validation findings.
 - Include security audit findings.
-- Summarize repair operations.
+- Summarize authorized repair operations.
+- Include schema synchronization results.
 - Generate JSON and Markdown reports.
 - Provide an overall environment health assessment.
 
-Recommended report directory:
-
-```text
-reports/environment/
-```
-
-Recommended report categories:
+#### Recommended report directory
 
 ```text
 reports/environment/
@@ -391,17 +580,7 @@ reports/environment/
 └── summary/
 ```
 
-Reports must not contain:
-
-- Secret values.
-- Passwords.
-- API keys.
-- Database credentials.
-- Session tokens.
-- Private keys.
-- Backup passphrases.
-
-Report severity levels:
+#### Report severity levels
 
 | Severity | Meaning |
 |—|—|
@@ -411,7 +590,34 @@ Report severity levels:
 | `low` | Minor issue or recommended improvement |
 | `info` | Informational observation |
 
-A report score is an operational indicator, not a formal security certification.
+#### Report requirements
+
+Reports must not contain:
+
+- Secret values.
+- Passwords.
+- API keys.
+- Database credentials.
+- Session tokens.
+- Private keys.
+- Backup passphrases.
+- Plaintext environment-file contents.
+
+Reports should include:
+
+- Report identifier.
+- Timestamp.
+- Project version.
+- Environment profile.
+- Utility versions.
+- Check results.
+- Finding identifiers.
+- Severity levels.
+- Sanitized variable names.
+- Operation status.
+- Schema version where applicable.
+
+A health score is an operational indicator, not a formal security certification.
 
 —
 
@@ -427,30 +633,42 @@ Purpose:
 - Detect missing declarations.
 - Detect obsolete declarations.
 - Detect duplicate declarations.
-- Generate a sanitized `.env.example`.
-- Preserve a backup before modifying an existing template.
+- Generate sanitized environment templates.
+- Preserve original templates before authorized modifications.
 
-Check synchronization:
+#### Check synchronization
 
 ```bash
 node tools/environment/environment-schema-sync.js —check
 ```
 
-Write synchronized template:
+#### Write synchronized template
 
 ```bash
 node tools/environment/environment-schema-sync.js —write
 ```
 
-Strict mode:
+#### Strict mode
 
 ```bash
 node tools/environment/environment-schema-sync.js —strict
 ```
 
-The synchronization utility must not copy real secret values into `.env.example`.
+#### Synchronization requirements
 
-Schema synchronization is not a substitute for full JSON Schema validation. If complete Draft 2020-12 compliance is required, use a standards-compliant validator such as AJV.
+- Never copy actual secret values into templates.
+- Use documented placeholders for sensitive variables.
+- Preserve existing non-secret descriptions where possible.
+- Detect duplicate template declarations.
+- Do not silently remove unknown variables.
+- Back up an existing template before modification.
+- Use atomic file replacement.
+- Restrict output permissions appropriately.
+- Keep schema and template synchronization status separate from runtime validation.
+
+Schema synchronization is not a substitute for full JSON Schema validation.
+
+For complete Draft 2020-12 compliance, use a standards-compliant validator such as AJV.
 
 —
 
@@ -465,8 +683,9 @@ Purpose:
 - Detect suspicious secret placeholders.
 - Identify risky environment configuration.
 - Inspect `.gitignore` coverage.
-- Detect unsafe production configuration.
-- Generate security findings.
+- Detect environment files tracked by Git.
+- Identify unsafe production configuration.
+- Generate sanitized security findings.
 
 Example:
 
@@ -486,14 +705,37 @@ Custom profile:
 node tools/environment/environment-security.js —profile production
 ```
 
-The audit should distinguish between:
+#### Git exposure classification
 
-- A file ignored by Git.
-- A file tracked by Git.
-- A file not currently tracked.
-- A file whose Git ignore status is unknown.
+The audit must distinguish between:
 
-A `.gitignore` pattern alone does not prove that a file is untracked. Files already committed to Git remain tracked until removed from the index.
+1. A file ignored by Git.
+2. A file tracked by Git.
+3. A file not currently tracked.
+4. A file whose ignore status is unknown.
+
+A `.gitignore` pattern alone does not prove that a file is untracked.
+
+Files already committed to Git remain tracked until removed from the index.
+
+#### Security checks
+
+The audit should inspect:
+
+- Environment-file permissions.
+- Symbolic links.
+- File ownership where supported.
+- Git tracking status.
+- Git ignore behavior.
+- Placeholder secrets.
+- Weak or missing required secrets.
+- Unsafe production debug settings.
+- Wildcard production CORS configuration.
+- Insecure cookie configuration.
+- Database connection configuration.
+- Missing production-specific requirements.
+
+A configuration finding must be based on the actual schema and application policy rather than assumptions about variable names.
 
 —
 
@@ -510,7 +752,7 @@ Purpose:
 - Detect invalid values.
 - Check production-specific constraints.
 - Identify undeclared variables.
-- Generate validation reports.
+- Generate sanitized validation reports.
 
 Example:
 
@@ -536,13 +778,25 @@ Custom repository root:
 node tools/environment/environment-validator.js —root .
 ```
 
-Validation must never print the actual value of a failed variable. Error messages should identify the variable name and the reason for failure.
+#### Validation requirements
+
+- Use the canonical environment schema.
+- Validate the selected environment profile.
+- Convert environment strings deliberately.
+- Validate formats and enumerated values.
+- Reject malformed configuration.
+- Distinguish missing and empty values.
+- Report variable names without printing values.
+- Use consistent error codes.
+- Avoid automatic configuration changes.
+
+Validation must not expose actual values in exception messages or report details.
 
 —
 
 ## 6. Recommended Execution Order
 
-Run the utilities in the following order during a complete environment audit:
+The complete environment management workflow should follow this order:
 
 ```text
 1. Environment Discovery
@@ -551,7 +805,7 @@ Run the utilities in the following order during a complete environment audit:
 2. Environment Reader
           |
           v
-3. Environment Schema Sync
+3. Environment Schema Synchronization Check
           |
           v
 4. Environment Validation
@@ -560,24 +814,35 @@ Run the utilities in the following order during a complete environment audit:
 5. Environment Security Audit
           |
           v
-6. Environment Repair
+6. Encrypted Backup
           |
           v
-7. Environment Reporter
+7. Authorized Environment Repair
           |
           v
-8. Encrypted Environment Backup
+8. Post-Repair Validation
+          |
+          v
+9. Post-Repair Security Audit
+          |
+          v
+10. Environment Reporter
 ```
 
-The backup step should also be performed before any authorized repair that modifies existing environment files.
+### Execution policy
 
-Do not automatically apply repairs simply because validation or security checks fail.
+- Discovery, reading, schema checks, validation and security audits should be read-only.
+- Backup must occur before any authorized repair that modifies existing environment files.
+- Repair requires explicit authorization.
+- Validation and security checks must be repeated after repairs.
+- Reporting must use sanitized findings.
+- A failed check must not automatically trigger a repair.
 
 —
 
 ## 7. Recommended Local Commands
 
-Run from the repository root.
+Run commands from the repository root.
 
 ### Discovery
 
@@ -609,7 +874,13 @@ node tools/environment/environment-schema-sync.js —check
 node tools/environment/environment-reporter.js
 ```
 
-### Complete audit
+### Encrypted backup
+
+```bash
+node tools/environment/environment-backup.js
+```
+
+### Complete read-only audit
 
 ```bash
 node tools/environment/environment-discovery.js &&
@@ -618,27 +889,44 @@ node tools/environment/environment-security.js &&
 node tools/environment/environment-schema-sync.js —check
 ```
 
-This sequence assumes the listed scripts and their documented CLI options are implemented and compatible.
+This sequence assumes that the listed scripts, dependencies, and CLI options have been implemented.
+
+### Repair workflow
+
+```bash
+node tools/environment/environment-repair.js —dry-run
+```
+
+After reviewing the proposed changes:
+
+```bash
+node tools/environment/environment-backup.js &&
+node tools/environment/environment-repair.js —apply &&
+node tools/environment/environment-validator.js &&
+node tools/environment/environment-security.js
+```
+
+This workflow must only be used after the backup and repair implementations have been tested.
 
 —
 
 ## 8. CI/CD Integration
 
-The environment toolkit can be integrated into GitHub Actions.
+The toolkit can be integrated into GitHub Actions.
 
-Recommended CI checks:
+### Recommended CI checks
 
 1. Confirm the supported Node.js runtime.
-2. Install dependencies using the committed lockfile.
+2. Install dependencies from the committed lockfile.
 3. Validate the environment schema.
 4. Check environment-template synchronization.
 5. Run environment discovery.
-6. Run environment validation using CI-provided configuration.
+6. Run environment validation with CI-provided configuration.
 7. Run environment security checks.
 8. Generate sanitized reports.
 9. Fail the workflow for configured critical or high-severity findings.
 
-Example workflow step:
+### Example GitHub Actions steps
 
 ```yaml
 - name: Validate environment schema synchronization
@@ -654,11 +942,13 @@ Example workflow step:
   run: node tools/environment/environment-security.js —strict
 ```
 
+### CI security requirements
+
 CI must use GitHub Actions secrets or an approved secret manager for sensitive values.
 
 Never upload raw `.env` files or decrypted backups as workflow artifacts.
 
-Do not expose secret values through:
+Never expose secret values through:
 
 - `echo`
 - `printenv`
@@ -668,40 +958,51 @@ Do not expose secret values through:
 - Unredacted exception messages
 - Workflow artifacts
 
+The toolkit must not assume that every environment variable is available to every CI job.
+
+Use separate configuration profiles and minimum required permissions.
+
 —
 
 ## 9. Security Requirements
 
 All environment utilities must follow these requirements.
 
-### Filesystem security
+### 9.1 Filesystem security
 
-- Reject symbolic links when reading or writing protected files.
-- Restrict filesystem access to the intended repository root.
-- Avoid path traversal.
+- Reject symbolic links when accessing protected files.
+- Restrict operations to the intended repository root.
+- Prevent path traversal.
 - Use atomic file replacement where applicable.
 - Apply restrictive permissions to secret-bearing files.
 - Avoid following unexpected directory links.
+- Use exclusive file creation for new protected outputs.
+- Avoid predictable temporary files.
+- Clean up incomplete temporary artifacts.
 
-### Secret handling
+### 9.2 Secret handling
 
 - Never log secret values.
 - Never include secret values in reports.
 - Never commit production `.env` files.
-- Never put secrets in source code.
-- Never place backup passphrases in command-line arguments.
+- Never place credentials in source code.
+- Never put backup passphrases in command-line arguments.
 - Prefer a managed secret store for production deployments.
 - Rotate exposed credentials immediately.
+- Avoid storing secrets in exception metadata.
+- Do not assume that schema annotations automatically redact secrets.
 
-### Data integrity
+### 9.3 Data integrity
 
 - Validate before applying modifications.
 - Preserve original files before authorized changes.
-- Verify backup authentication and integrity during restoration.
+- Verify authenticated backup data during restoration.
 - Record operation status and timestamps.
 - Avoid destructive automatic repair.
+- Use atomic output replacement.
+- Verify the final output after modification.
 
-### Production controls
+### 9.4 Production controls
 
 Production configuration should enforce:
 
@@ -714,6 +1015,10 @@ Production configuration should enforce:
 - Secure cookie configuration.
 - Approved payment-provider credentials.
 - No wildcard production CORS policy.
+- Approved upload and storage configuration.
+- Restricted access to sensitive configuration.
+
+These are configuration requirements. Their actual enforcement must be implemented by the application and deployment environment.
 
 —
 
@@ -733,31 +1038,46 @@ Recommended process exit codes:
 | `7` | Backup or cryptographic operation failure |
 | `8` | Unexpected internal error |
 
-Individual scripts may use a narrower exit-code set. The implementation and CI workflow must agree on the actual contract.
+Individual scripts may use a narrower exit-code set.
+
+The implementation, documentation and CI workflow must agree on the actual exit-code contract.
+
+A warning should not automatically produce a failure unless strict mode or an explicit severity policy requires it.
 
 —
 
 ## 11. Reporting and Retention
 
-Recommended output locations:
+### Recommended output locations
 
 ```text
-reports/environment/
-    discovery/
-    validation/
-    security/
-    repair/
-    schema-sync/
-    summary/
+reports/
+└── environment/
+    ├── discovery/
+    ├── validation/
+    ├── security/
+    ├── repair/
+    ├── schema-sync/
+    └── summary/
 ```
 
-Recommended backup location:
+### Recommended backup location
 
 ```text
-.medorbits-backups/environment/
+.medorbits-backups/
+└── environment/
 ```
 
-Reports should be sanitized before storage or upload.
+### Reporting requirements
+
+- Reports must be sanitized before storage or upload.
+- Reports must not contain environment-file contents.
+- Reports should use stable finding identifiers.
+- Reports should identify the selected profile.
+- Reports should record timestamps and utility versions.
+- Reports should distinguish warnings from blocking failures.
+
+### Retention categories
 
 Retention policies should distinguish:
 
@@ -768,13 +1088,15 @@ Retention policies should distinguish:
 
 Do not retain secrets in diagnostic reports merely to simplify troubleshooting.
 
+Retention policies must be documented and implemented separately from report generation.
+
 —
 
 ## 12. Dependencies
 
 The utilities should prefer Node.js built-in modules wherever practical.
 
-Potential built-in modules include:
+### Recommended built-in modules
 
 ```javascript
 node:crypto
@@ -785,20 +1107,90 @@ node:os
 node:process
 node:util
 node:url
+node:stream
+node:stream/promises
 ```
 
-For complete JSON Schema Draft 2020-12 validation, use:
+### Optional dependencies
+
+For complete JSON Schema Draft 2020-12 validation:
 
 ```text
 ajv
 ajv-formats
 ```
 
-Dependencies should be declared in the appropriate package manifest and installed from the committed lockfile.
+Dependencies must be declared in the appropriate package manifest and installed from the committed lockfile.
+
+### Dependency governance
+
+- Avoid unnecessary runtime dependencies.
+- Pin compatible versions through the lockfile.
+- Review dependency advisories.
+- Do not dynamically download validation libraries.
+- Do not execute remote schema code.
+- Prefer local schema files.
+- Keep dependency upgrades separate from environment repair.
 
 —
 
-## 13. Implementation and Compatibility Requirements
+## 13. Testing Requirements
+
+Before production adoption, test the following categories.
+
+### 13.1 Unit tests
+
+- Environment declaration parsing.
+- Quoted and unquoted values.
+- Empty values.
+- Duplicate declarations.
+- Invalid variable names.
+- Type conversion.
+- Schema validation.
+- Sensitive-variable classification.
+- URL validation.
+- Profile selection.
+- Precedence resolution.
+
+### 13.2 Filesystem tests
+
+- Missing files.
+- Unreadable files.
+- Symbolic links.
+- Path traversal attempts.
+- Invalid directory permissions.
+- Atomic file replacement.
+- Existing output files.
+- Temporary-file cleanup.
+- Concurrent write attempts.
+
+### 13.3 Security tests
+
+- Secret redaction.
+- Git-tracked environment files.
+- Weak placeholder detection.
+- Production policy validation.
+- Unsafe CORS configuration.
+- Insecure cookie configuration.
+- Backup authentication failures.
+- Invalid encryption passphrases.
+- Corrupted backup files.
+
+### 13.4 Integration tests
+
+- Discovery and reader compatibility.
+- Reader and validator compatibility.
+- Validator and reporter compatibility.
+- Schema sync and template compatibility.
+- Backup and authenticated restore compatibility.
+- Repair and post-repair validation.
+- CI exit-code behavior.
+
+Use synthetic test secrets and isolated temporary directories. Never use production credentials in test fixtures.
+
+—
+
+## 14. Implementation and Compatibility Requirements
 
 Before treating the toolkit as production-ready, verify:
 
@@ -814,12 +1206,22 @@ Before treating the toolkit as production-ready, verify:
 - Backup and restore compatibility is tested.
 - CI exit codes match the documented behavior.
 - Node.js compatibility matches the root package policy.
+- The canonical PostgreSQL configuration is handled correctly.
+- Every supported environment variable is represented in the schema.
+- Repair operations require explicit authorization.
+- No utility modifies configuration unexpectedly.
 
-The environment reader is a shared dependency. Its function signature and return structure must remain consistent with the discovery, validation, repair, and reporting utilities.
+### Shared module contract
+
+The environment reader is a shared dependency.
+
+Its function signature, options, return structure, error contract and security behavior must remain consistent across discovery, validation, repair, security and reporting utilities.
+
+Changes to the reader contract require coordinated updates to its consumers and integration tests.
 
 —
 
-## 14. Operational Checklist
+## 15. Operational Checklist
 
 ### Before deployment
 
@@ -833,16 +1235,19 @@ The environment reader is a shared dependency. Its function signature and return
 - [ ] Environment validation passes.
 - [ ] Environment template is synchronized.
 - [ ] Reports are sanitized.
+- [ ] Backup and recovery procedures are documented.
 
 ### Before environment repair
 
 - [ ] Review the proposed changes.
-- [ ] Create a protected backup.
+- [ ] Create a protected encrypted backup.
 - [ ] Confirm the target environment.
-- [ ] Confirm the affected variable names.
+- [ ] Confirm affected variable names.
 - [ ] Obtain authorization for sensitive changes.
+- [ ] Verify that original files can be recovered.
+- [ ] Apply only approved changes.
 - [ ] Verify the repaired configuration.
-- [ ] Record the repair outcome.
+- [ ] Record the repair outcome without secret values.
 
 ### Before production release
 
@@ -850,32 +1255,63 @@ The environment reader is a shared dependency. Its function signature and return
 - [ ] Production secrets are supplied through an approved secret manager.
 - [ ] No plaintext backup is included in release artifacts.
 - [ ] Runtime compatibility is confirmed.
+- [ ] Database configuration is validated.
 - [ ] Rollback and recovery procedures are documented.
+- [ ] Production configuration is reviewed.
+- [ ] Audit reports are sanitized.
 
 —
 
-## 15. Governance
+## 16. Governance
 
 | Field | Value |
 |—|—|
 | Organization | MedOrbits Global |
 | Toolkit | Environment Management |
 | Policy ID | `MO-ENVIRONMENT-TOOLKIT-001` |
-| Version | `1.0.0` |
+| Documentation Version | `2.0.0` |
+| Project Version | `4.1.0` |
+| License | `UNLICENSED` |
 | Runtime | Node.js 22.19+, 24.x, or 26+ |
 | Package Manager | npm 10.9+ |
 | Database Standard | PostgreSQL |
 | Configuration Format | Environment variables and JSON Schema |
+| Schema Standard | JSON Schema Draft 2020-12 |
 | Report Format | JSON and Markdown |
 | Backup Encryption | AES-256-GCM |
+| Key Derivation | Scrypt |
 | Documentation Status | Active Development |
+
+### Version governance
+
+The toolkit documentation version is independent of:
+
+- Root application version.
+- Toolkit implementation version.
+- Environment schema version.
+- Individual backup format version.
+- Report format version.
+
+Changes to backup formats or shared module contracts must be versioned and documented independently.
 
 —
 
-## 16. Important Notice
+## 17. Important Notice
 
-This README describes the intended toolkit architecture and operational contracts. It does not establish that every listed script, CLI option, schema, report generator, or recovery workflow has been implemented or tested.
+This README defines the intended toolkit architecture, security controls and operational contracts.
 
-Before production adoption, verify each implementation against this documentation and run the complete CI test suite.
+It does not establish that every listed script, CLI option, schema, report generator, encryption workflow, or recovery procedure has been implemented or tested.
+
+A documented feature must not be treated as an implemented feature.
+
+Before production adoption:
+
+1. Verify that each implementation exists.
+2. Verify its documented CLI and module interfaces.
+3. Run the unit and integration test suites.
+4. Test encrypted backup authentication and recovery.
+5. Verify secret redaction across all report paths.
+6. Validate the toolkit against the actual application configuration.
+7. Confirm CI/CD integration and exit-code behavior.
 
 **Maintained as part of the MedOrbits Global repository.**

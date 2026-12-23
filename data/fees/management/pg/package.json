@@ -1,0 +1,154 @@
+{
+  "$schema": "https://json.schemastore.org/package.json",
+  "name": "@medorbits/management-pg-fees",
+  "version": "3.2.2",
+  "private": true,
+  "license": "UNLICENSED",
+  "type": "module",
+  "description": "MedOrbits Global -- Postgraduate Management Admissions Fee Data, Counselling Charges, Financial Eligibility, Scholarships, Refunds and Institutional Fee Structures.",
+  "engines": {
+    "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
+    "npm": ">=10.9.0"
+  },
+  "packageManager": "npm@10.9.0",
+  "files": [
+    "2025-26/",
+    "2026-27/",
+    "manifest.json",
+    "README.md"
+  ],
+  "scripts": {
+    "validate": "node ../../../../tools/validate-fee-data.js data/fees/management/pg",
+    "validate:json": "node ../../../../tools/validate-json.js data/fees/management/pg",
+    "validate:schemas": "node ../../../../tools/validate-schemas.js data/fees/management/pg",
+    "validate:fees": "node ../../../../tools/validate-fees.js data/fees/management/pg",
+    "validate:2026-27": "node ../../../../tools/validate-fee-data.js data/fees/management/pg/2026-27",
+    "format": "prettier --write \"2025-26/**/*.json\" \"2026-27/**/*.json\" \"*.json\"",
+    "format:check": "prettier --check \"2025-26/**/*.json\" \"2026-27/**/*.json\" \"*.json\"",
+    "audit": "npm audit",
+    "audit:production": "npm audit --omit=dev",
+    "check": "npm run validate:json && npm run validate:schemas && npm run validate:fees && npm run format:check"
+  },
+  "medorbits": {
+    "project": "MedOrbits Global",
+    "domain": "https://medorbits.in",
+    "module": "fees",
+    "category": "management",
+    "level": "pg",
+    "dataRoot": "data/fees/management/pg",
+    "schemaRoot": "data/schemas",
+    "academicYears": {
+      "2025-26": {
+        "status": "historical",
+        "directory": "2025-26"
+      },
+      "2026-27": {
+        "status": "current_cycle",
+        "directory": "2026-27"
+      }
+    },
+    "datasets": [
+      "counselling",
+      "cutoffs",
+      "eligibility",
+      "important-dates",
+      "official-notifications",
+      "seat-matrix"
+    ],
+    "schemas": [
+      "management-pg-fee-counselling.schema.json",
+      "management-pg-fee-cutoffs.schema.json",
+      "management-pg-fee-eligibility.schema.json",
+      "management-pg-fee-important-dates.schema.json",
+      "management-pg-fee-official-notifications.schema.json",
+      "management-pg-fee-seat-matrix.schema.json"
+    ],
+    "supportedProgrammes": [
+      "MBA",
+      "PGDM",
+      "MMS",
+      "EXECUTIVE_MBA",
+      "MCA",
+      "MA",
+      "MSC",
+      "MCOM",
+      "PG_DIPLOMA",
+      "OTHER"
+    ],
+    "supportedExaminations": [
+      "CAT",
+      "MAT",
+      "CMAT",
+      "XAT",
+      "GMAT",
+      "ATMA",
+      "NMAT",
+      "SNAP",
+      "CUET_PG",
+      "INSTITUTIONAL_EXAM",
+      "MERIT_BASED",
+      "OTHER"
+    ],
+    "supportedFinancialCategories": [
+      "GENERAL",
+      "SC",
+      "ST",
+      "OBC",
+      "EWS",
+      "PWD",
+      "MINORITY",
+      "STATE_QUOTA",
+      "ALL_INDIA_QUOTA",
+      "INSTITUTIONAL_QUOTA",
+      "MANAGEMENT_QUOTA",
+      "NRI",
+      "FOREIGN_NATIONAL",
+      "SPONSORED",
+      "INTERNATIONAL",
+      "OTHER"
+    ],
+    "dataGovernance": {
+      "currency": "INR",
+      "timezone": "Asia/Kolkata",
+      "requireOfficialSources": true,
+      "requireAcademicYear": true,
+      "requireInstitutionIdentification": true,
+      "requireProgrammeIdentification": true,
+      "requireQuotaVerification": true,
+      "requireFinancialVerification": true,
+      "requireRefundDisclosure": true,
+      "allowUnverifiedAmounts": false,
+      "allowEstimatedAmountsAsOfficial": false,
+      "keepActualSeatCountsInEducationData": true,
+      "keepAdmissionRanksInEducationData": true,
+      "keepExaminationFeesSeparate": true
+    },
+    "relatedData": {
+      "education": "data/education/management/pg",
+      "fees": "data/fees/management/pg"
+    },
+    "validation": {
+      "requiredYears": [
+        "2025-26",
+        "2026-27"
+      ],
+      "requiredDatasets": [
+        "counselling.json",
+        "cutoffs.json",
+        "eligibility.json",
+        "important-dates.json",
+        "official-notifications.json",
+        "seat-matrix.json"
+      ],
+      "requireManifest": true,
+      "requireSchemaFiles": true,
+      "requireOfficialSourceForPublishedRecords": true
+    }
+  },
+  "devDependencies": {
+    "ajv": "^8.17.1",
+    "ajv-formats": "^3.0.1",
+    "check-jsonschema": "^0.33.3",
+    "prettier": "^3.5.3"
+  }
+}

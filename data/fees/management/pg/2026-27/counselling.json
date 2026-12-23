@@ -1,0 +1,450 @@
+{
+  "$schema": "../../../../../schemas/management-pg-fee-counselling.schema.json",
+  "version": "2.0.0",
+  "dataset": "management-pg-fee-counselling",
+  "academic_year": "2026-27",
+  "status": "current_cycle",
+  "category": "management",
+  "level": "pg",
+  "currency": "INR",
+  "timezone": "Asia/Kolkata",
+  "last_updated": null,
+  "verification": {
+    "status": "pending",
+    "verified_at": null,
+    "verified_by": null,
+    "review_required": true,
+    "notes": "All counselling charges, deposits, admission payments and refund conditions must be verified against official 2026-27 examination, counselling and institutional documents before publication."
+  },
+  "scope": {
+    "description": "Financial charges associated with postgraduate management programme admissions, counselling registration, application processing, choice filling, seat acceptance, admission confirmation, institutional deposits and refunds.",
+    "included_programmes": [
+      "MBA",
+      "PGDM",
+      "MMS",
+      "EXECUTIVE_MBA",
+      "MCA",
+      "MA",
+      "MSC",
+      "MCOM",
+      "PG_DIPLOMA",
+      "OTHER"
+    ],
+    "included_examinations": [
+      "CAT",
+      "MAT",
+      "CMAT",
+      "XAT",
+      "GMAT",
+      "ATMA",
+      "NMAT",
+      "SNAP",
+      "CUET_PG",
+      "INSTITUTIONAL_EXAM",
+      "MERIT_BASED",
+      "OTHER"
+    ],
+    "included_fee_types": [
+      "COUNSELLING_REGISTRATION",
+      "APPLICATION_PROCESSING",
+      "CHOICE_FILLING",
+      "DOCUMENT_VERIFICATION",
+      "SEAT_ACCEPTANCE",
+      "CONFIRMATION_DEPOSIT",
+      "REFUNDABLE_SECURITY_DEPOSIT",
+      "NON_REFUNDABLE_COUNSELLING_CHARGE",
+      "INSTITUTIONAL_ADMISSION_DEPOSIT",
+      "PARTIAL_ADMISSION_FEE",
+      "TUITION_DEPOSIT",
+      "HOSTEL_ADMISSION_DEPOSIT",
+      "WITHDRAWAL_CHARGE",
+      "CANCELLATION_CHARGE",
+      "OTHER"
+    ],
+    "excluded_costs": [
+      "Entrance examination application fees",
+      "Academic admission eligibility",
+      "Entrance examination marks and percentiles",
+      "Admission shortlist cutoffs",
+      "Admission merit ranks",
+      "Recurring tuition fees not collected during counselling",
+      "Hostel and mess charges unless part of an admission payment"
+    ]
+  },
+  "authorities": [
+    {
+      "id": "IIM_ADMISSION_AUTHORITIES",
+      "name": "Indian Institutes of Management",
+      "scope": "Institution-specific MBA admission and offer acceptance payments",
+      "official_website": "https://www.iimcat.ac.in/",
+      "verification_status": "pending"
+    },
+    {
+      "id": "NTA",
+      "name": "National Testing Agency",
+      "scope": "CMAT and CUET PG examination administration; participating institutions manage their own admission processes",
+      "official_website": "https://exams.nta.ac.in/",
+      "verification_status": "pending"
+    },
+    {
+      "id": "AIMA",
+      "name": "All India Management Association",
+      "scope": "MAT examination administration",
+      "official_website": "https://mat.aima.in/",
+      "verification_status": "pending"
+    },
+    {
+      "id": "XLRI",
+      "name": "Xavier School of Management",
+      "scope": "XAT examination and institution-specific admission processes",
+      "official_website": "https://xatonline.in/",
+      "verification_status": "pending"
+    },
+    {
+      "id": "ATMA_AUTHORITY",
+      "name": "Association of Indian Management Schools",
+      "scope": "ATMA examination administration",
+      "official_website": "https://atmaaims.com/",
+      "verification_status": "pending"
+    },
+    {
+      "id": "NMIMS",
+      "name": "SVKM's NMIMS",
+      "scope": "NMAT-based institution-specific management admission",
+      "official_website": "https://www.nmims.edu/",
+      "verification_status": "pending"
+    },
+    {
+      "id": "SYMBIOSIS",
+      "name": "Symbiosis International University",
+      "scope": "SNAP-based admission and institute-specific payment processes",
+      "official_website": "https://www.snaptest.org/",
+      "verification_status": "pending"
+    },
+    {
+      "id": "STATE_COUNSELLING_AUTHORITIES",
+      "name": "State postgraduate management counselling authorities",
+      "scope": "State-level MBA and MMS counselling and payment processes",
+      "official_website": null,
+      "verification_status": "pending"
+    },
+    {
+      "id": "UNIVERSITIES_AND_INSTITUTIONS",
+      "name": "Universities and management institutions",
+      "scope": "Institution-specific admission, deposits, tuition payments and refunds",
+      "official_website": null,
+      "verification_status": "pending"
+    }
+  ],
+  "fee_types": [
+    "COUNSELLING_REGISTRATION",
+    "APPLICATION_PROCESSING",
+    "CHOICE_FILLING",
+    "DOCUMENT_VERIFICATION",
+    "SEAT_ACCEPTANCE",
+    "CONFIRMATION_DEPOSIT",
+    "REFUNDABLE_SECURITY_DEPOSIT",
+    "NON_REFUNDABLE_COUNSELLING_CHARGE",
+    "INSTITUTIONAL_ADMISSION_DEPOSIT",
+    "PARTIAL_ADMISSION_FEE",
+    "TUITION_DEPOSIT",
+    "HOSTEL_ADMISSION_DEPOSIT",
+    "WITHDRAWAL_CHARGE",
+    "CANCELLATION_CHARGE",
+    "OTHER"
+  ],
+  "counselling_processes": [
+    {
+      "process_id": "CAT_IIM_ADMISSION",
+      "authority_id": "IIM_ADMISSION_AUTHORITIES",
+      "name": "CAT-based IIM admission and offer acceptance",
+      "examination": "CAT",
+      "programmes": [
+        "MBA",
+        "OTHER"
+      ],
+      "fee_records": [],
+      "payment_stages": [
+        "INSTITUTION_APPLICATION",
+        "SHORTLISTING",
+        "INTERVIEW_PROCESS",
+        "OFFER_ACCEPTANCE",
+        "CONFIRMATION_DEPOSIT",
+        "INSTITUTIONAL_ADMISSION",
+        "WITHDRAWAL_OR_REFUND"
+      ],
+      "refund_policy": {
+        "status": "institution_specific",
+        "conditions": null,
+        "deadline": null,
+        "source_document": null
+      },
+      "verification_status": "pending"
+    },
+    {
+      "process_id": "CMAT_INSTITUTIONAL_ADMISSION",
+      "authority_id": "NTA",
+      "name": "CMAT participating institution admission",
+      "examination": "CMAT",
+      "programmes": [
+        "MBA",
+        "PGDM",
+        "OTHER"
+      ],
+      "fee_records": [],
+      "payment_stages": [
+        "INSTITUTION_APPLICATION",
+        "COUNSELLING_OR_SHORTLISTING",
+        "DOCUMENT_VERIFICATION",
+        "SEAT_ACCEPTANCE",
+        "ADMISSION_CONFIRMATION"
+      ],
+      "refund_policy": {
+        "status": "institution_specific",
+        "conditions": null,
+        "deadline": null,
+        "source_document": null
+      },
+      "verification_status": "pending"
+    },
+    {
+      "process_id": "MAT_INSTITUTIONAL_ADMISSION",
+      "authority_id": "AIMA",
+      "name": "MAT participating institution admission",
+      "examination": "MAT",
+      "programmes": [
+        "MBA",
+        "PGDM",
+        "OTHER"
+      ],
+      "fee_records": [],
+      "payment_stages": [
+        "INSTITUTION_APPLICATION",
+        "SHORTLISTING",
+        "INSTITUTIONAL_SELECTION",
+        "SEAT_ACCEPTANCE",
+        "ADMISSION_CONFIRMATION"
+      ],
+      "refund_policy": {
+        "status": "institution_specific",
+        "conditions": null,
+        "deadline": null,
+        "source_document": null
+      },
+      "verification_status": "pending"
+    },
+    {
+      "process_id": "XAT_INSTITUTIONAL_ADMISSION",
+      "authority_id": "XLRI",
+      "name": "XAT participating institution admission",
+      "examination": "XAT",
+      "programmes": [
+        "MBA",
+        "PGDM",
+        "OTHER"
+      ],
+      "fee_records": [],
+      "payment_stages": [
+        "INSTITUTION_APPLICATION",
+        "SHORTLISTING",
+        "INTERVIEW_PROCESS",
+        "OFFER_ACCEPTANCE",
+        "ADMISSION_CONFIRMATION"
+      ],
+      "refund_policy": {
+        "status": "institution_specific",
+        "conditions": null,
+        "deadline": null,
+        "source_document": null
+      },
+      "verification_status": "pending"
+    },
+    {
+      "process_id": "GMAT_INSTITUTIONAL_ADMISSION",
+      "authority_id": "UNIVERSITIES_AND_INSTITUTIONS",
+      "name": "GMAT-based university and business school admission",
+      "examination": "GMAT",
+      "programmes": [
+        "MBA",
+        "EXECUTIVE_MBA",
+        "PGDM",
+        "OTHER"
+      ],
+      "fee_records": [],
+      "payment_stages": [
+        "INSTITUTION_APPLICATION",
+        "SHORTLISTING",
+        "INTERVIEW_PROCESS",
+        "OFFER_ACCEPTANCE",
+        "ADMISSION_CONFIRMATION"
+      ],
+      "refund_policy": {
+        "status": "institution_specific",
+        "conditions": null,
+        "deadline": null,
+        "source_document": null
+      },
+      "verification_status": "pending"
+    },
+    {
+      "process_id": "NMAT_NMIMS_ADMISSION",
+      "authority_id": "NMIMS",
+      "name": "NMAT-based NMIMS admission",
+      "examination": "NMAT",
+      "programmes": [
+        "MBA",
+        "OTHER"
+      ],
+      "fee_records": [],
+      "payment_stages": [
+        "INSTITUTION_APPLICATION",
+        "SHORTLISTING",
+        "SELECTION_PROCESS",
+        "OFFER_ACCEPTANCE",
+        "ADMISSION_CONFIRMATION"
+      ],
+      "refund_policy": {
+        "status": "institution_specific",
+        "conditions": null,
+        "deadline": null,
+        "source_document": null
+      },
+      "verification_status": "pending"
+    },
+    {
+      "process_id": "SNAP_SYMBIOSIS_ADMISSION",
+      "authority_id": "SYMBIOSIS",
+      "name": "SNAP-based Symbiosis institute admission",
+      "examination": "SNAP",
+      "programmes": [
+        "MBA",
+        "OTHER"
+      ],
+      "fee_records": [],
+      "payment_stages": [
+        "INSTITUTE_APPLICATION",
+        "SHORTLISTING",
+        "GE_PI_PROCESS",
+        "OFFER_ACCEPTANCE",
+        "INSTITUTE_ADMISSION"
+      ],
+      "refund_policy": {
+        "status": "institution_specific",
+        "conditions": null,
+        "deadline": null,
+        "source_document": null
+      },
+      "verification_status": "pending"
+    },
+    {
+      "process_id": "STATE_MBA_COUNSELLING",
+      "authority_id": "STATE_COUNSELLING_AUTHORITIES",
+      "name": "State-level MBA and MMS counselling",
+      "examination": "OTHER",
+      "programmes": [
+        "MBA",
+        "MMS",
+        "OTHER"
+      ],
+      "fee_records": [],
+      "payment_stages": [
+        "REGISTRATION",
+        "CHOICE_FILLING",
+        "DOCUMENT_VERIFICATION",
+        "SEAT_ALLOTMENT",
+        "SEAT_ACCEPTANCE",
+        "INSTITUTIONAL_ADMISSION"
+      ],
+      "refund_policy": {
+        "status": "state_specific",
+        "conditions": null,
+        "deadline": null,
+        "source_document": null
+      },
+      "verification_status": "pending"
+    },
+    {
+      "process_id": "INSTITUTIONAL_MANAGEMENT_ADMISSION",
+      "authority_id": "UNIVERSITIES_AND_INSTITUTIONS",
+      "name": "Direct university and institution-specific management admission",
+      "examination": "INSTITUTIONAL_EXAM",
+      "programmes": [
+        "MBA",
+        "PGDM",
+        "MMS",
+        "EXECUTIVE_MBA",
+        "MCA",
+        "MA",
+        "MSC",
+        "MCOM",
+        "PG_DIPLOMA",
+        "OTHER"
+      ],
+      "fee_records": [],
+      "payment_stages": [
+        "APPLICATION",
+        "SELECTION",
+        "DOCUMENT_VERIFICATION",
+        "OFFER_ACCEPTANCE",
+        "ADMISSION_CONFIRMATION"
+      ],
+      "refund_policy": {
+        "status": "institution_specific",
+        "conditions": null,
+        "deadline": null,
+        "source_document": null
+      },
+      "verification_status": "pending"
+    }
+  ],
+  "fee_records": [],
+  "refund_rules": [],
+  "payment_methods": [
+    "ONLINE_PAYMENT_GATEWAY",
+    "NET_BANKING",
+    "UPI",
+    "DEBIT_CARD",
+    "CREDIT_CARD",
+    "BANK_TRANSFER",
+    "DEMAND_DRAFT",
+    "OTHER"
+  ],
+  "required_documents": [
+    "COUNSELLING_REGISTRATION_CONFIRMATION",
+    "APPLICATION_CONFIRMATION",
+    "PAYMENT_RECEIPT",
+    "OFFER_LETTER",
+    "SEAT_ALLOTMENT_LETTER",
+    "IDENTITY_DOCUMENT",
+    "GRADUATION_MARKSHEETS",
+    "DEGREE_CERTIFICATE_WHERE_APPLICABLE",
+    "CATEGORY_CERTIFICATE_WHERE_APPLICABLE",
+    "INCOME_CERTIFICATE_WHERE_APPLICABLE",
+    "OTHER_INSTITUTION_REQUIRED_DOCUMENTS"
+  ],
+  "financial_disclosures": {
+    "fee_amounts_are_inr": true,
+    "entrance_exam_fees_must_be_separate": true,
+    "counselling_and_institutional_fees_must_be_separate": true,
+    "refundable_and_non_refundable_amounts_must_be_separate": true,
+    "tuition_and_admission_deposits_must_be_separate": true,
+    "hostel_and_mess_charges_must_be_separate": true,
+    "refund_conditions_must_be_published": true,
+    "institution_specific_rules_must_be_preserved": true,
+    "unverified_amounts_must_not_be_displayed_as_official": true
+  },
+  "sources": [],
+  "change_history": [],
+  "notes": [
+    "CAT, MAT, CMAT, XAT, GMAT, ATMA, NMAT, SNAP and CUET PG examination fees are separate from counselling and institutional admission charges.",
+    "IIM admission and offer acceptance procedures are institution-specific; there is no single universal IIM tuition or counselling fee.",
+    "State MBA and MMS counselling payment rules differ by state and admission authority.",
+    "NMIMS and Symbiosis have institution-specific selection and payment processes.",
+    "PGDM institutions may operate independent admissions and fee schedules.",
+    "Executive MBA programmes may have separate admission and payment structures.",
+    "A seat acceptance payment must not automatically be classified as refundable.",
+    "Refund deadlines and deductions must be taken from the applicable official policy.",
+    "Do not assume that all management institutions use a common counselling platform.",
+    "Only verified official financial amounts and payment deadlines may be published."
+  ]
+}

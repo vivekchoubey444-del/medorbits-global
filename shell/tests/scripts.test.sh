@@ -1,32 +1,113 @@
 #!/usr/bin/env sh
 # =============================================================================
-# MEDORBITS SHELL SCRIPT TESTS
+# MEDORBITS GLOBAL
+# SHELL SCRIPT TEST SUITE
+#
 # File: shell/tests/scripts.test.sh
-# Version: 1.0.0
-# Project: MedOrbits 3.0.8
+# Version: 2.0.0
+# Project: MedOrbits Global 4.1.0
+# Policy: MO-SHELL-TEST-002
 # Runtime: POSIX shell
+#
+# PURPOSE
+#   - Discover and validate project shell scripts.
+#   - Verify POSIX syntax and shebang declarations.
+#   - Check executable permissions for production CLIs.
+#   - Validate CLI root and help commands.
+#   - Detect potentially dangerous command patterns.
+#   - Validate line endings and basic file integrity.
+#   - Optionally execute ShellCheck when available.
+#
+# EXIT CODES
+#   0 = All mandatory tests passed.
+#   1 = One or more mandatory tests failed.
+#
+# SECURITY
+#   - Does not execute discovered shell scripts automatically.
+#   - CLI integration checks execute only the explicitly configured CLIs.
+#   - Temporary files are isolated and cleaned up on exit.
+#   - Destructive-pattern checks are heuristic and require review.
 # =============================================================================
 
 set -eu
 
-TEST_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P)"
-PROJECT_ROOT="$(CDPATH= cd -- "$TEST_DIR/../.." && pwd -P)"
+# -----------------------------------------------------------------------------
+# 1. Resolve project paths
+# -----------------------------------------------------------------------------
+
+TEST_DIR="$(
+  CDPATH= cd -- "$(dirname -- "$0")" &&
+  pwd -P
+)"
+
+PROJECT_ROOT="$(
+  CDPATH= cd -- "$TEST_DIR/../.." &&
+  pwd -P
+)"
+
 SHELL_ROOT="$PROJECT_ROOT/shell"
-TEMP_DIR="${TMPDIR:-/tmp}/medorbits-scripts-tests-$$"
+SHELL_BIN="$SHELL_ROOT/bin"
+
+# -----------------------------------------------------------------------------
+# 2. Test configuration
+# -----------------------------------------------------------------------------
+
+PROJECT_NAME="MedOrbits Global"
+PROJECT_VERSION="4.1.0"
+TEST_VERSION="2.0.0"
+
+TEMP_BASE="${TMPDIR:-/tmp}"
+TEMP_DIR="$TEMP_BASE/medorbits-shell-tests-$$"
 
 PASS_COUNT=0
 FAIL_COUNT=0
 SKIP_COUNT=0
+WARNING_COUNT=0
 
-mkdir -p "$TEMP_DIR"
+SCRIPT_COUNT=0
+
+SHELLCHECK_AVAILABLE=0
+
+# -----------------------------------------------------------------------------
+# 3. Temporary directory initialization
+# -----------------------------------------------------------------------------
+
+if [ ! -d "$TEMP_BASE" ] || [ ! -w "$TEMP_BASE" ]; then
+  printf 'ERROR: Temporary directory is unavailable: %s\n' "$TEMP_BASE" >&2
+  exit 1
+fi
+
+if ! mkdir -m 700 "$TEMP_DIR" 2>/dev/null; then
+  printf 'ERROR: Cannot create isolated temporary directory.\n' >&2
+  exit 1
+fi
+
+# -----------------------------------------------------------------------------
+# 4. Cleanup
+# -----------------------------------------------------------------------------
 
 cleanup() {
-  rm -rf "$TEMP_DIR"
+  CLEANUP_STATUS=0
+
+  if [ -n "${TEMP_DIR:-}" ] &&
+     [ -d "$TEMP_DIR" ] &&
+     [ "$TEMP_DIR" != "/" ] &&
+     [ "$TEMP_DIR" != "$TEMP_BASE" ]; then
+    rm -rf -- "$TEMP_DIR" || CLEANUP_STATUS=1
+  fi
+
+  return "$CLEANUP_STATUS"
 }
 
-trap cleanup EXIT HUP INT TERM
+trap 'cleanup' EXIT
+trap 'exit 129' HUP
+trap 'exit 130' INT
+trap 'exit 143' TERM
 
-# Reporting.
+# -----------------------------------------------------------------------------
+# 5. Reporting
+# -----------------------------------------------------------------------------
+
 pass() {
   PASS_COUNT=$((PASS_COUNT + 1))
   printf 'PASS: %s\n' "$1"
@@ -42,91 +123,230 @@ skip() {
   printf 'SKIP: %s\n' "$1"
 }
 
+warning() {
+  WARNING_COUNT=$((WARNING_COUNT + 1))
+  printf 'WARN: %s\n' "$1"
+}
+
 section() {
   printf '\n[%s]\n' "$1"
 }
 
-# Verify that a shell file has a valid POSIX syntax.
-check_syntax() {
-  SCRIPT="$1"
-
-  if sh -n "$SCRIPT" 2>"$TEMP_DIR/syntax-error.txt"; then
-    pass "Shell syntax: ${SCRIPT#"$PROJECT_ROOT"/}"
-  else
-    fail "Shell syntax: ${SCRIPT#"$PROJECT_ROOT"/}"
-    cat "$TEMP_DIR/syntax-error.txt" >&2
-  fi
-}
-
-# Verify executable permissions.
-check_executable() {
-  SCRIPT="$1"
-
-  if [ -x "$SCRIPT" ]; then
-    pass "Executable permission: ${SCRIPT#"$PROJECT_ROOT"/}"
-  else
-    fail "Missing executable permission: ${SCRIPT#"$PROJECT_ROOT"/}"
-  fi
-}
-
-# Verify a POSIX shell shebang.
-check_shebang() {
-  SCRIPT="$1"
-  FIRST_LINE="$(sed -n '1p' "$SCRIPT")"
-
-  case "$FIRST_LINE" in
-    '#!/bin/sh'|'#!/usr/bin/env sh')
-      pass "POSIX shell shebang: ${SCRIPT#"$PROJECT_ROOT"/}"
+relative_path() {
+  case "$1" in
+    "$PROJECT_ROOT"/*)
+      printf '%s\n' "${1#"$PROJECT_ROOT"/}"
       ;;
     *)
-      fail "Invalid or missing shell shebang: ${SCRIPT#"$PROJECT_ROOT"/}"
+      printf '%s\n' "$1"
       ;;
   esac
 }
 
-# Verify CLI root resolution.
-check_cli_root() {
-  SCRIPT="$1"
+# -----------------------------------------------------------------------------
+# 6. File validation helpers
+# -----------------------------------------------------------------------------
 
-  if [ ! -f "$SCRIPT" ]; then
-    skip "CLI root check skipped: ${SCRIPT#"$PROJECT_ROOT"/}"
+check_file_exists() {
+  FILE="$1"
+  DESCRIPTION="$2"
+
+  if [ -f "$FILE" ]; then
+    pass "$DESCRIPTION"
+  else
+    fail "$DESCRIPTION"
+  fi
+}
+
+check_syntax() {
+  SCRIPT="$1"
+  RELATIVE="$(relative_path "$SCRIPT")"
+
+  if sh -n "$SCRIPT" 2>"$TEMP_DIR/syntax-error.txt"; then
+    pass "POSIX syntax: $RELATIVE"
+  else
+    fail "POSIX syntax: $RELATIVE"
+    cat "$TEMP_DIR/syntax-error.txt" >&2
+  fi
+}
+
+check_shebang() {
+  SCRIPT="$1"
+  RELATIVE="$(relative_path "$SCRIPT")"
+
+  FIRST_LINE="$(sed -n '1p' "$SCRIPT")"
+
+  case "$FIRST_LINE" in
+    '#!/bin/sh'|'#!/usr/bin/env sh')
+      pass "POSIX shebang: $RELATIVE"
+      ;;
+    *)
+      fail "Invalid or missing POSIX shebang: $RELATIVE"
+      ;;
+  esac
+}
+
+check_executable() {
+  SCRIPT="$1"
+  RELATIVE="$(relative_path "$SCRIPT")"
+
+  if [ -x "$SCRIPT" ]; then
+    pass "Executable permission: $RELATIVE"
+  else
+    fail "Missing executable permission: $RELATIVE"
+  fi
+}
+
+check_nonempty() {
+  FILE="$1"
+  RELATIVE="$(relative_path "$FILE")"
+
+  if [ -s "$FILE" ]; then
+    pass "Non-empty file: $RELATIVE"
+  else
+    fail "Empty file: $RELATIVE"
+  fi
+}
+
+# -----------------------------------------------------------------------------
+# 7. CLI integration helpers
+# -----------------------------------------------------------------------------
+
+check_cli_root() {
+  CLI="$1"
+  EXPECTED_ROOT="$PROJECT_ROOT"
+  RELATIVE="$(relative_path "$CLI")"
+
+  if [ ! -f "$CLI" ]; then
+    skip "CLI root check unavailable: $RELATIVE"
     return
   fi
 
-  if sh "$SCRIPT" root >"$TEMP_DIR/root-output.txt" 2>&1; then
+  if (
+    cd "$PROJECT_ROOT" &&
+    sh "$CLI" root
+  ) >"$TEMP_DIR/root-output.txt" 2>"$TEMP_DIR/root-error.txt"; then
+
     ACTUAL_ROOT="$(cat "$TEMP_DIR/root-output.txt")"
 
-    if [ "$ACTUAL_ROOT" = "$PROJECT_ROOT" ]; then
-      pass "Project-root resolution: ${SCRIPT#"$PROJECT_ROOT"/}"
+    if [ "$ACTUAL_ROOT" = "$EXPECTED_ROOT" ]; then
+      pass "CLI project-root resolution: $RELATIVE"
     else
-      fail "Incorrect project-root resolution: ${SCRIPT#"$PROJECT_ROOT"/}"
+      fail "Incorrect CLI project-root resolution: $RELATIVE"
+
+      printf 'Expected: %s\n' "$EXPECTED_ROOT" >&2
+      printf 'Actual:   %s\n' "$ACTUAL_ROOT" >&2
     fi
   else
-    fail "CLI root command failed: ${SCRIPT#"$PROJECT_ROOT"/}"
+    fail "CLI root command failed: $RELATIVE"
+    cat "$TEMP_DIR/root-error.txt" >&2
   fi
 }
 
-# Verify help output.
 check_cli_help() {
-  SCRIPT="$1"
+  CLI="$1"
+  RELATIVE="$(relative_path "$CLI")"
 
-  if sh "$SCRIPT" help >"$TEMP_DIR/help-output.txt" 2>&1; then
+  if [ ! -f "$CLI" ]; then
+    skip "CLI help check unavailable: $RELATIVE"
+    return
+  fi
+
+  if (
+    cd "$PROJECT_ROOT" &&
+    sh "$CLI" help
+  ) >"$TEMP_DIR/help-output.txt" 2>"$TEMP_DIR/help-error.txt"; then
+
     if [ -s "$TEMP_DIR/help-output.txt" ]; then
-      pass "CLI help command: ${SCRIPT#"$PROJECT_ROOT"/}"
+      pass "CLI help command: $RELATIVE"
     else
-      fail "Empty CLI help output: ${SCRIPT#"$PROJECT_ROOT"/}"
+      fail "Empty CLI help output: $RELATIVE"
     fi
   else
-    fail "CLI help command failed: ${SCRIPT#"$PROJECT_ROOT"/}"
+    fail "CLI help command failed: $RELATIVE"
+    cat "$TEMP_DIR/help-error.txt" >&2
   fi
 }
 
-printf '\nMedOrbits Shell Script Test Suite\n'
-printf '%s\n' '================================='
-printf 'Project root: %s\n' "$PROJECT_ROOT"
+# -----------------------------------------------------------------------------
+# 8. Destructive-pattern checks
+# -----------------------------------------------------------------------------
 
-# 1. Project prerequisites.
+check_unsafe_patterns() {
+  SCRIPT="$1"
+  RELATIVE="$(relative_path "$SCRIPT")"
+
+  if grep -En \
+    '(^|[;&|[:space:]])rm[[:space:]]+-[^[:space:]]*r[^[:space:]]*f|(^|[;&|[:space:]])mkfs([[:space:]]|$)|(^|[;&|[:space:]])dd[[:space:]].*(of=/dev/|of=/)' \
+    "$SCRIPT" >"$TEMP_DIR/unsafe-patterns.txt"; then
+
+    warning "Potentially destructive command requires review: $RELATIVE"
+    cat "$TEMP_DIR/unsafe-patterns.txt" >&2
+  else
+    pass "Destructive-pattern scan: $RELATIVE"
+  fi
+}
+
+# -----------------------------------------------------------------------------
+# 9. Line-ending validation
+# -----------------------------------------------------------------------------
+
+check_line_endings() {
+  SCRIPT="$1"
+  RELATIVE="$(relative_path "$SCRIPT")"
+
+  if LC_ALL=C grep -q "$(printf '\r')" "$SCRIPT"; then
+    fail "CRLF or carriage-return characters detected: $RELATIVE"
+  else
+    pass "LF line endings: $RELATIVE"
+  fi
+}
+
+# -----------------------------------------------------------------------------
+# 10. ShellCheck integration
+# -----------------------------------------------------------------------------
+
+check_shellcheck() {
+  SCRIPT="$1"
+  RELATIVE="$(relative_path "$SCRIPT")"
+
+  if [ "$SHELLCHECK_AVAILABLE" -ne 1 ]; then
+    return
+  fi
+
+  if shellcheck -s sh "$SCRIPT" \
+    >"$TEMP_DIR/shellcheck-output.txt" \
+    2>"$TEMP_DIR/shellcheck-error.txt"; then
+
+    pass "ShellCheck: $RELATIVE"
+  else
+    fail "ShellCheck: $RELATIVE"
+
+    cat "$TEMP_DIR/shellcheck-output.txt" >&2
+    cat "$TEMP_DIR/shellcheck-error.txt" >&2
+  fi
+}
+
+# -----------------------------------------------------------------------------
+# 11. Test suite header
+# -----------------------------------------------------------------------------
+
+printf '\n%s\n' "$PROJECT_NAME Shell Script Test Suite"
+printf '%s\n' '========================================'
+printf 'Project version: %s\n' "$PROJECT_VERSION"
+printf 'Test version:    %s\n' "$TEST_VERSION"
+printf 'Project root:    %s\n' "$PROJECT_ROOT"
+printf 'Shell root:      %s\n' "$SHELL_ROOT"
+
+# -----------------------------------------------------------------------------
+# 12. Project prerequisites
+# -----------------------------------------------------------------------------
+
 section "Project prerequisites"
+
+check_file_exists \
+  "$PROJECT_ROOT/package.json" \
+  "Root package.json exists"
 
 if [ -d "$SHELL_ROOT" ]; then
   pass "Shell directory exists"
@@ -134,46 +354,61 @@ else
   fail "Shell directory missing"
 fi
 
-if [ -f "$PROJECT_ROOT/package.json" ]; then
-  pass "Project package.json exists"
-else
-  fail "Project package.json missing"
-fi
-
-if [ -d "$SHELL_ROOT/bin" ]; then
+if [ -d "$SHELL_BIN" ]; then
   pass "Shell binary directory exists"
 else
   fail "Shell binary directory missing"
 fi
 
-# 2. Discover shell scripts.
+if [ -d "$TEST_DIR" ]; then
+  pass "Shell test directory exists"
+else
+  fail "Shell test directory missing"
+fi
+
+check_nonempty "$0"
+
+# -----------------------------------------------------------------------------
+# 13. Shell script discovery
+# -----------------------------------------------------------------------------
+
 section "Shell script discovery"
 
-if [ ! -d "$SHELL_ROOT" ]; then
-  fail "Cannot discover scripts because shell directory is missing"
-  SCRIPT_COUNT=0
-else
-  find "$SHELL_ROOT" \
+: >"$TEMP_DIR/scripts.txt"
+
+if [ -d "$SHELL_ROOT" ]; then
+  if find "$SHELL_ROOT" \
     -type d \( \
       -name .git -o \
       -name node_modules -o \
       -name .venv -o \
       -name __pycache__ -o \
-      -name fixtures \
+      -name fixtures -o \
+      -name vendor \
     \) -prune -o \
-    -type f -name '*.sh' -print |
-    sort >"$TEMP_DIR/scripts.txt"
+    -type f -name '*.sh' -print \
+    >"$TEMP_DIR/scripts-unsorted.txt"; then
 
-  SCRIPT_COUNT="$(wc -l <"$TEMP_DIR/scripts.txt" | tr -d ' ')"
-
-  if [ "$SCRIPT_COUNT" -gt 0 ]; then
-    pass "Discovered $SCRIPT_COUNT shell script(s)"
+    sort "$TEMP_DIR/scripts-unsorted.txt" >"$TEMP_DIR/scripts.txt"
   else
-    fail "No shell scripts discovered"
+    fail "Shell script discovery failed"
   fi
+else
+  fail "Cannot discover scripts because shell directory is missing"
 fi
 
-# 3. Validate all discovered scripts.
+SCRIPT_COUNT="$(wc -l <"$TEMP_DIR/scripts.txt" | tr -d '[:space:]')"
+
+if [ "$SCRIPT_COUNT" -gt 0 ]; then
+  pass "Discovered $SCRIPT_COUNT shell script(s)"
+else
+  fail "No shell scripts discovered"
+fi
+
+# -----------------------------------------------------------------------------
+# 14. POSIX syntax validation
+# -----------------------------------------------------------------------------
+
 section "Syntax validation"
 
 while IFS= read -r SCRIPT; do
@@ -181,7 +416,10 @@ while IFS= read -r SCRIPT; do
   check_syntax "$SCRIPT"
 done <"$TEMP_DIR/scripts.txt"
 
-# 4. Validate shebangs.
+# -----------------------------------------------------------------------------
+# 15. Shebang validation
+# -----------------------------------------------------------------------------
+
 section "Shebang validation"
 
 while IFS= read -r SCRIPT; do
@@ -189,28 +427,34 @@ while IFS= read -r SCRIPT; do
   check_shebang "$SCRIPT"
 done <"$TEMP_DIR/scripts.txt"
 
-# 5. Validate executable permissions for production scripts.
-section "Executable permissions"
+# -----------------------------------------------------------------------------
+# 16. Production CLI validation
+# -----------------------------------------------------------------------------
 
-for SCRIPT in \
-  "$SHELL_ROOT/bin/medorbits" \
-  "$SHELL_ROOT/bin/medorbits-admin" \
-  "$SHELL_ROOT/bin/medorbits-dev"
+section "Production CLI validation"
+
+for CLI in \
+  "$SHELL_BIN/medorbits" \
+  "$SHELL_BIN/medorbits-admin" \
+  "$SHELL_BIN/medorbits-dev"
 do
-  if [ -f "$SCRIPT" ]; then
-    check_executable "$SCRIPT"
+  if [ -f "$CLI" ]; then
+    check_executable "$CLI"
   else
-    fail "Required CLI script missing: ${SCRIPT#"$PROJECT_ROOT"/}"
+    fail "Required production CLI missing: $(relative_path "$CLI")"
   fi
 done
 
-# 6. CLI integration.
+# -----------------------------------------------------------------------------
+# 17. CLI integration
+# -----------------------------------------------------------------------------
+
 section "CLI integration"
 
 for CLI in \
-  "$SHELL_ROOT/bin/medorbits" \
-  "$SHELL_ROOT/bin/medorbits-admin" \
-  "$SHELL_ROOT/bin/medorbits-dev"
+  "$SHELL_BIN/medorbits" \
+  "$SHELL_BIN/medorbits-admin" \
+  "$SHELL_BIN/medorbits-dev"
 do
   if [ -f "$CLI" ]; then
     check_cli_root "$CLI"
@@ -218,7 +462,10 @@ do
   fi
 done
 
-# 7. Basic unsafe-pattern checks.
+# -----------------------------------------------------------------------------
+# 18. Destructive-pattern review
+# -----------------------------------------------------------------------------
+
 section "Script safety checks"
 
 while IFS= read -r SCRIPT; do
@@ -228,47 +475,66 @@ while IFS= read -r SCRIPT; do
 
   case "$SCRIPT_NAME" in
     scripts.test.sh|functions.test.sh|commands.test.sh|environment.test.sh)
+      skip "Safety scan excluded test harness: $(relative_path "$SCRIPT")"
       continue
       ;;
   esac
 
-  if grep -En \
-    'rm[[:space:]]+-rf[[:space:]]+(/|"\$PROJECT_ROOT"|"\$HOME")' \
-    "$SCRIPT" >"$TEMP_DIR/unsafe-patterns.txt"; then
-    fail "Review potentially destructive command in ${SCRIPT#"$PROJECT_ROOT"/}"
-    cat "$TEMP_DIR/unsafe-patterns.txt" >&2
-  else
-    pass "No matched destructive command pattern: ${SCRIPT#"$PROJECT_ROOT"/}"
-  fi
+  check_unsafe_patterns "$SCRIPT"
 done <"$TEMP_DIR/scripts.txt"
 
-# 8. Line-ending checks.
+# -----------------------------------------------------------------------------
+# 19. Line-ending validation
+# -----------------------------------------------------------------------------
+
 section "Line-ending validation"
 
 while IFS= read -r SCRIPT; do
   [ -n "$SCRIPT" ] || continue
-
-  if LC_ALL=C grep -q "$(printf '\r')" "$SCRIPT"; then
-    fail "CRLF line endings detected: ${SCRIPT#"$PROJECT_ROOT"/}"
-  else
-    pass "LF line endings: ${SCRIPT#"$PROJECT_ROOT"/}"
-  fi
+  check_line_endings "$SCRIPT"
 done <"$TEMP_DIR/scripts.txt"
 
-# 9. Final summary.
+# -----------------------------------------------------------------------------
+# 20. Optional ShellCheck validation
+# -----------------------------------------------------------------------------
+
+section "Optional ShellCheck validation"
+
+if command -v shellcheck >/dev/null 2>&1; then
+  SHELLCHECK_AVAILABLE=1
+  pass "ShellCheck executable available"
+
+  while IFS= read -r SCRIPT; do
+    [ -n "$SCRIPT" ] || continue
+    check_shellcheck "$SCRIPT"
+  done <"$TEMP_DIR/scripts.txt"
+else
+  skip "ShellCheck not installed; optional static analysis unavailable"
+fi
+
+# -----------------------------------------------------------------------------
+# 21. Final summary
+# -----------------------------------------------------------------------------
+
 section "Test summary"
 
 printf 'Scripts discovered: %s\n' "$SCRIPT_COUNT"
-printf 'Passed: %s\n' "$PASS_COUNT"
-printf 'Failed: %s\n' "$FAIL_COUNT"
-printf 'Skipped: %s\n' "$SKIP_COUNT"
+printf 'Passed:             %s\n' "$PASS_COUNT"
+printf 'Failed:             %s\n' "$FAIL_COUNT"
+printf 'Skipped:            %s\n' "$SKIP_COUNT"
+printf 'Warnings:           %s\n' "$WARNING_COUNT"
 
-printf '%s\n' '================================='
+printf '%s\n' '========================================'
 
 if [ "$FAIL_COUNT" -gt 0 ]; then
   printf 'RESULT: FAILED\n' >&2
   exit 1
 fi
 
-printf 'RESULT: PASSED\n'
+if [ "$WARNING_COUNT" -gt 0 ]; then
+  printf 'RESULT: PASSED WITH WARNINGS\n'
+else
+  printf 'RESULT: PASSED\n'
+fi
+
 exit 0

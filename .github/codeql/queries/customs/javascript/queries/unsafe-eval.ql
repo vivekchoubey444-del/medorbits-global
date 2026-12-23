@@ -1,129 +1,84 @@
 /**
  * ============================================================================
- * MEDORBITS GLOBAL | CODEQL JAVASCRIPT UNSAFE EVAL DETECTION
- * File: /.github/codeql/queries/customs/javascript/queries/unsafe-eval.ql
- * Version: 2.0.0
+ * MEDORBITS GLOBAL | CODEQL JAVASCRIPT UNSAFE EVALUATION DETECTION
+ * ============================================================================
+ * File: .github/codeql/queries/customs/javascript/queries/unsafe-eval.ql
+ * Version: 2.1.0
+ * Project version: 3.2.3
+ * Policy: MO-CODEQL-JAVASCRIPT-001
  *
  * Query: medorbits/javascript-unsafe-eval
  * Language: JavaScript / TypeScript
- * Kind: problem
+ * Kind: path-problem
  * Severity: error
+ * Security severity: 9.3
  * Precision: high
  *
  * PURPOSE
- *   Detect dynamic code execution through JavaScript evaluation APIs.
+ *   Detect untrusted data flowing into dynamic JavaScript code evaluation.
  *
- * DETECTION TARGETS
- *   - Direct eval() calls.
- *   - Function() and new Function() constructors.
- *   - Member-based eval calls.
- *   - String-based setTimeout() and setInterval() callbacks.
+ * DETECTION
+ *   Uses the standard CodeQL code-injection taint-tracking model.
+ *
+ * SECURITY COVERAGE
+ *   - Direct eval() usage.
+ *   - Function-constructor evaluation.
+ *   - Other dynamic evaluation sinks modeled by CodeQL.
+ *   - Framework expression evaluation modeled by the standard library.
  *
  * LIMITATIONS
- *   - Aliased or dynamically resolved evaluation functions may be missed.
- *   - String-based timer detection is limited to statically identifiable strings.
- *   - Detection does not establish whether evaluated code is attacker-controlled.
+ *   - Coverage depends on standard CodeQL source and sink models.
+ *   - Custom evaluation frameworks may require additional modeling.
+ *   - Constant expressions and dynamically constructed code require
+ *     contextual review.
  *
- * SECURITY
- *   - Never execute code constructed from untrusted input.
- *   - Replace dynamic evaluation with explicit functions or dispatch maps.
- *   - Use static callback functions for timers.
- *   - Apply strict input validation at trust boundaries.
+ * SECURITY REQUIREMENTS
+ *   - Avoid evaluating user-controlled strings as JavaScript.
+ *   - Prefer JSON.parse() for JSON data.
+ *   - Avoid dynamically constructing executable functions.
+ *   - Use allowlisted operations instead of dynamic method invocation.
+ *   - Apply context-specific validation and sanitization.
  * ============================================================================
  */
 
 /**
- * @id medorbits/javascript-unsafe-eval
- * @kind problem
+ * @name Code injection through dynamic evaluation
+ * @description Evaluating untrusted data as JavaScript code may allow
+ *              arbitrary code execution.
+ * @kind path-problem
  * @problem.severity error
+ * @security-severity 9.3
  * @precision high
+ * @id medorbits/javascript-unsafe-eval
  * @tags security
+ *       external/cwe/cwe-094
+ *       external/cwe/cwe-095
+ *       external/cwe/cwe-079
+ *       external/cwe/cwe-116
  */
 
 import javascript
+import semmle.javascript.security.dataflow.CodeInjectionQuery
 
 /**
- * Identifies direct eval() calls and member-based eval calls.
+ * Standard CodeQL code-injection path graph.
  */
-predicate isDynamicEvalCall(CallExpr call) {
-  exists(VarAccess variable |
-    call.getCallee() = variable and
-    variable.getName() = "eval"
-  )
-  or
-  exists(PropAccess property |
-    call.getCallee() = property and
-    property.getPropertyName() = "eval"
-  )
-}
+import CodeInjectionFlow::PathGraph
 
 /**
- * Identifies direct Function() constructor calls.
+ * Report untrusted data reaching a dynamic code-evaluation sink.
  */
-predicate isFunctionConstructorCall(CallExpr call) {
-  exists(VarAccess variable |
-    call.getCallee() = variable and
-    variable.getName() = "Function"
-  )
-}
-
-/**
- * Identifies new Function() expressions.
- */
-predicate isFunctionConstructorExpression(NewExpr expression) {
-  exists(VarAccess variable |
-    expression.getCallee() = variable and
-    variable.getName() = "Function"
-  )
-}
-
-/**
- * Identifies string-based timer callbacks.
- */
-predicate isStringBasedTimer(CallExpr call) {
-  exists(VarAccess variable |
-    call.getCallee() = variable and
-    (
-      variable.getName() = "setTimeout"
-      or variable.getName() = "setInterval"
-    ) and
-    call.getArgument(0) instanceof StringLiteral
-  )
-}
-
-/**
- * Identifies timer callbacks passed as template literals.
- */
-predicate isTemplateBasedTimer(CallExpr call) {
-  exists(VarAccess variable, TemplateLiteral template |
-    call.getCallee() = variable and
-    (
-      variable.getName() = "setTimeout"
-      or variable.getName() = "setInterval"
-    ) and
-    call.getArgument(0) = template
-  )
-}
-
-/**
- * Reports direct dynamic evaluation calls.
- */
-from CallExpr call
+from
+  CodeInjectionFlow::PathNode source,
+  CodeInjectionFlow::PathNode sink
 where
-  isDynamicEvalCall(call)
-  or isFunctionConstructorCall(call)
-  or isStringBasedTimer(call)
-  or isTemplateBasedTimer(call)
-select call,
-  "Dynamic code execution detected. Avoid eval(), Function() "
-  + "constructors, and string-based timers. Use static functions "
-  + "and explicit dispatch instead."
-
-/**
- * Reports Function constructor expressions.
- */
-from NewExpr construction
-where isFunctionConstructorExpression(construction)
-select construction,
-  "Dynamic code execution through new Function() detected. Replace "
-  + "runtime code construction with predefined functions."
+  CodeInjectionFlow::flowPath(source, sink)
+select
+  sink.getNode(),
+  source,
+  sink,
+  "Potential code injection: this dynamic evaluation depends on a $@. "
+  + "Avoid evaluating untrusted strings as JavaScript. Use safe data "
+  + "parsing or an explicitly allowlisted operation instead.",
+  source.getNode(),
+  "user-controlled value"

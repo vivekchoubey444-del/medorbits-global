@@ -1,367 +1,239 @@
 {
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "manifest_id": "MO-NEET-UG-MANIFEST-001",
-  "manifest_name": "MedOrbits NEET UG Dataset Registry",
-  "policy_id": "MO-NEET-UG-MANIFEST-POLICY-001",
+  "$schema": "../../../../schemas/manifest.schema.json",
   "version": "3.2.2",
-  "platform": "MedOrbits Global",
-  "dataset_type": "examination_admission_registry",
-  "examination": {
-    "name": "National Eligibility cum Entrance Test Undergraduate",
-    "short_name": "NEET UG",
-    "examination_code": "NEET_UG",
-    "conducting_authority": {
+  "manifest_id": "MO-EDUCATION-MEDICAL-UG-NEET-UG-MANIFEST-001",
+  "policy_id": "MO-DATA-PACKAGE-001",
+  "name": "NEET UG Education Dataset Manifest",
+  "description": "Central manifest for MedOrbits Global NEET UG examination, eligibility, counselling, cutoff, important-date, official-notification and seat-matrix datasets.",
+  "project": {
+    "name": "MedOrbits Global",
+    "domain": "https://medorbits.in",
+    "repository": "https://github.com/vivekchoubey366-dot/MedOrbits-global",
+    "module": "education",
+    "category": "medical",
+    "level": "ug",
+    "examination": "NEET-UG"
+  },
+  "module": {
+    "id": "MO-EDUCATION-MEDICAL-UG-NEET-UG",
+    "name": "NEET UG",
+    "type": "education",
+    "status": "active",
+    "package": "package.json",
+    "root": "data/education/medical/ug/neet-ug",
+    "data_format": "JSON",
+    "schema_standard": "JSON Schema Draft 2020-12"
+  },
+  "authorities": {
+    "examination_authority": {
       "name": "National Testing Agency",
-      "short_name": "NTA",
-      "authority_id": "authority-nta",
-      "website": "https://nta.ac.in/"
+      "abbreviation": "NTA",
+      "responsibility": "NEET UG examination administration and examination-related notifications",
+      "official_website": "https://nta.ac.in/",
+      "official_examination_portal": "https://exams.nta.ac.in/NEET/"
     },
-    "primary_courses": [
-      "MBBS",
-      "BDS",
-      "BAMS",
-      "BHMS",
-      "BUMS",
-      "BSMS",
-      "BNYS"
-    ],
-    "regulatory_scope": "India"
-  },
-  "registry": {
-    "root_directory": "/data/education/medical/ug/neet-ug/",
-    "manifest_file": "manifest.json",
-    "academic_year_directory_pattern": "YYYY-YY",
-    "default_language": "en",
-    "supported_languages": [
-      "en",
-      "hi",
-      "bn",
-      "as",
-      "ne",
-      "mr",
-      "gu",
-      "pa",
-      "ur",
-      "or"
-    ],
-    "data_format": "json",
-    "encoding": "UTF-8",
-    "schema_standard": "JSON Schema Draft 2020-12",
-    "default_currency": "INR",
-    "timezone": "Asia/Kolkata"
-  },
-  "academic_years": [
-    {
-      "academic_year": "2024-2025",
-      "directory": "2024-25/",
-      "academic_year_id": "neet-ug-2024-25",
-      "examination_year": 2024,
-      "record_type": "historical",
-      "status": "draft",
-      "verification_status": "pending",
-      "publication_status": "unpublished",
-      "datasets": [
-        {
-          "dataset_id": "MO-NEET-UG-2024-25-COUNSELLING",
-          "name": "NEET UG 2024-25 Counselling",
-          "file": "2024-25/counselling.json",
-          "dataset_type": "counselling",
-          "policy_id": "MO-NEET-UG-COUNSELLING-001",
-          "version": "1.0.0",
-          "required": true,
-          "status": "draft",
-          "verification_status": "pending",
-          "depends_on": [
-            "MO-NEET-UG-2024-25-ELIGIBILITY",
-            "MO-NEET-UG-2024-25-SEAT-MATRIX"
-          ],
-          "related_datasets": [
-            "MO-NEET-UG-2024-25-CUTOFFS"
-          ]
-        },
-        {
-          "dataset_id": "MO-NEET-UG-2024-25-CUTOFFS",
-          "name": "NEET UG 2024-25 Cutoffs",
-          "file": "2024-25/cutoffs.json",
-          "dataset_type": "cutoffs",
-          "policy_id": "MO-NEET-UG-CUTOFFS-001",
-          "version": "1.0.0",
-          "required": true,
-          "status": "draft",
-          "verification_status": "pending",
-          "depends_on": [
-            "MO-NEET-UG-2024-25-COUNSELLING",
-            "MO-NEET-UG-2024-25-SEAT-MATRIX"
-          ],
-          "related_datasets": [
-            "MO-NEET-UG-2024-25-ELIGIBILITY"
-          ]
-        },
-        {
-          "dataset_id": "MO-NEET-UG-2024-25-ELIGIBILITY",
-          "name": "NEET UG 2024-25 Eligibility",
-          "file": "2024-25/eligibility.json",
-          "dataset_type": "eligibility",
-          "policy_id": "MO-NEET-UG-ELIGIBILITY-001",
-          "version": "1.0.0",
-          "required": true,
-          "status": "draft",
-          "verification_status": "pending",
-          "depends_on": [],
-          "related_datasets": [
-            "MO-NEET-UG-2024-25-COUNSELLING",
-            "MO-NEET-UG-2024-25-CUTOFFS"
-          ]
-        },
-        {
-          "dataset_id": "MO-NEET-UG-2024-25-SEAT-MATRIX",
-          "name": "NEET UG 2024-25 Seat Matrix",
-          "file": "2024-25/seat-matrix.json",
-          "dataset_type": "seat_matrix",
-          "policy_id": "MO-NEET-UG-SEAT-MATRIX-001",
-          "version": "1.0.0",
-          "required": true,
-          "status": "draft",
-          "verification_status": "pending",
-          "depends_on": [],
-          "related_datasets": [
-            "MO-NEET-UG-2024-25-COUNSELLING",
-            "MO-NEET-UG-2024-25-CUTOFFS"
-          ]
-        }
-      ],
-      "missing_planned_datasets": [
-        "rounds.json",
-        "participating-institutions.json",
-        "results.json",
-        "statistics.json",
-        "documents.json",
-        "reservations.json",
-        "sources.json"
-      ],
-      "notes": [
-        "Historical datasets must retain their original academic-year context.",
-        "Only verified official records may be published.",
-        "Missing planned datasets must not be treated as existing files."
-      ]
+    "academic_regulator": {
+      "name": "National Medical Commission",
+      "abbreviation": "NMC",
+      "responsibility": "Medical education regulation and applicable academic standards",
+      "official_website": "https://www.nmc.org.in/"
+    },
+    "central_counselling_authority": {
+      "name": "Medical Counselling Committee",
+      "abbreviation": "MCC",
+      "responsibility": "Applicable central counselling processes",
+      "official_website": "https://mcc.nic.in/"
+    },
+    "state_counselling_authorities": {
+      "responsibility": "State and Union Territory counselling processes under applicable rules",
+      "authority_scope": "State-specific",
+      "official_sources_required": true
     }
-  ],
-  "dataset_types": [
-    {
-      "type": "eligibility",
-      "description": "Examination, age, educational, nationality and admission eligibility."
-    },
-    {
-      "type": "counselling",
-      "description": "Counselling authorities, registration, schedules, rounds and admission processes."
-    },
-    {
-      "type": "cutoffs",
-      "description": "Qualifying percentiles, opening ranks, closing ranks and admission cutoffs."
-    },
-    {
-      "type": "seat_matrix",
-      "description": "Sanctioned intake, counselling seat distribution and vacancy records."
-    },
-    {
-      "type": "rounds",
-      "description": "Round-wise counselling timelines and allotment schedules."
-    },
-    {
-      "type": "institutions",
-      "description": "Participating medical, dental and AYUSH institutions."
-    },
-    {
-      "type": "results",
-      "description": "Official examination and counselling result references."
-    },
-    {
-      "type": "statistics",
-      "description": "Verified examination and counselling statistics."
-    },
-    {
-      "type": "documents",
-      "description": "Document requirements for registration, verification and admission."
-    },
-    {
-      "type": "reservations",
-      "description": "Reservation categories and applicable counselling rules."
-    },
-    {
-      "type": "sources",
-      "description": "Dataset-specific official source references and provenance."
-    }
-  ],
-  "shared_references": {
-    "reference_root": "/data/reference/",
-    "source_registry": "/data/sources/source-registry.json",
-    "data_provenance": "/data/sources/data-provenance.json",
-    "verification_status": "/data/sources/verification-status.json",
-    "update_history": "/data/sources/update-history.json",
-    "status_codes": "/data/reference/status-codes.json",
-    "document_types": "/data/reference/document-types.json",
-    "reservation_categories": "/data/reference/reservation-categories.json",
-    "regulatory_authorities": "/data/reference/regulatory-authorities.json",
-    "qualification_levels": "/data/reference/qualification-levels.json",
-    "college_registry": "/data/colleges.json",
-    "university_registry": "/data/universities.json"
   },
-  "academic_year_policy": {
-    "format": "YYYY-YYYY",
-    "directory_format": "YYYY-YY",
-    "immutable_historical_records": true,
-    "allow_cross_year_overwrite": false,
-    "allow_cross_year_reference": true,
-    "require_examination_year": true,
+  "academic_years": {
+    "current": "2026-27",
+    "previous": "2025-26",
+    "supported": [
+      "2025-26",
+      "2026-27"
+    ],
+    "year_policy": {
+      "current_cycle_status": "current_cycle",
+      "previous_cycle_status": "historical",
+      "preserve_historical_data": true,
+      "historical_data_immutable": true,
+      "do_not_mix_academic_years": true
+    }
+  },
+  "datasets": {
+    "counselling": {
+      "file": "counselling.json",
+      "description": "NEET UG counselling authorities, admission routes, registration processes, choice filling, allotment and reporting information.",
+      "schema": "../../../../schemas/medical-ug-counselling.schema.json",
+      "academic_years": {
+        "2025-26": "2025-26/counselling.json",
+        "2026-27": "2026-27/counselling.json"
+      },
+      "required": true,
+      "financial_data_allowed": false
+    },
+    "cutoffs": {
+      "file": "cutoffs.json",
+      "description": "Examination qualifying criteria, NEET UG ranks, admission cutoffs and institution or counselling-specific selection information.",
+      "schema": "../../../../schemas/medical-ug-cutoffs.schema.json",
+      "academic_years": {
+        "2025-26": "2025-26/cutoffs.json",
+        "2026-27": "2026-27/cutoffs.json"
+      },
+      "required": true,
+      "financial_data_allowed": false
+    },
+    "eligibility": {
+      "file": "eligibility.json",
+      "description": "Academic eligibility, qualifying examination requirements, subject requirements, age criteria and applicable admission eligibility rules.",
+      "schema": "../../../../schemas/medical-ug-eligibility.schema.json",
+      "academic_years": {
+        "2025-26": "2025-26/eligibility.json",
+        "2026-27": "2026-27/eligibility.json"
+      },
+      "required": true,
+      "financial_data_allowed": false
+    },
+    "important-dates": {
+      "file": "important-dates.json",
+      "description": "Examination schedules, application windows, correction windows, result announcements and counselling-related dates.",
+      "schema": "../../../../schemas/medical-ug-important-dates.schema.json",
+      "academic_years": {
+        "2025-26": "2025-26/important-dates.json",
+        "2026-27": "2026-27/important-dates.json"
+      },
+      "required": true,
+      "financial_data_allowed": false
+    },
+    "official-notifications": {
+      "file": "official-notifications.json",
+      "description": "Official NEET UG examination, admission, counselling and regulatory notifications with source provenance.",
+      "schema": "../../../../schemas/medical-ug-official-notifications.schema.json",
+      "academic_years": {
+        "2025-26": "2025-26/official-notifications.json",
+        "2026-27": "2026-27/official-notifications.json"
+      },
+      "required": true,
+      "financial_data_allowed": false
+    },
+    "seat-matrix": {
+      "file": "seat-matrix.json",
+      "description": "Verified medical admission seat availability, sanctioned seats, counselling seat matrices and allotment information.",
+      "schema": "../../../../schemas/medical-ug-seat-matrix.schema.json",
+      "academic_years": {
+        "2025-26": "2025-26/seat-matrix.json",
+        "2026-27": "2026-27/seat-matrix.json"
+      },
+      "required": true,
+      "financial_data_allowed": false
+    }
+  },
+  "programmes": [
+    "MBBS",
+    "BDS",
+    "OTHER_NEET_UG_PROGRAMMES"
+  ],
+  "admission_routes": [
+    "MCC_AI_QUOTA",
+    "MCC_CENTRAL_UNIVERSITY",
+    "MCC_DEEMED_UNIVERSITY",
+    "STATE_QUOTA",
+    "STATE_PRIVATE_COLLEGE",
+    "OTHER_AUTHORIZED_ROUTE"
+  ],
+  "data_relationships": {
+    "education_root": "data/education/medical/ug/neet-ug",
+    "fee_root": "data/fees/medical/ug/neet-ug",
+    "related_registries": {
+      "education": "data/education/current.json",
+      "fees": "data/fees/current.json",
+      "central_manifest": "data/manifest.json"
+    },
+    "rules": [
+      "Academic eligibility belongs in education datasets.",
+      "Examination qualifying criteria and admission cutoffs belong in education datasets.",
+      "Counselling schedules and admission processes belong in education datasets.",
+      "Verified seat counts and seat allotment information belong in education datasets.",
+      "Tuition fees, counselling charges, deposits, refunds and financial concessions belong in fee datasets.",
+      "NEET UG examination application fees must not be represented as admission counselling fees."
+    ]
+  },
+  "source_governance": {
+    "official_sources_required": true,
+    "source_traceability_required": true,
+    "source_url_required": true,
+    "source_authority_required": true,
+    "publication_date_required_when_available": true,
+    "retrieval_date_required": true,
+    "verification_status_required": true,
+    "checksum_algorithm": "SHA-256",
+    "accepted_source_categories": [
+      "NTA_OFFICIAL",
+      "MCC_OFFICIAL",
+      "NMC_OFFICIAL",
+      "STATE_COUNSELLING_AUTHORITY",
+      "GOVERNMENT_NOTIFICATION",
+      "OFFICIAL_INSTITUTION"
+    ],
+    "unverified_data_policy": "Do not publish unverified facts as confirmed official information."
+  },
+  "data_quality": {
+    "reject_fabricated_records": true,
+    "reject_unverified_cutoffs": true,
+    "reject_unverified_seat_counts": true,
+    "reject_unverified_eligibility_rules": true,
+    "reject_unverified_dates": true,
     "require_academic_year": true,
-    "historical_data_modification": "append_revision",
-    "new_academic_year_requires_separate_directory": true
-  },
-  "data_governance": {
-    "policy_id": "MO-NEET-UG-DATA-GOVERNANCE-001",
-    "version": "1.0.0",
-    "principles": [
-      "Official-source-first",
-      "Academic-year isolation",
-      "Historical-data preservation",
-      "Institution identity consistency",
-      "Round-wise counselling traceability",
-      "Transparent verification",
-      "No fabricated admission data",
-      "No unsupported cutoff predictions",
-      "Auditable dataset revisions"
-    ],
-    "verification_levels": [
-      "not_verified",
-      "pending",
-      "under_review",
-      "partially_verified",
-      "verified",
-      "approved",
-      "rejected",
-      "conflicting",
-      "expired",
-      "superseded",
-      "withdrawn"
-    ],
-    "publication_requirements": {
-      "official_source_required": true,
-      "source_url_required": true,
-      "academic_year_required": true,
-      "verification_required": true,
-      "reviewer_approval_required": true,
-      "allow_unverified_publication": false,
-      "allow_estimated_data_as_fact": false
-    }
+    "require_consistent_authority": true,
+    "require_valid_source_references": true,
+    "allow_empty_datasets": true,
+    "unknown_values": null,
+    "unverified_record_publication": false
   },
   "validation": {
-    "schema_standard": "JSON Schema Draft 2020-12",
+    "required": true,
+    "checks": [
+      "JSON_SYNTAX",
+      "JSON_SCHEMA",
+      "MANIFEST_CONSISTENCY",
+      "PACKAGE_CONSISTENCY",
+      "ACADEMIC_YEAR_CONSISTENCY",
+      "DATASET_REFERENCE_INTEGRITY",
+      "SOURCE_PROVENANCE",
+      "CUTOFF_DATA_QUALITY",
+      "ELIGIBILITY_DATA_QUALITY",
+      "SEAT_MATRIX_INTEGRITY",
+      "EDUCATION_FEE_DATA_SEPARATION"
+    ],
     "strict_mode": true,
-    "checks": {
-      "validate_json_syntax": true,
-      "validate_dataset_structure": true,
-      "validate_dataset_ids": true,
-      "validate_policy_ids": true,
-      "validate_academic_year": true,
-      "validate_file_existence": true,
-      "validate_manifest_references": true,
-      "validate_dataset_dependencies": true,
-      "validate_dependency_cycles": true,
-      "validate_duplicate_dataset_ids": true,
-      "validate_duplicate_file_paths": true,
-      "validate_source_references": true,
-      "validate_institution_references": true,
-      "validate_course_references": true,
-      "validate_quota_references": true,
-      "validate_round_references": true,
-      "validate_status_codes": true,
-      "validate_verification_status": true,
-      "validate_historical_consistency": true
-    },
-    "failure_policy": {
-      "invalid_json": "fail",
-      "missing_required_file": "fail",
-      "unresolved_dependency": "fail",
-      "duplicate_dataset_id": "fail",
-      "invalid_academic_year": "fail",
-      "unverified_publication": "fail",
-      "missing_optional_file": "warning",
-      "missing_planned_dataset": "warning"
-    }
+    "publish_on_validation_failure": false
   },
-  "security": {
-    "allow_remote_schema_execution": false,
-    "allow_untrusted_schema_registration": false,
-    "allow_dynamic_code_execution": false,
-    "allow_unverified_external_data": false,
-    "allow_public_personal_candidate_data": false,
-    "require_source_validation": true,
-    "require_change_audit": true,
-    "require_access_control_for_private_records": true
+  "publication": {
+    "enabled": false,
+    "require_validation": true,
+    "require_source_verification": true,
+    "require_release_approval": true,
+    "automatic_publication": false
   },
   "integrity": {
     "algorithm": "SHA-256",
-    "checksums": {},
-    "checksum_status": "not_generated",
-    "signature": {
-      "enabled": false,
-      "algorithm": null,
-      "key_id": null,
-      "signature_value": null,
-      "status": "pending_key_management"
-    },
-    "policy": "Generate checksums after dataset validation and update the manifest through a reviewed change."
+    "manifest_checksum": null,
+    "dataset_checksums": {},
+    "last_verified_at": null,
+    "integrity_status": "pending"
   },
-  "release": {
-    "release_status": "draft",
-    "automatic_publication": false,
-    "require_ci_validation": true,
-    "require_pull_request_review": true,
-    "require_data_reviewer_approval": true,
-    "require_release_approval": true,
-    "release_history": []
+  "maintenance": {
+    "version_control": true,
+    "change_log_required": true,
+    "preserve_previous_versions": true,
+    "review_before_release": true,
+    "last_updated": null,
+    "next_review_date": null
   },
-  "metadata": {
-    "owner": "MedOrbits Global",
-    "maintainer": "MedOrbits Global Engineering",
-    "documentation": "https://medorbits.in/",
-    "language": "en",
-    "created_at": null,
-    "updated_at": null,
-    "manifest_version": "1.0.0",
-    "academic_year_coverage": [
-      "2024-2025"
-    ],
-    "notes": [
-      "This manifest registers the NEET UG datasets currently defined for the 2024-25 academic year.",
-      "Future academic years must be registered as separate entries.",
-      "Dataset file paths are relative to the NEET UG registry root.",
-      "The manifest is an index and governance document, not a substitute for individual dataset schemas.",
-      "Checksum values must be generated from actual files and must never be invented."
-    ]
-  },
-  "package": {
-    "name": "medorbits-data-education-medical-ug-neet-ug",
-    "version": "3.2.2",
-    "private": true,
-    "license": "MIT",
-    "engines": {
-      "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
-      "npm": ">=10.9.0"
-    },
-    "packageManager": "npm",
-    "packageManagerVersion": "10.9.0",
-    "description": "MedOrbits Global - Medical Education, Admissions, Student Services, Career Guidance and Recruitment Platform",
-    "type": "module"
-  },
-  "name": "medorbits-data-education-medical-ug-neet-ug",
-  "private": true,
-  "license": "MIT",
-  "engines": {
-    "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
-    "npm": ">=10.9.0"
-  },
-  "packageManager": "npm@10.9.0",
-  "manifestVersion": "1.0.0",
-  "description": "MedOrbits Global - Medical Education, Admissions, Student Services, Career Guidance and Recruitment Platform"
+  "last_updated": null
 }

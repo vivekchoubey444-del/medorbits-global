@@ -1,50 +1,144 @@
 # =============================================================================
-# MEDORBITS GLOBAL | TEST REPORT ISSUE TEMPLATE
-# File: /.github/ISSUE_TEMPLATE/test_reports.yml
-# Version: 1.0.0
-#
+# MEDORBITS GLOBAL
+# TEST EXECUTION AND QUALITY ASSURANCE REPORT
+# =============================================================================
+# File: .github/ISSUE_TEMPLATE/test_reports.yml
+# Version: 2.0.0
+# Platform: GitHub Issue Forms
+# Project: MedOrbits Global
 # Policy: MO-TEST-REPORT-001
 #
 # PURPOSE
 #   Standardized reporting for automated tests, integration tests,
-#   regression tests, API tests, and production QA.
+#   regression tests, API tests, database tests, security testing,
+#   performance testing and release QA.
+#
+# COVERAGE
+#   - Unit and component testing
+#   - Integration and contract testing
+#   - End-to-end and browser testing
+#   - API and database testing
+#   - Regression and compatibility testing
+#   - Security and accessibility testing
+#   - Performance and load testing
+#   - CI/CD and GitHub Actions execution
+#   - Production smoke and post-deployment verification
+#   - Test coverage and quality metrics
+#
+# GOVERNANCE
+#   - Evidence-based test reporting
+#   - Commit and workflow execution traceability
+#   - Reproducible test failures
+#   - Sanitized logs and artifacts
+#   - Explicit regression assessment
+#   - Flaky-test identification
+#   - Release readiness review
+#   - No unsupported claims of successful execution
+#
+# IMPORTANT
+#   A submitted report is not automatically an approved test result,
+#   release authorization or production certification.
+#
 # =============================================================================
 
 name: "Test Execution Report"
-description: "Report automated test results, failures, regressions, and QA findings."
+
+description: >
+  Report automated test results, execution failures, regressions,
+  coverage findings, CI failures and quality assurance observations.
+
 title: "[TEST REPORT]: "
+
 labels:
   - testing
   - quality-assurance
+  - needs-triage
+
 assignees: []
 
 body:
+
+  # ---------------------------------------------------------------------------
+  # SECTION 01 -- INTRODUCTION
+  # ---------------------------------------------------------------------------
+
   - type: markdown
     attributes:
       value: |
-        ## MedOrbits Global -- Test Execution Report
+        # MedOrbits Global -- Test Execution and QA Report
 
-        Submit reproducible test evidence.
-        Never include passwords, access tokens, or confidential production data.
+        Submit reproducible test evidence for MedOrbits applications,
+        services, APIs, database operations, integrations and deployments.
+
+        Use this form to report:
+
+        - Automated test execution results.
+        - Unit, integration and end-to-end test failures.
+        - API and database validation results.
+        - Regression and compatibility findings.
+        - Security and accessibility test findings.
+        - Performance and load-test observations.
+        - CI/CD workflow execution failures.
+        - Release and post-deployment verification results.
+
+        ## Before submitting
+
+        - Identify the exact repository and commit.
+        - Include the test suite and framework version.
+        - Identify the execution environment.
+        - Report actual test counts and execution duration.
+        - Distinguish passed, failed, skipped and flaky tests.
+        - Include sanitized logs and diagnostic evidence.
+        - Link the relevant CI workflow or test artifacts.
+        - Explain failures sufficiently for independent reproduction.
+
+        ## Security and privacy
+
+        Never publish:
+
+        - Passwords, API keys, access tokens or session cookies.
+        - Database credentials or private connection strings.
+        - Personal student, applicant or patient information.
+        - Payment information or confidential production records.
+        - Private environment variables or deployment secrets.
+
+        Do not attach unrestricted production database dumps.
+
+        **Evidence integrity:** Report only tests that actually ran.
+        A planned, skipped, blocked or unexecuted test must never be
+        represented as a passed test.
+
+  # ---------------------------------------------------------------------------
+  # SECTION 02 -- TEST CLASSIFICATION
+  # ---------------------------------------------------------------------------
 
   - type: dropdown
     id: test_type
     attributes:
-      label: Test Category
+      label: "1. Test Category"
+      description: "Select the primary testing category."
       options:
         - Unit Testing
+        - Component Testing
         - Integration Testing
+        - Contract Testing
         - End-to-End Testing
         - API Testing
         - Database Testing
+        - Migration Testing
         - Regression Testing
         - Security Testing
         - Performance Testing
+        - Load / Stress Testing
         - Accessibility Testing
         - Compatibility Testing
         - Smoke Testing
+        - Sanity Testing
         - User Acceptance Testing
-        - Production Verification
+        - Build Verification
+        - CI / GitHub Actions Testing
+        - Deployment Verification
+        - Production Smoke Testing
         - Other
     validations:
       required: true
@@ -52,7 +146,8 @@ body:
   - type: dropdown
     id: execution_status
     attributes:
-      label: Execution Status
+      label: "2. Execution Status"
+      description: "Select the actual outcome of the test execution."
       options:
         - Passed
         - Failed
@@ -60,21 +155,66 @@ body:
         - Blocked
         - Cancelled
         - Pending
+        - Not Executed
     validations:
       required: true
+
+  - type: dropdown
+    id: test_scope
+    attributes:
+      label: "3. Test Scope"
+      description: "Identify the scope covered by this report."
+      options:
+        - Entire Repository
+        - Backend
+        - Frontend
+        - API
+        - Database
+        - Authentication and Authorization
+        - Admissions and Education
+        - Career and Recruitment
+        - Integrations
+        - Infrastructure
+        - CI / CD
+        - Specific Module
+        - Multiple Modules
+        - Other
+    validations:
+      required: true
+
+  - type: dropdown
+    id: test_criticality
+    attributes:
+      label: "4. Test Criticality"
+      description: "Select the importance of the affected test scope."
+      options:
+        - Critical -- Release or core functionality affected
+        - High -- Important application functionality affected
+        - Medium -- Significant but limited scope
+        - Low -- Non-critical functionality
+        - Informational -- Quality improvement observation
+        - Unknown
+    validations:
+      required: true
+
+  # ---------------------------------------------------------------------------
+  # SECTION 03 -- TEST IDENTIFICATION
+  # ---------------------------------------------------------------------------
 
   - type: input
     id: test_suite
     attributes:
-      label: Test Suite
-      placeholder: "e.g. MedOrbits API Integration Suite"
+      label: "5. Test Suite"
+      description: "Identify the test suite or test collection."
+      placeholder: "Example: MedOrbits API Integration Suite"
     validations:
       required: true
 
   - type: input
     id: repository
     attributes:
-      label: Repository
+      label: "6. Repository"
+      description: "Provide the owner/repository identifier."
       placeholder: "owner/repository"
     validations:
       required: true
@@ -82,25 +222,43 @@ body:
   - type: input
     id: branch
     attributes:
-      label: Branch
+      label: "7. Branch"
+      description: "Identify the branch associated with the execution."
       placeholder: "main"
+    validations:
+      required: false
 
   - type: input
     id: commit_sha
     attributes:
-      label: Commit SHA
-      placeholder: "Commit associated with this test run"
+      label: "8. Commit SHA"
+      description: "Provide the exact commit associated with the test run."
+      placeholder: "Full or abbreviated commit SHA"
+    validations:
+      required: false
 
   - type: input
     id: workflow_run
     attributes:
-      label: CI Workflow Run URL
-      placeholder: "GitHub Actions execution URL"
+      label: "9. CI Workflow Run URL"
+      description: "Link the relevant GitHub Actions execution, if applicable."
+      placeholder: "https://github.com/owner/repository/actions/runs/..."
+    validations:
+      required: false
+
+  - type: input
+    id: pull_request
+    attributes:
+      label: "10. Related Pull Request / Issue"
+      description: "Provide the related pull request or issue number."
+      placeholder: "Example: #123"
+    validations:
+      required: false
 
   - type: dropdown
     id: environment
     attributes:
-      label: Test Environment
+      label: "11. Test Environment"
       options:
         - Local
         - Development
@@ -108,136 +266,546 @@ body:
         - Staging
         - Production
         - GitHub Actions CI
+        - Build Environment
+        - Deployment Environment
+        - Container Environment
+        - Other
+        - Unknown
     validations:
       required: true
+
+  # ---------------------------------------------------------------------------
+  # SECTION 04 -- FRAMEWORK AND EXECUTION CONFIGURATION
+  # ---------------------------------------------------------------------------
 
   - type: input
     id: framework
     attributes:
-      label: Testing Framework and Version
-      placeholder: "e.g. Vitest, Jest, Pytest, Playwright"
+      label: "12. Testing Framework and Version"
+      description: "Include relevant test framework versions."
+      placeholder: "Example: Vitest 5, Node.js test runner, Playwright"
+    validations:
+      required: false
+
+  - type: input
+    id: runtime
+    attributes:
+      label: "13. Runtime and Toolchain"
+      description: "Include runtime, package manager and relevant tool versions."
+      placeholder: "Example: Node.js 22, npm 10, Python 3.12"
+    validations:
+      required: false
+
+  - type: input
+    id: execution_command
+    attributes:
+      label: "14. Test Execution Command"
+      description: "Provide the command actually executed."
+      placeholder: "Example: npm run test:vitest:ci"
+    validations:
+      required: false
+
+  - type: input
+    id: operating_system
+    attributes:
+      label: "15. Operating System / Runner"
+      placeholder: "Example: Ubuntu runner, Windows 11, macOS"
+    validations:
+      required: false
+
+  - type: input
+    id: dependency_context
+    attributes:
+      label: "16. Dependency / Lockfile Context"
+      description: "Mention relevant lockfile or dependency changes."
+      placeholder: "Example: package-lock.json, clean npm ci installation"
+    validations:
+      required: false
+
+  # ---------------------------------------------------------------------------
+  # SECTION 05 -- EXECUTION SUMMARY
+  # ---------------------------------------------------------------------------
 
   - type: textarea
     id: execution_summary
     attributes:
-      label: Execution Summary
-      description: Explain what was tested and the overall outcome.
-      placeholder: Describe the test execution.
+      label: "17. Execution Summary"
+      description: "Explain what was tested and the overall outcome."
+      placeholder: |
+        Test objective:
+
+        Components or modules tested:
+
+        Test execution procedure:
+
+        Overall outcome:
+
+        Important findings:
+
+        Known limitations:
+
+        Were all planned tests executed?
+
+        Distinguish actual execution from planned or skipped testing.
+      render: markdown
     validations:
       required: true
 
   - type: textarea
     id: test_metrics
     attributes:
-      label: Test Metrics
-      description: Provide actual execution statistics.
+      label: "18. Test Metrics"
+      description: >
+        Provide actual execution statistics. Use N/A when a metric
+        was not collected and explain where appropriate.
       placeholder: |
-        Total tests:
+        Total discovered tests:
+        Total executed tests:
         Passed:
         Failed:
         Skipped:
+        Cancelled:
         Flaky:
+        Blocked:
+
         Execution duration:
-        Code coverage:
-      render: text
+        Test startup duration:
+        Test environment initialization time:
+
+        Statement coverage:
+        Branch coverage:
+        Function coverage:
+        Line coverage:
+
+        Coverage threshold:
+        Coverage tool:
+        Coverage report reference:
+
+        Explain any unavailable or unmeasured metrics.
+      render: markdown
     validations:
       required: true
 
   - type: textarea
     id: passed_tests
     attributes:
-      label: Successful Test Cases
-      description: List important passing test cases.
+      label: "19. Successful Test Cases"
+      description: "List important passing test cases and their scope."
       placeholder: |
         - Authentication validation
         - API response validation
         - Database connectivity
+        - Application workflow validation
+
+        Include test identifiers or suite references where available.
       render: markdown
+    validations:
+      required: false
+
+  # ---------------------------------------------------------------------------
+  # SECTION 06 -- FAILED TESTS AND DIAGNOSTICS
+  # ---------------------------------------------------------------------------
 
   - type: textarea
     id: failed_tests
     attributes:
-      label: Failed Test Cases
-      description: Include test names, expected results, and actual results.
+      label: "20. Failed Test Cases"
+      description: >
+        Include test names, expected results, actual results and
+        relevant sanitized failure information.
       placeholder: |
-        Test:
+        Test suite:
+        Test file:
+        Test name / identifier:
+
         Expected:
         Actual:
+
+        Error type:
         Error message:
-      render: text
+        Failure location:
+        Stack trace reference:
+
+        Is the failure reproducible?
+        Does it occur locally and in CI?
+        Related issue or commit:
+
+        Include concise diagnostic details.
+      render: markdown
+    validations:
+      required: false
 
   - type: textarea
     id: reproduction
     attributes:
-      label: Reproduction Steps
-      description: Explain how to reproduce the failure.
-      placeholder: Provide numbered reproduction steps.
+      label: "21. Reproduction Steps"
+      description: "Explain how to reproduce the failure."
+      placeholder: |
+        1. Prepare the test environment.
+        2. Install the required dependencies.
+        3. Run the specified command.
+        4. Execute the affected test suite.
+        5. Observe the failure.
+
+        Required configuration:
+        Test data or fixtures:
+        Environment prerequisites:
+        Expected result:
+        Actual result:
+
+        Remove all credentials and private data.
       render: markdown
+    validations:
+      required: false
 
   - type: textarea
     id: logs
     attributes:
-      label: Test Logs and Diagnostics
-      description: Include relevant sanitized logs.
-      placeholder: Paste relevant output without secrets.
-      render: text
+      label: "22. Test Logs and Diagnostics"
+      description: >
+        Include relevant sanitized logs. Remove secrets, tokens,
+        personal data and confidential production information.
+      placeholder: |
+        Execution timestamp:
+        Workflow or job:
+        Runner:
+        Test suite:
+        Failure summary:
+
+        Relevant sanitized output:
+
+        Relevant stack trace:
+
+        Diagnostic reference:
+
+        Include only the relevant portions of the logs.
+      render: markdown
+    validations:
+      required: false
+
+  # ---------------------------------------------------------------------------
+  # SECTION 07 -- TEST ARTIFACTS AND EVIDENCE
+  # ---------------------------------------------------------------------------
 
   - type: textarea
     id: artifacts
     attributes:
-      label: Test Artifacts
-      description: Provide links to reports, screenshots, coverage, or test artifacts.
+      label: "23. Test Artifacts and Evidence"
+      description: >
+        Provide links to reports, screenshots, coverage results or
+        workflow artifacts. Do not include public links to confidential data.
       placeholder: |
         JUnit report:
         Coverage report:
         Playwright report:
+        HTML test report:
         Workflow artifact:
+        Screenshot:
+        Video recording:
+        Benchmark report:
+        SARIF report:
+        Other evidence:
+
+        Artifact retention or expiry:
+        Artifact access restrictions:
+
+        Verify that links are accessible to intended reviewers.
+      render: markdown
+    validations:
+      required: false
+
+  - type: input
+    id: artifact_integrity
+    attributes:
+      label: "24. Artifact Integrity Reference"
+      description: >
+        Optionally provide a SHA-256 checksum or another integrity
+        reference for an important test artifact.
+      placeholder: "Example: SHA-256 digest of the report archive"
+    validations:
+      required: false
+
+  # ---------------------------------------------------------------------------
+  # SECTION 08 -- REGRESSION AND FLAKY TEST ASSESSMENT
+  # ---------------------------------------------------------------------------
 
   - type: dropdown
     id: regression
     attributes:
-      label: Regression Assessment
+      label: "25. Regression Assessment"
       options:
-        - No regression detected
-        - Regression detected
-        - Possible regression
-        - Not assessed
+        - No Regression Detected
+        - Regression Detected
+        - Possible Regression
+        - Not Assessed
     validations:
       required: true
+
+  - type: textarea
+    id: regression_details
+    attributes:
+      label: "26. Regression Details"
+      description: "Explain the regression or comparison baseline."
+      placeholder: |
+        Last known passing version:
+        First affected version:
+        Affected commit:
+        Related pull request:
+        Previous test result:
+        Current test result:
+        Expected behaviour:
+        Actual behaviour:
+
+        Is the regression reproducible?
+        Has the suspected cause been verified?
+
+        Include comparison evidence where available.
+      render: markdown
+    validations:
+      required: false
+
+  - type: dropdown
+    id: flaky_assessment
+    attributes:
+      label: "27. Flaky Test Assessment"
+      description: "Identify whether nondeterministic test behaviour was observed."
+      options:
+        - No Flaky Tests Observed
+        - Flaky Tests Identified
+        - Possible Flaky Tests
+        - Not Assessed
+    validations:
+      required: true
+
+  - type: textarea
+    id: flaky_details
+    attributes:
+      label: "28. Flaky Test Details"
+      description: "Document intermittent or nondeterministic test behaviour."
+      placeholder: |
+        Test name:
+        Test file:
+        Number of executions:
+        Number of intermittent failures:
+        Failure pattern:
+        Timing or environment dependency:
+        Suspected cause:
+        Related issue:
+
+        Were retries used?
+        Did retries conceal a failure?
+
+        Explain whether the underlying cause is known.
+      render: markdown
+    validations:
+      required: false
+
+  # ---------------------------------------------------------------------------
+  # SECTION 09 -- RELEASE READINESS
+  # ---------------------------------------------------------------------------
 
   - type: dropdown
     id: release_readiness
     attributes:
-      label: Release Readiness
+      label: "29. Release Readiness Assessment"
+      description: >
+        This is a reporter assessment, not an approval or deployment
+        authorization.
       options:
         - Ready
-        - Ready with documented limitations
-        - Not ready
-        - Pending further testing
+        - Ready with Documented Limitations
+        - Not Ready
+        - Pending Further Testing
+        - Not Applicable
+        - Not Assessed
     validations:
       required: true
 
   - type: textarea
+    id: release_blockers
+    attributes:
+      label: "30. Release Blockers and Limitations"
+      description: "Identify unresolved failures or testing gaps."
+      placeholder: |
+        Blocking failures:
+        Critical untested areas:
+        Security or accessibility gaps:
+        Known defects:
+        Environment limitations:
+        Missing test evidence:
+        Outstanding dependencies:
+
+        Explain why these findings do or do not block release.
+      render: markdown
+    validations:
+      required: false
+
+  # ---------------------------------------------------------------------------
+  # SECTION 10 -- REMEDIATION AND FOLLOW-UP
+  # ---------------------------------------------------------------------------
+
+  - type: textarea
     id: remediation
     attributes:
-      label: Required Fixes and Follow-up
-      description: Document corrective actions and responsible owners.
-      placeholder: Describe required fixes and priorities.
+      label: "31. Required Fixes and Follow-up"
+      description: "Document corrective actions and responsible owners."
+      placeholder: |
+        Required fix:
+        Affected component:
+        Suggested priority:
+        Responsible owner or team:
+        Related issue:
+        Target milestone:
+        Verification method:
+        Required retesting:
+        Completion criteria:
+
+        Do not assign responsibilities without confirmation.
+      render: markdown
+    validations:
+      required: false
+
+  - type: dropdown
+    id: follow_up
+    attributes:
+      label: "32. Follow-up Required"
+      options:
+        - Yes -- Immediate Investigation
+        - Yes -- Additional Testing
+        - Yes -- Code Fix Required
+        - Yes -- Retest Required
+        - Yes -- Release Review Required
+        - No -- No Follow-up Identified
+        - Unknown
+    validations:
+      required: true
+
+  # ---------------------------------------------------------------------------
+  # SECTION 11 -- TEST QUALITY AND EVIDENCE VALIDATION
+  # ---------------------------------------------------------------------------
+
+  - type: markdown
+    attributes:
+      value: |
+        ### Test Evidence Standards
+
+        A reliable test report should make it possible for another
+        engineer or reviewer to understand what ran and evaluate the result.
+
+        Evidence should identify:
+
+        - The exact code revision.
+        - The environment and runtime.
+        - The test command and framework.
+        - The actual execution result.
+        - The relevant test metrics.
+        - The failure details and reproduction conditions.
+        - The location of supporting artifacts.
+
+        Coverage percentages do not independently prove software quality,
+        functional correctness or security.
+
+        A successful workflow does not prove that every test category
+        or production scenario was covered.
 
   - type: checkboxes
     id: compliance
     attributes:
-      label: Submission Compliance
+      label: "33. Submission Compliance"
+      description: "Confirm the following before submitting."
       options:
         - label: Test results reflect actual execution.
           required: true
+
+        - label: The repository and relevant commit have been identified where available.
+          required: true
+
+        - label: The test environment has been identified.
+          required: true
+
+        - label: Test metrics reflect actual collected results.
+          required: true
+
+        - label: Skipped and blocked tests are not represented as passed.
+          required: true
+
         - label: Logs and evidence contain no exposed credentials.
           required: true
-        - label: Failed tests include sufficient diagnostic information.
+
+        - label: Failed tests include sufficient diagnostic information where available.
           required: true
+
+        - label: Test artifacts are linked without exposing confidential information.
+          required: true
+
+        - label: Regression and release assessments reflect the available evidence.
+          required: true
+
+        - label: No private student, applicant or patient information is included.
+          required: true
+
+  # ---------------------------------------------------------------------------
+  # SECTION 12 -- ADDITIONAL CONTEXT
+  # ---------------------------------------------------------------------------
 
   - type: textarea
     id: additional_notes
     attributes:
-      label: Additional Notes
-      placeholder: Optional context or observations.
+      label: "34. Additional Notes"
+      description: "Provide optional context or observations."
+      placeholder: |
+        Related issue or pull request:
+        Relevant documentation:
+        Known environment limitations:
+        Additional observations:
+        Other diagnostic references:
+
+        Include any information that helps reviewers interpret
+        the test results accurately.
+      render: markdown
+    validations:
+      required: false
+
+  # ---------------------------------------------------------------------------
+  # SECTION 13 -- CLOSING AND GOVERNANCE
+  # ---------------------------------------------------------------------------
+
+  - type: markdown
+    attributes:
+      value: |
+        ---
+
+        ## MedOrbits Global -- QA and Test Governance
+
+        Recommended engineering practices:
+
+        1. Maintain deterministic and reproducible tests.
+        2. Separate unit, integration and end-to-end test responsibilities.
+        3. Validate critical application and API workflows.
+        4. Test database operations and migration behaviour.
+        5. Monitor regressions across supported environments.
+        6. Investigate flaky tests instead of relying on repeated retries.
+        7. Track meaningful coverage metrics.
+        8. Retain relevant CI execution evidence.
+        9. Sanitize diagnostic output and test artifacts.
+        10. Verify fixes with appropriate regression tests.
+        11. Assess release readiness against documented criteria.
+        12. Record unresolved testing gaps and limitations.
+
+        ## Important governance notices
+
+        - Issue submission does not certify test quality.
+        - Reporter-provided results require review where appropriate.
+        - Test execution must not be inferred from a planned command.
+        - A passing test suite does not guarantee defect-free software.
+        - Coverage is not a substitute for correctness or security review.
+        - Release readiness assessment does not authorize deployment.
+        - Production verification must use approved procedures.
+        - Confidential test evidence must use authorized private channels.
+
+        Thank you for supporting the reliability, maintainability,
+        security and quality of MedOrbits Global.
+
+# =============================================================================
+# END OF MEDORBITS TEST EXECUTION REPORT
+# =============================================================================

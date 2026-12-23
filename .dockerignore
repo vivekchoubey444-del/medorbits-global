@@ -1,7 +1,7 @@
 # =============================================================================
-# MEDORBITS GLOBAL | DOCKER BUILD CONTEXT EXCLUSIONS
+# MEDORBITS GLOBAL
 # File: /.dockerignore
-# Version: 4.1.0
+# Version: 5.0.0
 # Project Version: 3.2.3
 # Policy: MO-DOCKER-001
 #
@@ -11,40 +11,51 @@
 #   Docker Engine
 #   Docker Compose v2
 #
-# Purpose:
+# PURPOSE
 #   - Minimize Docker build context.
-#   - Prevent accidental credential exposure.
-#   - Exclude local development dependencies and caches.
-#   - Exclude private student and medical records.
-#   - Preserve production source, assets and manifests.
+#   - Prevent credential and private-data exposure.
+#   - Exclude local development dependencies and generated artifacts.
+#   - Exclude local-agent runtime state and private backups.
+#   - Preserve production source, assets, manifests and migrations.
 #
-# IMPORTANT:
-#   Review every exclusion against the active Dockerfile.
+# IMPORTANT
+#   - Docker applies these patterns relative to the build-context root.
+#   - Review exclusions against every active Dockerfile.
+#   - Do not use this file as a substitute for .gitignore.
+#   - Docker ignore patterns are not a security boundary for files
+#     explicitly copied from other build contexts or fetched externally.
 # =============================================================================
 
 
 # -----------------------------------------------------------------------------
-# 01. VERSION CONTROL
+# 01. VERSION CONTROL AND REPOSITORY METADATA
 # -----------------------------------------------------------------------------
 
 .git
 .git/**
+**/.git
 
-.gitignore
-.gitattributes
-.gitmodules
-.gitmessage
-
-# Keep CI workflows out of the image context unless the Dockerfile
-# explicitly requires them.
 .github
 .github/**
 
 .husky
 .husky/**
 
+.gitignore
+.gitattributes
+.gitmodules
+.gitmessage
+
+# Repository-local hooks and metadata
+.svn
+.hg
+.bzr
+
+# Preserve source-controlled build and application configuration.
+
+
 # -----------------------------------------------------------------------------
-# 02. ENVIRONMENT FILES AND SECRETS
+# 02. ENVIRONMENT FILES AND SECRET CONFIGURATION
 # -----------------------------------------------------------------------------
 
 .env
@@ -52,82 +63,87 @@
 **/.env
 **/.env.*
 
-# Approved example templates are not normally needed by the production image.
+# Environment templates are excluded by default.
 .env.example
-.env.production.example
-.env.development.example
-.env.test.example
-.env.e2e.example
+.env.*.example
 .env.sample
 .env.template
 
 **/.env.example
-**/.env.production.example
-**/.env.development.example
-**/.env.test.example
-**/.env.e2e.example
+**/.env.*.example
 **/.env.sample
 **/.env.template
 
-# Authentication and package-manager credentials.
+# Package-manager credentials
 .npmrc
 .pypirc
 .netrc
 .git-credentials
-
 **/.npmrc
 **/.pypirc
 **/.netrc
 **/.git-credentials
 
-# SSH and cloud credentials.
-.ssh/
-**/.ssh/
+# Environment injection and shell configuration
+.envrc
+.direnv
+.direnv/**
+**/.direnv
+**/.direnv/**
 
-.aws/
-**/.aws/
+# Cloud credentials
+.aws
+.aws/**
+**/.aws
+**/.aws/**
 
-.azure/
-**/.azure/
+.azure
+.azure/**
+**/.azure
+**/.azure/**
 
-.gcloud/
-**/.gcloud/
+.gcloud
+.gcloud/**
+**/.gcloud
+**/.gcloud/**
 
-.google/
-**/.google/
+.google
+.google/**
+**/.google
+**/.google/**
 
-# Secret directories.
-secrets/
-**/secrets/
+.ssh
+.ssh/**
+**/.ssh
+**/.ssh/**
 
-private-secrets/
-**/private-secrets/
+# Secret directories
+secrets
+secrets/**
+**/secrets
+**/secrets/**
 
-.local-secrets/
-**/.local-secrets/
+private-secrets
+private-secrets/**
+**/private-secrets
+**/private-secrets/**
 
-.deployment-secrets/
-**/.deployment-secrets/
+.local-secrets
+.local-secrets/**
+**/.local-secrets
+**/.local-secrets/**
 
-credentials/
-**/credentials/
+.deployment-secrets
+.deployment-secrets/**
+**/.deployment-secrets
+**/.deployment-secrets/**
 
-# Private keys and certificates.
-*.pem
-*.key
-*.p12
-*.pfx
-*.p7b
-*.p7c
-*.p8
-*.crt
-*.cer
-*.der
-*.jks
-*.keystore
-*.mobileprovision
+credentials
+credentials/**
+**/credentials
+**/credentials/**
 
-# Credential files.
+# Credential and identity files
 credentials.json
 credentials.*.json
 secret.json
@@ -145,32 +161,104 @@ service-account-key.json
 **/secrets.json
 **/secrets.yaml
 **/secrets.yml
-
 **/service-account.json
 **/serviceAccountKey.json
 **/service-account-key.json
 
-# Never copy actual credentials into the build context.
+# Private keys and certificates
+*.pem
+*.key
+*.p12
+*.pfx
+*.p7b
+*.p7c
+*.p8
+*.crt
+*.cer
+*.der
+*.jks
+*.keystore
+*.mobileprovision
+
+# TLS private material
+*.privkey
+*.privatekey
+*.csr
+
+# Tokens and credentials
+*.token
+*.tokens
+*.credential
+*.credentials
+*.secret
+*.secrets
 
 
 # -----------------------------------------------------------------------------
-# 03. NODE.JS DEPENDENCIES AND CACHES
+# 03. MEDORBITS LOCAL AGENT
 # -----------------------------------------------------------------------------
 
-node_modules/
-**/node_modules/
+# Local agent configuration and runtime data are not required
+# inside the application image unless explicitly copied by the Dockerfile.
 
-.npm/
-**/.npm/
+.med-orbits-local-agent
+.med-orbits-local-agent/**
 
-.pnpm-store/
-**/.pnpm-store/
+# Correct project directory spelling
+.medorbits-local-agent
+.medorbits-local-agent/**
 
-.yarn/cache/
-**/.yarn/cache/
+# Local agent runtime state
+**/.medorbits-local-agent/runtime
+**/.medorbits-local-agent/runtime/**
 
-.yarn/unplugged/
-**/.yarn/unplugged/
+**/.medorbits-local-agent/state
+**/.medorbits-local-agent/state/**
+
+**/.medorbits-local-agent/cache
+**/.medorbits-local-agent/cache/**
+
+**/.medorbits-local-agent/logs
+**/.medorbits-local-agent/logs/**
+
+**/.medorbits-local-agent/backups
+**/.medorbits-local-agent/backups/**
+
+# Local agent environment and private runtime files
+**/.medorbits-local-agent/.env
+**/.medorbits-local-agent/.env.*
+**/.medorbits-local-agent/*.pid
+**/.medorbits-local-agent/*.lock
+
+
+# -----------------------------------------------------------------------------
+# 04. NODE.JS DEPENDENCIES AND CACHES
+# -----------------------------------------------------------------------------
+
+node_modules
+node_modules/**
+**/node_modules
+**/node_modules/**
+
+.npm
+.npm/**
+**/.npm
+**/.npm/**
+
+.pnpm-store
+.pnpm-store/**
+**/.pnpm-store
+**/.pnpm-store/**
+
+.yarn/cache
+.yarn/cache/**
+**/.yarn/cache
+**/.yarn/cache/**
+
+.yarn/unplugged
+.yarn/unplugged/**
+**/.yarn/unplugged
+**/.yarn/unplugged/**
 
 .yarn/install-state.gz
 
@@ -182,133 +270,197 @@ lerna-debug.log*
 
 *.tsbuildinfo
 
-# Dependencies must be installed inside Docker build stages.
-# Preserve package manifests and lockfiles.
+# Preserve package.json, package-lock.json, npm-shrinkwrap.json,
+# pnpm-lock.yaml, yarn.lock and workspace configuration.
 
 
 # -----------------------------------------------------------------------------
-# 04. PYTHON ENVIRONMENTS AND CACHES
+# 05. PYTHON ENVIRONMENTS AND CACHES
 # -----------------------------------------------------------------------------
 
-.venv/
-venv/
-env/
-ENV/
+.venv
+.venv/**
+venv
+venv/**
+env
+env/**
+ENV
+ENV/**
 
-**/.venv/
-**/venv/
-**/ENV/
+**/.venv
+**/.venv/**
+**/venv
+**/venv/**
+**/ENV
+**/ENV/**
 
-__pycache__/
-**/__pycache__/
+__pycache__
+__pycache__/**
+**/__pycache__
+**/__pycache__/**
 
 *.py[cod]
-**/*.py[cod]
 
-.pytest_cache/
-**/.pytest_cache/
+.pytest_cache
+.pytest_cache/**
+**/.pytest_cache
+**/.pytest_cache/**
 
-.mypy_cache/
-**/.mypy_cache/
+.mypy_cache
+.mypy_cache/**
+**/.mypy_cache
+**/.mypy_cache/**
 
-.ruff_cache/
-**/.ruff_cache/
+.ruff_cache
+.ruff_cache/**
+**/.ruff_cache
+**/.ruff_cache/**
 
-.pytype/
-.hypothesis/
-.tox/
-.nox/
+.pytype
+.pytype/**
+
+.hypothesis
+.hypothesis/**
+
+.tox
+.tox/**
+
+.nox
+.nox/**
 
 .coverage
 .coverage.*
-
-htmlcov/
+htmlcov
+htmlcov/**
 coverage.xml
 
-pip-wheel-metadata/
-wheels/
-*.egg-info/
-.eggs/
+pip-wheel-metadata
+pip-wheel-metadata/**
+wheels
+wheels/**
 
-dist-python/
-build-python/
+*.egg-info
+*.egg-info/**
+.eggs
+.eggs/**
+
+dist-python
+build-python
 
 
 # -----------------------------------------------------------------------------
-# 05. TEST AND COVERAGE OUTPUT
+# 06. TEST AND COVERAGE OUTPUT
 # -----------------------------------------------------------------------------
 
-coverage/
-**/coverage/
+coverage
+coverage/**
+**/coverage
+**/coverage/**
 
 coverage-final.json
 lcov.info
 junit.xml
 
-test-results/
-playwright-report/
-playwright/.cache/
+test-results
+test-results/**
+**/test-results
+**/test-results/**
 
-.nyc_output/
-vitest-reports/
-jest-reports/
+playwright-report
+playwright-report/**
+playwright/.cache
+playwright/.cache/**
+
+.nyc_output
+.nyc_output/**
+
+vitest-reports
+vitest-reports/**
+
+jest-reports
+jest-reports/**
 
 pytestdebug.log
 
-# Preserve test source only if needed by the Docker build.
-# Test suites should normally execute in CI, not in the production image.
+# Preserve actual test source files and test configuration.
+# Exclude only generated test output.
 
 
 # -----------------------------------------------------------------------------
-# 06. FRONTEND AND BACKEND BUILD OUTPUT
+# 07. FRONTEND AND BACKEND BUILD OUTPUT
 # -----------------------------------------------------------------------------
 
-dist/
-**/dist/
+dist
+dist/**
+**/dist
+**/dist/**
 
-build/
-**/build/
+build
+build/**
+**/build
+**/build/**
 
-out/
-**/out/
+out
+out/**
+**/out
+**/out/**
 
-.next/
-**/.next/
+.next
+.next/**
+**/.next
+**/.next/**
 
-.nuxt/
-**/.nuxt/
+.nuxt
+.nuxt/**
+**/.nuxt
+**/.nuxt/**
 
-.output/
-**/.output/
+.output
+.output/**
+**/.output
+**/.output/**
 
-.svelte-kit/
-**/.svelte-kit/
+.svelte-kit
+.svelte-kit/**
+**/.svelte-kit
+**/.svelte-kit/**
 
-.turbo/
-**/.turbo/
+.turbo
+.turbo/**
+**/.turbo
+**/.turbo/**
 
-.parcel-cache/
-**/.parcel-cache/
+.parcel-cache
+.parcel-cache/**
+**/.parcel-cache
+**/.parcel-cache/**
 
-.vite/
-**/.vite/
+.vite
+.vite/**
+**/.vite
+**/.vite/**
 
-.angular/
-**/.angular/
+.angular
+.angular/**
+**/.angular
+**/.angular/**
 
-# Build outputs are generated inside Docker build stages.
-# Preserve application source and public assets.
+# Generated framework build outputs only.
+# Preserve public/, src/, assets/ and application source.
 
 
 # -----------------------------------------------------------------------------
-# 07. LOCAL DEVELOPMENT AND EDITOR FILES
+# 08. EDITOR AND LOCAL DEVELOPMENT FILES
 # -----------------------------------------------------------------------------
 
 .DS_Store
 **/.DS_Store
 
 Thumbs.db
+**/Thumbs.db
+
 Desktop.ini
+**/Desktop.ini
 
 *.swp
 *.swo
@@ -316,147 +468,302 @@ Desktop.ini
 *.temp
 *.bak
 *.old
+*.orig
+*.rej
 *~
 
-.idea/
-**/.idea/
+.idea
+.idea/**
+**/.idea
+**/.idea/**
 
-.vscode/
-**/.vscode/
+.vscode
+.vscode/**
+**/.vscode
+**/.vscode/**
 
-.history/
-**/.history/
-
-*.log
-*.log.*
-
-logs/
-**/logs/
-
-# Preserve application logging source code and configuration.
-
-
-# -----------------------------------------------------------------------------
-# 08. APPLICATION RUNTIME DATA
-# -----------------------------------------------------------------------------
-
-tmp/
-temp/
-runtime/
-cache/
-caches/
-
-**/tmp/
-**/temp/
-**/runtime/
-**/cache/
-**/caches/
-
-*.pid
-*.pid.lock
-
-pids/
-sessions/
-uploads-temp/
-
-# Preserve production application directories when required:
-#   storage/uploads/
-#   storage/downloads/
-#   storage/private/
-#
-# Docker volumes should provide runtime persistence.
-
-
-# -----------------------------------------------------------------------------
-# 09. DATABASE AND BACKUP FILES
-# -----------------------------------------------------------------------------
-
-*.sql.gz
-*.dump
-*.backup
-*.bak.sql
-
-database-backups/
-db-backups/
-backups/
-
-**/database-backups/
-**/db-backups/
-
-# Preserve:
-#   migrations/
-#   seeds/
-#   schema/
-#   database initialization scripts.
-#
-# Do not globally exclude SQL migration source files.
-
-
-# -----------------------------------------------------------------------------
-# 10. GENERATED DOCUMENTATION AND REPORTS
-# -----------------------------------------------------------------------------
-
-generated-reports/
-validation-reports/
-audit-reports/
-security-reports/
-performance-reports/
-
-*.html.report
-*.json.report
-
-# Preserve source documentation and API specifications when required.
-
-
-# -----------------------------------------------------------------------------
-# 11. OPERATING SYSTEM ARTIFACTS
-# -----------------------------------------------------------------------------
-
-.AppleDouble
-.LSOverride
-._*
-
-.Trashes
-.Spotlight-V100
-.fseventsd
-
-.vim/
+.history
+.history/**
+**/.history
+**/.history/**
 
 *.sublime-workspace
 *.sublime-project
 
 
 # -----------------------------------------------------------------------------
-# 12. LOCAL DOCKER CONFIGURATION
+# 09. LOGS AND DIAGNOSTIC OUTPUT
 # -----------------------------------------------------------------------------
 
-.docker/
+*.log
+*.log.*
+
+*.trace
+*.stack
+*.dump
+*.debug
+
+# Conventional generated log directories
+logs
+logs/**
+**/logs
+**/logs/**
+
+# Preserve source-controlled logging configuration files.
+# Preserve application code that implements logging.
+
+
+# -----------------------------------------------------------------------------
+# 10. APPLICATION RUNTIME DATA
+# -----------------------------------------------------------------------------
+
+tmp
+tmp/**
+temp
+temp/**
+
+runtime
+runtime/**
+**/runtime
+**/runtime/**
+
+cache
+cache/**
+caches
+caches/**
+
+**/tmp
+**/tmp/**
+**/temp
+**/temp/**
+**/cache
+**/cache/**
+**/caches
+**/caches/**
+
+*.pid
+*.pid.lock
+*.sock
+
+pids
+pids/**
+
+sessions
+sessions/**
+**/sessions
+**/sessions/**
+
+uploads-temp
+uploads-temp/**
+
+# Runtime persistence must be provided through Docker volumes
+# or external persistent storage.
+
+
+# -----------------------------------------------------------------------------
+# 11. DATABASES AND BACKUPS
+# -----------------------------------------------------------------------------
+
+*.sqlite
+*.sqlite3
+*.db
+*.db-wal
+*.db-shm
+*.sqlite-wal
+*.sqlite-shm
+
+*.sql.gz
+*.dump
+*.backup
+*.bak.sql
+
+database-backups
+database-backups/**
+
+db-backups
+db-backups/**
+
+backups
+backups/**
+
+**/database-backups
+**/database-backups/**
+
+**/db-backups
+**/db-backups/**
+
+**/backups
+**/backups/**
+
+# Preserve source migrations, schemas, seeds and initialization scripts.
+# Do not globally exclude *.sql source files.
+
+
+# -----------------------------------------------------------------------------
+# 12. GENERATED REPORTS AND EXPORTS
+# -----------------------------------------------------------------------------
+
+generated-reports
+generated-reports/**
+
+validation-reports
+validation-reports/**
+
+audit-reports
+audit-reports/**
+
+security-reports
+security-reports/**
+
+performance-reports
+performance-reports/**
+
+*.html.report
+*.json.report
+
+exports
+exports/**
+
+local-exports
+local-exports/**
+
+downloads
+downloads/**
+
+artifacts-local
+artifacts-local/**
+
+# Do not globally exclude reports/ or artifacts/.
+# Those names may contain source-controlled production assets.
+
+
+# -----------------------------------------------------------------------------
+# 13. PERSONAL, STUDENT AND MEDICAL INFORMATION
+# -----------------------------------------------------------------------------
+
+personal-data
+personal-data/**
+
+student-private-data
+student-private-data/**
+
+admission-private-data
+admission-private-data/**
+
+medical-records
+medical-records/**
+
+identity-documents
+identity-documents/**
+
+private-records
+private-records/**
+
+patient-records
+patient-records/**
+
+student-documents-private
+student-documents-private/**
+
+**/personal-data
+**/personal-data/**
+
+**/student-private-data
+**/student-private-data/**
+
+**/admission-private-data
+**/admission-private-data/**
+
+**/medical-records
+**/medical-records/**
+
+**/identity-documents
+**/identity-documents/**
+
+**/private-records
+**/private-records/**
+
+**/patient-records
+**/patient-records/**
+
+# Private document and data exports
+*.medical-record
+*.patient-record
+*.student-record
+*.identity-record
+
+
+# -----------------------------------------------------------------------------
+# 14. AI AND MACHINE-LEARNING ARTIFACTS
+# -----------------------------------------------------------------------------
+
+models
+models/**
+
+checkpoints
+checkpoints/**
+
+*.onnx
+*.pt
+*.pth
+*.safetensors
+
+*.gguf
+*.ggml
+*.tflite
+*.pb
+*.h5
+
+# Include model files only through an explicitly approved build process.
+
+
+# -----------------------------------------------------------------------------
+# 15. BROWSER AND AUTOMATION ARTIFACTS
+# -----------------------------------------------------------------------------
+
+.browser-profile
+.browser-profile/**
+
+browser-data
+browser-data/**
+
+playwright/.auth
+playwright/.auth/**
+
+.selenium
+.selenium/**
+
+*.har
+*.trace.zip
+
+# Preserve automation source and test definitions.
+
+
+# -----------------------------------------------------------------------------
+# 16. DOCKER AND LOCAL CONTAINER DATA
+# -----------------------------------------------------------------------------
+
+.docker
+.docker/**
+
 .dockerignore.local
 
 docker-compose.override.yml
 compose.override.yaml
 compose.override.yml
 
-# Preserve:
-#   Dockerfile
-#   docker-compose.yml
-#   compose.yaml
-#   compose.yml
-#   production deployment configuration.
+# Preserve Dockerfile and production compose configuration.
+# Do not exclude Dockerfile, compose.yaml or docker-compose.yml.
 
 
 # -----------------------------------------------------------------------------
-# 13. LOCAL TOOLING CONFIGURATION
+# 17. LOCAL TOOLING CONFIGURATION
 # -----------------------------------------------------------------------------
 
 .python-version.local
 .node-version.local
 
-.envrc
-.direnv/
-**/.direnv/
-
-# Preserve production build configuration:
+# Preserve production runtime configuration:
 #   package.json
 #   package-lock.json
 #   npm-shrinkwrap.json
@@ -473,7 +780,7 @@ compose.override.yml
 
 
 # -----------------------------------------------------------------------------
-# 14. LARGE ARCHIVES AND LOCAL EXPORTS
+# 18. ARCHIVES AND LARGE LOCAL FILES
 # -----------------------------------------------------------------------------
 
 *.zip
@@ -482,79 +789,113 @@ compose.override.yml
 *.tar
 *.tar.gz
 *.tgz
+*.gz
 
-exports/
-local-exports/
-downloads/
-artifacts-local/
-
-
-# -----------------------------------------------------------------------------
-# 15. PERSONAL AND SENSITIVE DATA
-# -----------------------------------------------------------------------------
-
-*.sqlite
-*.sqlite3
-*.db
-
-personal-data/
-student-private-data/
-admission-private-data/
-medical-records/
-identity-documents/
-
-**/personal-data/
-**/student-private-data/
-**/admission-private-data/
-**/medical-records/
-**/identity-documents/
-
-# Never package real student, patient or identity records.
+# Preserve source-controlled compressed assets only when required.
+# Do not place production assets in these excluded formats without review.
 
 
 # -----------------------------------------------------------------------------
-# 16. AI AND MODEL ARTIFACTS
+# 19. OPERATING SYSTEM ARTIFACTS
 # -----------------------------------------------------------------------------
 
-models/
-checkpoints/
+.AppleDouble
+.LSOverride
+._*
 
-*.onnx
-*.pt
-*.pth
-*.safetensors
+.Trashes
+.Spotlight-V100
+.fseventsd
 
-# Include models only through an explicitly approved build process.
+.vim
+.vim/**
 
-
-# -----------------------------------------------------------------------------
-# 17. LOCAL TESTING AND AUTOMATION ARTIFACTS
-# -----------------------------------------------------------------------------
-
-.cache/
-**/.cache/
-
-reports/
-artifacts/
-
-*.trace
-*.har
-
-# Preserve production application assets and source-controlled reports
-# only when they are explicitly required by the application.
+# OS metadata
+ehthumbs.db
+Icon?
 
 
 # -----------------------------------------------------------------------------
-# 18. ADDITIONAL GENERATED FILES
+# 20. GENERATED SECURITY AND SCANNER DATA
+# -----------------------------------------------------------------------------
+
+.sonar
+.sonar/**
+
+.snyk-cache
+.snyk-cache/**
+
+.semgrep
+.semgrep/**
+
+.bandit
+.bandit/**
+
+.security-cache
+.security-cache/**
+
+# Preserve scanner configuration and policy source files.
+
+
+# -----------------------------------------------------------------------------
+# 21. ADDITIONAL GENERATED DATA
 # -----------------------------------------------------------------------------
 
 *.orig
 *.rej
+*.partial
+*.pending
+*.staging
 
-.DS_Store
+*.checksum
+*.checksums
+*.sha256
+*.sha512
 
-# Do not exclude package manifests or lockfiles.
-# Docker dependency installation requires these files.
+*.prof
+*.profile
+*.heapprofile
+*.heapsnapshot
+
+# Preserve application source and required production assets.
+
+
+# -----------------------------------------------------------------------------
+# 22. EXPLICIT PRODUCTION BUILD CONTEXT PRESERVATION
+# -----------------------------------------------------------------------------
+
+# The following files and directories should remain available
+# unless another exclusion above matches them:
+#
+# package.json
+# package-lock.json
+# npm-shrinkwrap.json
+# pnpm-lock.yaml
+# yarn.lock
+# pyproject.toml
+# requirements.txt
+# Dockerfile
+# docker-compose.yml
+# compose.yaml
+# server.js
+# index.js
+# src/
+# apps/
+# public/
+# assets/
+# config/
+# controllers/
+# models/
+# routes/
+# services/
+# migrations/
+# seeds/
+# schemas/
+# scripts/
+#
+# IMPORTANT:
+# These comments document expected build inputs.
+# They do not override an earlier matching exclusion.
 
 
 # =============================================================================

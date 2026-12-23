@@ -1,17 +1,23 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "manifestVersion": "1.0.0",
+  "manifestVersion": "2.0.0",
+
   "name": "@medorbits/core",
-  "version": "3.2.2",
-  "description": "MedOrbits Global - Core Application Source, Business Logic, Services, Repositories and Domain Modules",
+  "version": "3.2.3",
+  "description": "MedOrbits Global - Core Application, Business Logic, Domain Services, Repositories and Shared Modules",
+
+  "private": true,
+  "license": "UNLICENSED",
+
   "application": {
     "name": "MedOrbits Global",
     "type": "backend-application",
     "runtime": "node",
     "moduleSystem": "esm",
     "minimumNodeVersion": "22.19.0",
-    "minimumNpmVersion": "10.8.0"
+    "minimumNpmVersion": "10.9.0"
   },
+
   "architecture": {
     "pattern": "layered-modular-architecture",
     "principles": [
@@ -77,6 +83,7 @@
       }
     ]
   },
+
   "modules": [
     "admin",
     "admissions",
@@ -97,8 +104,9 @@
     "universities",
     "verification"
   ],
+
   "runtime": {
-    "environment": [
+    "environments": [
       "development",
       "test",
       "staging",
@@ -112,6 +120,7 @@
     "startupMode": "explicit",
     "automaticStartupOnImport": false
   },
+
   "security": {
     "authenticationRequired": true,
     "authorizationRequired": true,
@@ -129,6 +138,7 @@
     "verifyWebhookSignatures": true,
     "enforceIdempotentPaymentProcessing": true
   },
+
   "development": {
     "language": "typescript",
     "strictTypeChecking": true,
@@ -145,6 +155,7 @@
     "dependencyManagement": "npm",
     "testIsolation": true
   },
+
   "conventions": {
     "fileNaming": "kebab-case",
     "directoryNaming": "lowercase",
@@ -156,6 +167,7 @@
     "enumNaming": "PascalCase",
     "environmentVariables": "UPPER_SNAKE_CASE"
   },
+
   "entryPoints": {
     "application": "app.js",
     "source": "index.js",
@@ -166,6 +178,7 @@
     "types": "types/index.js",
     "rootBootstrap": "../server.js"
   },
+
   "policies": {
     "allowDirectDatabaseAccessFromControllers": false,
     "allowBusinessLogicInControllers": false,
@@ -182,32 +195,25 @@
     "requireInputValidationAtBoundaries": true,
     "requireExplicitServerStartup": true
   },
+
   "package": {
     "name": "@medorbits/core",
-    "version": "3.2.2",
+    "version": "3.2.3",
     "private": true,
     "type": "module",
     "license": "UNLICENSED",
-    "description": "MedOrbits Global - Core Application Source, Business Logic, Services, Repositories and Domain Modules",
     "engines": {
       "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
-      "npm": ">=10.8.0"
+      "npm": ">=10.9.0"
     },
-    "packageManager": "npm",
-    "packageManagerVersion": "10.9.0"
+    "packageManager": "npm@10.9.0"
   },
+
   "metadata": {
     "maintainer": "MedOrbits Global",
     "scope": "core",
     "stability": "development",
     "manifestFormat": "json",
     "encoding": "UTF-8"
-  },
-  "private": true,
-  "license": "UNLICENSED",
-  "engines": {
-    "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
-    "npm": ">=10.8.0"
-  },
-  "packageManager": "npm@10.9.0"
+  }
 }

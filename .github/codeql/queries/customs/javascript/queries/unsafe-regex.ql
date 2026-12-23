@@ -1,142 +1,82 @@
 /**
  * ============================================================================
- * MEDORBITS GLOBAL | CODEQL JAVASCRIPT UNSAFE REGULAR EXPRESSION DETECTION
- * File: /.github/codeql/queries/customs/javascript/queries/unsafe-regex.ql
- * Version: 2.0.0
+ * MEDORBITS GLOBAL | CODEQL JAVASCRIPT UNSAFE REGEX DETECTION
+ * ============================================================================
+ * File: .github/codeql/queries/customs/javascript/queries/unsafe-regex.ql
+ * Version: 2.1.0
+ * Project version: 3.2.3
+ * Policy: MO-CODEQL-JAVASCRIPT-001
  *
  * Query: medorbits/javascript-unsafe-regex
  * Language: JavaScript / TypeScript
- * Kind: problem
- * Severity: warning
- * Precision: medium
+ * Kind: path-problem
+ * Severity: error
+ * Security severity: 7.5
+ * Precision: high
  *
  * PURPOSE
- *   Identify potentially vulnerable regular expressions that may cause
- *   catastrophic backtracking and Regular Expression Denial of Service.
+ *   Detect untrusted input flowing into dynamically constructed regular
+ *   expressions without appropriate metacharacter escaping.
  *
- * DETECTION TARGETS
- *   - Nested quantified groups.
- *   - Quantified groups containing alternation.
- *   - Repeated overlapping alternatives.
- *   - Dynamically constructed RegExp patterns.
+ * DETECTION
+ *   Uses the standard CodeQL regular-expression injection data-flow model.
+ *
+ * SECURITY COVERAGE
+ *   - User-controlled regular-expression construction.
+ *   - Unescaped regular-expression metacharacters.
+ *   - Potential modification of regular-expression behavior.
  *
  * LIMITATIONS
- *   - Pattern matching is heuristic and does not prove catastrophic behavior.
- *   - Dynamic pattern construction is not automatically a vulnerability.
- *   - Runtime input length and matching context affect exploitability.
+ *   - Does not independently identify every catastrophic backtracking pattern.
+ *   - Custom regular-expression wrappers may require additional modeling.
+ *   - ReDoS requires separate regular-expression complexity analysis.
  *
- * SECURITY
- *   - Avoid ambiguous nested repetition.
- *   - Bound input length before matching.
- *   - Use safe-regex analysis and adversarial test cases.
- *   - Avoid dynamically constructing regular expressions from untrusted input.
+ * SECURITY REQUIREMENTS
+ *   - Escape untrusted literal input before embedding it in a regular expression.
+ *   - Avoid accepting arbitrary regular expressions from untrusted users.
+ *   - Prefer fixed, reviewed regular-expression patterns.
+ *   - Limit input length where appropriate.
+ *   - Review complex nested quantifiers and overlapping alternatives.
  * ============================================================================
  */
 
 /**
+ * @name Regular expression injection
+ * @description Untrusted input used to construct a regular expression may
+ *              allow attackers to alter its behavior or cause denial of
+ *              service.
+ * @kind path-problem
+ * @problem.severity error
+ * @security-severity 7.5
+ * @precision high
  * @id medorbits/javascript-unsafe-regex
- * @kind problem
- * @problem.severity warning
- * @precision medium
  * @tags security
+ *       external/cwe/cwe-400
+ *       external/cwe/cwe-730
  */
 
 import javascript
+import semmle.javascript.security.dataflow.RegExpInjectionQuery
 
 /**
- * Identifies nested quantified groups.
- *
- * Examples requiring review:
- *   (a+)+
- *   (a*)*
- *   (a+){2,}
+ * Standard CodeQL regular-expression injection path graph.
  */
-predicate hasNestedQuantifiers(string pattern) {
-  pattern.regexpMatch(
-    "(?s).*(\\([^)]*[+*][^)]*\\)[+*]|"
-    + "\\([^)]*[+*][^)]*\\)\\{[0-9,]+\\}).*"
-  )
-}
+import RegExpInjectionFlow::PathGraph
 
 /**
- * Identifies quantified groups containing alternation.
- *
- * Examples requiring review:
- *   (a|aa)+
- *   (ab|a)* 
+ * Report untrusted input reaching a regular-expression construction sink.
  */
-predicate hasQuantifiedAlternation(string pattern) {
-  pattern.regexpMatch(
-    "(?s).*\\([^)]*\\|[^)]*\\)([+*]|\\{[0-9,]+\\}).*"
-  )
-}
-
-/**
- * Identifies suspicious adjacent repetition operators.
- */
-predicate hasAdjacentRepetition(string pattern) {
-  pattern.regexpMatch(
-    "(?s).*[+*]\\s*[+*].*"
-  )
-}
-
-/**
- * Identifies potentially suspicious regular expression literals.
- */
-predicate hasSuspiciousRegexPattern(RegExpLiteral regex) {
-  hasNestedQuantifiers(regex.getPattern())
-  or hasQuantifiedAlternation(regex.getPattern())
-  or hasAdjacentRepetition(regex.getPattern())
-}
-
-/**
- * Identifies RegExp constructor calls with non-literal patterns.
- */
-predicate isDynamicRegExpCall(CallExpr call) {
-  exists(VarAccess variable |
-    call.getCallee() = variable and
-    variable.getName() = "RegExp" and
-    call.getNumberOfArguments() > 0 and
-    not call.getArgument(0) instanceof StringLiteral
-  )
-}
-
-/**
- * Identifies new RegExp() expressions with non-literal patterns.
- */
-predicate isDynamicRegExpConstruction(NewExpr expression) {
-  exists(VarAccess variable |
-    expression.getCallee() = variable and
-    variable.getName() = "RegExp" and
-    expression.getNumberOfArguments() > 0 and
-    not expression.getArgument(0) instanceof StringLiteral
-  )
-}
-
-/**
- * Report suspicious regular-expression literals.
- */
-from RegExpLiteral regex
-where hasSuspiciousRegexPattern(regex)
-select regex,
-  "Potentially vulnerable regular expression. Review nested repetition, "
-  + "alternation and overlapping alternatives for catastrophic backtracking. "
-  + "Test with adversarial input."
-
-/**
- * Report dynamically constructed regular expressions.
- */
-from Expr expression
+from
+  RegExpInjectionFlow::PathNode source,
+  RegExpInjectionFlow::PathNode sink
 where
-  exists(CallExpr call |
-    expression = call and isDynamicRegExpCall(call)
-  )
-  or
-  exists(NewExpr construction |
-    expression = construction and
-    isDynamicRegExpConstruction(construction)
-  )
-select expression,
-  "Regular expression pattern is dynamically constructed. Determine whether "
-  + "the pattern is externally controlled, validate its source, and constrain "
-  + "input length to reduce potential ReDoS exposure."
+  RegExpInjectionFlow::flowPath(source, sink)
+select
+  sink.getNode(),
+  source,
+  sink,
+  "Potential regular expression injection: this expression depends on "
+  + "a $@. Escape regular-expression metacharacters before embedding "
+  + "untrusted input into a regular expression.",
+  source.getNode(),
+  "user-controlled value"

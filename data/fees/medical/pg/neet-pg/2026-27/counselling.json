@@ -1,0 +1,161 @@
+{
+  "$schema": "../../../../../schemas/neet-pg-counselling-fees.schema.json",
+  "version": "2.0.0",
+  "metadata": {
+    "dataset_id": "NEET-PG-COUNSELLING-FEES-2026-27",
+    "project": "MedOrbits Global",
+    "category": "medical",
+    "level": "postgraduate",
+    "examination": "NEET_PG",
+    "academic_year": "2026-27",
+    "status": "current_cycle",
+    "verification_status": "pending",
+    "last_updated": null,
+    "currency": "INR",
+    "timezone": "Asia/Kolkata",
+    "description": "NEET PG postgraduate medical counselling registration fees, security deposits, admission deposits, tuition-related charges, forfeiture and refund rules across applicable counselling authorities."
+  },
+  "counselling_authorities": [
+    {
+      "authority_id": "MCC",
+      "name": "Medical Counselling Committee",
+      "scope": [
+        "All India Quota counselling",
+        "Central University counselling",
+        "Deemed University counselling",
+        "Other seats administered by MCC as notified"
+      ],
+      "official_website": "https://mcc.nic.in",
+      "fee_records": []
+    },
+    {
+      "authority_id": "STATE_AUTHORITIES",
+      "name": "State Medical Counselling Authorities",
+      "scope": [
+        "State quota counselling",
+        "State private medical college counselling",
+        "Other state-administered seats as notified"
+      ],
+      "official_website": null,
+      "fee_records": []
+    },
+    {
+      "authority_id": "INSTITUTIONAL_AUTHORITIES",
+      "name": "Institutional Admission Authorities",
+      "scope": [
+        "Institution-specific admission charges",
+        "Applicable institutional deposits",
+        "Other notified admission-related payments"
+      ],
+      "official_website": null,
+      "fee_records": []
+    }
+  ],
+  "fee_categories": [
+    "COUNSELLING_REGISTRATION_FEE",
+    "NON_REFUNDABLE_REGISTRATION_FEE",
+    "REFUNDABLE_SECURITY_DEPOSIT",
+    "TUITION_FEE_DEPOSIT",
+    "ADMISSION_FEE",
+    "INSTITUTE_FEE",
+    "UNIVERSITY_FEE",
+    "DOCUMENT_VERIFICATION_FEE",
+    "ELIGIBILITY_CERTIFICATE_FEE",
+    "HOSTEL_FEE",
+    "MESS_FEE",
+    "OTHER"
+  ],
+  "candidate_categories": [
+    "GENERAL",
+    "EWS",
+    "OBC_NCL",
+    "SC",
+    "ST",
+    "PWD",
+    "STATE_CATEGORY",
+    "NRI",
+    "OTHER"
+  ],
+  "quota_types": [
+    "ALL_INDIA_QUOTA",
+    "CENTRAL_UNIVERSITY",
+    "DEEMED_UNIVERSITY",
+    "STATE_QUOTA",
+    "PRIVATE_COLLEGE",
+    "INSTITUTIONAL_QUOTA",
+    "NRI_QUOTA",
+    "OTHER"
+  ],
+  "fee_record_schema": {
+    "fee_record_id": null,
+    "academic_year": "2026-27",
+    "authority_id": null,
+    "authority_name": null,
+    "counselling_round": null,
+    "course": "MD_MS",
+    "specialisation": null,
+    "quota": null,
+    "institution_id": null,
+    "institution_name": null,
+    "state": null,
+    "candidate_category": null,
+    "fee_category": null,
+    "amount": null,
+    "currency": "INR",
+    "refundable": null,
+    "refund_percentage": null,
+    "refund_amount": null,
+    "payment_deadline": null,
+    "payment_method": [],
+    "applicable_conditions": [],
+    "forfeiture_conditions": [],
+    "refund_conditions": [],
+    "official_notification_id": null,
+    "publication_date": null,
+    "effective_date": null,
+    "official_source_url": null,
+    "document_url": null,
+    "verification_status": "pending",
+    "verified_at": null,
+    "remarks": null
+  },
+  "refund_and_forfeiture_policy": {
+    "rules": [],
+    "policy_notes": [
+      "Refundability must be verified against the applicable counselling authority's official information bulletin and current-year notices.",
+      "Registration fees and security deposits must be treated as separate fee components.",
+      "Refund and forfeiture conditions may differ by counselling authority, quota, round and candidate action.",
+      "Do not assume that withdrawal automatically qualifies a candidate for a full refund.",
+      "Do not apply one authority's refund rules to another authority's counselling process."
+    ]
+  },
+  "payment_policy": {
+    "accepted_payment_methods": [],
+    "payment_confirmation_required": true,
+    "transaction_reference_required": true,
+    "official_payment_gateway_required": true,
+    "duplicate_payment_handling": null,
+    "failed_transaction_handling": null
+  },
+  "data_quality": {
+    "official_source_required": true,
+    "academic_year_match_required": true,
+    "authority_verification_required": true,
+    "quota_verification_required": true,
+    "category_verification_required": true,
+    "refund_rule_verification_required": true,
+    "amount_verification_required": true,
+    "invented_fee_amounts_allowed": false,
+    "estimated_fee_amounts_publishable": false,
+    "unverified_refund_rules_publishable": false
+  },
+  "sources": [],
+  "revision_history": [],
+  "integrity": {
+    "algorithm": "SHA-256",
+    "checksum": null,
+    "revision": 1,
+    "previous_revision": null,
+    "last_verified_at": null
+  }
+}

@@ -1,588 +1,738 @@
-# MedOrbits — Uploaded Documents Storage
+# MedOrbits Global — Uploaded Documents Storage
 
-**Project:** MedOrbits  
+**Project:** MedOrbits Global  
 **Directory:** `/storage/uploads/documents/`  
-**Document Version:** 1.0.0  
-**Classification:** Confidential  
-**Storage Type:** Private Application Storage
+**Document Version:** 2.0.0  
+**Policy:** `MO-STORAGE-DOCUMENTS-002`  
+**Classification:** Internal — Confidential Document Storage  
+**Status:** Active Documentation
 
 —
 
 ## 1. Purpose
 
-This directory is intended for securely storing documents uploaded through MedOrbits applications and workflows.
+The `/storage/uploads/documents/` directory is designated for application-managed document uploads associated with MedOrbits Global.
 
-Supported business use cases include:
+It provides an organized storage location for documents submitted by students, applicants, authorized staff, and other permitted application users.
 
-- Student registration.
-- MBBS and BDS admissions.
-- NEET UG counselling.
-- Academic qualification verification.
-- Identity verification.
-- Admission applications.
-- Scholarship applications.
-- Employment and recruitment.
-- Internship applications.
-- Document verification.
-- Administrative review.
+Potential document categories include:
 
-**Security requirement:** Uploaded documents must not be directly accessible through public URLs or static web-server directory access.
+- Academic certificates.
+- Mark sheets and examination records.
+- Identity and address verification documents.
+- Admission application attachments.
+- Counselling documents.
+- Eligibility certificates.
+- Scholarship supporting documents.
+- Employment and internship documents.
+- Other authorized application attachments.
 
-## 2. Directory structure
+This directory is intended for controlled document storage.
 
-Recommended organization:
+**Important:** This directory does not automatically implement upload APIs, document validation, encryption, malware scanning, authorization, or retention enforcement.
+
+—
+
+## 2. Directory Structure
+
+Recommended organizational structure:
 
 ```text
-storage/
-└── uploads/
-    └── documents/
-        ├── README.md
-        ├── .gitkeep
-        ├── applications/
-        ├── identity/
-        ├── academic/
-        ├── admission/
-        ├── counselling/
-        ├── scholarships/
-        ├── employment/
-        ├── internships/
-        ├── verification/
-        ├── administrative/
-        ├── quarantine/
-        └── temporary/
+documents/
+├── README.md
+├── .gitkeep
+│
+├── academic/
+│   ├── README.md
+│   └── .gitkeep
+│
+├── identity/
+│   ├── README.md
+│   └── .gitkeep
+│
+├── admission/
+│   ├── README.md
+│   └── .gitkeep
+│
+├── counselling/
+│   ├── README.md
+│   └── .gitkeep
+│
+├── eligibility/
+│   ├── README.md
+│   └── .gitkeep
+│
+├── scholarship/
+│   ├── README.md
+│   └── .gitkeep
+│
+├── employment/
+│   ├── README.md
+│   └── .gitkeep
+│
+├── internship/
+│   ├── README.md
+│   └── .gitkeep
+│
+├── supporting/
+│   ├── README.md
+│   └── .gitkeep
+│
+└── miscellaneous/
+    ├── README.md
+    └── .gitkeep
 ```
 
-| Directory | Purpose |
-|—|—|
-| `applications/` | Application-related uploads. |
-| `identity/` | Identity verification documents. |
-| `academic/` | Mark sheets, certificates, and transcripts. |
-| `admission/` | Admission-related records. |
-| `counselling/` | Counselling and seat-allocation documents. |
-| `scholarships/` | Scholarship application documents. |
-| `employment/` | Employment and recruitment documents. |
-| `internships/` | Internship application documents. |
-| `verification/` | Documents awaiting or undergoing verification. |
-| `administrative/` | Restricted administrative documents. |
-| `quarantine/` | Suspicious or unverified uploads. |
-| `temporary/` | Intermediate upload and processing files. |
+Directories are proposed organizational categories. Create them when their corresponding application workflows are implemented.
 
-Directories should be created when the associated functionality is implemented.
+Do not create unnecessary duplicate document copies simply to represent different application categories.
 
-## 3. Document categories
+—
 
-### 3.1 Identity documents
+## 3. Document Categories
 
-Examples:
+| Category | Purpose | Classification |
+|—|—|—|
+| `academic/` | Mark sheets, certificates and transcripts | Confidential |
+| `identity/` | Identity and address verification | Restricted |
+| `admission/` | Admission application documents | Confidential |
+| `counselling/` | Counselling-related attachments | Confidential |
+| `eligibility/` | Eligibility and supporting certificates | Confidential |
+| `scholarship/` | Scholarship application evidence | Confidential |
+| `employment/` | Employment-related documents | Confidential |
+| `internship/` | Internship applications and records | Confidential |
+| `supporting/` | Additional application evidence | Confidential |
+| `miscellaneous/` | Approved documents without a dedicated category | Classification required |
 
-- Government-issued identity documents.
-- Passport.
-- Other approved identity evidence.
+Document classification must be determined by content and sensitivity, not solely by its directory name.
 
-Access must be restricted to authorized verification workflows.
+—
 
-### 3.2 Academic documents
+## 4. Supported Document Types
 
-Examples:
+The application should define an explicit upload allowlist based on business requirements.
 
-- Class 10 certificates.
-- Class 12 mark sheets.
-- Transfer certificates.
-- Migration certificates.
-- Graduation certificates.
-- Academic transcripts.
-- Entrance examination scorecards.
+Potential formats include:
 
-### 3.3 Admission documents
+| Format | Extension | Typical purpose |
+|—|—|—|
+| PDF | `.pdf` | Certificates and application documents |
+| JPEG | `.jpg`, `.jpeg` | Scanned documents and photographs |
+| PNG | `.png` | Scanned documents and images |
+| WebP | `.webp` | Optimized images |
 
-Examples:
+Additional formats should be enabled only when necessary.
 
-- Admission application forms.
-- Counselling allotment letters.
-- Admission confirmation letters.
-- Fee receipts.
-- Institution-issued documents.
+### 4.1 File validation
 
-### 3.4 Scholarship documents
+The application must validate:
 
-Examples:
+1. File extension.
+2. Detected MIME type.
+3. Actual file signature or content.
+4. File size.
+5. File structure where applicable.
+6. Filename safety.
+7. Upload ownership.
+8. Target application authorization.
 
-- Scholarship applications.
-- Income certificates.
-- Academic performance evidence.
-- Supporting eligibility documents.
+The browser-provided MIME type must never be treated as authoritative.
 
-### 3.5 Employment documents
+### 4.2 Prohibited content
 
-Examples:
+Reject files containing:
 
-- Resumes.
-- Experience certificates.
-- Qualification certificates.
-- Recruitment-related supporting documents.
+- Executable payloads.
+- Malware or known malicious content.
+- Invalid or malformed document structures.
+- Unexpected embedded executable content.
+- Prohibited file formats.
+- Files exceeding configured size limits.
+- Files that fail required security checks.
 
-Collect only documents required for the relevant business purpose.
+—
 
-## 4. File naming convention
+## 5. Upload Workflow
 
-Use server-generated identifiers instead of original filenames.
+Recommended document-processing workflow:
+
+```text
+USER SUBMISSION
+       |
+       v
+AUTHENTICATION
+       |
+       v
+APPLICATION AUTHORIZATION
+       |
+       v
+UPLOAD SIZE VALIDATION
+       |
+       v
+FORMAT AND CONTENT VALIDATION
+       |
+       v
+TEMPORARY STORAGE
+       |
+       v
+MALWARE SCANNING
+       |
+       v
+QUARANTINE OR APPROVAL
+       |
+       v
+DOCUMENT STORAGE
+       |
+       v
+METADATA REGISTRATION
+       |
+       v
+AUTHORIZED DOCUMENT ACCESS
+```
+
+A document must not become available for download until required validation and approval steps have completed.
+
+### 5.1 Processing states
+
+Suggested application-level statuses:
+
+- `uploaded`
+- `pending_validation`
+- `scanning`
+- `quarantined`
+- `approved`
+- `rejected`
+- `processing_failed`
+- `deleted`
+
+These are proposed application statuses, not a declaration that a matching database enum already exists.
+
+—
+
+## 6. File Naming Convention
+
+Use opaque, server-generated identifiers.
 
 Recommended format:
 
 ```text
-DOC-<YYYYMMDD>-<UNIQUE_ID>.<extension>
+<DOCUMENT-ID>.<VALIDATED-EXTENSION>
 ```
 
 Examples:
 
 ```text
-DOC-20261218-000001.pdf
-DOC-20261218-000002.jpg
-DOC-20261218-000003.png
+DOC-20261222-000001.pdf
+DOC-20261222-000002.jpg
+DOC-20261222-000003.png
 ```
 
-Requirements:
-
-- Do not include personal names in stored filenames.
-- Do not include mobile numbers.
-- Do not include email addresses.
-- Do not include identity numbers.
-- Do not trust client-provided file paths.
-- Preserve original filenames only as protected metadata when necessary.
-
-## 5. Accepted file formats
-
-The application must explicitly define allowed formats for each document category.
-
-Possible formats include:
-
-| Format | Extension | Typical use |
-|—|—|—|
-| PDF | `.pdf` | Certificates and application documents. |
-| JPEG | `.jpg`, `.jpeg` | Scanned documents and photographs. |
-| PNG | `.png` | Document images. |
-| WebP | `.webp` | Approved image uploads. |
-
-Other formats should be enabled only when a documented business requirement exists.
-
-Do not allow executable files or arbitrary archives as document uploads.
-
-File extensions and browser-supplied MIME types are not sufficient evidence of file safety.
-
-## 6. Upload validation requirements
-
-Every uploaded document must pass server-side validation.
-
-### Required checks
-
-1. Authentication.
-2. Resource authorization.
-3. File size validation.
-4. Extension allowlist validation.
-5. MIME type verification.
-6. File signature or magic-byte verification.
-7. Filename normalization.
-8. Random or server-generated storage name.
-9. Path traversal protection.
-10. Malware scanning where available.
-11. Storage permission validation.
-12. Integrity checksum generation.
-
-Reject files that fail validation.
-
-Never trust the browser to enforce upload security.
-
-## 7. File size limits
-
-Define file-size limits according to document type and infrastructure capacity.
-
-Illustrative starting limits:
-
-| Document type | Suggested maximum |
-|—|—:|
-| PDF document | 10 MB |
-| Image | 5 MB |
-| Academic certificate | 10 MB |
-| Supporting document | 10 MB |
-
-These values are proposed defaults, not verified application configuration.
-
-Apply limits consistently at:
-
-- Reverse proxy.
-- Application request parser.
-- Upload middleware.
-- Storage service.
-
-## 8. Document metadata
-
-Document metadata should be stored separately from the physical file.
-
-Suggested database structure:
-
-| Field | Type | Purpose |
-|—|—|—|
-| `id` | UUID or string | Unique document identifier. |
-| `owner_id` | UUID or string | Authorized document owner. |
-| `application_id` | UUID or string | Associated application. |
-| `document_type` | String | Document classification. |
-| `original_name` | String | Original uploaded filename. |
-| `stored_name` | String | Server-generated filename. |
-| `storage_key` | String | Internal storage reference. |
-| `mime_type` | String | Verified MIME type. |
-| `size_bytes` | Integer | File size. |
-| `checksum_sha256` | String | Integrity verification. |
-| `verification_status` | String | Review status. |
-| `uploaded_at` | Timestamp | Upload timestamp. |
-| `verified_at` | Timestamp | Verification timestamp. |
-| `created_at` | Timestamp | Record creation. |
-| `updated_at` | Timestamp | Last update. |
-
-This is a suggested data model, not a declaration that these columns already exist in MedOrbits.
-
-## 9. Document lifecycle
-
-Recommended lifecycle:
-
-```text
-Upload initiated
-       |
-       v
-Temporary storage
-       |
-       v
-File validation
-       |
-       v
-Security scanning
-       |
-       +——> Rejected / Quarantined
-       |
-       v
-Permanent private storage
-       |
-       v
-Metadata registration
-       |
-       v
-Pending verification
-       |
-       +——> Approved
-       |
-       +——> Rejected
-       |
-       v
-Retention and archival
-       |
-       v
-Authorized deletion
-```
-
-The actual implementation should use explicit states and controlled transitions.
-
-A file must not become available to users before the required validation and storage operations succeed.
-
-## 10. Verification statuses
-
-Suggested status values:
-
-| Status | Meaning |
-|—|—|
-| `uploaded` | Upload received. |
-| `pending_scan` | Awaiting security scanning. |
-| `quarantined` | Isolated for further review. |
-| `pending_verification` | Awaiting authorized verification. |
-| `verified` | Verification completed successfully. |
-| `rejected` | Document rejected. |
-| `expired` | Document is no longer valid. |
-| `deleted` | Document deletion recorded. |
-
-Use a controlled state-transition policy.
-
-Do not allow clients to directly set privileged verification statuses.
-
-## 11. Access control
-
-All document operations must enforce server-side authorization.
-
-### Student access
-
-Students may access only documents associated with their authorized accounts and applications.
-
-### Administrative access
-
-Administrative access must be restricted by assigned permissions and business responsibilities.
-
-### Verification access
-
-Verification staff should access only documents required for their assigned verification tasks.
-
-### API security requirements
-
-- Verify document ownership.
-- Verify application ownership.
-- Enforce role-based permissions.
-- Prevent IDOR vulnerabilities.
-- Validate every document identifier.
-- Restrict bulk downloads.
-- Audit sensitive access.
-- Prevent public filesystem access.
-
-An unguessable document identifier is not a substitute for authorization.
-
-## 12. Private download requirements
-
-Documents should be retrieved through authenticated application endpoints.
-
-Example conceptual route:
-
-```text
-GET /api/documents/:documentId/download
-```
-
-Expected processing:
-
-1. Authenticate the requester.
-2. Retrieve the document metadata.
-3. Verify resource ownership or assigned permissions.
-4. Verify the document is available.
-5. Resolve the storage key safely.
-6. Stream the file.
-7. Record access where required.
-
-This is an architectural example, not confirmation that the endpoint currently exists.
-
-Recommended response headers include:
-
-```http
-Cache-Control: private, no-store
-X-Content-Type-Options: nosniff
-Content-Disposition: attachment
-```
-
-Use a validated content type and a safely encoded download filename.
-
-## 13. Encryption and security
-
-Uploaded documents may contain sensitive personal and academic information.
-
-Required safeguards:
-
-- Private storage outside the public web root.
-- Encryption at rest where required.
-- TLS for transfers.
-- Restricted filesystem permissions.
-- Secure encryption-key management.
-- Malware scanning.
-- Integrity checks.
-- Access auditing.
-- Secure deletion.
-- Protected backup storage.
-
-Never store encryption keys in the same directory as encrypted documents.
-
-## 14. Malware and quarantine handling
-
-Suspicious uploads must be isolated.
-
-Recommended quarantine rules:
-
-1. Do not serve quarantined files.
-2. Do not execute uploaded content.
-3. Restrict access to security personnel.
-4. Record the reason for quarantine.
-5. Record scanning results.
-6. Permit release only through an authorized process.
-7. Securely delete confirmed malicious files according to policy.
-
-A failed or unavailable malware scanner must not silently convert an unverified upload into an approved document.
-
-## 15. Storage integrity
-
-Generate SHA-256 checksums after successful storage.
-
-Example:
-
-```bash
-sha256sum DOC-20261218-000001.pdf
-```
-
-Use checksums to detect accidental corruption and verify backup copies.
-
-Checksum verification does not establish that a document is authentic or legitimate.
-
-## 16. Retention and deletion
-
-Retention periods must follow business requirements and applicable legal obligations.
-
-Consider separate retention policies for:
-
-- Identity documents.
-- Academic records.
-- Admission applications.
-- Counselling records.
-- Scholarship evidence.
-- Employment applications.
-- Rejected uploads.
-- Quarantined files.
-- Temporary uploads.
-
-Deletion must include:
-
-1. Authorization.
-2. Resource ownership verification.
-3. Retention-policy validation.
-4. Audit record creation.
-5. Database metadata handling.
-6. Physical file handling.
-7. Backup-retention consideration.
-
-A deleted live document may still exist in an older retained backup.
-
-## 17. Backup and recovery
-
-Document files and database metadata must be backed up consistently.
-
-Related storage location:
-
-```text
-/storage/backups/
-```
-
-Requirements:
-
-- Back up document files.
-- Back up associated metadata.
-- Maintain consistent recovery points.
-- Encrypt backup archives.
-- Verify checksums.
-- Test restoration.
-- Restrict backup access.
-- Maintain independent recovery copies.
-
-Restoring the database without restoring its referenced document files can leave broken document records.
-
-Restoring files without the corresponding metadata can create orphaned documents.
-
-## 18. Logging and audit events
-
-Record relevant events:
-
-- Upload initiated.
-- Upload completed.
-- Upload rejected.
-- File quarantined.
-- Security scan completed.
-- Document downloaded.
-- Document verified.
-- Document rejected.
-- Document deleted.
-- Unauthorized access attempted.
-
-Audit records should include:
-
-- Event identifier.
-- Document identifier.
-- Actor identifier.
-- Event type.
-- Timestamp.
-- Result.
-- Relevant request correlation identifier.
-
-Do not log document contents, passwords, access tokens, or unnecessary personal information.
-
-## 19. Performance and scalability
-
-For larger deployments, evaluate:
-
-- Private object storage.
-- Multipart uploads.
-- Streaming downloads.
-- Background malware scanning.
-- Asynchronous document conversion.
-- Storage lifecycle policies.
-- CDN use only for approved public content.
-- Database and object-storage consistency.
-- Storage replication.
-
-Avoid loading large documents completely into application memory when streaming is practical.
-
-## 20. Git protection
-
-Actual uploaded documents must never be committed to the repository.
-
-The parent storage ignore policy should exclude uploaded data.
-
-Only approved documentation and placeholder files should be tracked.
-
-Verify:
-
-```bash
-git check-ignore -v storage/uploads/documents/example.pdf
-git status —short storage/uploads/documents/
-```
-
-Ignore rules do not remove files already tracked by Git.
-
-## 21. Operational checklist
-
-### Upload security
-
-- [ ] Authentication enforced.
-- [ ] Authorization enforced.
-- [ ] File size limits enforced.
-- [ ] MIME and file signatures verified.
-- [ ] Filename generated by server.
-- [ ] Path traversal prevented.
-- [ ] Malware scanning integrated.
-- [ ] Private storage configured.
-
-### Document access
-
-- [ ] Ownership checked.
-- [ ] Role permissions checked.
-- [ ] IDOR protection tested.
-- [ ] Download headers configured.
-- [ ] Sensitive access audited.
-- [ ] Public access disabled.
-
-### Reliability
-
-- [ ] Metadata and file operations coordinated.
-- [ ] Checksums generated.
-- [ ] Backups configured.
-- [ ] Restoration tested.
-- [ ] Retention policy defined.
-- [ ] Temporary files cleaned.
-
-### Repository security
-
-- [ ] Uploads excluded from Git.
-- [ ] Private documents not tracked.
-- [ ] No secrets committed.
-- [ ] Storage permissions reviewed.
-
-## 22. Implementation limitations
-
-This document describes the intended MedOrbits document-storage standard.
-
-It does not itself implement:
-
-- Upload routes.
-- Download routes.
-- Database models.
-- Document repositories.
-- Malware scanning.
-- Encryption.
-- Verification workflows.
-- Retention automation.
-- Backup automation.
-
-Each capability must be implemented and tested independently.
+### 6.1 Naming requirements
+
+- Use unique document identifiers.
+- Use validated extensions.
+- Prevent filename collisions.
+- Avoid personal information in filenames.
+- Avoid using original filenames as filesystem paths.
+- Prevent path traversal.
+- Keep identifiers independent of user-controlled input.
+
+### 6.2 Original filenames
+
+The original filename may be retained as protected metadata when required.
+
+It must not be trusted for:
+
+- Filesystem location.
+- Authorization.
+- MIME detection.
+- Security classification.
+- Document identity.
 
 —
 
-**Maintained by:** MedOrbits Project Maintainers  
+## 7. Document Metadata
+
+Maintain relevant metadata in the application database or an appropriate metadata service.
+
+Suggested fields:
+
+| Field | Description |
+|—|—|
+| `id` | Unique document identifier |
+| `tenant_id` | Tenant or organization identifier |
+| `owner_id` | Authorized document owner |
+| `application_id` | Associated application identifier |
+| `document_type` | Document category |
+| `original_name` | Original filename |
+| `stored_name` | Server-generated filename |
+| `storage_key` | Internal storage location |
+| `mime_type` | Verified media type |
+| `size_bytes` | File size |
+| `checksum_sha256` | Integrity checksum |
+| `classification` | Data classification |
+| `status` | Document processing status |
+| `created_at` | Creation timestamp |
+| `updated_at` | Last update timestamp |
+| `deleted_at` | Deletion timestamp, where applicable |
+
+This is a recommended metadata model. It does not establish that a matching database schema has already been implemented.
+
+### 7.1 Metadata integrity
+
+- Validate metadata before persistence.
+- Associate documents with authorized resources.
+- Maintain tenant isolation.
+- Record document status changes.
+- Avoid unnecessary personal information.
+- Reconcile missing and orphaned files.
+- Use transactions where appropriate.
+- Record replacement and deletion events.
+
+—
+
+## 8. Access Control
+
+Uploaded documents are private by default.
+
+Access must be authorized through the application.
+
+Required controls:
+
+- Authenticate users where required.
+- Verify document ownership.
+- Verify application association.
+- Enforce role-based permissions.
+- Enforce tenant isolation.
+- Prevent insecure direct object references.
+- Restrict administrative operations.
+- Prevent directory listing.
+- Avoid exposing filesystem paths.
+- Audit sensitive document access.
+
+Knowing a document ID must never be sufficient to retrieve a private document.
+
+### 8.1 Access operations
+
+Authorization should distinguish between:
+
+- Upload.
+- View.
+- Preview.
+- Download.
+- Replace.
+- Approve.
+- Reject.
+- Quarantine.
+- Restore.
+- Delete.
+
+Permission to view a document does not automatically grant permission to replace or delete it.
+
+—
+
+## 9. Privacy and Sensitive Documents
+
+Documents may contain sensitive personal and financial information.
+
+Examples:
+
+- Identity records.
+- Academic records.
+- Financial supporting documents.
+- Address information.
+- Personal photographs.
+- Admission-related evidence.
+
+### 9.1 Privacy requirements
+
+- Collect only documents required for the relevant purpose.
+- Restrict access to authorized personnel.
+- Avoid unnecessary duplication.
+- Do not expose private documents through public URLs.
+- Avoid logging document contents.
+- Protect original filenames and metadata.
+- Apply appropriate retention requirements.
+- Handle deletion requests through authorized workflows.
+
+### 9.2 Identity documents
+
+Identity documents require additional protection.
+
+Do not:
+
+- Include identity numbers in filenames.
+- Expose identity documents in public directories.
+- Return identity documents through unprotected API endpoints.
+- Include document contents in application logs.
+- Use document identifiers as access credentials.
+
+—
+
+## 10. Encryption and Security
+
+Confidential documents should be protected at rest and in transit.
+
+Recommended controls:
+
+- Encrypted storage volumes or object storage.
+- TLS for network transfers.
+- Secure encryption-key management.
+- Restricted service accounts.
+- Malware scanning.
+- Integrity verification.
+- Access auditing.
+- Secure deletion.
+- Backup encryption.
+
+Encryption keys must be managed separately from the encrypted files.
+
+Never hardcode encryption keys or credentials in the repository.
+
+—
+
+## 11. Document Download and Preview
+
+Document retrieval must use controlled application endpoints.
+
+Recommended process:
+
+1. Authenticate the requester.
+2. Verify authorization.
+3. Retrieve document metadata.
+4. Confirm document availability.
+5. Confirm the document has passed required security checks.
+6. Resolve the internal storage location.
+7. Return the document using safe response headers.
+8. Record sensitive access events where required.
+
+### 11.1 Response security
+
+Where appropriate:
+
+- Use `Content-Disposition: attachment`.
+- Set a verified `Content-Type`.
+- Set `X-Content-Type-Options: nosniff`.
+- Prevent public caching of confidential documents.
+- Use short-lived signed URLs only when justified.
+- Avoid exposing internal storage paths.
+
+Do not render untrusted uploaded HTML or active content directly in the application origin.
+
+—
+
+## 12. Document Replacement
+
+Document replacement must be an authorized and auditable operation.
+
+Recommended process:
+
+1. Verify document ownership.
+2. Verify replacement permission.
+3. Validate the replacement file.
+4. Process and scan the replacement.
+5. Store the replacement using a new server-generated identifier.
+6. Update metadata transactionally.
+7. Preserve required audit history.
+8. Apply retention policy to the previous version.
+
+Avoid overwriting an existing document before the replacement has passed validation.
+
+—
+
+## 13. Retention and Deletion
+
+Retention periods must be established according to business requirements, contractual obligations, and applicable law.
+
+Consider separate retention policies for:
+
+- Student application documents.
+- Academic certificates.
+- Identity records.
+- Admission evidence.
+- Counselling attachments.
+- Scholarship documents.
+- Employment records.
+- Supporting documents.
+
+### 13.1 Deletion workflow
+
+1. Confirm authorization.
+2. Identify the exact document.
+3. Check active applications and dependencies.
+4. Check retention requirements.
+5. Check legal holds.
+6. Record the deletion request where required.
+7. Remove or invalidate the document according to policy.
+8. Update metadata.
+9. Record the outcome.
+10. Account for retained backup copies.
+
+Deleting a document from live storage does not automatically remove copies from backups.
+
+—
+
+## 14. Git Protection
+
+The `/storage/.gitignore` file must prevent uploaded documents and private data from entering version control.
+
+Expected exclusions include:
+
+- Uploaded academic documents.
+- Identity documents.
+- Admission attachments.
+- Counselling evidence.
+- Scholarship documents.
+- Employment documents.
+- Temporary uploads.
+- Generated document copies.
+- Private metadata.
+- Runtime artifacts.
+
+Approved documentation and `.gitkeep` placeholders may remain tracked.
+
+### 14.1 Validation
+
+Run:
+
+```bash
+git check-ignore -v storage/uploads/documents/example.pdf
+git check-ignore -v storage/uploads/documents/identity/example.jpg
+git status —short storage/uploads/documents/
+git status —short —ignored storage/uploads/documents/
+```
+
+Git ignore rules do not remove files that were previously tracked.
+
+Previously committed sensitive files require separate repository remediation.
+
+—
+
+## 15. Filesystem Permissions
+
+Apply restrictive permissions appropriate to the deployment environment.
+
+Example Linux approach:
+
+```bash
+chmod 750 storage/uploads
+chmod 750 storage/uploads/documents
+```
+
+The actual owner, group, and permissions must be determined by deployment requirements.
+
+Recommended principles:
+
+- Dedicated application service account.
+- Least-privilege filesystem permissions.
+- No unrestricted write access.
+- No world-readable private documents.
+- No execution permissions for uploaded content.
+- Separate backup and application access where practical.
+
+Do not apply recursive permission changes without reviewing the deployment environment.
+
+—
+
+## 16. Monitoring and Audit
+
+Monitor:
+
+- Upload volume.
+- Upload failures.
+- Validation failures.
+- Malware scanning failures.
+- Quarantined documents.
+- Unauthorized access attempts.
+- Download activity.
+- Document replacement operations.
+- Deletion failures.
+- Storage capacity.
+- Orphaned files.
+- Metadata inconsistencies.
+
+### 16.1 Audit events
+
+Suggested audit event types:
+
+- `document.uploaded`
+- `document.validated`
+- `document.quarantined`
+- `document.approved`
+- `document.rejected`
+- `document.viewed`
+- `document.downloaded`
+- `document.replaced`
+- `document.deleted`
+
+Audit logs must not contain document contents, credentials, or unnecessary sensitive information.
+
+—
+
+## 17. Backup and Recovery
+
+Document storage must be included in the application’s backup and recovery strategy.
+
+Backup requirements:
+
+- Encrypt backup artifacts.
+- Restrict backup access.
+- Verify backup integrity.
+- Maintain appropriate retention.
+- Test restoration.
+- Protect backup credentials.
+- Coordinate document backups with database metadata.
+
+### 17.1 Consistency
+
+Document metadata and physical files must be recoverable consistently.
+
+A restored application database must not reference missing documents.
+
+A restored document repository must not silently introduce files without corresponding ownership and authorization metadata.
+
+### 17.2 Recovery testing
+
+Test:
+
+- File restoration.
+- Metadata restoration.
+- Document integrity.
+- Ownership associations.
+- Tenant isolation.
+- Authorized download behavior.
+
+—
+
+## 18. Production Architecture
+
+Local filesystem storage may be appropriate for development or controlled deployments.
+
+For distributed production environments, evaluate private object storage or persistent storage volumes.
+
+Recommended capabilities:
+
+- Private object storage.
+- Encrypted storage.
+- Controlled access policies.
+- Storage versioning where appropriate.
+- Lifecycle management.
+- Replication.
+- Integrity checks.
+- Recovery support.
+- Monitoring and alerting.
+
+Application code should use a storage abstraction rather than embedding filesystem paths throughout controllers and services.
+
+Suggested operations:
+
+```text
+put()
+get()
+delete()
+exists()
+metadata()
+checksum()
+copy()
+move()
+```
+
+The storage abstraction must not replace application authorization.
+
+—
+
+## 19. Document Storage Readiness Checklist
+
+### Security
+
+- [ ] Private documents are outside the public web root.
+- [ ] Upload authentication is implemented.
+- [ ] Authorization is enforced.
+- [ ] Tenant isolation is enforced.
+- [ ] File size limits are configured.
+- [ ] MIME and content validation are implemented.
+- [ ] Path traversal protection is implemented.
+- [ ] Malware scanning is configured where required.
+- [ ] Sensitive documents are encrypted where required.
+- [ ] Unauthorized downloads are prevented.
+
+### Reliability
+
+- [ ] Metadata is stored consistently.
+- [ ] File integrity checks are implemented.
+- [ ] Replacement workflows are safe.
+- [ ] Temporary files are cleaned up.
+- [ ] Retention rules are defined.
+- [ ] Backup procedures include document files.
+- [ ] Restoration procedures are tested.
+- [ ] Orphaned file reconciliation is available.
+
+### Repository Hygiene
+
+- [ ] `/storage/.gitignore` exists.
+- [ ] `/storage/uploads/documents/.gitkeep` exists.
+- [ ] No real student documents are tracked.
+- [ ] No identity documents are tracked.
+- [ ] No production application attachments are tracked.
+- [ ] Documentation remains trackable.
+
+### Operations
+
+- [ ] Filesystem ownership is configured.
+- [ ] Filesystem permissions are reviewed.
+- [ ] Storage capacity is monitored.
+- [ ] Audit events are recorded.
+- [ ] Recovery objectives are documented.
+- [ ] Retention jobs are monitored.
+
+—
+
+## 20. Important Limitations and Governance
+
+This README defines the intended document-storage architecture.
+
+It does not itself implement:
+
+- Upload APIs.
+- Document validation.
+- Malware scanning.
+- Encryption.
+- Authentication.
+- Authorization.
+- Document preview.
+- Download controls.
+- Retention automation.
+- Backup automation.
+- Disaster recovery.
+
+Each capability must be implemented, configured, and tested separately.
+
+### 20.1 Change management
+
+Changes to document storage should:
+
+1. Identify affected document categories.
+2. Assess privacy and security risks.
+3. Review access-control requirements.
+4. Review retention and deletion requirements.
+5. Update metadata and application contracts where necessary.
+6. Update automated tests.
+7. Update related storage documentation.
+8. Obtain appropriate review before production deployment.
+
+### 20.2 Related documentation
+
+| File | Responsibility |
+|—|—|
+| `/storage/README.md` | Overall storage architecture |
+| `/storage/.gitignore` | Storage Git exclusion policy |
+| `/storage/uploads/documents/.gitkeep` | Directory preservation |
+| `/storage/uploads/documents/README.md` | Document storage governance |
+| `/storage/backups/postgresql/README.md` | PostgreSQL backup and recovery |
+
+—
+
+**Maintained by:** MedOrbits Global Project Maintainers  
 **Directory:** `/storage/uploads/documents/`  
-**Classification:** Confidential  
-**End of document**
+**Policy:** `MO-STORAGE-DOCUMENTS-002`  
+**End of Document**

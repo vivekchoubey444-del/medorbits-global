@@ -1,0 +1,187 @@
+{
+  "$schema": "../../../../../schemas/neet-pg-fee-eligibility.schema.json",
+  "version": "2.0.0",
+  "metadata": {
+    "dataset_id": "NEET-PG-FEE-ELIGIBILITY-2026-27",
+    "project": "MedOrbits Global",
+    "category": "medical",
+    "level": "postgraduate",
+    "examination": "NEET_PG",
+    "academic_year": "2026-27",
+    "status": "current_cycle",
+    "verification_status": "pending",
+    "last_updated": null,
+    "currency": "INR",
+    "timezone": "Asia/Kolkata",
+    "description": "Fee-related eligibility conditions for NEET PG 2026-27, including tuition concessions, financial assistance, scholarships, fee exemptions, income-based benefits and institutional financial support."
+  },
+  "eligibility_categories": [
+    "TUITION_FEE_CONCESSION",
+    "COUNSELLING_FEE_EXEMPTION",
+    "SECURITY_DEPOSIT_EXEMPTION",
+    "SCHOLARSHIP",
+    "FINANCIAL_ASSISTANCE",
+    "FEE_REIMBURSEMENT",
+    "INCOME_BASED_BENEFIT",
+    "CATEGORY_BASED_BENEFIT",
+    "DISABILITY_RELATED_BENEFIT",
+    "INSTITUTIONAL_FEE_WAIVER",
+    "STATE_GOVERNMENT_BENEFIT",
+    "CENTRAL_GOVERNMENT_BENEFIT",
+    "OTHER"
+  ],
+  "candidate_categories": [
+    "GENERAL",
+    "EWS",
+    "OBC_NCL",
+    "SC",
+    "ST",
+    "PWD",
+    "STATE_CATEGORY",
+    "NRI",
+    "OTHER"
+  ],
+  "quota_types": [
+    "ALL_INDIA_QUOTA",
+    "CENTRAL_UNIVERSITY",
+    "DEEMED_UNIVERSITY",
+    "STATE_QUOTA",
+    "PRIVATE_COLLEGE",
+    "INSTITUTIONAL_QUOTA",
+    "NRI_QUOTA",
+    "OTHER"
+  ],
+  "fee_eligibility_records": [],
+  "eligibility_record_schema": {
+    "eligibility_id": null,
+    "academic_year": "2026-27",
+    "benefit_name": null,
+    "benefit_type": null,
+    "description": null,
+    "administering_authority": null,
+    "implementing_institution": null,
+    "institution_id": null,
+    "institution_name": null,
+    "state": null,
+    "course": "MD_MS",
+    "specialisation": null,
+    "quota": null,
+    "candidate_category": null,
+    "minimum_income": null,
+    "maximum_income": null,
+    "income_currency": "INR",
+    "income_period": "ANNUAL",
+    "fee_concession_amount": null,
+    "fee_concession_percentage": null,
+    "maximum_benefit_amount": null,
+    "currency": "INR",
+    "eligibility_conditions": [],
+    "exclusion_conditions": [],
+    "required_documents": [],
+    "application_process": null,
+    "application_start_date": null,
+    "application_end_date": null,
+    "renewal_required": null,
+    "renewal_conditions": [],
+    "official_notification_id": null,
+    "official_source_url": null,
+    "document_url": null,
+    "publication_date": null,
+    "effective_date": null,
+    "verification_status": "pending",
+    "verified_at": null,
+    "remarks": null
+  },
+  "general_rules": [
+    {
+      "rule_id": "FEE-ELIGIBILITY-001",
+      "title": "Separate admission eligibility from fee eligibility",
+      "description": "NEET PG examination qualification and admission eligibility must not be treated as automatic eligibility for a fee concession or scholarship.",
+      "verification_required": true
+    },
+    {
+      "rule_id": "FEE-ELIGIBILITY-002",
+      "title": "Authority-specific financial benefits",
+      "description": "Fee concessions, scholarships and financial assistance must be verified against the applicable government, counselling authority or institution rules.",
+      "verification_required": true
+    },
+    {
+      "rule_id": "FEE-ELIGIBILITY-003",
+      "title": "Category-based benefits",
+      "description": "Caste, EWS, disability and other category-related benefits must be supported by valid documents and applicable rules. Category status alone does not establish a fee waiver.",
+      "verification_required": true
+    },
+    {
+      "rule_id": "FEE-ELIGIBILITY-004",
+      "title": "Income-based benefits",
+      "description": "Income thresholds, income certificates and financial assessment periods must be taken from the applicable official scheme.",
+      "verification_required": true
+    },
+    {
+      "rule_id": "FEE-ELIGIBILITY-005",
+      "title": "Quota-specific fee conditions",
+      "description": "Tuition and admission charges may differ by quota, institution and programme. Do not apply one institution's fee conditions universally.",
+      "verification_required": true
+    },
+    {
+      "rule_id": "FEE-ELIGIBILITY-006",
+      "title": "Refund and exemption distinction",
+      "description": "A refundable security deposit, fee exemption, scholarship and tuition reimbursement are distinct financial arrangements.",
+      "verification_required": true
+    }
+  ],
+  "required_document_categories": [
+    "IDENTITY_PROOF",
+    "NEET_PG_SCORECARD",
+    "ALLOTMENT_LETTER",
+    "ADMISSION_PROOF",
+    "CATEGORY_CERTIFICATE",
+    "EWS_CERTIFICATE",
+    "DISABILITY_CERTIFICATE",
+    "INCOME_CERTIFICATE",
+    "DOMICILE_CERTIFICATE",
+    "BANK_ACCOUNT_PROOF",
+    "FEE_RECEIPT",
+    "INSTITUTION_CERTIFICATE",
+    "OTHER"
+  ],
+  "verification_policy": {
+    "official_scheme_document_required": true,
+    "academic_year_match_required": true,
+    "authority_verification_required": true,
+    "institution_verification_required": true,
+    "income_threshold_verification_required": true,
+    "category_rule_verification_required": true,
+    "document_requirement_verification_required": true,
+    "application_deadline_verification_required": true,
+    "unverified_benefits_publishable": false,
+    "invented_income_thresholds_allowed": false,
+    "invented_concession_amounts_allowed": false,
+    "assumed_fee_exemptions_allowed": false
+  },
+  "publication_policy": {
+    "default_visibility": "unpublished",
+    "manual_review_required": true,
+    "official_source_required": true,
+    "source_document_required": true,
+    "preserve_revision_history": true,
+    "allow_unverified_publication": false,
+    "allow_estimated_benefits": false
+  },
+  "exclusions": {
+    "academic_eligibility": "Maintain under the NEET PG education eligibility dataset.",
+    "entrance_exam_qualifying_criteria": "Maintain under the NEET PG examination cutoff dataset.",
+    "admission_closing_ranks": "Maintain under the NEET PG education cutoff dataset.",
+    "counselling_registration_procedures": "Maintain under the NEET PG education counselling dataset.",
+    "general_tuition_fee_amounts": "Maintain in the corresponding NEET PG fee structure dataset."
+  },
+  "sources": [],
+  "revision_history": [],
+  "integrity": {
+    "algorithm": "SHA-256",
+    "checksum": null,
+    "revision": 1,
+    "previous_revision": null,
+    "last_verified_at": null
+  }
+}

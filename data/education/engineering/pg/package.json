@@ -1,0 +1,98 @@
+{
+  "name": "@medorbits/engineering-pg-data",
+  "version": "3.2.2",
+  "private": true,
+  "license": "UNLICENSED",
+  "type": "module",
+  "description": "MedOrbits Global postgraduate engineering admission data package covering counselling, cutoffs, eligibility, important dates, official notifications and seat matrices.",
+  "engines": {
+    "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
+    "npm": ">=10.9.0"
+  },
+  "packageManager": "npm@10.9.0",
+  "scripts": {
+    "validate": "npm run validate:json && npm run validate:schemas && npm run validate:admissions",
+    "validate:json": "node ../../../../tools/validate-json.js",
+    "validate:schemas": "node ../../../../tools/validate-json-schemas.js",
+    "validate:admissions": "node ../../../../tools/validate-admission-data.js",
+    "validate:2026-27": "node ../../../../tools/validate-admission-data.js --path data/education/engineering/pg/2026-27",
+    "format": "prettier --write \"**/*.json\"",
+    "format:check": "prettier --check \"**/*.json\"",
+    "audit": "npm audit --audit-level=high",
+    "check": "npm run validate && npm run format:check && npm run audit"
+  },
+  "devDependencies": {
+    "ajv": "^8.17.1",
+    "ajv-formats": "^3.0.1",
+    "check-jsonschema": "^0.33.2",
+    "prettier": "^3.6.2"
+  },
+  "medorbits": {
+    "project": "MedOrbits Global",
+    "projectVersion": "4.1.0",
+    "dataDomain": "engineering",
+    "dataLevel": "postgraduate",
+    "dataRoot": "data/education/engineering/pg",
+    "schemaRoot": "data/schemas",
+    "academicYears": [
+      {
+        "year": "2026-27",
+        "status": "current_cycle",
+        "directory": "2026-27"
+      }
+    ],
+    "datasets": [
+      "counselling.json",
+      "cutoffs.json",
+      "eligibility.json",
+      "important-dates.json",
+      "official-notifications.json",
+      "seat-matrix.json"
+    ],
+    "courses": [
+      "MTECH",
+      "ME",
+      "MS_ENGINEERING",
+      "INTEGRATED_MTECH",
+      "MTECH_RESEARCH",
+      "PG_DIPLOMA_ENGINEERING",
+      "OTHER"
+    ],
+    "entranceExaminations": [
+      "GATE",
+      "CEED",
+      "CUET_PG",
+      "TANCET",
+      "AP_PGECET",
+      "TS_PGECET",
+      "KARNATAKA_PGCET",
+      "WBUT_PGET",
+      "OJEE_PG",
+      "UNIVERSITY_ENTRANCE_EXAM",
+      "INSTITUTIONAL_EXAM",
+      "MERIT_BASED",
+      "OTHER"
+    ],
+    "authorities": [
+      "GATE_ORGANISING_INSTITUTE",
+      "CCMT",
+      "COAP",
+      "NTA",
+      "AICTE",
+      "STATE_AUTHORITIES",
+      "INSTITUTIONS"
+    ],
+    "dataPolicy": {
+      "requireOfficialSources": true,
+      "requireSourceVerification": true,
+      "requireAcademicYear": true,
+      "preserveHistoricalVersions": true,
+      "preserveNotificationRevisions": true,
+      "distinguishQualifyingAndAdmissionCutoffs": true,
+      "distinguishApprovedIntakeAndAvailableSeats": true,
+      "preventDuplicateSeatAggregation": true,
+      "doNotInventFeesCutoffsSeatCountsOrDates": true,
+      "unverifiedRecordsPublishable": false
+    }
+  }
+}

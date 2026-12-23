@@ -1,65 +1,125 @@
 # =============================================================================
-# MEDORBITS GLOBAL | CODEQL CUSTOM ACTIONS QUERY PACK
-# File: /.github/codeql/queries/customs/actions/qlpack.yml
-# Version: 2.0.0
-# Platform: GitHub Actions
-# Language: GitHub Actions (CodeQL)
-# Classification: Internal Security
+# MEDORBITS GLOBAL | GITHUB ACTIONS SECURITY QUERY PACK
+# File: .github/codeql/queries/customs/actions/qlpack.yml
+# Version: 1.0.0
+#
+# Policy: MO-CODEQL-ACTIONS-001
+#
+# PURPOSE
+#   Custom CodeQL security queries for JavaScript-based GitHub Actions.
+#
+# ANALYSIS SCOPE
+#   - JavaScript action implementations
+#   - TypeScript action implementations
+#   - Unsafe command execution
+#   - Untrusted input handling
+#   - Environment variable injection
+#   - Insecure filesystem operations
+#   - Unsafe dynamic code execution
+#   - Sensitive information exposure
+#   - Insecure HTTP request handling
+#   - Unsafe process execution
+#
+# LANGUAGE
+#   JavaScript / TypeScript
+#
+# IMPORTANT
+#   GitHub Actions workflow YAML files are not directly analyzed
+#   by the JavaScript CodeQL extractor.
+#
+# STATUS
+#   NOT_VERIFIED
 # =============================================================================
 
+# -----------------------------------------------------------------------------
+# 1. PACK IDENTITY
+# -----------------------------------------------------------------------------
+
 name: medorbits/custom-actions-security
-version: 2.0.0
+
+version: 1.0.0
 
 description: >
-  MedOrbits custom CodeQL security query pack for GitHub Actions workflows.
-  Detects untrusted expression interpolation, unsafe shell execution,
-  hardcoded credentials, unpinned dependencies, insecure pull-request
-  workflows and excessive workflow permissions.
+  MedOrbits Global custom security query pack for JavaScript and
+  TypeScript-based GitHub Actions implementations. Provides
+  application-specific security analysis using CodeQL JavaScript
+  libraries and custom query implementations.
 
 # -----------------------------------------------------------------------------
-# 01. PACK CONFIGURATION
+# 2. PACK TYPE
 # -----------------------------------------------------------------------------
 
-# This is an executable query pack, not a library pack.
+# Executable query pack containing custom security queries.
 library: false
 
-# Logical pack classifications.
-groups:
-  - security
-  - medorbits
-  - github-actions
-  - custom-queries
-
 # -----------------------------------------------------------------------------
-# 02. DEPENDENCIES
+# 3. CODEQL DEPENDENCIES
 # -----------------------------------------------------------------------------
 
 dependencies:
-  codeql/actions-all: "*"
+  # JavaScript and TypeScript CodeQL libraries.
+  codeql/javascript-all: "^2.6.0"
 
 # -----------------------------------------------------------------------------
-# 03. DEFAULT QUERY SUITE
+# 4. QUERY ORGANIZATION
 # -----------------------------------------------------------------------------
 
-# Include all custom queries in this pack by default.
-defaultSuite:
-  queries: .
-
-# -----------------------------------------------------------------------------
-# 04. PACK MAINTENANCE
-# -----------------------------------------------------------------------------
-
-# Query pack dependencies are resolved and recorded in
-# codeql-pack.lock.yml by `codeql pack install`.
+# Custom query source directory:
 #
-# Keep the lock file committed to version control.
+#   queries/
 #
-# Do not add extractor configuration unless this pack
-# also contains CodeQL query tests requiring an extractor.
+# Query files must use valid JavaScript CodeQL syntax and metadata.
 #
-# Do not define extensionTargets here: those are intended
-# for CodeQL model packs.
+# -----------------------------------------------------------------------------
+# 5. QUERY GOVERNANCE
+# -----------------------------------------------------------------------------
+
+# Requirements:
+#
+# - Use accurate query metadata.
+# - Define appropriate security severity.
+# - Document sources and sinks.
+# - Avoid duplicate findings.
+# - Include regression tests.
+# - Document false-positive considerations.
+# - Preserve query ownership.
+# - Do not suppress genuine security findings.
+#
+# -----------------------------------------------------------------------------
+# 6. WORKFLOW YAML ANALYSIS LIMITATION
+# -----------------------------------------------------------------------------
+
+# This pack does not directly analyze:
+#
+#   .github/workflows/*.yml
+#   .github/workflows/*.yaml
+#
+# Workflow configuration security must be validated through
+# dedicated YAML-aware workflow security tooling.
+#
+# JavaScript CodeQL analysis applies to executable JavaScript
+# and TypeScript action implementations.
+#
+# -----------------------------------------------------------------------------
+# 7. DEPENDENCY MANAGEMENT
+# -----------------------------------------------------------------------------
+
+# Install dependencies:
+#
+#   codeql pack install .github/codeql/queries/customs/actions
+#
+# Validate the pack:
+#
+#   codeql pack check .github/codeql/queries/customs/actions
+#
+# Compile custom queries:
+#
+#   codeql query compile \
+#     .github/codeql/queries/customs/actions/queries/
+#
+# Generate and commit the resulting lockfile.
+# Do not manually fabricate lockfile contents.
 #
 # =============================================================================
-# END OF CONFIGURATION
+# END OF GITHUB ACTIONS SECURITY QUERY PACK
 # =============================================================================

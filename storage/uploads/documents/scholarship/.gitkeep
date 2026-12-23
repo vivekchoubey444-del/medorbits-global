@@ -1,0 +1,64 @@
+===============================================================================
+MEDORBITS GLOBAL | PRIVATE SCHOLARSHIP DOCUMENT STORAGE
+===============================================================================
+
+DIRECTORY       : /storage/uploads/documents/scholarship/
+POLICY ID       : MO-STORAGE-SCHOLARSHIP-001
+VERSION         : 1.0.0
+CLASSIFICATION  : RESTRICTED / CONFIDENTIAL
+STORAGE MODEL   : PRIVATE ENCRYPTED FILESYSTEM
+ACCESS          : AUTHENTICATED AND AUTHORIZED SERVICES ONLY
+GIT POLICY      : TRACK DIRECTORY PLACEHOLDER ONLY
+
+PURPOSE
+------------------------------------------------------------------------------
+Stores applicant scholarship documents for scholarship applications,
+financial assistance, eligibility assessment, award verification and
+disbursement workflows.
+
+DOCUMENT CATEGORIES
+------------------------------------------------------------------------------
+- Scholarship applications
+- Academic marksheets and certificates
+- Income and financial records
+- Bank account verification documents
+- Category and reservation certificates
+- Domicile and nationality certificates
+- Disability certificates
+- Scholarship award and approval letters
+- Renewal and continuation records
+- Fee receipts and payment evidence
+- Other approved scholarship documents
+
+SECURITY REQUIREMENTS
+------------------------------------------------------------------------------
+- Store files outside the public web root.
+- Disable public access and directory listing.
+- Enforce applicant ownership and role-based authorization.
+- Validate file size, extension, MIME type and file signature.
+- Scan uploads for malware before availability.
+- Encrypt stored documents using managed encryption keys.
+- Generate random server-side filenames.
+- Verify integrity using SHA-256.
+- Mask sensitive financial and identity information.
+- Audit uploads, downloads, verification and deletion.
+- Apply central retention and legal-hold policies.
+
+GIT AND DATA PROTECTION
+------------------------------------------------------------------------------
+- This file preserves the directory in Git.
+- Never commit actual scholarship or financial documents.
+- Never store bank details, credentials or encryption keys here.
+- Exclude runtime uploads, temporary files and quarantine contents.
+- Track only approved source files and placeholders.
+
+OPERATIONAL NOTICE
+------------------------------------------------------------------------------
+This placeholder does not implement storage permissions, encryption,
+authorization, malware scanning or retention. These controls must be
+implemented by the MedOrbits backend, private storage service and
+infrastructure.
+
+===============================================================================
+MEDORBITS GLOBAL | END OF DIRECTORY PLACEHOLDER
+===============================================================================

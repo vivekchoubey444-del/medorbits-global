@@ -1,298 +1,543 @@
 {
   "$schema": "../../../../../schemas/neet-ug-official-notifications.schema.json",
   "metadata": {
-    "dataset_id": "MO-NEET-UG-OFFICIAL-NOTIFICATIONS-2026-27",
-    "dataset_name": "NEET UG 2026-27 Official Notifications",
-    "description": "Central registry of official examination, admission, counselling, eligibility, seat matrix, result and regulatory notifications applicable to NEET UG 2026-27.",
-    "academic_year": "2026-27",
-    "examination_year": 2026,
-    "course": "MBBS",
-    "examination": "NEET-UG",
+    "id": "neet-ug-official-notifications-2026-27",
+    "name": "NEET UG 2026-27 Official Notifications",
+    "description": "Centralised official notification registry for NEET UG 2026 examination, eligibility, results, counselling, seat matrices, fees and undergraduate medical and dental admissions in India.",
+    "version": "2.0.0",
+    "status": "current_admission_cycle",
+    "academic_year": "2026-2027",
+    "admission_year": 2026,
     "country": "India",
-    "status": "partially_verified",
-    "verification_status": "partially_verified",
-    "last_updated": "2026-12-15",
-    "last_verified": "2026-12-15",
-    "default_language": "en",
-    "date_format": "YYYY-MM-DD",
-    "timezone": "Asia/Kolkata"
+    "language": "en",
+    "maintainer": "MedOrbits Global",
+    "created_at": null,
+    "updated_at": null,
+    "last_verified_at": null,
+    "license": "Proprietary"
   },
-  "notification_categories": [
-    "information_bulletin",
-    "public_notice",
-    "application",
-    "correction_window",
-    "examination",
-    "admit_card",
-    "answer_key",
-    "result",
-    "eligibility",
-    "reservation",
-    "counselling",
-    "registration",
-    "choice_filling",
-    "seat_matrix",
-    "allotment_result",
-    "reporting",
-    "document_verification",
-    "fee_refund",
-    "advisory",
-    "corrigendum",
-    "revised_schedule",
-    "other"
-  ],
-  "authorities": [
+  "settings": {
+    "enabled": true,
+    "allow_public_display": false,
+    "allow_search": true,
+    "allow_filtering": true,
+    "allow_archiving": true,
+    "allow_export": true,
+    "allow_download": true,
+    "allow_historical_comparison": true,
+    "require_official_source": true,
+    "require_manual_verification": true,
+    "show_unverified_notifications": false,
+    "show_superseded_notifications": false,
+    "show_archived_notifications": false,
+    "enable_revision_tracking": true,
+    "enable_duplicate_detection": true,
+    "enable_expiry_tracking": true,
+    "enable_correction_tracking": true,
+    "enable_publication_tracking": true,
+    "default_sort": "publication_date",
+    "default_sort_order": "descending",
+    "default_page_size": 25,
+    "maximum_page_size": 100,
+    "timezone": "Asia/Kolkata",
+    "default_language": "en"
+  },
+  "admission_scope": {
+    "examination_code": "NEET_UG_2026",
+    "examination_name": "National Eligibility cum Entrance Test Undergraduate",
+    "academic_year": "2026-2027",
+    "admission_year": 2026,
+    "courses": [
+      "MBBS",
+      "BDS"
+    ],
+    "admission_country": "India",
+    "admission_level": "undergraduate"
+  },
+  "notification_authorities": [
     {
-      "authority_id": "AUTH-NTA",
-      "authority_name": "National Testing Agency",
-      "short_name": "NTA",
-      "authority_type": "national_examination_authority",
-      "official_website": "https://neet.nta.nic.in/",
-      "applicable_processes": [
+      "code": "NTA",
+      "name": "National Testing Agency",
+      "authority_type": "examination_authority",
+      "scope": [
+        "information_bulletin",
         "application",
-        "examination",
+        "examination_schedule",
         "admit_card",
         "answer_key",
         "result",
-        "public_notices"
-      ]
+        "qualifying_criteria"
+      ],
+      "website": "https://exams.nta.ac.in/NEET/",
+      "priority": 1,
+      "enabled": true
     },
     {
-      "authority_id": "AUTH-MCC",
-      "authority_name": "Medical Counselling Committee",
-      "short_name": "MCC",
-      "authority_type": "national_counselling_authority",
-      "official_website": "https://mcc.nic.in/",
-      "applicable_processes": [
-        "all_india_quota",
-        "deemed_university",
-        "central_institutions",
-        "counselling",
-        "seat_allotment"
-      ]
-    },
-    {
-      "authority_id": "AUTH-NMC",
-      "authority_name": "National Medical Commission",
-      "short_name": "NMC",
-      "authority_type": "medical_regulatory_authority",
-      "official_website": "https://www.nmc.org.in/",
-      "applicable_processes": [
-        "medical_education",
-        "eligibility",
-        "recognition",
-        "admission_regulations"
-      ]
-    },
-    {
-      "authority_id": "AUTH-STATE",
-      "authority_name": "State Counselling Authorities",
-      "short_name": "State Authorities",
-      "authority_type": "state_counselling_authority",
-      "official_website": null,
-      "applicable_processes": [
-        "state_quota",
-        "state_registration",
-        "state_merit_list",
-        "state_seat_allotment"
-      ]
-    }
-  ],
-  "notifications": [
-    {
-      "notification_id": "MO-NEET-2026-MCC-001",
-      "title": "Notice for Eligibility of Second Stray Round",
-      "authority_id": "AUTH-MCC",
-      "authority_name": "Medical Counselling Committee",
-      "academic_year": "2026-27",
-      "examination_year": 2026,
-      "category": "eligibility",
-      "subcategory": "second_stray_round",
-      "course": [
-        "MBBS"
-      ],
-      "counselling_round": "Second Stray Vacancy Round",
-      "published_date": "2026-12-09",
-      "effective_date": null,
-      "document_url": "https://mcc.nic.in/news-events-ug-medical/",
-      "source_listing_url": "https://mcc.nic.in/news-events-ug-medical/",
-      "summary": "Official MCC notice concerning eligibility for the second stray vacancy round of UG counselling 2026.",
-      "applicability": [
-        "eligible_candidates",
-        "second_stray_round"
-      ],
-      "supersedes_notification_id": null,
-      "superseded_by_notification_id": null,
-      "is_latest": true,
-      "verification_status": "title_and_date_verified",
-      "document_download_verified": false,
-      "last_verified": "2026-12-15"
-    },
-    {
-      "notification_id": "MO-NEET-2026-MCC-002",
-      "title": "NEET-UG Schedule 2026 for MBBS AIQ and State Second Stray Round",
-      "authority_id": "AUTH-MCC",
-      "authority_name": "Medical Counselling Committee",
-      "academic_year": "2026-27",
-      "examination_year": 2026,
-      "category": "revised_schedule",
-      "subcategory": "second_stray_round_schedule",
-      "course": [
-        "MBBS"
-      ],
-      "counselling_round": "Second Stray Vacancy Round",
-      "published_date": "2026-12-08",
-      "effective_date": null,
-      "document_url": "https://mcc.nic.in/eservices-schedule-ug/",
-      "source_listing_url": "https://mcc.nic.in/eservices-schedule-ug/",
-      "summary": "MCC schedule listing for the 2026 MBBS All India Quota and State Second Stray Round.",
-      "applicability": [
-        "all_india_quota",
-        "state_counselling",
-        "second_stray_round"
-      ],
-      "supersedes_notification_id": null,
-      "superseded_by_notification_id": null,
-      "is_latest": true,
-      "verification_status": "title_and_date_verified",
-      "document_download_verified": false,
-      "last_verified": "2026-12-15"
-    }
-  ],
-  "notification_register": {
-    "information_bulletins": [],
-    "public_notices": [],
-    "application_notifications": [],
-    "examination_notifications": [],
-    "admit_card_notifications": [],
-    "answer_key_notifications": [],
-    "result_notifications": [],
-    "eligibility_notifications": [],
-    "reservation_notifications": [],
-    "counselling_notifications": [],
-    "seat_matrix_notifications": [],
-    "allotment_notifications": [],
-    "reporting_notifications": [],
-    "fee_refund_notifications": [],
-    "advisories": [],
-    "corrigenda": [],
-    "revised_schedules": [],
-    "other_notifications": []
-  },
-  "state_notifications": [
-    {
-      "state_code": null,
-      "state_name": null,
-      "counselling_authority": null,
-      "notifications": [],
-      "official_website": null,
-      "verification_status": "unverified"
-    }
-  ],
-  "notification_relationships": [],
-  "document_storage": {
-    "download_documents": false,
-    "store_original_files": false,
-    "allowed_file_types": [
-      "pdf"
-    ],
-    "maximum_file_size_mb": null,
-    "document_hash_algorithm": "SHA-256",
-    "document_hash_required": true,
-    "document_storage_path": "data/fees/medical/ug/neet-ug/2026-27/documents/"
-  },
-  "official_sources": [
-    {
-      "source_id": "SRC-NTA-2026",
-      "authority_id": "AUTH-NTA",
-      "authority_name": "National Testing Agency",
-      "source_name": "NEET UG Official Website",
-      "source_type": "official_notification_portal",
-      "url": "https://neet.nta.nic.in/",
-      "coverage": [
-        "information_bulletin",
-        "application",
-        "examination",
-        "answer_key",
-        "result",
-        "public_notices"
-      ],
-      "last_checked": "2026-12-15",
-      "verification_status": "verified"
-    },
-    {
-      "source_id": "SRC-MCC-2026-NEWS",
-      "authority_id": "AUTH-MCC",
-      "authority_name": "Medical Counselling Committee",
-      "source_name": "MCC UG News and Events",
-      "source_type": "official_notification_portal",
-      "url": "https://mcc.nic.in/news-events-ug-medical/",
-      "coverage": [
-        "eligibility",
-        "counselling",
-        "seat_matrix",
-        "allotment_result",
-        "reporting",
-        "advisories"
-      ],
-      "last_checked": "2026-12-15",
-      "verification_status": "verified"
-    },
-    {
-      "source_id": "SRC-MCC-2026-SCHEDULE",
-      "authority_id": "AUTH-MCC",
-      "authority_name": "Medical Counselling Committee",
-      "source_name": "MCC UG Counselling Schedule",
-      "source_type": "official_schedule_portal",
-      "url": "https://mcc.nic.in/eservices-schedule-ug/",
-      "coverage": [
+      "code": "MCC",
+      "name": "Medical Counselling Committee",
+      "authority_type": "central_counselling_authority",
+      "scope": [
+        "counselling_registration",
         "counselling_schedule",
-        "revised_schedule",
-        "round_dates"
+        "seat_matrix",
+        "choice_filling",
+        "seat_allotment",
+        "vacancy",
+        "refund",
+        "admission"
       ],
-      "last_checked": "2026-12-15",
-      "verification_status": "verified"
+      "website": "https://mcc.nic.in/",
+      "priority": 2,
+      "enabled": true
     },
     {
-      "source_id": "SRC-NMC",
-      "authority_id": "AUTH-NMC",
-      "authority_name": "National Medical Commission",
-      "source_name": "NMC Official Website",
-      "source_type": "regulatory_website",
-      "url": "https://www.nmc.org.in/",
-      "coverage": [
-        "medical_education",
-        "eligibility",
-        "admission_regulations",
-        "institution_recognition"
+      "code": "NMC",
+      "name": "National Medical Commission",
+      "authority_type": "medical_education_regulator",
+      "scope": [
+        "medical_college_recognition",
+        "mbbs_intake",
+        "medical_education_regulations",
+        "admission_rules"
       ],
-      "last_checked": null,
-      "verification_status": "unverified"
-    }
-  ],
-  "change_history": [
+      "website": "https://www.nmc.org.in/",
+      "priority": 3,
+      "enabled": true
+    },
     {
-      "change_id": "CHANGE-001",
-      "date": "2026-12-15",
-      "action": "initial_dataset_creation",
-      "description": "Created the NEET UG 2026-27 official notification registry and added identifiable MCC notification listings.",
-      "changed_by": "system",
-      "verification_status": "partially_verified"
+      "code": "DCI",
+      "name": "Dental Council of India",
+      "authority_type": "dental_education_regulator",
+      "scope": [
+        "dental_college_recognition",
+        "bds_intake",
+        "dental_education_regulations"
+      ],
+      "website": "https://dciindia.gov.in/",
+      "priority": 4,
+      "enabled": true
+    },
+    {
+      "code": "STATE_AUTHORITY",
+      "name": "State and Union Territory Counselling Authorities",
+      "authority_type": "state_counselling_authority",
+      "scope": [
+        "state_counselling",
+        "state_merit_list",
+        "state_seat_matrix",
+        "state_quota",
+        "domicile",
+        "state_admission"
+      ],
+      "website": null,
+      "priority": 5,
+      "enabled": true
     }
   ],
-  "validation": {
-    "official_source_required": true,
-    "notification_id_unique": true,
-    "authority_id_required": true,
-    "title_required": true,
-    "published_date_must_use_iso_format": true,
-    "official_url_required": true,
-    "document_hash_required": true,
-    "superseded_notifications_must_be_linked": true,
-    "duplicate_notifications_check_required": true,
-    "source_date_verification_required": true,
-    "document_download_verification_required": true,
-    "notification_content_review_required": true,
-    "publication_approved": false
+  "notification_categories": [
+    {
+      "code": "INFORMATION_BULLETIN",
+      "name": "Information Bulletin",
+      "description": "Official NEET UG examination information bulletin."
+    },
+    {
+      "code": "APPLICATION",
+      "name": "Application Notification",
+      "description": "Application commencement, registration, correction and submission notices."
+    },
+    {
+      "code": "ELIGIBILITY",
+      "name": "Eligibility Notification",
+      "description": "Age, nationality, education, subject, category and eligibility updates."
+    },
+    {
+      "code": "EXAMINATION",
+      "name": "Examination Notification",
+      "description": "Examination date, city, instructions and examination arrangements."
+    },
+    {
+      "code": "ADMIT_CARD",
+      "name": "Admit Card Notification",
+      "description": "Admit card publication and examination entry instructions."
+    },
+    {
+      "code": "ANSWER_KEY",
+      "name": "Answer Key Notification",
+      "description": "Provisional and final answer keys and objection processes."
+    },
+    {
+      "code": "RESULT",
+      "name": "Result Notification",
+      "description": "NEET UG results, scorecards, ranks and qualifying criteria."
+    },
+    {
+      "code": "COUNSELLING",
+      "name": "Counselling Notification",
+      "description": "Central and state counselling instructions and schedules."
+    },
+    {
+      "code": "SEAT_MATRIX",
+      "name": "Seat Matrix Notification",
+      "description": "Institution, course, quota and category-wise seat availability."
+    },
+    {
+      "code": "FEE",
+      "name": "Fee Notification",
+      "description": "Registration fees, security deposits, tuition and refund conditions."
+    },
+    {
+      "code": "MERIT_LIST",
+      "name": "Merit List Notification",
+      "description": "State-wise and counselling authority merit lists."
+    },
+    {
+      "code": "ALLOTMENT",
+      "name": "Seat Allotment Notification",
+      "description": "Provisional and final seat allotment results."
+    },
+    {
+      "code": "VACANCY",
+      "name": "Vacancy Notification",
+      "description": "Available seats and vacancy position updates."
+    },
+    {
+      "code": "REFUND",
+      "name": "Refund Notification",
+      "description": "Security deposit and counselling fee refund instructions."
+    },
+    {
+      "code": "ADMISSION",
+      "name": "Admission Notification",
+      "description": "Institution reporting and admission formalities."
+    },
+    {
+      "code": "CORRIGENDUM",
+      "name": "Corrigendum",
+      "description": "Corrections and amendments to previously published notices."
+    },
+    {
+      "code": "EXTENSION",
+      "name": "Deadline Extension",
+      "description": "Extended registration, payment, choice filling or reporting deadlines."
+    },
+    {
+      "code": "COURT_ORDER",
+      "name": "Court Order / Legal Update",
+      "description": "Relevant official judicial orders affecting the admission process."
+    },
+    {
+      "code": "OTHER",
+      "name": "Other Official Notification",
+      "description": "Other relevant official examination or admission updates."
+    }
+  ],
+  "notification_statuses": [
+    "draft",
+    "published",
+    "verified",
+    "active",
+    "upcoming",
+    "updated",
+    "corrected",
+    "superseded",
+    "withdrawn",
+    "expired",
+    "archived",
+    "pending_verification"
+  ],
+  "importance_levels": [
+    {
+      "code": "CRITICAL",
+      "name": "Critical",
+      "description": "Changes affecting application eligibility, examination or admission deadlines."
+    },
+    {
+      "code": "HIGH",
+      "name": "High",
+      "description": "Important counselling, result, fee or seat allotment updates."
+    },
+    {
+      "code": "NORMAL",
+      "name": "Normal",
+      "description": "General admission and examination updates."
+    },
+    {
+      "code": "LOW",
+      "name": "Low",
+      "description": "Supplementary information and reference updates."
+    }
+  ],
+  "notification_records": [],
+  "examination_notifications": [],
+  "eligibility_notifications": [],
+  "application_notifications": [],
+  "result_notifications": [],
+  "counselling_notifications": [],
+  "seat_matrix_notifications": [],
+  "fee_notifications": [],
+  "merit_list_notifications": [],
+  "allotment_notifications": [],
+  "vacancy_notifications": [],
+  "refund_notifications": [],
+  "admission_notifications": [],
+  "corrigenda": [],
+  "deadline_extensions": [],
+  "legal_updates": [],
+  "record_structure": {
+    "id": null,
+    "notification_number": null,
+    "title": null,
+    "slug": null,
+    "description": null,
+    "summary": null,
+    "authority_code": null,
+    "authority_name": null,
+    "category_code": null,
+    "academic_year": "2026-2027",
+    "examination_code": "NEET_UG_2026",
+    "course_codes": [
+      "MBBS",
+      "BDS"
+    ],
+    "state": null,
+    "district": null,
+    "counselling_round": null,
+    "importance": "NORMAL",
+    "status": "pending_verification",
+    "publication_date": null,
+    "effective_from": null,
+    "effective_until": null,
+    "application_start_date": null,
+    "application_end_date": null,
+    "payment_deadline": null,
+    "choice_filling_start": null,
+    "choice_filling_end": null,
+    "reporting_start": null,
+    "reporting_end": null,
+    "source_url": null,
+    "source_document_url": null,
+    "document_title": null,
+    "document_type": null,
+    "document_format": null,
+    "file_size": null,
+    "language": "en",
+    "page_count": null,
+    "revision_number": null,
+    "previous_notification_id": null,
+    "supersedes_notification_id": null,
+    "corrects_notification_id": null,
+    "related_notification_ids": [],
+    "tags": [],
+    "verification_status": "pending",
+    "verified_by": null,
+    "verified_at": null,
+    "last_checked_at": null,
+    "notes": null
+  },
+  "document_types": [
+    "pdf",
+    "html",
+    "doc",
+    "docx",
+    "xlsx",
+    "csv",
+    "image",
+    "other"
+  ],
+  "revision_management": {
+    "enabled": true,
+    "preserve_original_documents": true,
+    "track_revisions": true,
+    "track_corrigenda": true,
+    "track_superseded_notices": true,
+    "require_previous_notification_reference": true,
+    "allow_multiple_revisions": true,
+    "revision_history": [],
+    "correction_history": [],
+    "supersession_history": []
+  },
+  "deadline_management": {
+    "enabled": true,
+    "track_application_deadlines": true,
+    "track_payment_deadlines": true,
+    "track_choice_filling_deadlines": true,
+    "track_reporting_deadlines": true,
+    "track_counselling_round_deadlines": true,
+    "track_extended_deadlines": true,
+    "deadlines": [],
+    "date_format": "YYYY-MM-DD",
+    "datetime_format": "YYYY-MM-DDTHH:mm:ss+05:30",
+    "timezone": "Asia/Kolkata",
+    "reminder_intervals_hours": [
+      168,
+      72,
+      24
+    ],
+    "reminder_activation_requires_verified_deadline": true
+  },
+  "notification_linkage": {
+    "eligibility_file": "data/fees/medical/ug/neet-ug/2026-27/eligibility.json",
+    "cutoffs_file": "data/fees/medical/ug/neet-ug/2026-27/cutoffs.json",
+    "counselling_file": "data/fees/medical/ug/neet-ug/2026-27/counselling.json",
+    "seat_matrix_file": "data/fees/medical/ug/neet-ug/2026-27/seat-matrix.json",
+    "allow_cross_reference": true,
+    "allow_notification_driven_updates": true,
+    "require_manual_approval_for_data_updates": true,
+    "linked_record_ids": []
+  },
+  "search": {
+    "enabled": true,
+    "search_fields": [
+      "title",
+      "notification_number",
+      "description",
+      "summary",
+      "authority_name",
+      "category_code",
+      "state",
+      "tags"
+    ],
+    "filters": [
+      "authority_code",
+      "category_code",
+      "status",
+      "importance",
+      "state",
+      "course_codes",
+      "publication_date",
+      "academic_year"
+    ],
+    "default_sort": "publication_date",
+    "default_sort_order": "descending",
+    "minimum_query_length": 2,
+    "case_sensitive": false
+  },
+  "verification": {
+    "status": "pending",
+    "verified": false,
+    "verification_required": true,
+    "require_official_domain": true,
+    "require_official_document": true,
+    "require_manual_review": true,
+    "verification_methods": [
+      "official_authority_website",
+      "official_notification_document",
+      "official_document_number",
+      "publication_date_verification",
+      "revision_and_corrigendum_check",
+      "manual_cross_verification"
+    ],
+    "verification_fields": [
+      "notification_number",
+      "title",
+      "authority",
+      "category",
+      "publication_date",
+      "source_url",
+      "document_url",
+      "document_title",
+      "academic_year",
+      "effective_dates",
+      "revision_number"
+    ],
+    "verified_by": null,
+    "verified_at": null,
+    "verification_notes": "A notification must be verified against its issuing authority's official website and original document before being displayed as verified."
+  },
+  "sources": {
+    "primary": [
+      {
+        "code": "NTA",
+        "name": "National Testing Agency",
+        "url": "https://exams.nta.ac.in/NEET/",
+        "scope": "NEET UG examination, applications, admit cards, answer keys and results",
+        "priority": 1
+      },
+      {
+        "code": "MCC",
+        "name": "Medical Counselling Committee",
+        "url": "https://mcc.nic.in/",
+        "scope": "Central counselling, seat matrices, allotment, fees and vacancies",
+        "priority": 2
+      },
+      {
+        "code": "NMC",
+        "name": "National Medical Commission",
+        "url": "https://www.nmc.org.in/",
+        "scope": "Medical education regulations, MBBS institutions and intake",
+        "priority": 3
+      },
+      {
+        "code": "DCI",
+        "name": "Dental Council of India",
+        "url": "https://dciindia.gov.in/",
+        "scope": "Dental education regulations and BDS institutions",
+        "priority": 4
+      }
+    ],
+    "state_authorities": [],
+    "institution_sources": [],
+    "judicial_sources": [],
+    "source_policy": {
+      "official_sources_required_for_publication": true,
+      "unofficial_sources_allowed_for_research": true,
+      "unofficial_sources_allowed_for_final_verification": false,
+      "require_source_url": true,
+      "require_original_document": true,
+      "require_publication_date": true,
+      "preserve_source_snapshots": true,
+      "verify_document_revision": true
+    }
+  },
+  "audit": {
+    "enabled": true,
+    "created_by": null,
+    "updated_by": null,
+    "last_reviewed_by": null,
+    "last_reviewed_at": null,
+    "change_history": [],
+    "notification_import_history": [],
+    "verification_history": [],
+    "revision_history": [],
+    "correction_history": [],
+    "publication_history": [],
+    "archive_history": []
+  },
+  "statistics": {
+    "calculated": false,
+    "total_notifications": null,
+    "verified_notifications": null,
+    "pending_notifications": null,
+    "active_notifications": null,
+    "upcoming_notifications": null,
+    "superseded_notifications": null,
+    "archived_notifications": null,
+    "critical_notifications": null,
+    "high_priority_notifications": null,
+    "total_authorities": null,
+    "total_categories": null,
+    "last_calculated_at": null
+  },
+  "publication": {
+    "status": "draft",
+    "published": false,
+    "published_at": null,
+    "published_by": null,
+    "public_api_enabled": false,
+    "search_index_enabled": false,
+    "allow_download": true,
+    "show_source_attribution": true,
+    "show_verification_badge": true,
+    "show_publication_date": true,
+    "show_revision_history": true,
+    "show_last_updated": true,
+    "show_superseded_notice": true,
+    "show_disclaimer": true,
+    "disclaimer_required": true
+  },
+  "disclaimer": {
+    "title": "Official NEET UG 2026-27 Notifications",
+    "text": "This notification registry is maintained by MedOrbits Global for educational information and guidance. The issuing government authority or counselling body remains the authoritative source for every notification. Candidates must consult the original official document for complete instructions, eligibility requirements, deadlines, fees and admission conditions. A corrigendum or revised notification may supersede an earlier notice. MedOrbits Global is not an official government examination or counselling authority.",
+    "official_confirmation_required": true
   }
 }

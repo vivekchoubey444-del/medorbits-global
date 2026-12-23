@@ -1,39 +1,48 @@
 {
   "MedOrbits Documentation Header": {
+    "scope": "markdown",
     "prefix": "mo-md-header",
     "body": [
       "# ${1:Document Title}",
       "",
-      "> **Platform:** MedOrbits",
-      "> **Document Version:** ${2:1.0.0}",
+      "> **Platform:** MedOrbits Global",
+      "> **Document ID:** ${2:MO-DOC-001}",
+      "> **Document Version:** ${3:1.0.0}",
       "> **Last Updated:** ${CURRENT_YEAR}-${CURRENT_MONTH}-${CURRENT_DATE}",
-      "> **Status:** ${3:Draft}",
+      "> **Status:** ${4:Draft}",
+      "> **Owner:** ${5:MedOrbits Engineering}",
       "",
       "---",
       "",
-      "${4:Document description.}",
+      "${6:Document description.}",
       "",
       "$0"
     ],
     "description": "Standard MedOrbits documentation header"
   },
   "MedOrbits Table of Contents": {
+    "scope": "markdown",
     "prefix": "mo-md-toc",
     "body": [
       "## Table of Contents",
       "",
       "- [Overview](#overview)",
       "- [Objectives](#objectives)",
+      "- [Scope](#scope)",
       "- [Architecture](#architecture)",
       "- [Implementation](#implementation)",
+      "- [Configuration](#configuration)",
       "- [Security](#security)",
       "- [Testing](#testing)",
       "- [Deployment](#deployment)",
-      "- [Maintenance](#maintenance)"
+      "- [Monitoring](#monitoring)",
+      "- [Maintenance](#maintenance)",
+      "- [References](#references)"
     ],
     "description": "Standard documentation navigation"
   },
   "MedOrbits Project Overview": {
+    "scope": "markdown",
     "prefix": "mo-md-overview",
     "body": [
       "## Overview",
@@ -49,18 +58,25 @@
       "### Scope",
       "",
       "- Included: ${5:Included functionality}",
-      "- Excluded: ${6:Excluded functionality}"
+      "- Excluded: ${6:Excluded functionality}",
+      "",
+      "### Stakeholders",
+      "",
+      "- Owner: ${7:Project owner}",
+      "- Maintainer: ${8:Maintaining team}",
+      "- Consumers: ${9:Target users or systems}"
     ],
     "description": "Project overview and objectives"
   },
   "MedOrbits Architecture Documentation": {
+    "scope": "markdown",
     "prefix": "mo-md-architecture",
     "body": [
       "## Architecture",
       "",
       "### Component Overview",
       "",
-      "${1:Describe the architecture and responsibilities.}",
+      "${1:Describe architecture and responsibilities.}",
       "",
       "### Directory Structure",
       "",
@@ -80,11 +96,17 @@
       "1. ${3:Request initiation}",
       "2. ${4:Validation}",
       "3. ${5:Business logic}",
-      "4. ${6:Response}"
+      "4. ${6:Persistence or external service}",
+      "5. ${7:Response}",
+      "",
+      "### Architectural Dependencies",
+      "",
+      "${8:Describe dependencies, boundaries and integration points.}"
     ],
     "description": "Technical architecture documentation"
   },
   "MedOrbits API Documentation": {
+    "scope": "markdown",
     "prefix": "mo-md-api",
     "body": [
       "## API Reference",
@@ -94,15 +116,16 @@
       "| Property | Value |",
       "|---|---|",
       "| Method | `${2:GET}` |",
-      "| Endpoint | `${3:/api/resource}` |",
+      "| Endpoint | `${3:/api/v1/resource}` |",
       "| Authentication | ${4:Required} |",
       "| Permission | ${5:Authorized role} |",
+      "| Rate Limit | ${6:Configured policy} |",
       "",
       "### Request",
       "",
       "```json",
       "{",
-      "  \"${6:field}\": \"${7:value}\"",
+      "  \"${7:field}\": \"${8:value}\"",
       "}",
       "```",
       "",
@@ -111,7 +134,8 @@
       "```json",
       "{",
       "  \"success\": true,",
-      "  \"data\": {}",
+      "  \"data\": {},",
+      "  \"meta\": {}",
       "}",
       "```",
       "",
@@ -121,11 +145,15 @@
       "- `401` - Authentication required",
       "- `403` - Insufficient permissions",
       "- `404` - Resource not found",
+      "- `409` - Resource conflict",
+      "- `422` - Validation failure",
+      "- `429` - Rate limit exceeded",
       "- `500` - Internal server error"
     ],
     "description": "API endpoint documentation"
   },
   "MedOrbits Database Documentation": {
+    "scope": "markdown",
     "prefix": "mo-md-database",
     "body": [
       "## Database Documentation",
@@ -135,25 +163,31 @@
       "- Engine: ${1:PostgreSQL}",
       "- Schema: `${2:public}`",
       "- Migration strategy: ${3:Version-controlled migrations}",
+      "- Backup strategy: ${4:Scheduled backups}",
       "",
-      "### Table: `${4:table_name}`",
+      "### Table: `${5:table_name}`",
       "",
       "| Column | Type | Constraints | Description |",
       "|---|---|---|---|",
       "| id | UUID | PRIMARY KEY | Unique identifier |",
-      "| created_at | TIMESTAMP | NOT NULL | Creation timestamp |",
+      "| created_at | TIMESTAMPTZ | NOT NULL | Creation timestamp |",
       "",
       "### Relationships",
       "",
-      "${5:Document foreign keys and relationships.}",
+      "${6:Document foreign keys and relationships.}",
       "",
       "### Indexes",
       "",
-      "- ${6:Index and query optimization details}"
+      "- ${7:Index and query optimization details}",
+      "",
+      "### Retention",
+      "",
+      "${8:Document retention, archival and deletion policies.}"
     ],
     "description": "Database schema documentation"
   },
   "MedOrbits Security Policy": {
+    "scope": "markdown",
     "prefix": "mo-md-security",
     "body": [
       "## Security Policy",
@@ -170,7 +204,7 @@
       "",
       "### Authorization",
       "",
-      "${2:Describe role-based access controls.}",
+      "${2:Describe role-based and permission-based access controls.}",
       "",
       "### Data Protection",
       "",
@@ -178,17 +212,24 @@
       "- Apply least-privilege access.",
       "- Never commit credentials or secrets.",
       "- Redact sensitive information from logs.",
+      "- Validate and sanitize external input.",
       "",
       "### Vulnerability Management",
       "",
       "- Dependency scanning",
       "- Static analysis",
       "- Security testing",
-      "- Incident response"
+      "- Vulnerability remediation",
+      "- Incident response",
+      "",
+      "### Security Review",
+      "",
+      "${3:Document review frequency and responsible personnel.}"
     ],
     "description": "Security documentation template"
   },
-  "MedOrbits CI/CD Documentation": {
+  "MedOrbits CI CD Documentation": {
+    "scope": "markdown",
     "prefix": "mo-md-cicd",
     "body": [
       "## Continuous Integration and Deployment",
@@ -208,7 +249,8 @@
       "5. Execute automated tests",
       "6. Run security checks",
       "7. Build application",
-      "8. Deploy to approved environment",
+      "8. Generate release artifacts",
+      "9. Deploy to approved environment",
       "",
       "### Deployment Environment",
       "",
@@ -216,13 +258,18 @@
       "- Staging: `${2:staging}`",
       "- Production: `${3:production}`",
       "",
+      "### Release Approval",
+      "",
+      "${4:Document approval and deployment authorization.}",
+      "",
       "### Rollback Strategy",
       "",
-      "${4:Document rollback and recovery procedures.}"
+      "${5:Document rollback and recovery procedures.}"
     ],
     "description": "CI/CD pipeline documentation"
   },
   "MedOrbits NEET Admission Guide": {
+    "scope": "markdown",
     "prefix": "mo-md-neet",
     "body": [
       "# NEET UG ${1:2026-27} Admission Guide",
@@ -241,8 +288,8 @@
       "",
       "| Event | Date | Status | Official Source |",
       "|---|---|---|---|",
-      "| Application | Pending | Unverified | Official NTA website |",
-      "| Examination | Pending | Unverified | Official NTA website |",
+      "| Application | Pending | Unverified | NTA |",
+      "| Examination | Pending | Unverified | NTA |",
       "| Counselling | Pending | Unverified | Relevant authority |",
       "",
       "## Counselling Process",
@@ -268,11 +315,12 @@
       "- [Medical Counselling Committee](https://mcc.nic.in/)",
       "- [National Medical Commission](https://www.nmc.org.in/)",
       "",
-      "> **Verification notice:** Admission rules, dates, eligibility, fees and seat availability must be verified against the applicable official notification before publication."
+      "> **Verification notice:** Admission rules, dates, eligibility, fees and seat availability must be verified against applicable official notifications before publication."
     ],
     "description": "NEET UG admission documentation"
   },
   "MedOrbits Data Governance": {
+    "scope": "markdown",
     "prefix": "mo-md-data",
     "body": [
       "## Data Governance",
@@ -302,11 +350,16 @@
       "",
       "### Publication Rules",
       "",
-      "${3:Document approval and publication requirements.}"
+      "${3:Document approval and publication requirements.}",
+      "",
+      "### Data Retention",
+      "",
+      "${4:Document retention and archival policies.}"
     ],
     "description": "Dataset governance documentation"
   },
   "MedOrbits Testing Documentation": {
+    "scope": "markdown",
     "prefix": "mo-md-testing",
     "body": [
       "## Testing Strategy",
@@ -319,11 +372,13 @@
       "- End-to-end testing",
       "- Security testing",
       "- Accessibility testing",
+      "- Performance testing",
       "",
       "### Test Environment",
       "",
       "- Runtime: `${1:Node.js 22}`",
       "- Framework: `${2:Node.js Test Runner}`",
+      "- Environment: `${3:test}`",
       "",
       "### Acceptance Criteria",
       "",
@@ -335,11 +390,12 @@
       "",
       "### Test Results",
       "",
-      "${3:Record test execution results.}"
+      "${4:Record test execution results.}"
     ],
     "description": "Testing and quality documentation"
   },
   "MedOrbits Deployment Runbook": {
+    "scope": "markdown",
     "prefix": "mo-md-deploy",
     "body": [
       "# MedOrbits Deployment Runbook",
@@ -376,6 +432,7 @@
     "description": "Production deployment runbook"
   },
   "MedOrbits Changelog": {
+    "scope": "markdown",
     "prefix": "mo-md-changelog",
     "body": [
       "## [${1:1.0.0}] - ${CURRENT_YEAR}-${CURRENT_MONTH}-${CURRENT_DATE}",
@@ -407,6 +464,7 @@
     "description": "Keep a Changelog compatible release entry"
   },
   "MedOrbits Incident Report": {
+    "scope": "markdown",
     "prefix": "mo-md-incident",
     "body": [
       "# Incident Report: ${1:Incident Title}",
@@ -444,7 +502,8 @@
     ],
     "description": "Operational incident report"
   },
-  "MedOrbits Decision Record": {
+  "MedOrbits Architecture Decision Record": {
+    "scope": "markdown",
     "prefix": "mo-md-adr",
     "body": [
       "# ADR-${1:001}: ${2:Architecture Decision}",
@@ -483,6 +542,7 @@
     "description": "Architecture Decision Record"
   },
   "MedOrbits Troubleshooting": {
+    "scope": "markdown",
     "prefix": "mo-md-troubleshoot",
     "body": [
       "## Troubleshooting: ${1:Issue Title}",
@@ -514,6 +574,7 @@
     "description": "Technical troubleshooting guide"
   },
   "MedOrbits Contribution Guidelines": {
+    "scope": "markdown",
     "prefix": "mo-md-contributing",
     "body": [
       "# Contributing to MedOrbits",
@@ -550,6 +611,7 @@
     "description": "Repository contribution guidelines"
   },
   "MedOrbits License Notice": {
+    "scope": "markdown",
     "prefix": "mo-md-license",
     "body": [
       "## License",
@@ -560,5 +622,193 @@
       "No rights are granted beyond those explicitly authorized by the repository owner."
     ],
     "description": "Proprietary project license notice"
+  },
+  "MedOrbits Release Checklist": {
+    "scope": "markdown",
+    "prefix": "mo-md-release",
+    "body": [
+      "# MedOrbits Release ${1:1.0.0}",
+      "",
+      "## Release Information",
+      "",
+      "- Version: `${1:1.0.0}`",
+      "- Release date: `${CURRENT_YEAR}-${CURRENT_MONTH}-${CURRENT_DATE}`",
+      "- Release owner: `${2:Release Manager}`",
+      "- Target environment: `${3:Production}`",
+      "",
+      "## Quality Gates",
+      "",
+      "- [ ] Linting passed.",
+      "- [ ] Formatting passed.",
+      "- [ ] Type checking passed.",
+      "- [ ] Unit tests passed.",
+      "- [ ] Integration tests passed.",
+      "- [ ] Security audit passed.",
+      "- [ ] Production build passed.",
+      "- [ ] Documentation updated.",
+      "",
+      "## Deployment Approval",
+      "",
+      "${4:Record the approval reference.}",
+      "",
+      "## Release Notes",
+      "",
+      "${5:Describe release changes and known limitations.}"
+    ],
+    "description": "Release readiness checklist"
+  },
+  "MedOrbits Monitoring and Observability": {
+    "scope": "markdown",
+    "prefix": "mo-md-monitoring",
+    "body": [
+      "## Monitoring and Observability",
+      "",
+      "### Health Monitoring",
+      "",
+      "- Liveness endpoint: `${1:/health}`",
+      "- Readiness endpoint: `${2:/ready}`",
+      "",
+      "### Metrics",
+      "",
+      "- Request rate",
+      "- Error rate",
+      "- Response latency",
+      "- Database availability",
+      "- Resource utilization",
+      "",
+      "### Logging",
+      "",
+      "${3:Document structured logging, retention and redaction.}",
+      "",
+      "### Alerting",
+      "",
+      "${4:Document alert thresholds, escalation and ownership.}",
+      "",
+      "### Service Objectives",
+      "",
+      "${5:Document approved SLO and SLA targets.}"
+    ],
+    "description": "Application monitoring and observability documentation"
+  },
+  "MedOrbits Backup and Recovery": {
+    "scope": "markdown",
+    "prefix": "mo-md-backup",
+    "body": [
+      "## Backup and Disaster Recovery",
+      "",
+      "### Backup Policy",
+      "",
+      "- Backup frequency: `${1:Daily}`",
+      "- Retention period: `${2:30 days}`",
+      "- Storage location: `${3:Approved secure storage}`",
+      "",
+      "### Recovery Objectives",
+      "",
+      "- Recovery Point Objective (RPO): `${4:Approved target}`",
+      "- Recovery Time Objective (RTO): `${5:Approved target}`",
+      "",
+      "### Recovery Procedure",
+      "",
+      "1. ${6:Identify incident}",
+      "2. ${7:Verify backup integrity}",
+      "3. ${8:Restore data and services}",
+      "4. ${9:Validate application integrity}",
+      "5. ${10:Document recovery}",
+      "",
+      "### Recovery Testing",
+      "",
+      "${11:Document restore tests and results.}"
+    ],
+    "description": "Backup and disaster recovery documentation"
+  },
+  "MedOrbits Service Level Objectives": {
+    "scope": "markdown",
+    "prefix": "mo-md-slo",
+    "body": [
+      "## Service Level Objectives",
+      "",
+      "### Availability",
+      "",
+      "- Target: `${1:99.9%}`",
+      "- Measurement window: `${2:Monthly}`",
+      "",
+      "### Performance",
+      "",
+      "- Response latency target: `${3:Document approved target}`",
+      "- Error-rate target: `${4:Document approved target}`",
+      "",
+      "### Error Budget",
+      "",
+      "${5:Document the approved error-budget policy.}",
+      "",
+      "### Review",
+      "",
+      "${6:Document reporting and review frequency.}"
+    ],
+    "description": "SLO and service reliability documentation"
+  },
+  "MedOrbits Accessibility Documentation": {
+    "scope": "markdown",
+    "prefix": "mo-md-accessibility",
+    "body": [
+      "## Accessibility Requirements",
+      "",
+      "### Standards",
+      "",
+      "- WCAG target: `${1:WCAG 2.2 AA}`",
+      "",
+      "### Validation",
+      "",
+      "- [ ] Keyboard navigation.",
+      "- [ ] Visible focus indicators.",
+      "- [ ] Semantic HTML.",
+      "- [ ] Accessible form labels.",
+      "- [ ] Alternative text for meaningful images.",
+      "- [ ] Sufficient color contrast.",
+      "- [ ] Screen reader compatibility.",
+      "- [ ] Reduced-motion support.",
+      "",
+      "### Findings",
+      "",
+      "${2:Document audit results and remediation.}"
+    ],
+    "description": "Accessibility audit documentation"
+  },
+  "MedOrbits Markdown Warning": {
+    "scope": "markdown",
+    "prefix": "mo-md-warning",
+    "body": [
+      "> [!WARNING]",
+      "> **${1:Warning}**",
+      ">",
+      "> ${2:Describe the risk and required action.}"
+    ],
+    "description": "Markdown warning callout"
+  },
+  "MedOrbits Markdown Note": {
+    "scope": "markdown",
+    "prefix": "mo-md-note",
+    "body": [
+      "> [!NOTE]",
+      "> ${1:Important information.}"
+    ],
+    "description": "Markdown note callout"
+  },
+  "MedOrbits References": {
+    "scope": "markdown",
+    "prefix": "mo-md-references",
+    "body": [
+      "## References",
+      "",
+      "1. [${1:Official source title}](${2:https://example.gov.in/})",
+      "2. [${3:Technical documentation}](${4:https://example.com/})",
+      "",
+      "### Verification",
+      "",
+      "- Last reviewed: `${CURRENT_YEAR}-${CURRENT_MONTH}-${CURRENT_DATE}`",
+      "- Reviewer: `${5:Reviewer}`",
+      "- Verification status: `${6:Pending}`"
+    ],
+    "description": "References and verification section"
   }
 }

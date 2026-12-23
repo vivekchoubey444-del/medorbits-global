@@ -1,0 +1,304 @@
+{
+  "$schema": "../../../../../schemas/management-pg-counselling.schema.json",
+  "version": "2.0.0",
+  "metadata": {
+    "dataset_id": "MANAGEMENT-PG-COUNSELLING-2026-27",
+    "project": "MedOrbits Global",
+    "category": "management",
+    "level": "postgraduate",
+    "academic_year": "2026-27",
+    "status": "current_cycle",
+    "verification_status": "pending",
+    "last_updated": null,
+    "timezone": "Asia/Kolkata",
+    "description": "Postgraduate management admission counselling, registration, selection, shortlisting, interview, seat acceptance, fee payment and reporting information."
+  },
+  "supported_courses": [
+    "MBA",
+    "PGDM",
+    "MMS",
+    "EXECUTIVE_MBA",
+    "MCA",
+    "MA",
+    "MSC",
+    "MCOM",
+    "PG_DIPLOMA",
+    "OTHER"
+  ],
+  "entrance_examinations": [
+    "CAT",
+    "MAT",
+    "CMAT",
+    "XAT",
+    "GMAT",
+    "ATMA",
+    "NMAT",
+    "SNAP",
+    "CUET_PG",
+    "INSTITUTIONAL_EXAM",
+    "MERIT_BASED",
+    "OTHER"
+  ],
+  "counselling_systems": [
+    {
+      "id": "CENTRALIZED_COUNSELLING",
+      "name": "Centralized Admission and Counselling",
+      "authority": null,
+      "scope": "Centralized admission processes where officially applicable.",
+      "courses": [],
+      "examinations": [],
+      "official_url": null,
+      "registration_required": null,
+      "verification_status": "pending"
+    },
+    {
+      "id": "STATE_COUNSELLING",
+      "name": "State-Level Management Admission",
+      "authority": null,
+      "scope": "State-specific MBA, MMS, MCA and other postgraduate management admission processes.",
+      "courses": [],
+      "examinations": [],
+      "official_url": null,
+      "registration_required": null,
+      "verification_status": "pending"
+    },
+    {
+      "id": "INSTITUTIONAL_ADMISSION",
+      "name": "Institution-Level Admission",
+      "authority": "Individual University or Institution",
+      "scope": "Institution-specific entrance examination, merit list, shortlisting, group discussion, personal interview and admission processes.",
+      "courses": [
+        "MBA",
+        "PGDM",
+        "MMS",
+        "EXECUTIVE_MBA",
+        "MCA",
+        "MA",
+        "MSC",
+        "MCOM",
+        "PG_DIPLOMA",
+        "OTHER"
+      ],
+      "examinations": [
+        "CAT",
+        "MAT",
+        "CMAT",
+        "XAT",
+        "GMAT",
+        "ATMA",
+        "NMAT",
+        "SNAP",
+        "CUET_PG",
+        "INSTITUTIONAL_EXAM",
+        "MERIT_BASED",
+        "OTHER"
+      ],
+      "official_url": null,
+      "registration_required": null,
+      "verification_status": "pending"
+    }
+  ],
+  "registration": {
+    "registration_required": null,
+    "registration_start_date": null,
+    "registration_end_date": null,
+    "registration_fee": {
+      "amount": null,
+      "currency": "INR",
+      "refundable": null,
+      "payment_modes": []
+    },
+    "registration_portal": null,
+    "documents_required": [],
+    "verification_status": "pending"
+  },
+  "selection_process": {
+    "processes": [
+      "ENTRANCE_EXAMINATION",
+      "APPLICATION_SCREENING",
+      "ACADEMIC_PROFILE_EVALUATION",
+      "WORK_EXPERIENCE_EVALUATION",
+      "GROUP_DISCUSSION",
+      "WRITTEN_ABILITY_TEST",
+      "PERSONAL_INTERVIEW",
+      "MERIT_LIST",
+      "DOCUMENT_VERIFICATION",
+      "SEAT_ACCEPTANCE"
+    ],
+    "weightage": [],
+    "institution_specific": true,
+    "verification_status": "pending"
+  },
+  "counselling_rounds": [],
+  "important_dates": {
+    "registration": {
+      "start_date": null,
+      "end_date": null
+    },
+    "shortlisting": {
+      "date": null
+    },
+    "group_discussion": {
+      "start_date": null,
+      "end_date": null
+    },
+    "personal_interview": {
+      "start_date": null,
+      "end_date": null
+    },
+    "merit_list": {
+      "date": null
+    },
+    "seat_acceptance": {
+      "start_date": null,
+      "end_date": null
+    },
+    "fee_payment": {
+      "start_date": null,
+      "end_date": null
+    },
+    "reporting": {
+      "start_date": null,
+      "end_date": null
+    }
+  },
+  "seat_allotment": {
+    "allotment_authority": null,
+    "allotment_method": null,
+    "choice_filling_required": null,
+    "upgrade_option_available": null,
+    "freeze_option_available": null,
+    "waitlist_available": null,
+    "allotments": [],
+    "verification_status": "pending"
+  },
+  "admission_confirmation": {
+    "acceptance_required": null,
+    "acceptance_deadline": null,
+    "admission_fee": {
+      "amount": null,
+      "currency": "INR",
+      "refundable": null
+    },
+    "tuition_fee": {
+      "amount": null,
+      "currency": "INR",
+      "payment_frequency": null
+    },
+    "reporting_mode": null,
+    "reporting_deadline": null,
+    "verification_status": "pending"
+  },
+  "refund_policy": {
+    "policy_available": null,
+    "refund_rules": [],
+    "withdrawal_deadline": null,
+    "official_policy_url": null,
+    "verification_status": "pending"
+  },
+  "documents": {
+    "academic": [
+      "CLASS_10_MARKSHEET",
+      "CLASS_12_MARKSHEET",
+      "GRADUATION_MARKSHEETS",
+      "GRADUATION_DEGREE_OR_PROVISIONAL_CERTIFICATE"
+    ],
+    "entrance_examination": [
+      "ENTRANCE_EXAM_SCORECARD",
+      "ENTRANCE_EXAM_ADMIT_CARD"
+    ],
+    "identity": [
+      "GOVERNMENT_PHOTO_ID",
+      "PASSPORT_SIZE_PHOTOGRAPHS"
+    ],
+    "additional": [
+      "CATEGORY_CERTIFICATE_IF_APPLICABLE",
+      "EWS_CERTIFICATE_IF_APPLICABLE",
+      "PWD_CERTIFICATE_IF_APPLICABLE",
+      "DOMICILE_CERTIFICATE_IF_APPLICABLE",
+      "WORK_EXPERIENCE_CERTIFICATE_IF_REQUIRED",
+      "MIGRATION_CERTIFICATE_IF_REQUIRED",
+      "TRANSFER_CERTIFICATE_IF_REQUIRED",
+      "CHARACTER_CERTIFICATE_IF_REQUIRED",
+      "GAP_CERTIFICATE_IF_REQUIRED"
+    ],
+    "institution_specific_documents": []
+  },
+  "candidate_categories": [
+    "GENERAL",
+    "EWS",
+    "OBC_NCL",
+    "SC",
+    "ST",
+    "PWD",
+    "STATE_CATEGORY",
+    "INTERNATIONAL",
+    "NRI",
+    "OTHER"
+  ],
+  "authorities": [
+    {
+      "id": "IIM",
+      "name": "Indian Institutes of Management",
+      "url": "https://www.iimcat.ac.in",
+      "responsibility": "CAT examination and participating IIM admission processes, as applicable."
+    },
+    {
+      "id": "NTA",
+      "name": "National Testing Agency",
+      "url": "https://nta.ac.in",
+      "responsibility": "Conduct of applicable national entrance examinations."
+    },
+    {
+      "id": "AICTE",
+      "name": "All India Council for Technical Education",
+      "url": "https://www.aicte-india.org",
+      "responsibility": "Applicable regulatory and institutional approval information."
+    },
+    {
+      "id": "UGC",
+      "name": "University Grants Commission",
+      "url": "https://www.ugc.gov.in",
+      "responsibility": "Applicable university recognition and regulatory information."
+    },
+    {
+      "id": "STATE_ADMISSION_AUTHORITIES",
+      "name": "State Management Admission Authorities",
+      "url": null,
+      "responsibility": "State-specific counselling and admission processes."
+    },
+    {
+      "id": "UNIVERSITY_AUTHORITIES",
+      "name": "University Admission Authorities",
+      "url": null,
+      "responsibility": "University-specific admission and selection processes."
+    },
+    {
+      "id": "INSTITUTIONAL_AUTHORITIES",
+      "name": "Institutional Admission Authorities",
+      "url": null,
+      "responsibility": "Institution-specific selection, admission and reporting."
+    }
+  ],
+  "sources": [],
+  "data_quality": {
+    "official_source_required": true,
+    "source_verification_required": true,
+    "institution_specific_rules_required": true,
+    "entrance_exam_processes_separated": true,
+    "counselling_and_selection_separated": true,
+    "fees_must_be_verified": true,
+    "dates_must_be_verified": true,
+    "refund_policy_must_be_verified": true,
+    "unverified_data_publication_allowed": false,
+    "invented_dates_allowed": false,
+    "invented_fees_allowed": false,
+    "invented_seat_allotments_allowed": false
+  },
+  "integrity": {
+    "algorithm": "SHA-256",
+    "checksum": null,
+    "revision": 1,
+    "previous_revision": null
+  }
+}

@@ -1,0 +1,300 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://medorbits.in/api/openai/config/security.config.json",
+  "configVersion": "4.0.0",
+  "name": "MedOrbits Global OpenAI Security Configuration",
+  "description": "Centralized security and privacy policies for OpenAI integration.",
+  "status": "production",
+  "securityPolicy": {
+    "policyId": "MO-OPENAI-SEC-001",
+    "version": "4.0.0",
+    "enforceHttps": true,
+    "denyByDefault": true,
+    "failClosed": true,
+    "allowInsecureTransport": false,
+    "allowUnverifiedCertificates": false
+  },
+  "credentials": {
+    "provider": "OpenAI",
+    "apiKey": {
+      "required": true,
+      "environmentVariable": "OPENAI_API_KEY",
+      "source": "environment",
+      "allowClientExposure": false,
+      "allowFrontendStorage": false,
+      "allowQueryParameter": false,
+      "allowUrlEmbedding": false,
+      "allowHardcodedValue": false,
+      "minimumLength": 20,
+      "redactInLogs": true
+    },
+    "secretManagement": {
+      "useSecretManagerInProduction": true,
+      "allowEnvironmentVariables": true,
+      "allowPlaintextFiles": false,
+      "allowRepositoryStorage": false,
+      "allowContainerImageEmbedding": false,
+      "requireRotationProcedure": true,
+      "requireAccessAudit": true
+    },
+    "rotation": {
+      "enabled": true,
+      "recommendedIntervalDays": 90,
+      "revokeCompromisedCredentialsImmediately": true,
+      "requireDeploymentAfterRotation": true
+    }
+  },
+  "authentication": {
+    "enabled": true,
+    "type": "bearer",
+    "providerCredentialRequired": true,
+    "applicationAuthenticationRequired": true,
+    "allowAnonymousProviderAccess": false,
+    "allowClientSuppliedProviderCredentials": false,
+    "validateCredentialsBeforeProviderRequest": true,
+    "rejectMissingCredentials": true
+  },
+  "authorization": {
+    "enabled": true,
+    "defaultPolicy": "deny",
+    "requireAuthenticatedUser": true,
+    "requireServicePermission": true,
+    "enforceRoleBasedAccess": true,
+    "enforceUserOwnership": true,
+    "preventPrivilegeEscalation": true,
+    "allowPublicAdministrativeAccess": false,
+    "roles": {
+      "student": [
+        "admission_guidance",
+        "career_guidance",
+        "educational_assistance"
+      ],
+      "counsellor": [
+        "admission_guidance",
+        "career_guidance",
+        "document_assistance"
+      ],
+      "recruiter": [
+        "career_guidance",
+        "recruitment_assistance"
+      ],
+      "admin": [
+        "manage_ai_configuration",
+        "view_usage_reports",
+        "manage_ai_services"
+      ]
+    }
+  },
+  "requestSecurity": {
+    "enabled": true,
+    "requireContentType": true,
+    "acceptedContentTypes": [
+      "application/json"
+    ],
+    "maximumRequestSizeBytes": 1048576,
+    "maximumPromptLength": 20000,
+    "maximumConversationMessages": 50,
+    "rejectMalformedJson": true,
+    "rejectUnknownFields": true,
+    "validateInputTypes": true,
+    "sanitizeUntrustedInput": true,
+    "preventHeaderInjection": true,
+    "preventPathInjection": true,
+    "preventPromptInjection": true,
+    "allowArbitrarySystemInstructions": false
+  },
+  "responseSecurity": {
+    "enabled": true,
+    "validateProviderResponse": true,
+    "validateResponseSchema": true,
+    "rejectMalformedResponse": true,
+    "sanitizeRenderedContent": true,
+    "preventUnsafeHtmlRendering": true,
+    "preventScriptExecution": true,
+    "excludeProviderCredentials": true,
+    "excludeInternalSystemInstructions": true,
+    "applyOutputSizeLimits": true
+  },
+  "dataProtection": {
+    "enabled": true,
+    "dataMinimization": true,
+    "sendPersonalInformationByDefault": false,
+    "sendSensitivePersonalInformation": false,
+    "sendAuthenticationTokens": false,
+    "sendPaymentCardData": false,
+    "sendGovernmentIdentifiers": false,
+    "sendPasswords": false,
+    "sendDatabaseCredentials": false,
+    "sendInternalSecrets": false,
+    "redactPersonalInformation": true,
+    "redactEmailAddresses": true,
+    "redactPhoneNumbers": true,
+    "redactGovernmentIdentifiers": true,
+    "redactAuthenticationTokens": true
+  },
+  "medicalAndEducationalData": {
+    "enabled": true,
+    "minimizeStudentData": true,
+    "minimizeApplicantData": true,
+    "minimizeMedicalData": true,
+    "requirePurposeValidation": true,
+    "requireAuthorizationForDocumentAnalysis": true,
+    "prohibitUnnecessarySensitiveData": true,
+    "doNotUseAiAsSoleAdmissionDecisionMaker": true,
+    "doNotUseAiAsSoleRecruitmentDecisionMaker": true,
+    "medicalDisclaimerRequiredForIndividualHealthGuidance": true,
+    "humanReviewForHighImpactDecisions": true
+  },
+  "rateLimiting": {
+    "enabled": true,
+    "scope": [
+      "ip",
+      "user",
+      "service"
+    ],
+    "defaultWindowMs": 60000,
+    "defaultMaximumRequests": 30,
+    "authenticationFailureWindowMs": 60000,
+    "authenticationFailureMaximumRequests": 5,
+    "providerRequestMaximumConcurrency": 10,
+    "returnRetryAfterHeader": true,
+    "trustForwardedHeadersOnlyFromTrustedProxies": true
+  },
+  "networkSecurity": {
+    "requireHttps": true,
+    "allowedProviderHosts": [
+      "api.openai.com"
+    ],
+    "allowArbitraryProviderHosts": false,
+    "allowRedirects": false,
+    "allowPrivateNetworkDestinations": false,
+    "allowLoopbackDestinations": false,
+    "allowUnrestrictedOutboundRequests": false,
+    "validateTlsCertificates": true,
+    "connectionTimeoutMs": 10000,
+    "requestTimeoutMs": 60000
+  },
+  "cors": {
+    "enabled": true,
+    "allowCredentials": true,
+    "allowWildcardOrigin": false,
+    "allowedOriginsEnvironmentVariable": "OPENAI_ALLOWED_ORIGINS",
+    "allowedMethods": [
+      "POST",
+      "OPTIONS"
+    ],
+    "allowedHeaders": [
+      "Authorization",
+      "Content-Type",
+      "X-Request-ID"
+    ],
+    "exposedHeaders": [
+      "X-Request-ID",
+      "Retry-After"
+    ],
+    "maxAgeSeconds": 600
+  },
+  "logging": {
+    "enabled": true,
+    "logRequestMetadata": true,
+    "logResponseMetadata": true,
+    "logPromptContent": false,
+    "logResponseContent": false,
+    "logAuthorizationHeaders": false,
+    "logApiKeys": false,
+    "logPersonalInformation": false,
+    "redactSensitiveFields": true,
+    "includeRequestId": true,
+    "includeProviderRequestId": true,
+    "includeLatency": true,
+    "includeHttpStatus": true,
+    "includeTokenUsage": true
+  },
+  "audit": {
+    "enabled": true,
+    "recordAuthenticationEvents": true,
+    "recordAuthorizationFailures": true,
+    "recordConfigurationChanges": true,
+    "recordCredentialRotation": true,
+    "recordAdministrativeActions": true,
+    "recordRateLimitEvents": true,
+    "recordSecurityViolations": true,
+    "preventAuditLogTampering": true,
+    "excludeSecretsFromAuditRecords": true
+  },
+  "errorHandling": {
+    "enabled": true,
+    "exposeInternalErrors": false,
+    "exposeProviderCredentials": false,
+    "exposeStackTracesInProduction": false,
+    "sanitizeProviderErrorMessages": true,
+    "useStandardErrorResponses": true,
+    "includeRequestId": true,
+    "retryAuthenticationFailures": false
+  },
+  "securityHeaders": {
+    "enabled": true,
+    "xContentTypeOptions": "nosniff",
+    "xFrameOptions": "DENY",
+    "referrerPolicy": "no-referrer",
+    "contentSecurityPolicy": "default-src 'none'; frame-ancestors 'none'",
+    "strictTransportSecurity": {
+      "enabled": true,
+      "maxAgeSeconds": 31536000,
+      "includeSubDomains": true
+    }
+  },
+  "sessionSecurity": {
+    "requireSecureCookies": true,
+    "requireHttpOnlyCookies": true,
+    "sameSite": "strict",
+    "enforceSessionExpiration": true,
+    "rejectExpiredSessions": true,
+    "requireCsrfProtectionForCookieAuthentication": true
+  },
+  "monitoring": {
+    "enabled": true,
+    "detectAuthenticationAbuse": true,
+    "detectUnusualRequestVolume": true,
+    "detectCredentialExposure": true,
+    "detectRepeatedAuthorizationFailures": true,
+    "detectProviderConfigurationChanges": true,
+    "alertOnSecurityPolicyViolation": true
+  },
+  "environmentPolicy": {
+    "development": {
+      "allowDebugLogging": true,
+      "allowMockProvider": true,
+      "allowProductionCredentials": false
+    },
+    "staging": {
+      "allowDebugLogging": false,
+      "allowMockProvider": true,
+      "allowProductionCredentials": false
+    },
+    "production": {
+      "allowDebugLogging": false,
+      "allowMockProvider": false,
+      "requireSecretManager": true,
+      "requireHttps": true,
+      "requireAuditLogging": true,
+      "requireSecurityMonitoring": true
+    }
+  },
+  "compliance": {
+    "requirePrivacyReview": true,
+    "requireSecurityReview": true,
+    "requireAccessReview": true,
+    "requireDataRetentionPolicy": true,
+    "requireIncidentResponseProcedure": true,
+    "requireThirdPartyRiskReview": true
+  },
+  "incidentResponse": {
+    "enabled": true,
+    "revokeCompromisedCredentials": true,
+    "disableAffectedIntegration": true,
+    "preserveSecurityAuditRecords": true,
+    "notifySecurityAdministrators": true,
+    "requireIncidentDocumentation": true
+  }
+}

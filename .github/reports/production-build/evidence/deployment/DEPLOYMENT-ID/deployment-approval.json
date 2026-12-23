@@ -1,0 +1,377 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "metadata": {
+    "document": "production-deployment-approval",
+    "documentVersion": "1.0.0",
+    "project": "MedOrbits Global",
+    "projectVersion": "3.2.3",
+    "recordType": "deployment-approval",
+    "deploymentId": "DEPLOYMENT-ID",
+    "environment": "production",
+    "status": "NOT_VERIFIED",
+    "classification": "RESTRICTED_OPERATIONAL",
+    "createdAt": null,
+    "updatedAt": null
+  },
+  "deployment": {
+    "deploymentName": null,
+    "deploymentType": "APPLICATION_RELEASE",
+    "deploymentStatus": "NOT_STARTED",
+    "deploymentVersion": null,
+    "releaseId": null,
+    "releaseTag": null,
+    "deploymentPlatform": null,
+    "deploymentRegion": null,
+    "deploymentTarget": null,
+    "deploymentUrl": null,
+    "plannedStartAt": null,
+    "plannedEndAt": null,
+    "actualStartAt": null,
+    "actualEndAt": null,
+    "timezone": "Asia/Kolkata",
+    "deploymentOwner": null,
+    "deploymentOperator": null
+  },
+  "releaseIdentity": {
+    "repository": "https://github.com/vivekchoubey444-del/medorbits-global",
+    "branch": null,
+    "commitSha": null,
+    "releaseVersion": null,
+    "releaseTag": null,
+    "buildId": null,
+    "workflowRunId": null,
+    "artifactReferences": [],
+    "artifactIntegrityStatus": "NOT_VERIFIED",
+    "releaseMetadataReference": "../../releases/RELEASE-ID/release-metadata.json",
+    "releaseValidationReference": "../../releases/RELEASE-ID/release-validation.json",
+    "releaseApprovalReference": "../../releases/RELEASE-ID/approval-record.json"
+  },
+  "authorization": {
+    "authorizationId": null,
+    "status": "PENDING",
+    "decision": "NOT_DECIDED",
+    "authorized": false,
+    "authorizedAt": null,
+    "authorizedBy": null,
+    "deploymentManager": null,
+    "changeRequestReference": null,
+    "approvalReference": null,
+    "approvalConditions": [],
+    "rejectionReason": null,
+    "deferralReason": null,
+    "authorizationExpiry": null
+  },
+  "deploymentScope": {
+    "backend": {
+      "included": true,
+      "status": "NOT_EVALUATED",
+      "componentReference": null
+    },
+    "frontend": {
+      "included": true,
+      "status": "NOT_EVALUATED",
+      "componentReference": null
+    },
+    "databaseMigrations": {
+      "included": false,
+      "status": "NOT_EVALUATED",
+      "migrationReference": null,
+      "separateApprovalRequired": true
+    },
+    "infrastructure": {
+      "included": false,
+      "status": "NOT_EVALUATED",
+      "changeReference": null,
+      "separateApprovalRequired": true
+    },
+    "externalIntegrations": {
+      "included": false,
+      "status": "NOT_EVALUATED",
+      "integrationReferences": []
+    },
+    "paymentSystems": {
+      "included": false,
+      "status": "NOT_EVALUATED",
+      "changeReference": null
+    },
+    "fileStorage": {
+      "included": false,
+      "status": "NOT_EVALUATED",
+      "changeReference": null
+    }
+  },
+  "preDeploymentChecks": {
+    "status": "NOT_RUN",
+    "checks": {
+      "releaseApproved": false,
+      "releaseValidationPassed": false,
+      "releaseIdentityVerified": false,
+      "sourceCommitVerified": false,
+      "artifactIntegrityVerified": false,
+      "artifactProvenanceReviewed": false,
+      "deploymentTargetConfirmed": false,
+      "deploymentConfigurationReviewed": false,
+      "environmentVariablesReviewed": false,
+      "secretReferencesVerified": false,
+      "databaseCompatibilityReviewed": false,
+      "backupAvailabilityVerified": false,
+      "rollbackTargetVerified": false,
+      "rollbackProcedureReviewed": false,
+      "monitoringReady": false,
+      "alertingReady": false,
+      "incidentResponseReady": false,
+      "deploymentWindowApproved": false,
+      "deploymentOwnerAssigned": false,
+      "stakeholderCommunicationPrepared": false
+    },
+    "evidenceReferences": [],
+    "blockingFindings": []
+  },
+  "operationalReadiness": {
+    "status": "NOT_EVALUATED",
+    "checks": {
+      "productionAccessReviewed": false,
+      "deploymentPermissionsVerified": false,
+      "leastPrivilegeReviewed": false,
+      "maintenanceWindowConfirmed": false,
+      "serviceDependenciesAvailable": false,
+      "databaseConnectivityAvailable": false,
+      "monitoringDashboardsAvailable": false,
+      "alertsConfigured": false,
+      "logCollectionAvailable": false,
+      "onCallCoverageConfirmed": false,
+      "supportTeamBriefed": false,
+      "customerImpactAssessed": false
+    },
+    "evidenceReferences": []
+  },
+  "riskAssessment": {
+    "status": "NOT_EVALUATED",
+    "overallRisk": "UNASSESSED",
+    "expectedImpact": "UNASSESSED",
+    "potentialDowntime": null,
+    "serviceInterruptionExpected": null,
+    "dataLossRisk": "UNASSESSED",
+    "securityRisk": "UNASSESSED",
+    "customerImpact": "UNASSESSED",
+    "identifiedRisks": [],
+    "mitigations": [],
+    "acceptedRisks": [],
+    "riskOwner": null,
+    "riskAcceptanceReference": null
+  },
+  "databaseProtection": {
+    "databaseEngine": "PostgreSQL",
+    "databaseChangesIncluded": false,
+    "migrationPlanReference": null,
+    "backupReference": null,
+    "backupVerificationStatus": "NOT_VERIFIED",
+    "migrationCompatibilityStatus": "NOT_EVALUATED",
+    "dataIntegrityPlanReference": null,
+    "recoveryPlanReference": null,
+    "paymentReconciliationPlanReference": null,
+    "destructiveOperationApproved": false,
+    "separateDatabaseApprovalReference": null
+  },
+  "rollbackReadiness": {
+    "status": "NOT_EVALUATED",
+    "rollbackRequired": true,
+    "rollbackTargetReleaseId": null,
+    "rollbackVersion": null,
+    "rollbackCommitSha": null,
+    "rollbackArtifactReference": null,
+    "rollbackArtifactIntegrityVerified": false,
+    "rollbackProcedureReference": null,
+    "rollbackDecisionReference": null,
+    "databaseCompatibilityReviewed": false,
+    "recoveryOwner": null,
+    "rollbackApprovalRequired": true,
+    "rollbackApprovalReference": null,
+    "rollbackTriggerCriteria": [],
+    "rollbackLimitationsReviewed": false
+  },
+  "securityApproval": {
+    "status": "PENDING",
+    "securityReviewRequired": true,
+    "reviewer": null,
+    "reviewedAt": null,
+    "dependencyAuditReviewed": false,
+    "secretScanReviewed": false,
+    "staticAnalysisReviewed": false,
+    "containerScanReviewed": false,
+    "authenticationReviewed": false,
+    "authorizationReviewed": false,
+    "privacyImpactReviewed": false,
+    "securityExceptions": [],
+    "evidenceReferences": []
+  },
+  "approvals": [
+    {
+      "approvalId": "APPROVAL-001",
+      "role": "RELEASE_MANAGER",
+      "required": true,
+      "approver": null,
+      "decision": "PENDING",
+      "approvedAt": null,
+      "comments": null,
+      "evidenceReference": null
+    },
+    {
+      "approvalId": "APPROVAL-002",
+      "role": "TECHNICAL_LEAD",
+      "required": true,
+      "approver": null,
+      "decision": "PENDING",
+      "approvedAt": null,
+      "comments": null,
+      "evidenceReference": null
+    },
+    {
+      "approvalId": "APPROVAL-003",
+      "role": "SECURITY_REVIEWER",
+      "required": true,
+      "approver": null,
+      "decision": "PENDING",
+      "approvedAt": null,
+      "comments": null,
+      "evidenceReference": null
+    },
+    {
+      "approvalId": "APPROVAL-004",
+      "role": "OPERATIONS_OWNER",
+      "required": true,
+      "approver": null,
+      "decision": "PENDING",
+      "approvedAt": null,
+      "comments": null,
+      "evidenceReference": null
+    },
+    {
+      "approvalId": "APPROVAL-005",
+      "role": "BUSINESS_OWNER",
+      "required": true,
+      "approver": null,
+      "decision": "PENDING",
+      "approvedAt": null,
+      "comments": null,
+      "evidenceReference": null
+    }
+  ],
+  "deploymentExecutionControls": {
+    "authorized": false,
+    "executionStatus": "BLOCKED_PENDING_APPROVAL",
+    "executionOwner": null,
+    "approvedWindow": {
+      "start": null,
+      "end": null,
+      "timezone": "Asia/Kolkata"
+    },
+    "mandatoryControls": [
+      "Deploy only the exact approved release commit and verified artifacts.",
+      "Do not deploy if a mandatory approval is missing or revoked.",
+      "Do not expose production secrets in logs or evidence.",
+      "Do not perform unapproved database migrations.",
+      "Do not overwrite or destroy existing recovery evidence.",
+      "Stop deployment when a critical health or integrity check fails.",
+      "Record execution timestamps and operator identity.",
+      "Invoke the approved rollback process when its trigger conditions are met."
+    ],
+    "deploymentRestrictions": [],
+    "emergencyOverride": {
+      "enabled": false,
+      "separateAuthorizationRequired": true,
+      "authorizationReference": null,
+      "justification": null,
+      "authorizedBy": null,
+      "authorizedAt": null
+    }
+  },
+  "postDeploymentVerification": {
+    "required": true,
+    "status": "NOT_RUN",
+    "checks": {
+      "backendLive": {
+        "endpoint": "/health/live",
+        "status": "NOT_CHECKED",
+        "responseCode": null,
+        "checkedAt": null
+      },
+      "backendReady": {
+        "endpoint": "/health/ready",
+        "status": "NOT_CHECKED",
+        "responseCode": null,
+        "checkedAt": null
+      },
+      "backendHealth": {
+        "endpoint": "/health",
+        "status": "NOT_CHECKED",
+        "responseCode": null,
+        "checkedAt": null
+      },
+      "databaseConnectivity": "NOT_CHECKED",
+      "frontendAvailability": "NOT_CHECKED",
+      "authenticationWorkflow": "NOT_CHECKED",
+      "authorizationWorkflow": "NOT_CHECKED",
+      "criticalBusinessWorkflows": "NOT_CHECKED",
+      "externalIntegrations": "NOT_CHECKED",
+      "paymentWorkflow": "NOT_CHECKED",
+      "errorRate": "NOT_CHECKED",
+      "monitoringAndAlerting": "NOT_CHECKED"
+    },
+    "verificationOwner": null,
+    "verificationEvidenceReference": null,
+    "blockingFindings": []
+  },
+  "communications": {
+    "stakeholders": [],
+    "notificationRequired": true,
+    "notifications": [],
+    "customerNotificationRequired": false,
+    "customerNotificationReference": null,
+    "communicationOwner": null
+  },
+  "audit": {
+    "createdBy": null,
+    "createdAt": null,
+    "updatedBy": null,
+    "updatedAt": null,
+    "changeHistory": [],
+    "integrity": {
+      "algorithm": "SHA-256",
+      "digest": null,
+      "verified": false,
+      "verifiedAt": null
+    }
+  },
+  "finalDecision": {
+    "decision": "PENDING",
+    "approved": false,
+    "deploymentAuthorized": false,
+    "approvedBy": [],
+    "approvedAt": null,
+    "rejectedBy": [],
+    "rejectedAt": null,
+    "rejectionReason": null,
+    "deferredUntil": null,
+    "conditions": [],
+    "blockingReasons": [
+      "Release approval has not been verified.",
+      "Mandatory pre-deployment checks have not been completed.",
+      "Required deployment approvals have not been obtained.",
+      "Rollback and recovery readiness have not been verified."
+    ],
+    "decisionRationale": null
+  },
+  "finalStatus": {
+    "status": "PENDING",
+    "approvalCompleted": false,
+    "deploymentAuthorized": false,
+    "deploymentStarted": false,
+    "deploymentCompleted": false,
+    "postDeploymentVerified": false,
+    "rollbackRequired": false,
+    "recordClosed": false,
+    "closedAt": null,
+    "closedBy": null
+  }
+}

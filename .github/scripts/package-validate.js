@@ -1,49 +1,46 @@
+#!/usr/bin/env node
 /**
- * ============================================================
- * MEDORBITS GLOBAL | PACKAGE VALIDATION ENGINE
+ * =============================================================================
+ * MEDORBITS GLOBAL | ADVANCED PACKAGE VALIDATION ENGINE
  * File: .github/scripts/package-validate.js
- * Version: 6.0.0
+ * Version: 7.0.0
  * Policy: MO-PACKAGE-VALIDATION-001
  * Runtime: Node.js >= 20
- * ============================================================
+ * =============================================================================
  *
- * PURPOSE
- *   - Validate package.json and optional package-lock.json.
- *   - Inspect npm workspace declarations.
- *   - Validate package metadata and common field structures.
- *   - Detect duplicate JSON keys in strict mode.
- *   - Inspect optional package-manager configuration files.
- *   - Generate machine-readable validation reports.
- *   - Export GitHub Actions outputs.
+ * CAPABILITIES
+ *   - Package manifest validation
+ *   - Optional lockfile validation
+ *   - Strict duplicate JSON key detection
+ *   - npm workspace discovery and validation
+ *   - Package metadata and dependency inspection
+ *   - Engine and script metadata inspection
+ *   - Optional package-manager configuration inspection
+ *   - JSON and Markdown reports
+ *   - Report rotation
+ *   - GitHub Actions outputs and annotations
+ *   - CI integration
+ *   - Configurable file size limits
+ *   - Automated repository discovery
+ *   - Read-only package validation
  *
  * PERMISSIVE POLICY
- *   - Private packages: allowed.
- *   - Public packages: allowed.
- *   - Custom package names: allowed.
- *   - Custom version strings: allowed.
- *   - Flexible engine declarations: allowed.
- *   - Optional dependencies: allowed.
- *   - Optional scripts: allowed.
- *   - Missing package-lock.json: allowed.
- *   - Lockfile synchronization: not enforced.
- *   - Multiple package managers: not prohibited.
- *   - npm installation: never performed.
- *   - npm publication: never performed.
- *   - Package files: never modified.
+ *   - Private and public packages allowed.
+ *   - Custom names and versions allowed.
+ *   - Flexible engine declarations allowed.
+ *   - Optional dependencies and scripts allowed.
+ *   - Missing package-lock.json allowed.
+ *   - Multiple package managers are not prohibited.
+ *   - No dependency installation.
+ *   - No package publication.
+ *   - No package modification.
  *
  * EXIT CODES
- *   0 = Validation passed.
- *   1 = Validation failed.
- *   2 = Invalid CLI arguments.
- *
- * USAGE
- *   node .github/scripts/package-validate.js
- *   node .github/scripts/package-validate.js --strict-json
- *   node .github/scripts/package-validate.js --verbose
- *   node .github/scripts/package-validate.js --report
- *   node .github/scripts/package-validate.js --workspace
- *
- * ============================================================
+ *   0 = Validation passed
+ *   1 = Validation failed
+ *   2 = Invalid CLI arguments
+ *   130 = Interrupted
+ * =============================================================================
  */
 
 import fs from "node:fs";
@@ -53,18 +50,52 @@ import crypto from "node:crypto";
 import { fileURLToPath } from "node:url";
 
 const SCRIPT_DIRECTORY = path.dirname(fileURLToPath(import.meta.url));
-const REPOSITORY_ROOT = path.resolve(SCRIPT_DIRECTORY, "../..");
+const DEFAULT_ROOT = path.resolve(SCRIPT_DIRECTORY, "../..");
 
-const VERSION = "6.0.0";
+const VERSION = "7.0.0";
 const POLICY_ID = "MO-PACKAGE-VALIDATION-001";
 
-const EXIT_CODES = Object.freeze({
+const EXIT = Object.freeze({
   SUCCESS: 0,
   FAILURE: 1,
   ARGUMENT_ERROR: 2,
+  INTERRUPTED: 130,
 });
 
-const OPTIONAL_REPOSITORY_FILES = Object.freeze([
+const LIMITS = Object.freeze({
+  PACKAGE_BYTES: 10 * 1024 * 1024,
+  LOCKFILE_BYTES: 100 * 1024 * 1024,
+  CONFIG_BYTES: 2 * 1024 * 1024,
+  REPORT_BYTES: 20 * 1024 * 1024,
+  WORKSPACE_DEPTH: 12,
+  MAX_WORKSPACE_MANIFESTS: 1000,
+  MAX_REPORTS: 30,
+});
+
+const OBJECT_FIELDS = Object.freeze([
+  "dependencies",
+  "devDependencies",
+  "peerDependencies",
+  "optionalDependencies",
+  "scripts",
+  "engines",
+  "publishConfig",
+  "directories",
+  "bin",
+  "exports",
+  "imports",
+]);
+
+const ARRAY_FIELDS = Object.freeze([
+  "keywords",
+  "files",
+  "bundledDependencies",
+  "bundleDependencies",
+  "os",
+  "cpu",
+]);
+
+const OPTIONAL_FILES = Object.freeze([
   ".npmrc",
   ".nvmrc",
   ".node-version",
@@ -75,37 +106,17 @@ const OPTIONAL_REPOSITORY_FILES = Object.freeze([
   "bun.lockb",
 ]);
 
-const PACKAGE_OBJECT_FIELDS = Object.freeze([
-  "dependencies",
-  "devDependencies",
-  "peerDependencies",
-  "optionalDependencies",
-  "scripts",
-  "engines",
-  "publishConfig",
-  "funding",
-  "directories",
-  "os",
-  "cpu",
-]);
-
-const PACKAGE_ARRAY_FIELDS = Object.freeze([
-  "keywords",
-  "files",
-  "bundledDependencies",
-  "bundleDependencies",
-  "os",
-  "cpu",
-]);
-
 const OPTIONS = {
+  root: DEFAULT_ROOT,
   strictJson: false,
+  strict: false,
   verbose: false,
   report: false,
   workspace: false,
-  strict: false,
-  help: false,
+  inspectDependencies: true,
   reportDirectory: ".github/reports",
+  maxPackageSize: LIMITS.PACKAGE_BYTES,
+  maxLockfileSize: LIMITS.LOCKFILE_BYTES,
 };
 
 const STATE = {
@@ -116,13 +127,18 @@ const STATE = {
   checks: 0,
   packages: [],
   files: [],
+  workspaces: [],
   reportPath: null,
 };
 
-const FILES = Object.freeze({
-  package: path.join(REPOSITORY_ROOT, "package.json"),
-  lock: path.join(REPOSITORY_ROOT, "package-lock.json"),
-});
+const FILES = {
+  get package() {
+    return path.join(OPTIONS.root, "package.json");
+  },
+  get lock() {
+    return path.join(OPTIONS.root, "package-lock.json");
+  },
+};
 
 function log(message = "") {
   console.log(message);
@@ -130,9 +146,9 @@ function log(message = "") {
 
 function section(title) {
   log("");
-  log("============================================================");
+  log("=".repeat(68));
   log(` ${title}`);
-  log("============================================================");
+  log("=".repeat(68));
 }
 
 function success(message) {
@@ -158,9 +174,7 @@ function check(message, callback) {
   STATE.checks += 1;
 
   try {
-    const result = callback();
-
-    if (result === false) {
+    if (callback() === false) {
       error(message);
       return false;
     }
@@ -173,13 +187,73 @@ function check(message, callback) {
   }
 }
 
+function isPlainObject(value) {
+  if (value === null || typeof value !== "object") {
+    return false;
+  }
+
+  const prototype = Object.getPrototypeOf(value);
+
+  return prototype === Object.prototype || prototype === null;
+}
+
+function sha256(content) {
+  return crypto.createHash("sha256").update(content).digest("hex");
+}
+
+function countKeys(value) {
+  return isPlainObject(value) ? Object.keys(value).length : 0;
+}
+
+function relativePath(filePath) {
+  return path.relative(OPTIONS.root, filePath).split(path.sep).join("/");
+}
+
+function insideRoot(filePath) {
+  const relative = path.relative(OPTIONS.root, filePath);
+
+  return (
+    relative === "" ||
+    (!relative.startsWith(`..${path.sep}`) &&
+      relative !== ".." &&
+      !path.isAbsolute(relative))
+  );
+}
+
+function inspectRegularFile(filePath, maxBytes) {
+  const stat = fs.lstatSync(filePath);
+
+  if (stat.isSymbolicLink() || !stat.isFile()) {
+    throw new Error("Expected a regular, non-symlink file.");
+  }
+
+  if (stat.size > maxBytes) {
+    throw new Error(`File exceeds the ${maxBytes}-byte limit.`);
+  }
+
+  return stat;
+}
+
 function parseArguments(argv) {
   for (let index = 0; index < argv.length; index += 1) {
     const argument = argv[index];
 
     switch (argument) {
+      case "--root": {
+        const value = argv[++index];
+        if (!value || value.startsWith("--")) {
+          throw new Error("--root requires a directory.");
+        }
+        OPTIONS.root = path.resolve(value);
+        break;
+      }
+
       case "--strict-json":
         OPTIONS.strictJson = true;
+        break;
+
+      case "--strict":
+        OPTIONS.strict = true;
         break;
 
       case "--verbose":
@@ -194,30 +268,54 @@ function parseArguments(argv) {
         OPTIONS.workspace = true;
         break;
 
-      case "--strict":
-        OPTIONS.strict = true;
+      case "--no-dependencies":
+        OPTIONS.inspectDependencies = false;
         break;
+
+      case "--report-dir": {
+        const value = argv[++index];
+        if (!value || value.startsWith("--")) {
+          throw new Error("--report-dir requires a directory.");
+        }
+        OPTIONS.reportDirectory = value;
+        break;
+      }
+
+      case "--max-package-size": {
+        const value = Number(argv[++index]);
+        if (!Number.isSafeInteger(value) || value <= 0) {
+          throw new Error("--max-package-size must be a positive integer.");
+        }
+        OPTIONS.maxPackageSize = value;
+        break;
+      }
+
+      case "--max-lockfile-size": {
+        const value = Number(argv[++index]);
+        if (!Number.isSafeInteger(value) || value <= 0) {
+          throw new Error("--max-lockfile-size must be a positive integer.");
+        }
+        OPTIONS.maxLockfileSize = value;
+        break;
+      }
 
       case "--help":
       case "-h":
         OPTIONS.help = true;
         break;
 
-      case "--report-dir": {
-        const value = argv[index + 1];
-
-        if (!value || value.startsWith("--")) {
-          throw new Error("--report-dir requires a directory.");
-        }
-
-        OPTIONS.reportDirectory = value;
-        index += 1;
-        break;
-      }
-
       default:
         throw new Error(`Unknown argument: ${argument}`);
     }
+  }
+
+  const reportPath = path.resolve(
+    OPTIONS.root,
+    OPTIONS.reportDirectory
+  );
+
+  if (!insideRoot(reportPath)) {
+    throw new Error("--report-dir must remain inside the repository.");
   }
 }
 
@@ -229,36 +327,25 @@ Usage:
   node .github/scripts/package-validate.js [options]
 
 Options:
-  --strict-json     Reject duplicate JSON keys.
-  --strict          Treat validation warnings as failures.
-  --verbose         Print package metadata.
-  --workspace       Inspect declared npm workspace manifests.
-  --report          Generate JSON validation report.
-  --report-dir DIR  Set report output directory.
-  --help, -h        Display this help.
+  --root DIR              Repository root
+  --strict-json           Reject duplicate JSON object keys
+  --strict                Treat warnings as failures
+  --verbose               Print package metadata
+  --workspace             Inspect npm workspace manifests
+  --no-dependencies       Disable dependency metadata inspection
+  --report                Generate JSON and Markdown reports
+  --report-dir DIR        Report directory
+  --max-package-size N    Maximum package.json size
+  --max-lockfile-size N   Maximum lockfile size
+  --help, -h              Show help
 
-No dependency installation or package modification is performed.
+No dependency installation, package modification or publication.
 `);
 }
 
-function isPlainObject(value) {
-  return (
-    value !== null &&
-    typeof value === "object" &&
-    !Array.isArray(value)
-  );
-}
-
-function sha256(content) {
-  return crypto
-    .createHash("sha256")
-    .update(content)
-    .digest("hex");
-}
-
 /**
- * Strict JSON parser with duplicate-key detection.
- * JSON.parse remains the final syntax validator.
+ * Detect duplicate object keys without confusing string values with keys.
+ * JSON.parse remains responsible for complete JSON syntax validation.
  */
 function findDuplicateKeys(source) {
   const duplicates = [];
@@ -288,10 +375,7 @@ function findDuplicateKeys(source) {
 
       if (character === '"') {
         index += 1;
-
-        return JSON.parse(
-          source.slice(start, index)
-        );
+        return JSON.parse(source.slice(start, index));
       }
 
       index += 1;
@@ -306,7 +390,7 @@ function findDuplicateKeys(source) {
     const character = source[index];
 
     if (character === '"') {
-      const keyStart = index;
+      const offset = index;
       const value = parseString();
 
       skipWhitespace();
@@ -318,7 +402,7 @@ function findDuplicateKeys(source) {
           if (current.keys.has(value)) {
             duplicates.push({
               key: value,
-              offset: keyStart,
+              offset,
             });
           }
 
@@ -334,7 +418,6 @@ function findDuplicateKeys(source) {
         type: "object",
         keys: new Set(),
       });
-
       index += 1;
       continue;
     }
@@ -343,7 +426,6 @@ function findDuplicateKeys(source) {
       stack.push({
         type: "array",
       });
-
       index += 1;
       continue;
     }
@@ -360,7 +442,12 @@ function findDuplicateKeys(source) {
   return duplicates;
 }
 
-function readJson(filePath, label, required = false) {
+function readJson(filePath, label, options = {}) {
+  const {
+    required = false,
+    maxBytes = LIMITS.PACKAGE_BYTES,
+  } = options;
+
   if (!fs.existsSync(filePath)) {
     if (required) {
       error(`${label} is missing.`);
@@ -372,16 +459,20 @@ function readJson(filePath, label, required = false) {
   }
 
   try {
-    const stat = fs.lstatSync(filePath);
-
-    if (stat.isSymbolicLink() || !stat.isFile()) {
-      throw new Error("Expected a regular, non-symlink file.");
+    if (!insideRoot(filePath)) {
+      throw new Error("File is outside the repository.");
     }
 
-    const content = fs.readFileSync(filePath, "utf8");
+    const stat = inspectRegularFile(filePath, maxBytes);
+    const buffer = fs.readFileSync(filePath);
+    const content = buffer.toString("utf8");
 
-    if (!content.trim()) {
+    if (content.trim() === "") {
       throw new Error("File is empty.");
+    }
+
+    if (content.includes("\u0000")) {
+      throw new Error("Unexpected null byte in JSON document.");
     }
 
     if (OPTIONS.strictJson) {
@@ -389,10 +480,11 @@ function readJson(filePath, label, required = false) {
 
       if (duplicates.length > 0) {
         const details = duplicates
-          .map((item) => `"${item.key}" at offset ${item.offset}`)
+          .slice(0, 20)
+          .map((item) => `${JSON.stringify(item.key)} at offset ${item.offset}`)
           .join(", ");
 
-        throw new Error(`Duplicate JSON keys detected: ${details}`);
+        throw new Error(`Duplicate JSON keys: ${details}`);
       }
     }
 
@@ -405,9 +497,9 @@ function readJson(filePath, label, required = false) {
     success(`${label} contains valid JSON.`);
 
     STATE.files.push({
-      path: path.relative(REPOSITORY_ROOT, filePath),
+      path: relativePath(filePath),
       sizeBytes: stat.size,
-      sha256: sha256(content),
+      sha256: sha256(buffer),
       valid: true,
     });
 
@@ -416,7 +508,7 @@ function readJson(filePath, label, required = false) {
     error(`${label} is invalid: ${exception.message}`);
 
     STATE.files.push({
-      path: path.relative(REPOSITORY_ROOT, filePath),
+      path: relativePath(filePath),
       valid: false,
       error: exception.message,
     });
@@ -425,7 +517,7 @@ function readJson(filePath, label, required = false) {
   }
 }
 
-function validateObjectField(pkg, field) {
+function validateObjectField(pkg, field, label) {
   if (!Object.hasOwn(pkg, field)) {
     return;
   }
@@ -433,125 +525,37 @@ function validateObjectField(pkg, field) {
   const value = pkg[field];
 
   if (!isPlainObject(value)) {
-    warning(
-      `${field} is not an object. No package policy restriction applied.`
-    );
+    warning(`${label}.${field} should be an object.`);
     return;
   }
 
   for (const [key, item] of Object.entries(value)) {
-    if (typeof item !== "string") {
-      warning(
-        `${field}.${key} is not a string.`
-      );
+    if (typeof item !== "string" && field !== "exports" && field !== "imports") {
+      warning(`${label}.${field}.${key} is not a string.`);
     }
   }
 }
 
-function validateArrayField(pkg, field) {
+function validateArrayField(pkg, field, label) {
   if (!Object.hasOwn(pkg, field)) {
     return;
   }
 
   if (!Array.isArray(pkg[field])) {
-    warning(`${field} is not an array.`);
+    warning(`${label}.${field} should be an array.`);
   }
 }
 
 function validatePackageStructure(pkg, label = "package.json") {
   section(`PACKAGE STRUCTURE: ${label}`);
 
-  if (!check(`${label} is a JSON object`, () => isPlainObject(pkg))) {
+  if (!isPlainObject(pkg)) {
+    error(`${label} must contain a JSON object.`);
     return;
   }
 
-  const optionalFields = [
-    "name",
-    "version",
-    "description",
-    "main",
-    "module",
-    "browser",
-    "type",
-    "exports",
-    "imports",
-    "scripts",
-    "dependencies",
-    "devDependencies",
-    "peerDependencies",
-    "optionalDependencies",
-    "engines",
-    "packageManager",
-    "repository",
-    "license",
-    "author",
-    "contributors",
-    "keywords",
-    "files",
-    "bin",
-    "workspaces",
-    "publishConfig",
-    "funding",
-  ];
-
-  for (const field of optionalFields) {
-    if (Object.hasOwn(pkg, field)) {
-      notice(`Optional package field detected: ${field}`);
-    }
-  }
-
-  if (Object.hasOwn(pkg, "private")) {
-    notice(`Package privacy setting: ${String(pkg.private)}`);
-  } else {
-    notice("Package privacy setting is not specified.");
-  }
-
-  for (const field of PACKAGE_OBJECT_FIELDS) {
-    validateObjectField(pkg, field);
-  }
-
-  for (const field of PACKAGE_ARRAY_FIELDS) {
-    validateArrayField(pkg, field);
-  }
-
-  if (
-    Object.hasOwn(pkg, "type") &&
-    !["module", "commonjs"].includes(pkg.type)
-  ) {
-    warning(
-      'The "type" field is not "module" or "commonjs".'
-    );
-  }
-
-  if (
-    Object.hasOwn(pkg, "workspaces") &&
-    !Array.isArray(pkg.workspaces) &&
-    !isPlainObject(pkg.workspaces)
-  ) {
-    warning("workspaces should be an array or an object.");
-  }
-
-  if (Object.hasOwn(pkg, "engines")) {
-    notice("Runtime engine declarations are accepted without policy enforcement.");
-  }
-
-  if (Object.hasOwn(pkg, "scripts")) {
-    notice("Package scripts are inspected but never executed.");
-  }
-
-  if (Object.hasOwn(pkg, "dependencies")) {
-    notice("Runtime dependencies are accepted.");
-  }
-
-  if (Object.hasOwn(pkg, "devDependencies")) {
-    notice("Development dependencies are accepted.");
-  }
-
-  if (Object.hasOwn(pkg, "optionalDependencies")) {
-    notice("Optional dependencies are accepted.");
-  }
-
   STATE.packages.push({
+    label,
     name: typeof pkg.name === "string" ? pkg.name : null,
     version: typeof pkg.version === "string" ? pkg.version : null,
     private: pkg.private === true,
@@ -559,330 +563,421 @@ function validatePackageStructure(pkg, label = "package.json") {
       typeof pkg.packageManager === "string"
         ? pkg.packageManager
         : null,
-    dependencyCounts: {
-      dependencies: countKeys(pkg.dependencies),
-      devDependencies: countKeys(pkg.devDependencies),
-      peerDependencies: countKeys(pkg.peerDependencies),
-      optionalDependencies: countKeys(pkg.optionalDependencies),
+    dependencies: {
+      runtime: countKeys(pkg.dependencies),
+      development: countKeys(pkg.devDependencies),
+      peer: countKeys(pkg.peerDependencies),
+      optional: countKeys(pkg.optionalDependencies),
     },
   });
 
-  if (OPTIONS.verbose) {
-    log("");
-    log("Package metadata:");
+  for (const field of OBJECT_FIELDS) {
+    validateObjectField(pkg, field, label);
+  }
 
-    log(
-      JSON.stringify(
-        {
-          name: pkg.name,
-          version: pkg.version,
-          private: pkg.private,
-          type: pkg.type,
-          engines: pkg.engines,
-          packageManager: pkg.packageManager,
-          scripts: pkg.scripts,
-          workspaces: pkg.workspaces,
-        },
-        null,
-        2
-      )
+  for (const field of ARRAY_FIELDS) {
+    validateArrayField(pkg, field, label);
+  }
+
+  if (Object.hasOwn(pkg, "funding")) {
+    const funding = pkg.funding;
+
+    if (
+      typeof funding !== "string" &&
+      !isPlainObject(funding) &&
+      !Array.isArray(funding)
+    ) {
+      warning(`${label}.funding has an unsupported structure.`);
+    }
+  }
+
+  if (
+    Object.hasOwn(pkg, "type") &&
+    !["module", "commonjs"].includes(pkg.type)
+  ) {
+    warning(`${label}.type is not module or commonjs.`);
+  }
+
+  if (
+    Object.hasOwn(pkg, "private") &&
+    typeof pkg.private !== "boolean"
+  ) {
+    warning(`${label}.private is not a boolean.`);
+  }
+
+  if (Object.hasOwn(pkg, "workspaces")) {
+    const workspaces = pkg.workspaces;
+
+    if (
+      !Array.isArray(workspaces) &&
+      !isPlainObject(workspaces)
+    ) {
+      warning(`${label}.workspaces has an unsupported structure.`);
+    }
+  }
+
+  if (Object.hasOwn(pkg, "scripts")) {
+    notice(`${label}: scripts are inspected but never executed.`);
+  }
+
+  if (OPTIONS.inspectDependencies) {
+    notice(
+      `${label}: ${countKeys(pkg.dependencies)} runtime, ` +
+      `${countKeys(pkg.devDependencies)} development and ` +
+      `${countKeys(pkg.optionalDependencies)} optional dependencies.`
     );
+  }
+
+  if (OPTIONS.verbose) {
+    log(JSON.stringify({
+      name: pkg.name,
+      version: pkg.version,
+      private: pkg.private,
+      type: pkg.type,
+      engines: pkg.engines,
+      packageManager: pkg.packageManager,
+      scripts: pkg.scripts,
+      workspaces: pkg.workspaces,
+    }, null, 2));
   }
 }
 
-function countKeys(value) {
-  return isPlainObject(value)
-    ? Object.keys(value).length
-    : 0;
-}
-
-function validateLockfile(lock) {
+function validateLockfile(lock, packageManifest) {
   section("LOCKFILE VALIDATION");
 
   if (!lock) {
     notice("No usable package-lock.json was found.");
-    notice("Lockfile is not required by this validation policy.");
+    notice("Lockfile is optional under the permissive policy.");
     return;
   }
 
-  check(
-    "package-lock.json is a JSON object",
-    () => isPlainObject(lock)
-  );
+  const version = lock.lockfileVersion;
 
-  if (Object.hasOwn(lock, "lockfileVersion")) {
-    notice(`Lockfile version: ${String(lock.lockfileVersion)}`);
+  if (version !== undefined) {
+    if (
+      !Number.isInteger(version) ||
+      ![1, 2, 3].includes(version)
+    ) {
+      warning(`Unsupported npm lockfileVersion: ${String(version)}`);
+    } else {
+      success(`Recognized npm lockfile version: ${version}`);
+    }
   } else {
     warning("Lockfile version is not specified.");
   }
 
-  if (Object.hasOwn(lock, "name")) {
-    notice(`Lockfile package name: ${String(lock.name)}`);
+  if (
+    lock.packages !== undefined &&
+    !isPlainObject(lock.packages)
+  ) {
+    warning("Lockfile packages field should be an object.");
   }
 
-  if (Object.hasOwn(lock, "version")) {
-    notice(`Lockfile package version: ${String(lock.version)}`);
+  if (
+    lock.dependencies !== undefined &&
+    !isPlainObject(lock.dependencies)
+  ) {
+    warning("Lockfile dependencies field should be an object.");
   }
 
-  if (Object.hasOwn(lock, "packages")) {
-    if (isPlainObject(lock.packages)) {
-      success("Lockfile packages metadata is an object.");
-    } else {
-      warning("Lockfile packages metadata is not an object.");
-    }
-  }
+  if (packageManifest && isPlainObject(lock.packages)) {
+    const rootPackage = lock.packages[""];
 
-  if (Object.hasOwn(lock, "dependencies")) {
-    if (isPlainObject(lock.dependencies)) {
-      success("Legacy lockfile dependencies metadata is an object.");
-    } else {
-      warning("Lockfile dependencies metadata is not an object.");
+    if (rootPackage !== undefined) {
+      if (!isPlainObject(rootPackage)) {
+        warning("Lockfile root package entry should be an object.");
+      } else {
+        for (const key of ["name", "version"]) {
+          if (
+            rootPackage[key] !== undefined &&
+            packageManifest[key] !== undefined &&
+            rootPackage[key] !== packageManifest[key]
+          ) {
+            warning(`Lockfile root ${key} differs from package.json.`);
+          }
+        }
+      }
     }
   }
 
   notice("Lockfile synchronization is not enforced.");
 }
 
-function expandWorkspacePattern(pattern) {
-  if (
-    typeof pattern !== "string" ||
-    !pattern.trim() ||
-    pattern.startsWith("!") ||
-    path.isAbsolute(pattern)
-  ) {
-    warning(`Unsupported workspace pattern: ${String(pattern)}`);
-    return [];
-  }
-
-  const normalized = pattern
-    .replaceAll("\\", "/")
-    .replace(/\/+$/, "");
-
-  if (
-    normalized.split("/").includes("..") ||
-    normalized.includes("**")
-  ) {
-    warning(`Workspace pattern skipped for safety: ${pattern}`);
-    return [];
-  }
-
-  const segments = normalized.split("/");
-  const wildcardIndex = segments.findIndex((segment) =>
-    /[*?[\]{}]/.test(segment)
-  );
-
-  const baseSegments =
-    wildcardIndex === -1
-      ? segments
-      : segments.slice(0, wildcardIndex);
-
-  const baseDirectory = path.resolve(
-    REPOSITORY_ROOT,
-    ...baseSegments
-  );
-
-  if (
-    baseDirectory !== REPOSITORY_ROOT &&
-    !baseDirectory.startsWith(`${REPOSITORY_ROOT}${path.sep}`)
-  ) {
-    warning(`Workspace pattern escapes repository: ${pattern}`);
-    return [];
-  }
-
-  if (!fs.existsSync(baseDirectory)) {
-    return [];
-  }
-
-  const results = [];
-
-  function visit(directory, depth = 0) {
-    if (depth > 12) {
-      return;
-    }
-
-    let entries;
-
-    try {
-      entries = fs.readdirSync(directory, {
-        withFileTypes: true,
-      });
-    } catch {
-      return;
-    }
-
-    for (const entry of entries) {
-      if (
-        entry.isSymbolicLink() ||
-        !entry.isDirectory() ||
-        [
-          "node_modules",
-          ".git",
-          ".next",
-          "dist",
-          "build",
-          "coverage",
-        ].includes(entry.name)
-      ) {
-        continue;
-      }
-
-      const child = path.join(directory, entry.name);
-
-      if (matchesWorkspacePattern(
-        path.relative(REPOSITORY_ROOT, child).replaceAll("\\", "/"),
-        normalized
-      )) {
-        results.push(path.join(child, "package.json"));
-      }
-
-      visit(child, depth + 1);
-    }
-  }
-
-  if (wildcardIndex === -1) {
-    results.push(path.join(baseDirectory, "package.json"));
-  } else {
-    visit(baseDirectory);
-  }
-
-  return results;
+function escapeRegex(value) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-function matchesWorkspacePattern(relativePath, pattern) {
-  const regex = new RegExp(
-    `^${pattern
-      .split("/")
-      .map((part) => {
-        if (part === "*") return "[^/]+";
-        if (part === "?") return "[^/]";
-        return part.replace(/[.+^${}()|\\]/g, "\\$&");
-      })
-      .join("/")}$`
-  );
+function workspacePatternToRegex(pattern) {
+  const parts = pattern.replaceAll("\\", "/").split("/");
+  let expression = "^";
 
-  return regex.test(relativePath);
+  for (let index = 0; index < parts.length; index += 1) {
+    const part = parts[index];
+
+    if (index > 0) {
+      expression += "/";
+    }
+
+    if (part === "*") {
+      expression += "[^/]+";
+    } else if (part === "?") {
+      expression += "[^/]";
+    } else {
+      expression += escapeRegex(part);
+    }
+  }
+
+  expression += "$";
+  return new RegExp(expression);
+}
+
+function discoverWorkspaceManifests(patterns) {
+  const found = new Set();
+  const ignored = new Set([
+    ".git",
+    "node_modules",
+    "dist",
+    "build",
+    "coverage",
+    ".next",
+    ".nuxt",
+  ]);
+
+  for (const pattern of patterns) {
+    if (
+      typeof pattern !== "string" ||
+      !pattern.trim() ||
+      pattern.startsWith("!") ||
+      path.isAbsolute(pattern) ||
+      pattern.split(/[\\/]/).includes("..") ||
+      pattern.includes("**") ||
+      /[{}[\]]/.test(pattern)
+    ) {
+      warning(`Workspace pattern skipped: ${String(pattern)}`);
+      continue;
+    }
+
+    const normalized = pattern.replaceAll("\\", "/").replace(/\/+$/, "");
+    const regex = workspacePatternToRegex(normalized);
+
+    const baseParts = normalized.split("/");
+    const wildcardIndex = baseParts.findIndex(
+      (part) => /[*?]/.test(part)
+    );
+
+    const base = wildcardIndex === -1
+      ? baseParts
+      : baseParts.slice(0, wildcardIndex);
+
+    const start = path.resolve(OPTIONS.root, ...base);
+
+    if (!insideRoot(start)) {
+      warning(`Workspace pattern escapes repository: ${pattern}`);
+      continue;
+    }
+
+    if (!fs.existsSync(start)) {
+      continue;
+    }
+
+    const rootStat = fs.lstatSync(start);
+
+    if (rootStat.isSymbolicLink() || !rootStat.isDirectory()) {
+      warning(`Workspace base is not a regular directory: ${pattern}`);
+      continue;
+    }
+
+    function visit(directory, depth = 0) {
+      if (
+        depth > LIMITS.WORKSPACE_DEPTH ||
+        found.size >= LIMITS.MAX_WORKSPACE_MANIFESTS
+      ) {
+        return;
+      }
+
+      let entries;
+
+      try {
+        entries = fs.readdirSync(directory, {
+          withFileTypes: true,
+        });
+      } catch (exception) {
+        warning(`Unable to inspect workspace directory: ${exception.message}`);
+        return;
+      }
+
+      for (const entry of entries) {
+        if (
+          !entry.isDirectory() ||
+          entry.isSymbolicLink() ||
+          ignored.has(entry.name)
+        ) {
+          continue;
+        }
+
+        const child = path.join(directory, entry.name);
+        const relative = relativePath(child);
+
+        if (regex.test(relative)) {
+          found.add(path.join(child, "package.json"));
+        }
+
+        visit(child, depth + 1);
+      }
+    }
+
+    if (wildcardIndex === -1) {
+      found.add(path.join(start, "package.json"));
+    } else {
+      visit(start);
+    }
+  }
+
+  return [...found].sort();
 }
 
 function validateWorkspaces(pkg) {
   section("NPM WORKSPACE VALIDATION");
 
   if (!OPTIONS.workspace) {
-    notice("Workspace inspection is disabled. Use --workspace to enable.");
+    notice("Workspace inspection disabled. Use --workspace to enable.");
     return;
   }
 
-  const workspaceConfig = pkg?.workspaces;
+  const config = pkg?.workspaces;
 
-  if (!workspaceConfig) {
+  if (!config) {
     notice("No npm workspaces are declared.");
     return;
   }
 
-  const patterns = Array.isArray(workspaceConfig)
-    ? workspaceConfig
-    : workspaceConfig.packages;
+  const patterns = Array.isArray(config)
+    ? config
+    : config.packages;
 
   if (!Array.isArray(patterns)) {
     warning("Workspace packages declaration is not an array.");
     return;
   }
 
-  const discovered = new Set();
+  const manifests = discoverWorkspaceManifests(patterns);
 
-  for (const pattern of patterns) {
-    if (typeof pattern !== "string") {
-      warning("Non-string workspace pattern encountered.");
-      continue;
-    }
-
-    if (pattern.startsWith("!")) {
-      notice(`Negative workspace pattern not expanded: ${pattern}`);
-      continue;
-    }
-
-    for (const manifest of expandWorkspacePattern(pattern)) {
-      discovered.add(path.resolve(manifest));
-    }
-  }
-
-  if (discovered.size === 0) {
-    notice("No workspace package manifests were discovered.");
-    return;
-  }
-
-  for (const manifest of [...discovered].sort()) {
-    const relative = path.relative(REPOSITORY_ROOT, manifest);
-
+  for (const manifest of manifests) {
     if (!fs.existsSync(manifest)) {
-      warning(`Workspace manifest is missing: ${relative}`);
+      warning(`Workspace manifest is missing: ${relativePath(manifest)}`);
       continue;
     }
 
     const workspacePackage = readJson(
       manifest,
-      `Workspace ${relative}`,
-      true
+      `Workspace ${relativePath(manifest)}`,
+      {
+        required: true,
+        maxBytes: OPTIONS.maxPackageSize,
+      }
     );
 
     if (workspacePackage) {
+      STATE.workspaces.push(relativePath(manifest));
       validatePackageStructure(
         workspacePackage,
-        relative
+        relativePath(manifest)
       );
     }
   }
 
-  notice(`Workspace manifests discovered: ${discovered.size}`);
+  notice(`Workspace manifests discovered: ${manifests.length}`);
 }
 
 function validateRepositoryFiles() {
   section("OPTIONAL REPOSITORY FILES");
 
-  for (const relativePath of OPTIONAL_REPOSITORY_FILES) {
-    const absolutePath = path.join(
-      REPOSITORY_ROOT,
-      relativePath
-    );
+  for (const relative of OPTIONAL_FILES) {
+    const filePath = path.join(OPTIONS.root, relative);
+
+    if (!fs.existsSync(filePath)) {
+      notice(`${relative} is optional and not present.`);
+      continue;
+    }
 
     try {
-      if (!fs.existsSync(absolutePath)) {
-        notice(`${relativePath} is optional and not present.`);
+      const stat = fs.lstatSync(filePath);
+
+      if (stat.isSymbolicLink() || !stat.isFile()) {
+        warning(`${relative} is not a regular file.`);
         continue;
       }
 
-      const stat = fs.lstatSync(absolutePath);
-
-      if (stat.isSymbolicLink()) {
-        warning(`${relativePath} is a symbolic link.`);
+      if (stat.size > LIMITS.CONFIG_BYTES && relative.startsWith(".")) {
+        warning(`${relative} exceeds the inspection size limit.`);
         continue;
       }
 
-      if (!stat.isFile()) {
-        warning(`${relativePath} is not a regular file.`);
-        continue;
-      }
-
-      success(`${relativePath} is present.`);
+      success(`${relative} is present.`);
     } catch (exception) {
-      warning(`${relativePath}: ${exception.message}`);
+      warning(`${relative}: ${exception.message}`);
     }
   }
 }
 
+function validateRuntime() {
+  const major = Number(process.versions.node.split(".")[0]);
+
+  check("Node.js >= 20", () => major >= 20);
+}
+
 function resolveReportDirectory() {
   const destination = path.resolve(
-    REPOSITORY_ROOT,
+    OPTIONS.root,
     OPTIONS.reportDirectory
   );
 
-  if (
-    destination !== REPOSITORY_ROOT &&
-    !destination.startsWith(`${REPOSITORY_ROOT}${path.sep}`)
-  ) {
-    throw new Error("Report directory must remain inside the repository.");
+  if (!insideRoot(destination)) {
+    throw new Error("Report directory escapes repository root.");
   }
 
   return destination;
+}
+
+function atomicWriteReport(destination, content) {
+  const temporary = path.join(
+    path.dirname(destination),
+    `.${path.basename(destination)}.${process.pid}.${crypto.randomUUID()}.tmp`
+  );
+
+  try {
+    fs.writeFileSync(temporary, content, {
+      encoding: "utf8",
+      flag: "wx",
+    });
+
+    fs.renameSync(temporary, destination);
+  } finally {
+    fs.rmSync(temporary, {
+      force: true,
+    });
+  }
+}
+
+function pruneReports(directory) {
+  const reports = fs.readdirSync(directory)
+    .filter((name) => /^package-validation-.*\.json$/.test(name))
+    .map((name) => {
+      const filePath = path.join(directory, name);
+      return {
+        filePath,
+        name,
+        mtime: fs.statSync(filePath).mtimeMs,
+      };
+    })
+    .sort((a, b) => b.mtime - a.mtime);
+
+  for (const report of reports.slice(LIMITS.MAX_REPORTS)) {
+    const markdown = report.filePath.replace(/\.json$/, ".md");
+
+    fs.rmSync(report.filePath, { force: true });
+    fs.rmSync(markdown, { force: true });
+  }
 }
 
 function writeReport() {
@@ -905,28 +1000,35 @@ function writeReport() {
       throw new Error("Report directory is not a regular directory.");
     }
 
-    const report = {
-      schemaVersion: "1.0.0",
+    const payload = {
+      schemaVersion: "2.0.0",
       generator: {
         name: "MedOrbits Package Validation Engine",
         version: VERSION,
         policy: POLICY_ID,
       },
-      repository: path.basename(REPOSITORY_ROOT),
+      repository: path.basename(OPTIONS.root),
       runtime: {
         node: process.version,
         platform: process.platform,
         architecture: process.arch,
       },
-      options: { ...OPTIONS },
+      options: {
+        strictJson: OPTIONS.strictJson,
+        strict: OPTIONS.strict,
+        workspace: OPTIONS.workspace,
+        inspectDependencies: OPTIONS.inspectDependencies,
+      },
       summary: {
         checks: STATE.checks,
         errors: STATE.errors.length,
         warnings: STATE.warnings.length,
         notices: STATE.notices.length,
         packages: STATE.packages.length,
+        workspaces: STATE.workspaces.length,
       },
       packages: STATE.packages,
+      workspaces: STATE.workspaces,
       files: STATE.files,
       errors: STATE.errors,
       warnings: STATE.warnings,
@@ -935,25 +1037,67 @@ function writeReport() {
       completedAt: new Date().toISOString(),
     };
 
-    const filename = `package-validation-${Date.now()}.json`;
-    const destination = path.join(directory, filename);
-    const temporary = `${destination}.tmp`;
+    const jsonContent = `${JSON.stringify(payload, null, 2)}\n`;
 
-    const content = `${JSON.stringify(report, null, 2)}\n`;
+    if (Buffer.byteLength(jsonContent) > LIMITS.REPORT_BYTES) {
+      throw new Error("Generated report exceeds the configured size limit.");
+    }
 
-    fs.writeFileSync(temporary, content, {
-      encoding: "utf8",
-      flag: "wx",
-    });
+    const stamp = new Date().toISOString().replace(/[:.]/g, "-");
+    const filename = `package-validation-${stamp}`;
 
-    fs.renameSync(temporary, destination);
+    const jsonPath = path.join(directory, `${filename}.json`);
+    const markdownPath = path.join(directory, `${filename}.md`);
 
-    STATE.reportPath = path.relative(
-      REPOSITORY_ROOT,
-      destination
-    );
+    const markdown = [
+      "# MedOrbits Package Validation Report",
+      "",
+      `- Version: \`${VERSION}\``,
+      `- Policy: \`${POLICY_ID}\``,
+      `- Status: **${STATE.errors.length ? "FAILED" : "PASSED"}**`,
+      `- Repository: \`${payload.repository}\``,
+      `- Timestamp: ${payload.completedAt}`,
+      "",
+      "## Summary",
+      "",
+      "| Metric | Count |",
+      "|---|---:|",
+      `| Checks | ${STATE.checks} |`,
+      `| Packages | ${STATE.packages.length} |`,
+      `| Workspaces | ${STATE.workspaces.length} |`,
+      `| Errors | ${STATE.errors.length} |`,
+      `| Warnings | ${STATE.warnings.length} |`,
+      `| Notices | ${STATE.notices.length} |`,
+      "",
+      "## Errors",
+      "",
+      ...(STATE.errors.length
+        ? STATE.errors.map((item) => `- ${item}`)
+        : ["- None"]),
+      "",
+      "## Warnings",
+      "",
+      ...(STATE.warnings.length
+        ? STATE.warnings.map((item) => `- ${item}`)
+        : ["- None"]),
+      "",
+      "## Validated files",
+      "",
+      ...(STATE.files.length
+        ? STATE.files.map((item) => `- \`${item.path}\`: ${item.valid ? "valid" : "invalid"}`)
+        : ["- None"]),
+      "",
+    ].join("\n");
 
-    success(`Report generated: ${STATE.reportPath}`);
+    atomicWriteReport(jsonPath, jsonContent);
+    atomicWriteReport(markdownPath, markdown);
+
+    STATE.reportPath = path.relative(OPTIONS.root, jsonPath);
+
+    success(`JSON report generated: ${STATE.reportPath}`);
+    success(`Markdown report generated: ${path.relative(OPTIONS.root, markdownPath)}`);
+
+    pruneReports(directory);
   } catch (exception) {
     error(`Report generation failed: ${exception.message}`);
   }
@@ -967,16 +1111,26 @@ function writeGitHubOutputs() {
   }
 
   try {
-    const outputs = [
-      `validation_status=${STATE.errors.length === 0 ? "passed" : "failed"}`,
-      `validation_checks=${STATE.checks}`,
-      `validation_errors=${STATE.errors.length}`,
-      `validation_warnings=${STATE.warnings.length}`,
-      `validated_packages=${STATE.packages.length}`,
-      `validation_report=${STATE.reportPath ?? ""}`,
-    ].join("\n") + "\n";
+    const status = STATE.errors.length === 0 &&
+      !(OPTIONS.strict && STATE.warnings.length > 0)
+      ? "passed"
+      : "failed";
 
-    fs.appendFileSync(outputFile, outputs, "utf8");
+    const values = {
+      validation_status: status,
+      validation_checks: STATE.checks,
+      validation_errors: STATE.errors.length,
+      validation_warnings: STATE.warnings.length,
+      validated_packages: STATE.packages.length,
+      validated_workspaces: STATE.workspaces.length,
+      validation_report: STATE.reportPath ?? "",
+    };
+
+    const output = Object.entries(values)
+      .map(([key, value]) => `${key}=${String(value).replace(/[\r\n]/g, " ")}`)
+      .join("\n") + "\n";
+
+    fs.appendFileSync(outputFile, output, "utf8");
     success("GitHub Actions outputs exported.");
   } catch (exception) {
     error(`GitHub Actions output export failed: ${exception.message}`);
@@ -990,6 +1144,7 @@ function printSummary() {
   log(`Policy:           ${POLICY_ID}`);
   log(`Checks performed: ${STATE.checks}`);
   log(`Packages:         ${STATE.packages.length}`);
+  log(`Workspaces:       ${STATE.workspaces.length}`);
   log(`Warnings:         ${STATE.warnings.length}`);
   log(`Notices:          ${STATE.notices.length}`);
   log(`Errors:           ${STATE.errors.length}`);
@@ -1009,29 +1164,13 @@ function printSummary() {
   log("  Package publication:       DISABLED");
   log("  Package modification:      DISABLED");
 
+  const failed = STATE.errors.length > 0 ||
+    (OPTIONS.strict && STATE.warnings.length > 0);
+
   log("");
+  log(`RESULT: ${failed ? "FAILED" : "PASSED"}`);
 
-  if (STATE.errors.length > 0) {
-    log("RESULT: FAILED");
-
-    for (const item of STATE.errors) {
-      log(`  - ${item}`);
-    }
-
-    return EXIT_CODES.FAILURE;
-  }
-
-  if (OPTIONS.strict && STATE.warnings.length > 0) {
-    log("RESULT: FAILED (STRICT MODE)");
-    log("Warnings are treated as failures.");
-
-    return EXIT_CODES.FAILURE;
-  }
-
-  log("RESULT: PASSED");
-  log("Package validation completed successfully.");
-
-  return EXIT_CODES.SUCCESS;
+  return failed ? EXIT.FAILURE : EXIT.SUCCESS;
 }
 
 function main() {
@@ -1039,13 +1178,14 @@ function main() {
 
   log(`Version:     ${VERSION}`);
   log(`Policy:      ${POLICY_ID}`);
-  log(`Repository:  ${REPOSITORY_ROOT}`);
+  log(`Repository:  ${OPTIONS.root}`);
   log(`Runtime:     ${process.version}`);
   log(`Strict JSON: ${OPTIONS.strictJson ? "enabled" : "disabled"}`);
   log(`Strict mode: ${OPTIONS.strict ? "enabled" : "disabled"}`);
 
-  if (Number(process.versions.node.split(".")[0]) < 20) {
-    error("Node.js 20 or newer is required.");
+  validateRuntime();
+
+  if (STATE.errors.length > 0) {
     return printSummary();
   }
 
@@ -1054,7 +1194,10 @@ function main() {
   const pkg = readJson(
     FILES.package,
     "package.json",
-    true
+    {
+      required: true,
+      maxBytes: OPTIONS.maxPackageSize,
+    }
   );
 
   if (pkg) {
@@ -1064,13 +1207,13 @@ function main() {
   const lock = readJson(
     FILES.lock,
     "package-lock.json",
-    false
+    {
+      required: false,
+      maxBytes: OPTIONS.maxLockfileSize,
+    }
   );
 
-  if (lock) {
-    validateLockfile(lock);
-  }
-
+  validateLockfile(lock, pkg);
   validateWorkspaces(pkg);
   validateRepositoryFiles();
 
@@ -1084,27 +1227,27 @@ try {
 
   if (OPTIONS.help) {
     printHelp();
+    process.exitCode = EXIT.SUCCESS;
   } else {
-    const exitCode = main();
-
+    const result = main();
     writeGitHubOutputs();
 
-    if (
+    const strictFailure =
       OPTIONS.strict &&
-      STATE.errors.length === 0 &&
-      STATE.warnings.length > 0
-    ) {
-      process.exitCode = EXIT_CODES.FAILURE;
-    } else {
-      process.exitCode = exitCode;
-    }
+      STATE.warnings.length > 0;
+
+    process.exitCode = strictFailure
+      ? EXIT.FAILURE
+      : result;
   }
 } catch (exception) {
-  console.error("");
-  console.error(`Package validation error: ${exception.message}`);
+  console.error(
+    `[package-validation] ${exception.message}`
+  );
 
   process.exitCode = exception.message.startsWith("Unknown argument:") ||
-    exception.message.includes("--report-dir")
-    ? EXIT_CODES.ARGUMENT_ERROR
-    : EXIT_CODES.FAILURE;
+    exception.message.includes("requires a directory") ||
+    exception.message.includes("must be a positive integer")
+    ? EXIT.ARGUMENT_ERROR
+    : EXIT.FAILURE;
 }

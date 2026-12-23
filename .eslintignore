@@ -1,0 +1,368 @@
+# ==============================================================================
+# MEDORBITS GLOBAL
+# File: /.eslintignore
+# Version: 7.0.0
+# Project Version: 4.2.0
+# Policy: MO-ESLINT-001
+#
+# PURPOSE
+#   - Exclude generated and third-party files from ESLint.
+#   - Prevent linting of build artifacts and runtime data.
+#   - Protect private uploads and application storage.
+#   - Avoid unnecessary scanning of dependencies.
+#
+# IMPORTANT
+#   ESLint Flat Config does not automatically read this file.
+#   Migrate these patterns into eslint.config.js under global ignores.
+# ==============================================================================
+
+
+# ==============================================================================
+# 01. DEPENDENCIES
+# ==============================================================================
+
+node_modules/
+**/node_modules/
+
+vendor/
+**/vendor/
+
+bower_components/
+**/bower_components/
+
+jspm_packages/
+**/jspm_packages/
+
+
+# ==============================================================================
+# 02. BUILD OUTPUT / DISTRIBUTION
+# ==============================================================================
+
+dist/
+**/dist/
+
+build/
+**/build/
+
+out/
+**/out/
+
+release/
+**/release/
+
+coverage/
+**/coverage/
+
+.nyc_output/
+**/.nyc_output/
+
+storybook-static/
+**/storybook-static/
+
+.next/
+**/.next/
+
+.nuxt/
+**/.nuxt/
+
+.output/
+**/.output/
+
+.turbo/
+**/.turbo/
+
+.vercel/
+**/.vercel/
+
+.netlify/
+**/.netlify/
+
+.parcel-cache/
+**/.parcel-cache/
+
+.vite/
+**/.vite/
+
+.angular/
+**/.angular/
+
+.svelte-kit/
+**/.svelte-kit/
+
+.cache/
+**/.cache/
+
+
+# ==============================================================================
+# 03. GENERATED FILES
+# ==============================================================================
+
+**/*.min.js
+**/*.min.cjs
+**/*.min.mjs
+
+**/*.bundle.js
+**/*.bundle.cjs
+**/*.bundle.mjs
+
+**/*.generated.js
+**/*.generated.cjs
+**/*.generated.mjs
+**/*.generated.ts
+**/*.generated.tsx
+
+**/*.gen.js
+**/*.gen.ts
+**/*.gen.tsx
+
+**/*.g.js
+**/*.g.ts
+
+**/*.map
+
+**/generated/
+**/generated/**
+**/__generated__/
+**/__generated__/**
+
+
+# ==============================================================================
+# 04. TEST OUTPUT / REPORTS
+# ==============================================================================
+
+reports/
+**/reports/
+
+test-results/
+**/test-results/
+
+playwright-report/
+**/playwright-report/
+
+cypress/videos/
+**/cypress/videos/
+
+cypress/screenshots/
+**/cypress/screenshots/
+
+junit/
+**/junit/
+
+artifacts/
+**/artifacts/
+
+*.lcov
+*.info
+
+
+# ==============================================================================
+# 05. PYTHON ENVIRONMENTS / CACHE
+# ==============================================================================
+
+.venv/
+venv/
+env/
+ENV/
+
+**/.venv/
+**/venv/
+**/__pycache__/
+
+.pytest_cache/
+**/.pytest_cache/
+
+.mypy_cache/
+**/.mypy_cache/
+
+.ruff_cache/
+**/.ruff_cache/
+
+.tox/
+**/.tox/
+
+.nox/
+**/.nox/
+
+*.pyc
+*.pyo
+*.pyd
+
+
+# ==============================================================================
+# 06. TEMPORARY / EDITOR FILES
+# ==============================================================================
+
+.tmp/
+temp/
+tmp/
+
+**/.tmp/
+**/temp/
+**/tmp/
+
+*.tmp
+*.temp
+*.bak
+*.backup
+*.swp
+*.swo
+*.orig
+
+.DS_Store
+Thumbs.db
+desktop.ini
+
+.idea/
+**/.idea/
+
+.vscode-test/
+**/.vscode-test/
+
+
+# ==============================================================================
+# 07. LOGS / RUNTIME DATA
+# ==============================================================================
+
+logs/
+**/logs/
+
+*.log
+*.log.*
+
+pids/
+**/pids/
+
+*.pid
+*.pid.lock
+
+*.sock
+
+runtime/
+**/runtime/
+
+sessions/
+**/sessions/
+
+
+# ==============================================================================
+# 08. PRIVATE STORAGE / USER DATA
+# ==============================================================================
+
+storage/uploads/
+storage/private/
+storage/documents/
+
+**/storage/uploads/**
+**/storage/private/**
+**/storage/documents/**
+
+uploads/
+**/uploads/
+
+private/
+**/private/
+
+user-data/
+**/user-data/
+
+user_uploads/
+**/user_uploads/
+
+# MedOrbits counselling and application documents
+storage/uploads/documents/counselling/
+storage/uploads/documents/applications/
+storage/uploads/documents/identity/
+
+# Do not lint user-provided or confidential document content
+**/*.pdf
+**/*.doc
+**/*.docx
+**/*.xls
+**/*.xlsx
+
+
+# ==============================================================================
+# 09. THIRD-PARTY / EXTERNAL SOURCE
+# ==============================================================================
+
+third_party/
+**/third_party/
+
+external/
+**/external/
+
+externals/
+**/externals/
+
+submodules/
+**/submodules/
+
+public/vendor/
+**/public/vendor/
+
+assets/vendor/
+**/assets/vendor/
+
+
+# ==============================================================================
+# 10. FRAMEWORK / TOOL GENERATED CONFIGURATION
+# ==============================================================================
+
+.next/
+.nuxt/
+.svelte-kit/
+.angular/
+
+**/coverage-final.json
+**/tsconfig.tsbuildinfo
+
+*.tsbuildinfo
+
+# Generated API clients
+**/api-client/generated/
+**/clients/generated/
+**/sdk/generated/
+
+
+# ==============================================================================
+# 11. DEPLOYMENT / INFRASTRUCTURE OUTPUT
+# ==============================================================================
+
+.terraform/
+**/.terraform/
+
+terraform.tfstate
+terraform.tfstate.*
+*.tfstate
+*.tfstate.*
+
+.serverless/
+**/.serverless/
+
+.aws-sam/
+**/.aws-sam/
+
+cdk.out/
+**/cdk.out/
+
+helm/charts/
+**/helm/charts/
+
+
+# ==============================================================================
+# 12. LOCAL AGENT / AUTOMATION OUTPUT
+# ==============================================================================
+
+.medorbits-local-agent/
+**/.medorbits-local-agent/
+
+.apply-cache/
+**/.apply-cache/
+
+.automation-cache/
+**/.automation-cache/
+
+
+# ==============================================================================
+# 13. END OF MEDORBITS ESLINT IGNORE
+# ==============================================================================

@@ -1,84 +1,193 @@
 # =============================================================================
 # MEDORBITS GLOBAL | CODEQL SECURITY SEVERITY POLICY
-# File: /.github/codeql/policies/security-severity.yml
-# Version: 2.0.0
+# File: .github/codeql/policies/security-severity.yml
+# Version: 3.0.0
+# Project Version: 3.2.3
 #
 # Policy: MO-CODEQL-SEVERITY-001
+# Classification: Internal Security
+# Owner: MedOrbits Global Security Engineering
 #
 # PURPOSE
 #   Centralized vulnerability severity classification, risk thresholds,
-#   CI enforcement, and security exception requirements.
+#   CI enforcement, remediation SLAs and security exception governance.
 #
 # ENFORCEMENT MODEL
 #   - Critical and high findings block releases.
 #   - Medium findings require review and remediation tracking.
-#   - Low and informational findings remain visible for monitoring.
-#   - Pull-request enforcement evaluates newly introduced findings.
-#   - Exceptions require approval, justification and expiration.
+#   - Low and informational findings remain visible.
+#   - Pull requests evaluate newly introduced findings.
+#   - Main branch evaluates all unresolved findings.
+#   - Exceptions require documented approval and expiration.
+#
+# IMPORTANT
+#   This is a MedOrbits governance policy.
+#   A workflow or policy resolver must implement its enforcement.
 # =============================================================================
 
 policy:
   id: MO-CODEQL-SEVERITY-001
   name: MedOrbits CodeQL Security Severity Policy
-  version: 2.0.0
+  version: 3.0.0
   enabled: true
 
   classification: Internal Security
   owner: MedOrbits Global Security Engineering
+
+  framework: GitHub CodeQL
+
+  description: >
+    Defines security finding classification, severity thresholds,
+    remediation priorities, CI enforcement, release gates, exception
+    management and audit requirements across MedOrbits repositories.
+
+  enforcement:
+    requires_policy_loader: true
+    requires_schema_validation: true
+    requires_workflow_integration: true
+
+# -----------------------------------------------------------------------------
+# SEVERITY CLASSIFICATION
+# -----------------------------------------------------------------------------
 
 severity_levels:
 
   critical:
     minimum_security_score: 9.0
     maximum_security_score: 10.0
+
     cvss_range:
       minimum: 9.0
       maximum: 10.0
+
     action: block
+
     require_immediate_remediation: true
     remediation_sla_hours: 24
+
     require_security_owner_notification: true
+    require_incident_assessment: true
+    require_executive_escalation: true
 
   high:
     minimum_security_score: 7.0
     maximum_security_score: 8.9
+
     cvss_range:
       minimum: 7.0
       maximum: 8.9
+
     action: block
+
     require_immediate_remediation: true
     remediation_sla_days: 7
+
     require_security_owner_notification: true
+    require_risk_assessment: true
 
   medium:
     minimum_security_score: 4.0
     maximum_security_score: 6.9
+
     cvss_range:
       minimum: 4.0
       maximum: 6.9
+
     action: review
+
     require_remediation_tracking: true
     remediation_sla_days: 30
+
     require_security_owner_review: true
+    require_remediation_owner: true
 
   low:
     minimum_security_score: 0.1
     maximum_security_score: 3.9
+
     cvss_range:
       minimum: 0.1
       maximum: 3.9
+
     action: monitor
+
     require_remediation_tracking: false
     remediation_sla_days: 90
+
+    require_periodic_review: true
 
   informational:
     minimum_security_score: 0.0
     maximum_security_score: 0.0
+
     cvss_range:
       minimum: 0.0
       maximum: 0.0
+
     action: report
+
     require_remediation_tracking: false
+    require_periodic_review: false
+
+# -----------------------------------------------------------------------------
+# SCORE INTERPRETATION
+# -----------------------------------------------------------------------------
+
+scoring:
+  enabled: true
+
+  # CodeQL security-severity is a numeric metadata value.
+  # CVSS is an independent vulnerability scoring system.
+  # Do not assume these values are interchangeable.
+
+  codeql_security_severity:
+    enabled: true
+    valid_minimum: 0.0
+    valid_maximum: 10.0
+
+  cvss:
+    enabled: true
+    supported_versions:
+      - "3.1"
+      - "4.0"
+
+    valid_minimum: 0.0
+    valid_maximum: 10.0
+
+  organizational_severity:
+    enabled: true
+
+    source_priority:
+      - validated_cvss
+      - codeql_security_severity
+      - manual_security_review
+
+    require_documented_mapping: true
+
+    reject_implicit_score_conversion: true
+    require_manual_review_for_conflicting_scores: true
+
+  # CodeQL problem severity and organizational severity are separate.
+  # A query's error/warning classification must not be treated as CVSS.
+
+  codeql_problem_severity:
+    allowed_values:
+      - error
+      - warning
+      - recommendation
+      - note
+
+    mapping_requires_review: true
+
+  boundary_validation:
+    reject_negative_scores: true
+    reject_scores_above_ten: true
+    reject_invalid_numeric_values: true
+    reject_unclassified_scores: true
+
+# -----------------------------------------------------------------------------
+# ENFORCEMENT THRESHOLDS
+# -----------------------------------------------------------------------------
 
 thresholds:
   maximum_critical_findings: 0
@@ -88,19 +197,37 @@ thresholds:
   count_scope:
     pull_requests: newly_introduced
     main_branch: all_unresolved
+    release: all_unresolved
+
     exclude_approved_exceptions: true
 
   comparison:
     enabled: true
+
     baseline_branch: main
+
     identify_new_findings: true
+    identify_resolved_findings: true
     identify_regressions: true
+
+    require_stable_fingerprints: true
+    reject_unmatched_baseline_records: false
+
+  existing_findings:
+    require_tracking: true
+    require_owner: true
+    require_remediation_target: true
+
+# -----------------------------------------------------------------------------
+# GLOBAL ENFORCEMENT
+# -----------------------------------------------------------------------------
 
 enforcement:
   enabled: true
 
   fail_on_critical: true
   fail_on_high: true
+
   fail_on_query_compilation_error: true
   fail_on_missing_sarif: true
   fail_on_unreviewed_medium: true
@@ -110,12 +237,23 @@ enforcement:
   fail_on_duplicate_query_ids: true
   fail_on_failed_query_tests: true
 
+  fail_on_unresolved_dependencies: true
+  fail_on_invalid_sarif: true
+  fail_on_missing_baseline_comparison: true
+
+  # ---------------------------------------------------------------------------
+  # Pull request enforcement
+  # ---------------------------------------------------------------------------
+
   pull_requests:
     enabled: true
+
+    evaluate_new_findings_only: true
 
     block_on_new_critical: true
     block_on_new_high: true
     block_on_new_medium: false
+    block_on_new_low: false
 
     require_baseline_comparison: true
     require_successful_security_scan: true
@@ -123,6 +261,12 @@ enforcement:
 
     allow_existing_findings: true
     require_tracking_for_existing_findings: true
+
+    require_exception_validation: true
+
+  # ---------------------------------------------------------------------------
+  # Main branch enforcement
+  # ---------------------------------------------------------------------------
 
   main_branch:
     enabled: true
@@ -136,15 +280,29 @@ enforcement:
     require_medium_review: true
     require_security_report: true
 
+    require_baseline_update_review: true
+
+  # ---------------------------------------------------------------------------
+  # Release enforcement
+  # ---------------------------------------------------------------------------
+
   release:
     enabled: true
 
     require_successful_security_scan: true
+
     block_on_critical: true
     block_on_high: true
 
     require_exception_validation: true
     require_artifact_retention: true
+
+    require_security_owner_approval: true
+    require_release_evidence: true
+
+# -----------------------------------------------------------------------------
+# QUERY REQUIREMENTS
+# -----------------------------------------------------------------------------
 
 query_requirements:
   require_unique_query_ids: true
@@ -167,6 +325,7 @@ query_requirements:
     - error
     - warning
     - recommendation
+
   security_score_source: query_metadata
 
   metadata_validation:
@@ -174,6 +333,32 @@ query_requirements:
     reject_duplicate_id: true
     reject_invalid_severity: true
     reject_invalid_precision: true
+    reject_invalid_security_score: true
+
+    require_name: true
+    require_description: true
+    require_kind: true
+    require_problem_severity: true
+    require_precision: true
+
+  precision:
+    allowed_values:
+      - very-high
+      - high
+      - medium
+      - low
+
+    require_review_for_low_precision_security_queries: true
+
+  query_validation:
+    require_language_compatibility: true
+    require_valid_data_flow_models: true
+    require_documented_detection_scope: true
+    reject_unsupported_security_claims: true
+
+# -----------------------------------------------------------------------------
+# SECURITY EXCEPTIONS
+# -----------------------------------------------------------------------------
 
 exceptions:
   enabled: true
@@ -205,16 +390,29 @@ exceptions:
 
   expiration:
     enabled: true
+
     reject_expired_exceptions: true
     require_reapproval: true
+
     notify_before_expiration_days: 7
 
   prohibited:
     - permanent_unreviewed_suppression
     - undocumented_suppression
     - self_approved_critical_exception
+    - unapproved_high_risk_exception
+    - exception_without_accountable_owner
+
+  critical_findings:
+    allow_exception: false
+
+# -----------------------------------------------------------------------------
+# SARIF REPORTING
+# -----------------------------------------------------------------------------
 
 reporting:
+  enabled: true
+
   format: sarif-latest
 
   include_severity: true
@@ -228,6 +426,7 @@ reporting:
 
   artifact:
     name: medorbits-codeql-security-results
+
     include_policy_version: true
     include_analysis_timestamp: true
     include_commit_reference: true
@@ -241,6 +440,16 @@ reporting:
     fail_on_invalid_sarif: true
     fail_on_upload_failure: true
 
+  validation:
+    require_sarif_version: "2.1.0"
+    require_rule_identifiers: true
+    require_result_locations: true
+    require_stable_fingerprints: true
+
+# -----------------------------------------------------------------------------
+# OWNERSHIP AND GOVERNANCE
+# -----------------------------------------------------------------------------
+
 ownership:
   team: MedOrbits Global Security Engineering
   policy_owner: Security Engineering
@@ -253,17 +462,53 @@ ownership:
     - security_policy_change
     - critical_security_incident
     - enforcement_pipeline_change
+    - query_metadata_change
+    - baseline_policy_change
 
   approval_required_for:
     - severity_threshold_changes
     - enforcement_changes
     - exception_policy_changes
     - suppression_policy_changes
+    - remediation_sla_changes
+    - reporting_retention_changes
+
+# -----------------------------------------------------------------------------
+# AUDIT
+# -----------------------------------------------------------------------------
 
 audit:
   enabled: true
+
   record_policy_changes: true
   record_exception_approvals: true
   record_exception_expirations: true
   record_enforcement_failures: true
+
+  record_severity_reclassifications: true
+  record_baseline_comparisons: true
+  record_release_decisions: true
+
   retain_audit_history: true
+
+  require_actor_identity: true
+  require_timestamp: true
+  require_change_reference: true
+
+# -----------------------------------------------------------------------------
+# POLICY STATUS
+# -----------------------------------------------------------------------------
+
+status:
+  policy_defined: true
+  schema_validation: pending
+  workflow_integration: pending
+  baseline_integration: pending
+  severity_mapping_validation: pending
+  exception_validation: pending
+  sarif_validation: pending
+  production_enforcement: pending
+
+# =============================================================================
+# END OF POLICY
+# =============================================================================

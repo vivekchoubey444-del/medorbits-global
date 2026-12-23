@@ -1,0 +1,270 @@
+{
+  "evidenceType": "static-analysis-summary",
+  "schemaVersion": "1.0.0",
+  "project": {
+    "name": "MedOrbits Global",
+    "version": "3.2.3",
+    "repository": "https://github.com/vivekchoubey444-del/medorbits-global"
+  },
+  "build": {
+    "id": "BUILD-ID",
+    "commit": null,
+    "branch": null,
+    "runId": null,
+    "runAttempt": null,
+    "runUrl": null,
+    "createdAt": null,
+    "environment": null
+  },
+  "execution": {
+    "status": "NOT_RUN",
+    "analysisType": "static-application-security-testing",
+    "startedAt": null,
+    "completedAt": null,
+    "durationSeconds": null,
+    "exitCode": null,
+    "workingDirectory": ".",
+    "sourceScope": "repository",
+    "commitRange": {
+      "base": null,
+      "head": null
+    }
+  },
+  "runtime": {
+    "nodeVersion": null,
+    "npmVersion": null,
+    "pythonVersion": null,
+    "operatingSystem": null,
+    "architecture": null
+  },
+  "analysisConfiguration": {
+    "tools": [],
+    "rulesets": [],
+    "configurationFiles": [],
+    "languages": [
+      "javascript",
+      "typescript",
+      "python",
+      "json",
+      "yaml",
+      "html",
+      "css"
+    ],
+    "scanScope": {
+      "backend": true,
+      "frontend": true,
+      "apiRoutes": true,
+      "authentication": true,
+      "authorization": true,
+      "databaseAccess": true,
+      "fileHandling": true,
+      "paymentIntegrations": true,
+      "ciCdWorkflows": true,
+      "configurationFiles": true,
+      "infrastructureCode": true
+    },
+    "excludedPaths": [],
+    "excludedRules": [],
+    "baselineEnabled": null,
+    "baselineReference": null,
+    "incrementalAnalysis": null
+  },
+  "summary": {
+    "findings": {
+      "critical": null,
+      "high": null,
+      "medium": null,
+      "low": null,
+      "informational": null,
+      "total": null
+    },
+    "securityFindings": null,
+    "qualityFindings": null,
+    "newFindings": null,
+    "existingFindings": null,
+    "fixedFindings": null,
+    "suppressedFindings": null,
+    "falsePositiveCandidates": null
+  },
+  "findings": [],
+  "securityCategories": {
+    "injection": {
+      "status": "NOT_VERIFIED",
+      "findings": []
+    },
+    "crossSiteScripting": {
+      "status": "NOT_VERIFIED",
+      "findings": []
+    },
+    "authenticationWeaknesses": {
+      "status": "NOT_VERIFIED",
+      "findings": []
+    },
+    "authorizationWeaknesses": {
+      "status": "NOT_VERIFIED",
+      "findings": []
+    },
+    "cryptographicWeaknesses": {
+      "status": "NOT_VERIFIED",
+      "findings": []
+    },
+    "sensitiveDataExposure": {
+      "status": "NOT_VERIFIED",
+      "findings": []
+    },
+    "pathTraversal": {
+      "status": "NOT_VERIFIED",
+      "findings": []
+    },
+    "insecureFileHandling": {
+      "status": "NOT_VERIFIED",
+      "findings": []
+    },
+    "serverSideRequestForgery": {
+      "status": "NOT_VERIFIED",
+      "findings": []
+    },
+    "insecureDeserialization": {
+      "status": "NOT_VERIFIED",
+      "findings": []
+    },
+    "securityMisconfiguration": {
+      "status": "NOT_VERIFIED",
+      "findings": []
+    },
+    "unsafeCommandExecution": {
+      "status": "NOT_VERIFIED",
+      "findings": []
+    },
+    "insecureDependencies": {
+      "status": "NOT_VERIFIED",
+      "findings": []
+    },
+    "businessLogicWeaknesses": {
+      "status": "NOT_VERIFIED",
+      "findings": []
+    }
+  },
+  "qualityCategories": {
+    "codeComplexity": {
+      "status": "NOT_VERIFIED",
+      "findings": []
+    },
+    "duplicateCode": {
+      "status": "NOT_VERIFIED",
+      "findings": []
+    },
+    "maintainability": {
+      "status": "NOT_VERIFIED",
+      "findings": []
+    },
+    "typeSafety": {
+      "status": "NOT_VERIFIED",
+      "findings": []
+    },
+    "errorHandling": {
+      "status": "NOT_VERIFIED",
+      "findings": []
+    },
+    "unusedCode": {
+      "status": "NOT_VERIFIED",
+      "findings": []
+    }
+  },
+  "findingRecordFormat": {
+    "requiredFields": [
+      "id",
+      "ruleId",
+      "title",
+      "severity",
+      "confidence",
+      "category",
+      "file",
+      "line",
+      "status"
+    ],
+    "optionalFields": [
+      "column",
+      "endLine",
+      "endColumn",
+      "description",
+      "cwe",
+      "owaspCategory",
+      "recommendation",
+      "tool",
+      "firstDetectedAt",
+      "lastDetectedAt",
+      "remediationReference"
+    ]
+  },
+  "remediation": {
+    "status": "NOT_EVALUATED",
+    "required": false,
+    "totalActions": null,
+    "completedActions": null,
+    "pendingActions": null,
+    "actions": [],
+    "falsePositivesReviewed": null,
+    "suppressionRequestsReviewed": null,
+    "retestRequired": true,
+    "retestStatus": "NOT_RUN"
+  },
+  "toolResults": [],
+  "qualityGate": {
+    "status": "NOT_EVALUATED",
+    "policy": {
+      "criticalFindingsAllowed": false,
+      "highFindingsAllowed": false,
+      "unapprovedSuppressionsAllowed": false,
+      "unreviewedFalsePositivesAllowed": false
+    },
+    "criteria": {
+      "analysisCompleted": false,
+      "sourceScopeConfirmed": false,
+      "requiredRulesetsExecuted": false,
+      "noUnresolvedCriticalFindings": false,
+      "noUnresolvedHighFindings": false,
+      "suppressedFindingsReviewed": false,
+      "remediationRetested": false,
+      "reportsCollected": false
+    },
+    "failedCriteria": [],
+    "approvalRequired": true
+  },
+  "artifacts": {
+    "rawReports": [],
+    "sarifReport": null,
+    "jsonReport": null,
+    "htmlReport": null,
+    "analysisLogs": null,
+    "baselineReport": null,
+    "remediationEvidence": [],
+    "sha256": null
+  },
+  "provenance": {
+    "workflow": null,
+    "workflowFile": null,
+    "workflowRunUrl": null,
+    "sourceCommit": null,
+    "analysisConfigurationSha256": null,
+    "rulesetSha256": null,
+    "toolVersions": {}
+  },
+  "verification": {
+    "status": "NOT_VERIFIED",
+    "verifiedBy": null,
+    "verifiedAt": null,
+    "verificationMethod": null,
+    "evidenceReferences": [],
+    "limitations": [
+      "This file is a template until populated from actual static-analysis execution.",
+      "No scanner or ruleset execution is assumed.",
+      "Static analysis cannot reliably identify every runtime or business-logic vulnerability.",
+      "Finding severity and confidence must retain the originating tool's classification.",
+      "Duplicate findings across tools must be deduplicated before aggregate totals are calculated.",
+      "Suppressed findings require documented justification and approval.",
+      "A clean static-analysis report does not replace dynamic testing, code review, or penetration testing.",
+      "Source paths and diagnostic details must not expose credentials or sensitive personal information."
+    ]
+  }
+}

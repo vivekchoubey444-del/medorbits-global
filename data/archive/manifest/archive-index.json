@@ -1,221 +1,265 @@
 {
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$schema": "../../schemas/archive-index.schema.json",
+  "version": "2.0.0",
+  "archive_id": "MO-GLOBAL-ARCHIVE-INDEX-001",
+  "policy_id": "MO-ARCHIVE-POLICY-001",
+  "name": "MedOrbits Global Archive Index",
+  "description": "Central index for managing historical academic data, admission records, fee datasets, official notifications, source documents, release snapshots and recoverable project archives.",
+  "project": {
+    "name": "MedOrbits Global",
+    "domain": "https://medorbits.in",
+    "repository": "https://github.com/vivekchoubey366-dot/MedOrbits-global",
+    "version": "4.1.0",
+    "data_version": "3.2.2"
+  },
   "metadata": {
-    "application": "MedOrbits Global",
-    "dataset": "archive-index",
-    "version": "1.0.0",
-    "policy_id": "MO-ARCHIVE-INDEX-001",
-    "classification": "Data Governance",
-    "status": "active",
+    "maintainer": "MedOrbits Global",
+    "format": "JSON",
+    "encoding": "UTF-8",
     "timezone": "Asia/Kolkata",
-    "timestamp_format": "ISO-8601",
-    "maintained_by": "MedOrbits Global Data Governance",
-    "last_updated": null
+    "last_updated": null,
+    "last_verified_at": null
   },
-  "settings": {
-    "enabled": true,
-    "require_archive_id": true,
-    "require_unique_archive_id": true,
-    "require_academic_year": true,
-    "require_original_file_reference": true,
-    "require_archive_file_reference": true,
-    "require_sha256_checksum": true,
-    "require_source_provenance": true,
-    "require_archive_reason": true,
-    "require_actor_identity": true,
-    "require_approval_for_critical_archives": true,
-    "allow_automatic_deletion": false,
-    "allow_direct_production_restore": false,
-    "preserve_archive_history": true
+  "archive": {
+    "root": "data/archive",
+    "manifest_directory": "data/archive/manifest",
+    "index_file": "data/archive/manifest/archive-index.json",
+    "status": "configured",
+    "storage_format": "directory_based",
+    "preserve_original_files": true,
+    "preserve_original_filenames": true,
+    "preserve_directory_structure": true,
+    "immutable_snapshots": true,
+    "allow_unverified_archive_publication": false
   },
-  "archive_categories": [
-    "admissions",
-    "education",
-    "fees",
-    "colleges",
-    "universities",
-    "counselling",
-    "scholarships",
-    "sources",
-    "provenance",
-    "verification",
-    "update-history",
-    "other"
-  ],
-  "archive_statuses": [
-    "pending",
-    "archived",
-    "verified",
-    "superseded",
-    "withdrawn",
-    "expired",
-    "rejected",
-    "restoration_pending",
-    "restored",
-    "corrupted",
-    "quarantined"
-  ],
-  "archive_reasons": [
-    "academic_year_completed",
-    "new_version_published",
-    "official_notification_updated",
-    "data_correction",
-    "source_withdrawn",
-    "verification_expired",
-    "regulatory_change",
-    "historical_preservation",
-    "administrative_request",
-    "other"
-  ],
-  "storage": {
-    "root": "/data/archive",
-    "manifest_directory": "/data/archive/manifest",
-    "directories": {
-      "admissions": "/data/archive/admissions",
-      "education": "/data/archive/education",
-      "fees": "/data/archive/fees",
-      "colleges": "/data/archive/colleges",
-      "universities": "/data/archive/universities",
-      "counselling": "/data/archive/counselling",
-      "scholarships": "/data/archive/scholarships",
-      "sources": "/data/archive/sources"
-    },
-    "filename_pattern": "{dataset}-{academic-year}-{version}-{status}.json",
-    "checksum_algorithm": "SHA-256",
-    "file_encoding": "UTF-8"
-  },
-  "archive_schema": {
-    "required_fields": [
-      "archive_id",
-      "dataset",
-      "academic_year",
-      "original_file",
-      "archive_file",
-      "archive_status",
-      "archive_reason",
-      "archived_at",
-      "archived_by",
-      "sha256"
+  "academic_years": {
+    "current": "2026-27",
+    "previous": "2025-26",
+    "historical_years": [
+      "2025-26"
     ],
-    "fields": {
-      "archive_id": "Unique immutable archive identifier.",
-      "dataset": "Archived dataset category.",
-      "academic_year": "Academic year associated with the archived information.",
-      "version": "Original or archived dataset version.",
-      "original_file": "Repository-relative original file path.",
-      "archive_file": "Repository-relative archive file path.",
-      "archive_status": "Current archive lifecycle state.",
-      "archive_reason": "Reason for archiving.",
-      "archived_at": "ISO-8601 archive timestamp.",
-      "archived_by": "Internal actor or service identifier.",
-      "sha256": "SHA-256 digest of the archived file bytes.",
-      "file_size_bytes": "Archived file size in bytes.",
-      "original_commit_sha": "Git commit containing the original version.",
-      "archive_commit_sha": "Git commit containing the archived version.",
-      "source_ids": "Registered source identifiers.",
-      "provenance_ids": "Associated provenance record identifiers.",
-      "verification_status": "Verification state at archive time.",
-      "publication_status": "Publication state at archive time.",
-      "approval_reference": "Approval event identifier.",
-      "supersedes": "Previous archive identifier, when applicable.",
-      "superseded_by": "Newer archive identifier, when applicable.",
-      "restoration_reference": "Restoration event identifier, when applicable.",
-      "notes": "Non-sensitive archive notes."
+    "directory_format": "YYYY-YY",
+    "historical_data_policy": {
+      "preserve_all_published_years": true,
+      "prevent_silent_modification": true,
+      "require_correction_audit": true,
+      "allow_historical_reprocessing": false,
+      "preserve_original_source_provenance": true
     }
   },
-  "archives": [],
-  "pending_archives": [],
-  "restoration_queue": [],
-  "quarantined_archives": [],
-  "rejected_archives": [],
-  "archive_relationships": [],
-  "integrity_policy": {
-    "enabled": true,
-    "verify_checksum_on_read": true,
-    "verify_checksum_before_restore": true,
-    "verify_file_existence": true,
-    "verify_file_size": true,
-    "reject_duplicate_archive_ids": true,
-    "reject_duplicate_archive_paths": true,
-    "reject_path_traversal": true,
-    "reject_unknown_dataset_categories": true,
-    "reject_invalid_academic_years": true,
-    "reject_missing_source_references": true,
-    "detect_unregistered_archive_files": true,
-    "quarantine_corrupted_archives": true,
-    "never_overwrite_existing_archive": true
+  "archive_categories": {
+    "education": {
+      "description": "Historical academic eligibility, counselling, examination cutoffs, admission dates, official notifications and seat matrices.",
+      "source_root": "data/education",
+      "archive_root": "data/archive/education",
+      "enabled": true,
+      "preserve_academic_year": true
+    },
+    "admissions": {
+      "description": "Historical admission workflows, admission-cycle configuration and approved admission reference datasets.",
+      "source_root": "data/admissions",
+      "archive_root": "data/archive/admissions",
+      "enabled": true,
+      "preserve_academic_year": true
+    },
+    "fees": {
+      "description": "Historical tuition fees, counselling charges, deposits, financial eligibility, refunds and official fee notifications.",
+      "source_root": "data/fees",
+      "archive_root": "data/archive/fees",
+      "enabled": true,
+      "preserve_academic_year": true
+    },
+    "reference": {
+      "description": "Versioned reference data, controlled vocabularies and historical reference snapshots.",
+      "source_root": "data/reference",
+      "archive_root": "data/archive/reference",
+      "enabled": true,
+      "preserve_academic_year": false
+    },
+    "sources": {
+      "description": "Official source metadata, notification references, provenance records and source integrity information.",
+      "source_root": "data/sources",
+      "archive_root": "data/archive/sources",
+      "enabled": true,
+      "preserve_academic_year": true
+    },
+    "releases": {
+      "description": "Approved release manifests, release metadata, validation reports and deployment snapshots.",
+      "source_root": "data",
+      "archive_root": "data/archive/releases",
+      "enabled": true,
+      "preserve_academic_year": false
+    }
   },
-  "restoration_policy": {
-    "enabled": true,
-    "require_authorized_actor": true,
-    "require_admin_approval": true,
-    "require_checksum_validation": true,
-    "require_source_revalidation": true,
-    "require_academic_year_review": true,
-    "require_provenance_validation": true,
-    "require_conflict_detection": true,
-    "restore_as_new_version": true,
-    "overwrite_current_dataset": false,
-    "record_restoration_event": true,
-    "preserve_original_archive": true
-  },
-  "security": {
-    "access_control": "role_based",
-    "prevent_public_manifest_modification": true,
-    "prevent_unauthorized_archive_access": true,
-    "prevent_automatic_archive_deletion": true,
-    "redact_sensitive_metadata": true,
-    "never_store_credentials": true,
-    "never_store_access_tokens": true,
-    "require_audit_logging": true,
-    "require_secure_backup": true
-  },
-  "integrations": {
-    "provenance_registry": "/data/sources/data-provenance.json",
-    "source_registry": "/data/sources/source-registry.json",
-    "verification_status": "/data/sources/verification-status.json",
-    "update_history": "/data/sources/update-history.json",
-    "archive_readme": "/data/archive/README.md",
-    "audit_event_required": true,
-    "supported_events": [
-      "archive_created",
-      "archive_verified",
-      "archive_superseded",
-      "archive_withdrawn",
-      "archive_quarantined",
-      "archive_restoration_requested",
-      "archive_restored",
-      "archive_integrity_failed"
+  "archive_layout": {
+    "education": "education/{category}/{level}/{module}/{academic_year}/",
+    "admissions": "admissions/{category}/{level}/{academic_year}/",
+    "fees": "fees/{category}/{level}/{module}/{academic_year}/",
+    "reference": "reference/{dataset}/{version}/",
+    "sources": "sources/{authority}/{academic_year}/",
+    "releases": "releases/{release_tag}/",
+    "required_files": [
+      "archive-manifest.json",
+      "archive-metadata.json"
+    ],
+    "optional_files": [
+      "checksums.sha256",
+      "README.md",
+      "validation-report.json",
+      "source-provenance.json",
+      "change-log.json"
     ]
   },
-  "retention_policy": {
+  "archive_registry": {
+    "entries": [],
+    "entry_schema": {
+      "archive_entry_id": "string",
+      "category": "string",
+      "module": "string|null",
+      "academic_year": "string|null",
+      "source_path": "string",
+      "archive_path": "string",
+      "original_filename": "string",
+      "archive_filename": "string",
+      "record_count": "integer|null",
+      "source_authority": "string|null",
+      "source_url": "string|null",
+      "publication_date": "string|null",
+      "retrieved_at": "string|null",
+      "archived_at": "string|null",
+      "checksum_algorithm": "SHA-256",
+      "checksum": "string|null",
+      "verification_status": "string",
+      "archive_status": "string"
+    },
+    "verification_statuses": [
+      "pending",
+      "verified",
+      "partially_verified",
+      "unverified",
+      "rejected"
+    ],
+    "archive_statuses": [
+      "planned",
+      "pending",
+      "archived",
+      "validated",
+      "quarantined",
+      "restored",
+      "superseded"
+    ]
+  },
+  "integrity": {
+    "algorithm": "SHA-256",
+    "checksum_file": "checksums.sha256",
+    "require_checksum_for_each_file": true,
+    "verify_before_archiving": true,
+    "verify_after_archiving": true,
+    "verify_before_restoration": true,
+    "detect_duplicate_content": true,
+    "detect_corrupted_files": true,
+    "preserve_original_checksum": true,
+    "manifest_checksum": null,
+    "last_integrity_check": null,
+    "integrity_status": "pending"
+  },
+  "retention": {
     "enabled": true,
-    "preserve_critical_admission_records": true,
-    "preserve_historical_fee_records": true,
-    "preserve_regulatory_records": true,
-    "preserve_provenance_records": true,
-    "preserve_verification_history": true,
+    "historical_academic_data": "indefinite",
+    "official_notifications": "indefinite",
+    "source_provenance": "indefinite",
+    "approved_release_snapshots": "indefinite",
+    "temporary_validation_reports": "policy_defined",
+    "temporary_build_artifacts": "policy_defined",
     "automatic_deletion": false,
-    "require_legal_retention_review": true
+    "require_approval_before_deletion": true,
+    "require_audit_record_before_deletion": true
   },
-  "archives_metadata": {
-    "academic_years": [],
-    "datasets_covered": [],
-    "last_archive_at": null,
-    "last_integrity_check_at": null,
-    "last_restoration_at": null
+  "restoration": {
+    "enabled": true,
+    "restore_requires_approval": true,
+    "verify_checksum_before_restore": true,
+    "preserve_original_archive": true,
+    "restore_to_temporary_location_first": true,
+    "require_post_restore_validation": true,
+    "prevent_unreviewed_overwrite": true,
+    "record_restoration_history": true
   },
-  "statistics": {
-    "total_archives": 0,
-    "pending_archives": 0,
-    "verified_archives": 0,
-    "superseded_archives": 0,
-    "withdrawn_archives": 0,
-    "expired_archives": 0,
-    "restored_archives": 0,
-    "quarantined_archives": 0,
-    "rejected_archives": 0,
-    "total_storage_bytes": 0,
-    "last_updated": null
-  }
+  "security": {
+    "allow_executable_archives": false,
+    "allow_untrusted_archive_paths": false,
+    "allow_path_traversal": false,
+    "allow_unverified_restoration": false,
+    "allow_database_credentials": false,
+    "allow_private_keys": false,
+    "allow_passwords": false,
+    "allow_publication_of_private_documents": false,
+    "require_access_control": true,
+    "require_audit_logging": true,
+    "require_archive_integrity_verification": true
+  },
+  "privacy": {
+    "exclude_unnecessary_personal_data": true,
+    "exclude_authentication_secrets": true,
+    "exclude_payment_credentials": true,
+    "exclude_private_session_data": true,
+    "protect_student_documents": true,
+    "protect_identity_documents": true,
+    "protect_financial_documents": true,
+    "require_authorized_access_for_sensitive_records": true
+  },
+  "validation": {
+    "strict_mode": true,
+    "allow_empty_registry": true,
+    "allow_null_unknown_metadata": true,
+    "required_checks": [
+      "JSON_SYNTAX",
+      "JSON_SCHEMA",
+      "ARCHIVE_PATH_VALIDATION",
+      "PATH_TRAVERSAL_PROTECTION",
+      "ARCHIVE_ENTRY_ID_UNIQUENESS",
+      "SOURCE_FILE_EXISTENCE",
+      "ARCHIVE_FILE_EXISTENCE",
+      "CHECKSUM_FORMAT_VALIDATION",
+      "CHECKSUM_VERIFICATION",
+      "ACADEMIC_YEAR_VALIDATION",
+      "ARCHIVE_MANIFEST_VALIDATION",
+      "SOURCE_PROVENANCE_VALIDATION",
+      "DUPLICATE_ARCHIVE_DETECTION",
+      "PRIVACY_VALIDATION",
+      "RESTORATION_INTEGRITY_VALIDATION"
+    ],
+    "publish_on_validation_failure": false
+  },
+  "audit": {
+    "enabled": true,
+    "record_archive_creation": true,
+    "record_archive_modification": true,
+    "record_archive_validation": true,
+    "record_restoration": true,
+    "record_quarantine": true,
+    "record_deletion_attempts": true,
+    "require_actor_identifier": true,
+    "require_timestamp": true,
+    "require_operation_reason": true,
+    "log_file": "audit/archive-audit.json"
+  },
+  "governance": {
+    "archive_policy": "MO-ARCHIVE-POLICY-001",
+    "require_version_control": true,
+    "require_source_traceability": true,
+    "require_change_approval": true,
+    "preserve_historical_versions": true,
+    "prohibit_silent_replacement": true,
+    "prohibit_fabricated_archive_records": true,
+    "prohibit_unverified_historical_data": true
+  },
+  "release": {
+    "release_tag": "archive-index-v2.0.0",
+    "release_date": null,
+    "commit": null,
+    "build_id": null,
+    "release_status": "configured"
+  },
+  "last_updated": null
 }

@@ -1,66 +1,189 @@
 {
+  "$schema": "./schemas/start-report.schema.json",
   "schema_version": "1.0.0",
-  "report_type": "local_agent_startup",
-  "generated_at": "2026-12-15T00:00:00.000Z",
-  "agent": {
-    "name": "medorbits-local-agent",
-    "version": "1.0.0",
-    "instance_id": null
-  },
-  "session": {
-    "id": null,
-    "started_at": null
-  },
-  "runtime": {
-    "environment": "development",
-    "platform": null,
-    "architecture": null,
-    "node_version": null,
-    "process_id": null,
-    "working_directory": null
-  },
-  "startup_result": {
-    "status": "pending",
+  "report_type": "startup",
+  "report_status": "not_generated",
+  "generated_at": null,
+
+  "startup": {
+    "attempt_id": null,
+    "status": "not_checked",
     "started_at": null,
     "completed_at": null,
     "duration_ms": null,
-    "exit_code": null
+    "process_id": null,
+    "session_id": null,
+    "instance_id": null,
+    "hostname": null,
+    "environment": null,
+    "application_version": null,
+    "node_version": null,
+    "platform": null,
+    "architecture": null
   },
-  "checks": {
-    "configuration": {
-      "status": "pending",
-      "message": null
+
+  "configuration": {
+    "status": "not_checked",
+    "source": null,
+    "loaded_at": null,
+    "validation_status": "not_checked",
+    "required_variables": {
+      "status": "not_checked",
+      "total": null,
+      "present": null,
+      "missing": null,
+      "missing_names": []
     },
-    "filesystem": {
-      "status": "pending",
-      "message": null
+    "settings": {
+      "host": null,
+      "port": null,
+      "log_level": null,
+      "request_timeout_ms": null,
+      "shutdown_timeout_ms": null,
+      "max_requests_per_socket": null,
+      "max_header_size_bytes": null
     },
-    "dependencies": {
-      "status": "pending",
-      "message": null
-    },
-    "network": {
-      "status": "pending",
-      "message": null
-    },
-    "services": {
-      "status": "pending",
-      "message": null
+    "secrets_exposed": false,
+    "warnings": [],
+    "errors": []
+  },
+
+  "initialization": {
+    "status": "not_checked",
+    "checks": [
+      {
+        "name": "runtime_compatibility",
+        "status": "not_checked",
+        "required": true,
+        "started_at": null,
+        "completed_at": null,
+        "duration_ms": null,
+        "details": null,
+        "error_code": null
+      },
+      {
+        "name": "runtime_directory",
+        "status": "not_checked",
+        "required": true,
+        "started_at": null,
+        "completed_at": null,
+        "duration_ms": null,
+        "details": null,
+        "error_code": null
+      },
+      {
+        "name": "log_directory",
+        "status": "not_checked",
+        "required": true,
+        "started_at": null,
+        "completed_at": null,
+        "duration_ms": null,
+        "details": null,
+        "error_code": null
+      },
+      {
+        "name": "log_file_access",
+        "status": "not_checked",
+        "required": true,
+        "started_at": null,
+        "completed_at": null,
+        "duration_ms": null,
+        "details": null,
+        "error_code": null
+      },
+      {
+        "name": "instance_lock",
+        "status": "not_checked",
+        "required": true,
+        "started_at": null,
+        "completed_at": null,
+        "duration_ms": null,
+        "details": null,
+        "error_code": null
+      },
+      {
+        "name": "pid_file",
+        "status": "not_checked",
+        "required": true,
+        "started_at": null,
+        "completed_at": null,
+        "duration_ms": null,
+        "details": null,
+        "error_code": null
+      },
+      {
+        "name": "http_server",
+        "status": "not_checked",
+        "required": true,
+        "started_at": null,
+        "completed_at": null,
+        "duration_ms": null,
+        "details": null,
+        "error_code": null
+      }
+    ],
+    "checks_total": 7,
+    "checks_passed": null,
+    "checks_failed": null,
+    "checks_skipped": null
+  },
+
+  "service": {
+    "status": "not_checked",
+    "name": "MedOrbits Local Agent",
+    "host": null,
+    "port": null,
+    "address": null,
+    "endpoints": {
+      "health": {
+        "path": "/health",
+        "status": "not_checked",
+        "verified_at": null,
+        "response_time_ms": null
+      },
+      "ready": {
+        "path": "/ready",
+        "status": "not_checked",
+        "verified_at": null,
+        "response_time_ms": null
+      },
+      "status": {
+        "path": "/status",
+        "status": "not_checked",
+        "verified_at": null,
+        "response_time_ms": null
+      }
     }
   },
-  "services": [],
-  "warnings": [],
-  "errors": [],
-  "summary": {
-    "checks_total": 5,
-    "checks_passed": 0,
-    "checks_failed": 0,
-    "checks_skipped": 0,
-    "warnings_count": 0,
-    "errors_count": 0
+
+  "warnings": {
+    "count": null,
+    "items": []
   },
-  "artifacts": {
-    "startup_log": ".medorbits-local-agent/logs/start.log.jsonl"
+
+  "errors": {
+    "count": null,
+    "items": []
   },
-  "metadata": {}
+
+  "final_result": {
+    "status": "not_checked",
+    "startup_successful": null,
+    "required_checks_passed": null,
+    "failure_stage": null,
+    "failure_code": null,
+    "failure_reason": null
+  },
+
+  "source_metadata": {
+    "source_type": "live_startup_checks",
+    "source_files": [
+      "logs/start.log.jsonl"
+    ],
+    "source_available": false,
+    "source_completeness": "not_checked",
+    "records_scanned": null,
+    "records_validated": null,
+    "records_rejected": null
+  }
 }

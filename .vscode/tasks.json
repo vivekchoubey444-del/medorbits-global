@@ -6,41 +6,101 @@
       "type": "shell",
       "command": "npm ci",
       "group": "build",
-      "problemMatcher": []
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "clear": true
+      }
+    },
+    {
+      "label": "MedOrbits: Install Development Dependencies",
+      "type": "shell",
+      "command": "npm install",
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared"
+      }
     },
     {
       "label": "MedOrbits: Development Server",
       "type": "shell",
       "command": "npm run dev",
       "isBackground": true,
-      "problemMatcher": []
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true
+      }
     },
     {
       "label": "MedOrbits: Production Server",
       "type": "shell",
       "command": "npm start",
       "isBackground": true,
-      "problemMatcher": []
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true
+      }
     },
     {
       "label": "MedOrbits: Build",
       "type": "shell",
       "command": "npm run build",
-      "group": "build",
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "MedOrbits: Production Build",
+      "type": "shell",
+      "command": "npm run build:production",
+      "problemMatcher": []
+    },
+    {
+      "label": "MedOrbits: Clean Build",
+      "type": "shell",
+      "command": "npm run clean",
       "problemMatcher": []
     },
     {
       "label": "MedOrbits: Lint",
       "type": "shell",
       "command": "npm run lint",
-      "group": "test",
+      "group": {
+        "kind": "test",
+        "isDefault": true
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "MedOrbits: Fix Lint Issues",
+      "type": "shell",
+      "command": "npm run lint:fix",
+      "problemMatcher": []
+    },
+    {
+      "label": "MedOrbits: Format",
+      "type": "shell",
+      "command": "npm run format",
       "problemMatcher": []
     },
     {
       "label": "MedOrbits: Format Check",
       "type": "shell",
       "command": "npm run format:check",
-      "group": "test",
+      "problemMatcher": []
+    },
+    {
+      "label": "MedOrbits: Type Check",
+      "type": "shell",
+      "command": "npm run typecheck",
       "problemMatcher": []
     },
     {
@@ -51,10 +111,51 @@
       "problemMatcher": []
     },
     {
+      "label": "MedOrbits: Unit Tests",
+      "type": "shell",
+      "command": "npm run test:unit",
+      "problemMatcher": []
+    },
+    {
+      "label": "MedOrbits: Integration Tests",
+      "type": "shell",
+      "command": "npm run test:integration",
+      "problemMatcher": []
+    },
+    {
+      "label": "MedOrbits: API Tests",
+      "type": "shell",
+      "command": "npm run test:api",
+      "problemMatcher": []
+    },
+    {
+      "label": "MedOrbits: Database Tests",
+      "type": "shell",
+      "command": "npm run test:database",
+      "problemMatcher": []
+    },
+    {
+      "label": "MedOrbits: E2E Tests",
+      "type": "shell",
+      "command": "npm run test:e2e",
+      "problemMatcher": []
+    },
+    {
+      "label": "MedOrbits: Coverage",
+      "type": "shell",
+      "command": "npm run test:coverage",
+      "problemMatcher": []
+    },
+    {
       "label": "MedOrbits: Security Audit",
       "type": "shell",
-      "command": "npm audit",
-      "group": "test",
+      "command": "npm audit --audit-level=high",
+      "problemMatcher": []
+    },
+    {
+      "label": "MedOrbits: Production Dependency Audit",
+      "type": "shell",
+      "command": "npm audit --omit=dev --audit-level=high",
       "problemMatcher": []
     },
     {
@@ -64,9 +165,21 @@
       "problemMatcher": []
     },
     {
+      "label": "MedOrbits: Dependency Metadata",
+      "type": "shell",
+      "command": "npm outdated",
+      "problemMatcher": []
+    },
+    {
       "label": "MedOrbits: JSON Validation",
       "type": "shell",
       "command": "python scripts/validate_json.py",
+      "problemMatcher": []
+    },
+    {
+      "label": "MedOrbits: JSON Schema Validation",
+      "type": "shell",
+      "command": "python scripts/validate_json_schema.py",
       "problemMatcher": []
     },
     {
@@ -76,28 +189,211 @@
       "problemMatcher": []
     },
     {
+      "label": "MedOrbits: Python Lint",
+      "type": "shell",
+      "command": "python -m ruff check .",
+      "problemMatcher": []
+    },
+    {
+      "label": "MedOrbits: Python Format Check",
+      "type": "shell",
+      "command": "python -m black --check .",
+      "problemMatcher": []
+    },
+    {
+      "label": "MedOrbits: Python Tests",
+      "type": "shell",
+      "command": "python -m pytest -q",
+      "problemMatcher": []
+    },
+    {
+      "label": "MedOrbits: Python Security Audit",
+      "type": "shell",
+      "command": "python -m pip_audit",
+      "problemMatcher": []
+    },
+    {
+      "label": "MedOrbits: HTML Validation",
+      "type": "shell",
+      "command": "node tools/validate-html.js",
+      "problemMatcher": []
+    },
+    {
+      "label": "MedOrbits: HTML Strict Validation",
+      "type": "shell",
+      "command": "node tools/validate-html.js --strict",
+      "problemMatcher": []
+    },
+    {
+      "label": "MedOrbits: Shell Syntax Validation",
+      "type": "shell",
+      "command": "bash tools/validate-shell.sh",
+      "problemMatcher": []
+    },
+    {
+      "label": "MedOrbits: ShellCheck Audit",
+      "type": "shell",
+      "command": "shellcheck --severity=style scripts/*.sh tools/*.sh",
+      "problemMatcher": []
+    },
+    {
+      "label": "MedOrbits: YAML Validation",
+      "type": "shell",
+      "command": "npx --no-install prettier --check \"**/*.{yml,yaml}\"",
+      "problemMatcher": []
+    },
+    {
+      "label": "MedOrbits: Workflow Validation",
+      "type": "shell",
+      "command": "actionlint",
+      "problemMatcher": []
+    },
+    {
+      "label": "MedOrbits: Database Migration Status",
+      "type": "shell",
+      "command": "npm run db:migrate:status",
+      "problemMatcher": []
+    },
+    {
+      "label": "MedOrbits: Database Migration",
+      "type": "shell",
+      "command": "npm run db:migrate",
+      "problemMatcher": []
+    },
+    {
+      "label": "MedOrbits: Database Migration Rollback",
+      "type": "shell",
+      "command": "npm run db:migrate:rollback",
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true
+      }
+    },
+    {
+      "label": "MedOrbits: Database Health Check",
+      "type": "shell",
+      "command": "npm run db:health",
+      "problemMatcher": []
+    },
+    {
+      "label": "MedOrbits: API Documentation Validation",
+      "type": "shell",
+      "command": "npm run openapi:validate",
+      "problemMatcher": []
+    },
+    {
+      "label": "MedOrbits: Accessibility Audit",
+      "type": "shell",
+      "command": "npm run test:a11y",
+      "problemMatcher": []
+    },
+    {
+      "label": "MedOrbits: Performance Audit",
+      "type": "shell",
+      "command": "npm run test:performance",
+      "problemMatcher": []
+    },
+    {
+      "label": "MedOrbits: License Audit",
+      "type": "shell",
+      "command": "npm run license:check",
+      "problemMatcher": []
+    },
+    {
+      "label": "MedOrbits: Repository Inventory",
+      "type": "shell",
+      "command": "python scripts/repository_inventory.py",
+      "problemMatcher": []
+    },
+    {
+      "label": "MedOrbits: Git Working Tree",
+      "type": "shell",
+      "command": "git status --short",
+      "problemMatcher": []
+    },
+    {
+      "label": "MedOrbits: Git Secret Scan",
+      "type": "shell",
+      "command": "gitleaks git --redact",
+      "problemMatcher": []
+    },
+    {
+      "label": "MedOrbits: Full Security Scan",
+      "type": "shell",
+      "command": "npm run security:scan",
+      "problemMatcher": []
+    },
+    {
       "label": "MedOrbits: Repository Validation",
       "dependsOrder": "sequence",
       "dependsOn": [
         "MedOrbits: Lint",
         "MedOrbits: Format Check",
+        "MedOrbits: Type Check",
         "MedOrbits: Run Tests",
-        "MedOrbits: JSON Validation"
+        "MedOrbits: JSON Validation",
+        "MedOrbits: HTML Validation"
       ],
-      "group": "test"
+      "group": "test",
+      "problemMatcher": []
+    },
+    {
+      "label": "MedOrbits: Python Quality Check",
+      "dependsOrder": "sequence",
+      "dependsOn": [
+        "MedOrbits: Python Validation",
+        "MedOrbits: Python Lint",
+        "MedOrbits: Python Format Check",
+        "MedOrbits: Python Tests"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "MedOrbits: Database Quality Check",
+      "dependsOrder": "sequence",
+      "dependsOn": [
+        "MedOrbits: Database Health Check",
+        "MedOrbits: Database Migration Status"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "MedOrbits: Security Quality Check",
+      "dependsOrder": "sequence",
+      "dependsOn": [
+        "MedOrbits: Security Audit",
+        "MedOrbits: Production Dependency Audit",
+        "MedOrbits: Python Security Audit",
+        "MedOrbits: Git Secret Scan",
+        "MedOrbits: Full Security Scan"
+      ],
+      "problemMatcher": []
     },
     {
       "label": "MedOrbits: Full Quality Check",
       "dependsOrder": "sequence",
       "dependsOn": [
-        "MedOrbits: Lint",
-        "MedOrbits: Format Check",
-        "MedOrbits: Run Tests",
-        "MedOrbits: JSON Validation",
-        "MedOrbits: Python Validation",
-        "MedOrbits: Security Audit"
+        "MedOrbits: Repository Validation",
+        "MedOrbits: Python Quality Check",
+        "MedOrbits: Security Quality Check",
+        "MedOrbits: Workflow Validation",
+        "MedOrbits: API Documentation Validation"
       ],
-      "group": "build"
+      "group": "build",
+      "problemMatcher": []
+    },
+    {
+      "label": "MedOrbits: Release Readiness",
+      "dependsOrder": "sequence",
+      "dependsOn": [
+        "MedOrbits: Full Quality Check",
+        "MedOrbits: Production Build",
+        "MedOrbits: Dependency Validation",
+        "MedOrbits: Database Quality Check"
+      ],
+      "problemMatcher": []
     }
   ]
 }

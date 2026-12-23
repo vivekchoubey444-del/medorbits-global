@@ -7,23 +7,27 @@ PULL REQUEST & TECHNICAL REVIEW STANDARD
 
 DOCUMENT CONTROL
 -——————————————————————————
-Document ID          : MO-GOV-PR-001
-Document Version     : 4.0.0
-Document Status      : ACTIVE TEMPLATE — REPOSITORY APPROVAL REQUIRED
+Document ID           : MO-GOV-PR-001
+Document Version      : 5.0.0
+Document Status       : PROPOSED TEMPLATE - REPOSITORY APPROVAL REQUIRED
 Document Classification: INTERNAL | ENGINEERING GOVERNANCE
-Policy Owner         : MedOrbits Engineering
-Applies To           : Contributors, Maintainers and Authorized Reviewers
-Review Domains       : Engineering | Security | Quality | Privacy | Governance
-Repository           : https://github.com/vivekchoubey444-del/MedOrbits
-Website              : https://medorbits.in
-Effective Date       : Upon adoption
-Review Cycle         : Annual and following material governance changes
+Policy Owner          : MedOrbits Engineering
+Applies To            : Contributors, Maintainers and Authorized Reviewers
+Review Domains        : Engineering | Security | Quality | Privacy | Governance
+Repository            : https://github.com/vivekchoubey444-del/MedOrbits
+Website               : https://medorbits.in
+Effective Date        : Upon formal adoption
+Review Cycle          : Annual and following material governance changes
+Last Updated          : 2026-12-22
 
 IMPORTANT
 -——————————————————————————
-This template is a review and documentation standard. It does not
-independently enforce branch protection, approvals, CI requirements,
-deployment permissions, or production change authorization.
+This template is a review and documentation standard. It does not independently
+enforce branch protection, approvals, CI requirements, deployment permissions,
+production change authorization, or repository access controls.
+
+A checklist entry is not evidence that an action was completed. Evidence must
+be supplied where applicable.
 
 ===============================================================================
 END OF DOCUMENT CONTROL
@@ -39,13 +43,16 @@ END OF DOCUMENT CONTROL
 | Document attribute | Details |
 |—|—|
 | Policy reference | `MO-GOV-PR-001` |
-| Template version | `4.0.0` |
+| Template version | `5.0.0` |
 | Classification | Internal — Engineering Governance |
 | Policy owner | MedOrbits Engineering |
 | Applies to | Contributors, maintainers and authorized reviewers |
 | Review domains | Engineering, Security, Quality, Privacy and Governance |
 | Repository | [MedOrbits GitHub](https://github.com/vivekchoubey444-del/MedOrbits) |
 | Official website | [medorbits.in](https://medorbits.in) |
+| Effective date | Upon formal adoption |
+| Review cycle | Annual and following material governance changes |
+| Status | Proposed — repository approval required |
 
 —
 
@@ -62,11 +69,17 @@ Before requesting review, the author must:
 7. Disclose breaking changes and migration requirements.
 8. Avoid committing credentials, private keys or confidential personal information.
 9. Provide sufficient evidence to support the requested review.
-10. Ensure the implementation is ready for the applicable review process.
+10. Identify affected services, components and dependencies.
+11. Document any required configuration or environment changes.
+12. Identify rollback or recovery requirements for material changes.
+13. Request the appropriate reviewers for the change’s risk classification.
+14. Ensure the implementation is ready for the applicable review process.
 
-**Submission integrity:** A configured workflow, an expected result, or a successful local command does not establish that a separate CI or production validation has passed.
+**Submission integrity:** A configured workflow, an expected result, a successful local command, or a checked checklist item does not establish that a separate CI or production validation has passed.
 
 Incomplete submissions may be returned for clarification.
+
+**Review authority:** The applicable repository protection rules, required approvals and authorized maintainer decisions remain authoritative.
 
 —
 
@@ -85,6 +98,8 @@ Incomplete submissions may be returned for clarification.
 | Related milestone | <!— Milestone, if applicable —> |
 | Target release | <!— Release version, if applicable —> |
 | Submission date | <!— YYYY-MM-DD —> |
+| Related commit SHA | <!— Commit SHA —> |
+| Change request reference | <!— Reference, if applicable —> |
 
 ## 1.2 Executive change summary
 
@@ -99,6 +114,10 @@ Incomplete submissions may be returned for clarification.
 **Expected result**
 
 <!— State the observable outcome after successful integration. —>
+
+**Affected users or systems**
+
+<!— Identify affected users, services, modules, APIs or workflows. —>
 
 ## 1.3 Change classification
 
@@ -124,6 +143,7 @@ Select all applicable categories.
 - [ ] Test coverage improvement
 - [ ] Breaking change
 - [ ] Revert
+- [ ] Emergency change
 - [ ] Other
 
 ## 1.4 Change risk classification
@@ -132,16 +152,22 @@ Select the highest reasonably applicable risk level.
 
 | Level | Classification | Description |
 |—|—|—|
-| L1 | Low | Isolated change with limited impact |
+| L1 | Low | Isolated change with limited impact and straightforward rollback |
 | L2 | Medium | Multiple components or workflows affected |
-| L3 | High | Critical functionality, data, authentication or infrastructure affected |
-| L4 | Critical | Potential major security compromise, data integrity failure or service disruption |
+| L3 | High | Critical functionality, data, authentication, integrations or infrastructure affected |
+| L4 | Critical | Potential major security compromise, data integrity failure or significant service disruption |
 
 **Selected classification:** <!— L1 / L2 / L3 / L4 —>
 
 **Risk justification:**
 
 <!— Explain affected assets, scope, potential impact and mitigation. —>
+
+**Risk assessment owner:**
+
+**Required reviewer expertise:**
+
+<!— Security, database, infrastructure, frontend, backend, privacy, etc. —>
 
 —
 
@@ -158,6 +184,8 @@ Select the highest reasonably applicable risk level.
 - Related incident:
 - Related security advisory:
 - Related change request:
+- Related release:
+- Related documentation:
 
 ## 2.2 Requirement coverage
 
@@ -171,12 +199,29 @@ Select the highest reasonably applicable risk level.
 - [ ] Functional requirements addressed.
 - [ ] Relevant non-functional requirements considered.
 - [ ] Acceptance criteria are verifiable.
+- [ ] Requirements are traceable to implementation.
 - [ ] Known exclusions are documented.
 - [ ] Outstanding requirements are identified.
+- [ ] Relevant regression scenarios are considered.
+- [ ] Dependencies and assumptions are documented.
 
 **Traceability notes:**
 
 <!— Explain incomplete requirements, dependencies or deviations. —>
+
+## 2.4 Scope boundaries
+
+**Included in this change:**
+
+<!— Identify work covered by this PR. —>
+
+**Excluded from this change:**
+
+<!— Identify intentionally deferred work. —>
+
+**Related follow-up work:**
+
+<!— Link related issues or tasks. —>
 
 —
 
@@ -207,6 +252,10 @@ Select the highest reasonably applicable risk level.
 
 <!— List removals or N/A. —>
 
+**Implementation assumptions:**
+
+<!— Document material assumptions. —>
+
 ## 3.3 Technical impact
 
 - [ ] No architectural changes.
@@ -219,6 +268,9 @@ Select the highest reasonably applicable risk level.
 - [ ] Data flow modified.
 - [ ] Authentication or authorization flow modified.
 - [ ] Background processing or scheduled jobs modified.
+- [ ] Event processing modified.
+- [ ] Logging or monitoring modified.
+- [ ] Infrastructure or deployment architecture modified.
 - [ ] Other.
 
 **Technical explanation:**
@@ -233,6 +285,7 @@ Select the highest reasonably applicable risk level.
 - [ ] Existing API behavior modified.
 - [ ] Breaking API/interface change.
 - [ ] Internal-only change.
+- [ ] Event or message contract changed.
 
 | Interface / Endpoint | Previous behavior | New behavior | Compatibility |
 |—|—|—|—|
@@ -246,11 +299,31 @@ Select the highest reasonably applicable risk level.
 
 <!— Document affected clients and services. —>
 
+## 3.5 Code quality and maintainability
+
+- [ ] Naming conventions followed.
+- [ ] Existing project conventions followed.
+- [ ] Functions and modules have clear responsibilities.
+- [ ] Duplicate logic avoided or justified.
+- [ ] Error handling is appropriate.
+- [ ] Resource cleanup is handled.
+- [ ] Unnecessary complexity avoided.
+- [ ] Public interfaces are documented.
+- [ ] No unrelated changes included.
+- [ ] No temporary debugging code remains.
+- [ ] No dead or unreachable code introduced without justification.
+
+**Maintainability notes:**
+
+<!— Describe relevant trade-offs or known limitations. —>
+
 —
 
 # 04. TESTING AND VALIDATION EVIDENCE
 
 **Evidence requirement:** Only checks actually executed may be marked complete.
+
+A test result must identify the environment, command or workflow, execution outcome and relevant evidence reference.
 
 ## 4.1 Validation checklist
 
@@ -262,7 +335,9 @@ Select the highest reasonably applicable risk level.
 - [ ] Integration tests executed.
 - [ ] End-to-end tests added or updated.
 - [ ] End-to-end tests executed.
+- [ ] Regression tests added or updated.
 - [ ] Regression tests executed.
+- [ ] Negative and failure-path tests considered.
 
 ### Code quality
 
@@ -271,12 +346,15 @@ Select the highest reasonably applicable risk level.
 - [ ] Type checking completed, if configured.
 - [ ] Build completed.
 - [ ] Static analysis completed, if applicable.
+- [ ] CodeQL analysis completed, if applicable.
+- [ ] Repository-specific validation completed.
 
 ### Data and interface validation
 
 - [ ] JSON/schema validation completed.
 - [ ] API validation completed.
 - [ ] Database validation completed.
+- [ ] Migration validation completed, if applicable.
 - [ ] Repository validation completed.
 - [ ] Dependency validation completed.
 
@@ -284,8 +362,11 @@ Select the highest reasonably applicable risk level.
 
 - [ ] Security scanning completed.
 - [ ] Dependency audit completed.
+- [ ] Secret scanning completed, if applicable.
 - [ ] Manual testing completed.
 - [ ] Deployment validation completed, if applicable.
+- [ ] Health checks completed, if applicable.
+- [ ] Monitoring implications reviewed.
 - [ ] Not applicable — explanation provided.
 
 ## 4.2 Commands actually executed
@@ -293,7 +374,7 @@ Select the highest reasonably applicable risk level.
 Record exact commands. Remove examples that were not executed.
 
 ```bash
-# Examples only — replace with commands actually executed.
+# Examples only - replace with commands actually executed.
 
 npm ci
 npm test
@@ -314,11 +395,13 @@ npm run build
 | Unit tests | <!— Passed / Failed / Skipped / N/A —> | <!— Link or log —> |
 | Integration tests | <!— Result —> | <!— Evidence —> |
 | E2E tests | <!— Result —> | <!— Evidence —> |
+| Regression tests | <!— Result —> | <!— Evidence —> |
 | Lint | <!— Result —> | <!— Evidence —> |
 | Formatting | <!— Result —> | <!— Evidence —> |
 | Type checking | <!— Result —> | <!— Evidence —> |
 | Build | <!— Result —> | <!— Evidence —> |
 | Security scan | <!— Result —> | <!— Evidence —> |
+| Dependency audit | <!— Result —> | <!— Evidence —> |
 | Database validation | <!— Result —> | <!— Evidence —> |
 | Repository validation | <!— Result —> | <!— Evidence —> |
 
@@ -337,6 +420,7 @@ npm run build
 - CI workflow run:
 - Test report:
 - Build artifact or log:
+- Security report:
 - Additional evidence:
 
 ## 4.4 Test environment
@@ -351,11 +435,29 @@ npm run build
 | Database | <!— Engine/version or N/A —> |
 | Browser/device | <!— Version or N/A —> |
 | Environment type | <!— Local / CI / Staging / Other —> |
+| Test execution date | <!— YYYY-MM-DD —> |
 
 ## 4.5 Validation limitations
 
 <!— Identify mocked services, unavailable dependencies, incomplete coverage,
 environment restrictions and checks that remain outstanding. —>
+
+## 4.6 CI verification
+
+- [ ] Required CI workflows passed.
+- [ ] Required CI workflows failed.
+- [ ] Required CI workflows are still running.
+- [ ] Required CI workflows were skipped.
+- [ ] No CI workflow is configured for this change.
+- [ ] Not applicable — explanation provided.
+
+**Workflow run reference:**
+
+**Commit SHA tested:**
+
+**Required checks not completed:**
+
+**CI limitations:**
 
 —
 
@@ -383,6 +485,7 @@ environment restrictions and checks that remain outstanding. —>
 - [ ] Error handling does not disclose sensitive internals.
 - [ ] No unauthorized external data transmission introduced.
 - [ ] Applicable SECURITY.md requirements reviewed.
+- [ ] Threat model considered for material changes.
 - [ ] Not applicable — explanation provided.
 
 ## 5.2 Privacy review
@@ -394,6 +497,8 @@ environment restrictions and checks that remain outstanding. —>
 - [ ] Data deletion implications reviewed.
 - [ ] Sensitive information excluded from test fixtures.
 - [ ] Third-party data sharing reviewed.
+- [ ] User consent and notice implications reviewed, if applicable.
+- [ ] Data minimization considered.
 - [ ] Not applicable — explanation provided.
 
 ## 5.3 Security impact declaration
@@ -404,11 +509,22 @@ environment restrictions and checks that remain outstanding. —>
 
 **Sensitive information involved:**
 
+**Threats considered:**
+
 **Mitigation or compensating controls:**
 
 **Security review reference:**
 
 **Outstanding security concerns:**
+
+## 5.4 Security finding disposition
+
+| Finding ID | Severity | Description | Disposition | Reference |
+|—|—|—|—|—|
+| <!— ID —> | <!— Severity —> | <!— Description —> | <!— Fixed / Accepted / Pending —> | <!— Reference —> |
+
+<!— Do not expose exploitable details or sensitive vulnerability information
+in public PR descriptions. Use approved private reporting channels where needed. —>
 
 —
 
@@ -429,6 +545,8 @@ Complete this section when database structures, migrations, queries, stored data
 - [ ] Query or transaction logic changed.
 - [ ] Data transformation or backfill added.
 - [ ] Seed or fixture data changed.
+- [ ] Database access or permissions changed.
+- [ ] Backup or retention behavior changed.
 
 ## 6.2 Database validation
 
@@ -442,6 +560,8 @@ Complete this section when database structures, migrations, queries, stored data
 - [ ] Backup and recovery implications considered.
 - [ ] Referential integrity reviewed.
 - [ ] Concurrent access implications considered.
+- [ ] Query performance considered.
+- [ ] Locking and downtime implications considered.
 - [ ] Not applicable — explanation provided.
 
 ## 6.3 Migration record
@@ -460,6 +580,16 @@ Complete this section when database structures, migrations, queries, stored data
 **Data integrity considerations:**
 
 <!— Describe consistency, constraints, transactions and backfills. —>
+
+## 6.4 Data protection
+
+- [ ] No production data copied into development fixtures.
+- [ ] No actual personal data included in test records.
+- [ ] Data access permissions reviewed.
+- [ ] Sensitive fields protected appropriately.
+- [ ] Data migration minimizes exposure.
+- [ ] Retention and deletion implications reviewed.
+- [ ] Not applicable — explanation provided.
 
 —
 
@@ -483,6 +613,9 @@ Complete for frontend, navigation, forms, interface or user-facing changes.
 - [ ] Browser compatibility considered.
 - [ ] Horizontal overflow checked.
 - [ ] Text readability and contrast reviewed.
+- [ ] Interactive states reviewed.
+- [ ] Destructive actions have appropriate confirmation.
+- [ ] Not applicable — explanation provided.
 
 ## 7.2 Accessibility checklist
 
@@ -549,6 +682,18 @@ Complete for frontend, navigation, forms, interface or user-facing changes.
 
 **Scalability implications:**
 
+## 8.3 Resilience and failure handling
+
+- [ ] Timeout behavior reviewed.
+- [ ] Retry behavior reviewed.
+- [ ] Failure recovery reviewed.
+- [ ] External service failure behavior reviewed.
+- [ ] Graceful degradation considered.
+- [ ] Resource exhaustion considered.
+- [ ] Duplicate request handling considered.
+- [ ] Idempotency considered where applicable.
+- [ ] Not applicable — explanation provided.
+
 —
 
 # 09. CONFIGURATION, DEPENDENCIES AND DEPLOYMENT
@@ -563,6 +708,8 @@ Complete for frontend, navigation, forms, interface or user-facing changes.
 - [ ] Runtime settings modified.
 - [ ] Secret-management requirements changed.
 - [ ] Feature flags introduced or modified.
+- [ ] Deployment configuration modified.
+- [ ] Not applicable — explanation provided.
 
 ## 9.2 Dependency impact
 
@@ -574,6 +721,8 @@ Complete for frontend, navigation, forms, interface or user-facing changes.
 - [ ] Lockfile updated.
 - [ ] Dependency license reviewed, if applicable.
 - [ ] Known vulnerability implications reviewed.
+- [ ] Transitive dependency changes reviewed.
+- [ ] Runtime compatibility reviewed.
 
 **Dependency details:**
 
@@ -592,6 +741,8 @@ Complete for frontend, navigation, forms, interface or user-facing changes.
 - [ ] External service integration changed.
 - [ ] Deployment instructions updated.
 - [ ] Rollback procedure reviewed.
+- [ ] Production configuration impact assessed.
+- [ ] Not applicable — explanation provided.
 
 ## 9.4 Environment variable register
 
@@ -615,6 +766,8 @@ Never include actual secret values.
 
 **Post-deployment verification:**
 
+**Responsible deployment role:**
+
 —
 
 # 10. DOCUMENTATION AND DEVELOPER EXPERIENCE
@@ -632,11 +785,21 @@ Never include actual secret values.
 - [ ] Operational documentation updated.
 - [ ] Migration instructions updated.
 - [ ] Comments and examples updated.
+- [ ] Configuration documentation updated.
 - [ ] No documentation changes required.
 
 **Documentation files changed:**
 
 **Additional developer instructions:**
+
+## 10.2 Developer experience
+
+- [ ] Local setup instructions remain valid.
+- [ ] Development scripts remain usable.
+- [ ] Test instructions remain accurate.
+- [ ] Tooling requirements documented.
+- [ ] New dependencies documented.
+- [ ] Troubleshooting guidance updated where needed.
 
 —
 
@@ -658,6 +821,16 @@ Never include actual secret values.
 **Deprecation timeline:**
 
 **Backward compatibility strategy:**
+
+## 11.2 Compatibility verification
+
+- [ ] Existing API consumers considered.
+- [ ] Existing database records considered.
+- [ ] Existing frontend routes considered.
+- [ ] Existing environment configurations considered.
+- [ ] Existing integrations considered.
+- [ ] Existing automated workflows considered.
+- [ ] Not applicable — explanation provided.
 
 —
 
@@ -688,6 +861,16 @@ Never include actual secret values.
 
 **Residual risk after mitigation:**
 
+## 12.5 Risk acceptance
+
+Where a risk remains unresolved, document the decision.
+
+| Risk ID | Residual risk | Accepting authority | Decision | Review date |
+|—|—|—|—|—|
+| <!— ID —> | <!— Risk —> | <!— Authorized role —> | <!— Accepted / Rejected / Pending —> | <!— Date —> |
+
+Risk acceptance must not be used to bypass mandatory security, legal or repository requirements.
+
 —
 
 # 13. AUTHOR DECLARATION
@@ -707,10 +890,16 @@ The author confirms that the following statements accurately represent the submi
 - [ ] I have followed the applicable MedOrbits Code of Conduct.
 - [ ] I understand that automated checks do not replace human review.
 - [ ] I understand that approval does not independently authorize production deployment.
+- [ ] I have disclosed relevant conflicts of interest, where applicable.
+- [ ] I have identified any required migration or configuration changes.
 
 **Author’s additional declaration:**
 
 <!— Add relevant qualifications or disclosures. —>
+
+**Author username:**
+
+**Declaration date:**
 
 —
 
@@ -727,6 +916,8 @@ For maintainers and authorized reviewers.
 - [ ] Tests and validation evidence reviewed.
 - [ ] Regression risks considered.
 - [ ] Documentation is sufficient.
+- [ ] Compatibility impact reviewed.
+- [ ] No unrelated or unexplained changes identified.
 
 ## 14.2 Security and privacy review
 
@@ -735,7 +926,9 @@ For maintainers and authorized reviewers.
 - [ ] Authentication and authorization reviewed.
 - [ ] Data exposure risks reviewed.
 - [ ] Dependencies reviewed.
+- [ ] Security findings dispositioned.
 - [ ] No unresolved blocking security concern.
+- [ ] Required security escalation completed, where applicable.
 
 ## 14.3 Data and infrastructure review
 
@@ -745,6 +938,7 @@ For maintainers and authorized reviewers.
 - [ ] Rollback strategy reviewed.
 - [ ] CI/CD impact reviewed.
 - [ ] Operational risks considered.
+- [ ] Configuration and secret-management implications reviewed.
 
 ## 14.4 Governance review
 
@@ -754,6 +948,7 @@ For maintainers and authorized reviewers.
 - [ ] No unresolved blocking issues.
 - [ ] Follow-up work documented.
 - [ ] Merge conditions satisfied.
+- [ ] Reviewer authority is appropriate for this change.
 
 ## 14.5 Reviewer observations
 
@@ -764,6 +959,8 @@ For maintainers and authorized reviewers.
 **Outstanding risks:**
 
 **Reviewer reference:**
+
+**Review date:**
 
 —
 
@@ -788,6 +985,8 @@ For maintainers and authorized reviewers.
 - [ ] Merge strategy complies with repository rules.
 - [ ] No unauthorized bypass of required protections.
 - [ ] Deployment responsibility identified, if applicable.
+- [ ] Required evidence is available.
+- [ ] Outstanding risks have an authorized disposition.
 
 ## 15.3 Approval record
 
@@ -797,11 +996,23 @@ For maintainers and authorized reviewers.
 | Review date | <!— YYYY-MM-DD —> |
 | Approval reference | <!— Review reference —> |
 | Merge authorization | <!— Approved / Pending / Rejected —> |
+| Merge strategy | <!— Merge / Squash / Rebase —> |
 | Merge commit | <!— Commit SHA —> |
+| Merged by | <!— GitHub username —> |
+| Merge date | <!— YYYY-MM-DD —> |
 
 Approval indicates acceptance under the applicable repository review process.
 
 It does not independently authorize production deployment, database migration, or production operations.
+
+## 15.4 Merge restrictions
+
+- A pull request must not be merged while mandatory checks are failing.
+- Required review approvals must not be bypassed without an authorized exception under repository policy.
+- Security-sensitive changes must receive the appropriate security review.
+- Database changes must have an adequately documented migration and recovery plan.
+- Unresolved critical risks must be escalated before merge.
+- Merge authorization must follow actual repository permissions and branch protection rules.
 
 —
 
@@ -820,6 +1031,19 @@ Complete when post-merge or deployment verification is required.
 - [ ] Release notes updated, if required.
 - [ ] No post-merge verification required.
 
+## 16.1 Post-merge verification record
+
+| Verification item | Result | Evidence |
+|—|—|—|
+| Merge status | <!— Result —> | <!— Reference —> |
+| CI status | <!— Result —> | <!— Reference —> |
+| Build status | <!— Result —> | <!— Reference —> |
+| Deployment status | <!— Result —> | <!— Reference —> |
+| Health check | <!— Result —> | <!— Reference —> |
+| Database status | <!— Result —> | <!— Reference —> |
+| Smoke test | <!— Result —> | <!— Reference —> |
+| Monitoring | <!— Result —> | <!— Reference —> |
+
 **Deployment or release reference:**
 
 **Verification evidence:**
@@ -828,24 +1052,90 @@ Complete when post-merge or deployment verification is required.
 
 **Outstanding actions:**
 
+## 16.2 Incident and rollback record
+
+Complete if post-merge verification identifies a material failure.
+
+**Incident reference:**
+
+**Observed impact:**
+
+**Rollback decision:**
+
+**Rollback execution reference:**
+
+**Recovery verification:**
+
+**Follow-up corrective action:**
+
 —
 
 # 17. FINAL SUBMISSION AND GOVERNANCE DECLARATION
 
-By submitting this pull request, the author confirms that the information provided is accurate to the best of their knowledge and that material limitations, failures, and risks have not knowingly been concealed.
+By submitting this pull request, the author confirms that the information provided is accurate to the best of their knowledge and that material limitations, failures and risks have not knowingly been concealed.
 
 The reviewer confirms that the review was conducted within their assigned authority and that any approval is based on the implementation and validation evidence available at the time of review.
 
-The repository’s applicable protection rules, required approvals, and CI checks remain authoritative.
+The repository’s applicable protection rules, required approvals and CI checks remain authoritative.
 
-## Submission completion
+## 17.1 Submission completion
 
 - [ ] All applicable sections completed.
 - [ ] Evidence and references supplied.
 - [ ] Outstanding risks disclosed.
 - [ ] Author declaration completed.
 - [ ] Required review requested.
+- [ ] Security and privacy review completed where applicable.
+- [ ] Migration and rollback details supplied where applicable.
 - [ ] Submission is ready for the applicable review process.
+
+## 17.2 Final status
+
+**Author submission status:**
+
+<!— Ready for review / Incomplete / Withdrawn —>
+
+**Reviewer status:**
+
+<!— Pending / Approved / Changes requested / Rejected —>
+
+**Merge status:**
+
+<!— Not merged / Merged / Blocked —>
+
+**Post-merge status:**
+
+<!— Not required / Pending / Verified / Failed —>
+
+—
+
+## DOCUMENT GOVERNANCE
+
+| Attribute | Details |
+|—|—|
+| Document ID | `MO-GOV-PR-001` |
+| Document version | `5.0.0` |
+| Policy owner | MedOrbits Engineering |
+| Classification | Internal — Engineering Governance |
+| Status | Proposed — Repository Approval Required |
+| Effective date | Upon formal adoption |
+| Review cycle | Annual and following material governance changes |
+| Last updated | 2026-12-22 |
+
+### Revision history
+
+| Version | Date | Description |
+|—|—|—|
+| 4.0.0 | Previous version | Original pull request and technical review standard |
+| 5.0.0 | 2026-12-22 | Retained the original 17-section structure; expanded evidence, security, privacy, database, deployment, risk, approval and post-merge controls; corrected Markdown and HTML comment syntax. |
+
+### Approval register
+
+| Approval role | Status | Reference |
+|—|—|—|
+| Engineering owner | Pending | <!— Reference —> |
+| Authorized maintainer | Pending | <!— Reference —> |
+| Repository governance | Pending | <!— Reference —> |
 
 —
 
@@ -855,7 +1145,7 @@ The repository’s applicable protection rules, required approvals, and CI check
 
 Engineering Change Management  
 Policy Reference: `MO-GOV-PR-001`  
-Template Version: `4.0.0`  
+Template Version: `5.0.0`  
 Document Classification: Internal — Engineering Governance
 
 **END OF CONTROLLED TEMPLATE**

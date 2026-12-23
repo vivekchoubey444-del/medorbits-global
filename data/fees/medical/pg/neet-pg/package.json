@@ -1,0 +1,94 @@
+{
+  "name": "@medorbits/neet-pg-fees",
+  "version": "3.2.2",
+  "private": true,
+  "license": "UNLICENSED",
+  "description": "MedOrbits Global NEET PG fee datasets covering counselling charges, fee-related cutoffs, financial eligibility, tuition fees, deposits, refunds and quota-wise financial information.",
+  "type": "module",
+  "engines": {
+    "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
+    "npm": ">=10.9.0"
+  },
+  "packageManager": "npm@10.9.0",
+  "scripts": {
+    "validate": "npm run validate:json && npm run validate:schemas && npm run validate:fees",
+    "validate:json": "node ../../../../tools/validate-json.js data/fees/medical/pg/neet-pg",
+    "validate:schemas": "node ../../../../tools/validate-schemas.js data/fees/medical/pg/neet-pg",
+    "validate:fees": "node ../../../../tools/validate-fees.js data/fees/medical/pg/neet-pg",
+    "validate:2026-27": "node ../../../../tools/validate-fees.js data/fees/medical/pg/neet-pg/2026-27",
+    "format": "prettier --write \"data/fees/medical/pg/neet-pg/**/*.json\"",
+    "format:check": "prettier --check \"data/fees/medical/pg/neet-pg/**/*.json\"",
+    "audit": "npm audit --omit=dev",
+    "check": "npm run validate && npm run format:check && npm run audit"
+  },
+  "medorbits": {
+    "project": "MedOrbits Global",
+    "projectVersion": "4.1.0",
+    "policy": "MO-FEES-MEDICAL-PG-NEET-PG-001",
+    "dataRoot": "data/fees/medical/pg/neet-pg",
+    "schemaRoot": "data/schemas",
+    "academicYears": [
+      {
+        "year": "2025-26",
+        "status": "historical",
+        "directory": "2025-26"
+      },
+      {
+        "year": "2026-27",
+        "status": "current_cycle",
+        "directory": "2026-27"
+      }
+    ],
+    "datasets": [
+      "counselling.json",
+      "cutoffs.json",
+      "eligibility.json",
+      "seat-matrix.json"
+    ],
+    "currency": "INR",
+    "examination": "NEET_PG",
+    "feeCategories": [
+      "COUNSELLING_REGISTRATION_FEE",
+      "NON_REFUNDABLE_REGISTRATION_FEE",
+      "REFUNDABLE_SECURITY_DEPOSIT",
+      "TUITION_FEE_DEPOSIT",
+      "ADMISSION_FEE",
+      "INSTITUTE_FEE",
+      "UNIVERSITY_FEE",
+      "DOCUMENT_VERIFICATION_FEE",
+      "ELIGIBILITY_CERTIFICATE_FEE",
+      "HOSTEL_FEE",
+      "MESS_FEE",
+      "OTHER"
+    ],
+    "dataGovernance": {
+      "requireOfficialSources": true,
+      "requireAcademicYear": true,
+      "requireVerificationStatus": true,
+      "requireSourceReferences": true,
+      "requireCurrencyForMonetaryValues": true,
+      "requireRefundRuleVerification": true,
+      "preserveRevisionHistory": true,
+      "allowFabricatedData": false,
+      "allowUnverifiedPublication": false,
+      "allowInventedFees": false,
+      "allowInventedCutoffs": false,
+      "allowInventedEligibilityThresholds": false,
+      "allowInventedSeatCounts": false
+    },
+    "dataSeparation": {
+      "educationDataRoot": "data/education/medical/pg/neet-pg",
+      "feeDataRoot": "data/fees/medical/pg/neet-pg",
+      "seatCountsStoredInFeeDataset": false,
+      "admissionRanksStoredInFeeDataset": false,
+      "academicEligibilityStoredInFeeDataset": false,
+      "feeAmountsStoredInEducationDataset": false
+    }
+  },
+  "devDependencies": {
+    "ajv": "^8.17.1",
+    "ajv-formats": "^3.0.1",
+    "check-jsonschema": "^0.35.0",
+    "prettier": "^3.6.2"
+  }
+}

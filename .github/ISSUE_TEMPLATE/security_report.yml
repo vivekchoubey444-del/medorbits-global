@@ -1,16 +1,21 @@
 # =============================================================================
-# MEDORBITS -- SECURITY REPORTING AND DISCLOSURE GUIDANCE
+# MEDORBITS GLOBAL
+# SECURITY REPORTING AND RESPONSIBLE DISCLOSURE GUIDANCE
 # =============================================================================
-# File        : /.github/ISSUE_TEMPLATE/security_report.yml
+# File        : .github/ISSUE_TEMPLATE/security_report.yml
 # Platform    : GitHub Issue Forms
-# Project     : MedOrbits
-# Version     : 2.0.0
-# Status      : ACTIVE
+# Project     : MedOrbits Global
+# Version     : 3.0.0
+# Policy      : MO-SECURITY-REPORT-001
+# Status      : Proposed Replacement -- Maintainer Verification Required
 #
 # PURPOSE
-#   Establish a professional security reporting entry point that directs
-#   security researchers and contributors to the appropriate private
-#   vulnerability disclosure channel.
+#   Establish a public-safe security reporting entry point for:
+#   - Security policy enquiries
+#   - Responsible disclosure guidance
+#   - Private reporting channel assistance
+#   - Non-sensitive security documentation improvements
+#   - Security governance and awareness recommendations
 #
 # SECURITY COVERAGE
 #   - Application and website security
@@ -18,30 +23,40 @@
 #   - API and service security
 #   - Database and data protection
 #   - Infrastructure and deployment security
-#   - Dependency and supply-chain security
+#   - Dependency and software supply-chain security
 #   - Privacy and information protection
 #   - Access control and permissions
 #   - File and document security
 #   - Security configuration and policies
+#   - CI/CD and repository security
 #
 # DISCLOSURE POLICY
-#   - This is a PUBLIC issue form.
+#   - This is a PUBLIC GitHub issue form.
 #   - Actual vulnerability details must be submitted privately.
-#   - No exploit instructions or proof-of-concept payloads are collected.
-#   - No credentials, personal information or confidential records
-#     should be submitted.
+#   - Do not collect exploit instructions or proof-of-concept payloads.
+#   - Do not request credentials, tokens or private keys.
+#   - Do not collect personal information or confidential records.
+#   - Do not use public comments for confidential follow-up.
 #
 # PRIVATE REPORTING
 #   https://github.com/vivekchoubey366-dot/MedOrbits/security/advisories/new
+#
+# SECURITY POLICY
+#   https://github.com/vivekchoubey366-dot/MedOrbits/blob/main/SECURITY.md
+#
+# IMPORTANT
+#   Private reporting availability depends on repository configuration.
+#   Verify GitHub Private Vulnerability Reporting before treating the
+#   linked facility as an operational reporting channel.
 #
 # =============================================================================
 
 name: "🔐 Security Reporting & Disclosure Guidance"
 
 description: >
-  Security policy enquiries, responsible disclosure guidance and
-  non-sensitive security documentation requests. Actual vulnerabilities
-  must be submitted through private vulnerability reporting.
+  Submit non-sensitive security policy enquiries, responsible disclosure
+  questions, security documentation feedback and private reporting
+  guidance requests. Actual vulnerabilities must be reported privately.
 
 title: "[SECURITY]: "
 
@@ -60,42 +75,64 @@ body:
   - type: markdown
     attributes:
       value: |
-        # MEDORBITS
+        # MEDORBITS GLOBAL
         ## Security Reporting and Responsible Disclosure
 
         Thank you for helping protect the confidentiality, integrity
         and availability of the MedOrbits platform.
 
         This form is intended exclusively for non-sensitive security
-        enquiries, policy clarification and documentation requests.
+        enquiries, policy clarification, responsible disclosure guidance
+        and documentation improvement requests.
 
-        <strong>IMPORTANT: THIS IS A PUBLIC GITHUB ISSUE FORM.</strong>
+        **IMPORTANT: THIS IS A PUBLIC GITHUB ISSUE FORM.**
 
-        Information submitted here may be publicly visible.
+        Information submitted here, including subsequent public comments,
+        may be visible to repository visitors and contributors.
 
-        ### Do not submit actual vulnerability details through this form.
+        **Do not submit actual vulnerability details through this form.**
 
-        If you have discovered a potential security vulnerability:
+        ### If you discover a potential security vulnerability
 
         1. Stop testing if further activity could affect real users,
            services or information.
         2. Do not access, modify, download or disclose another person's
-           information.
+           information without authorization.
         3. Do not publish exploit instructions, payloads, credentials,
            attack paths or proof-of-concept material.
         4. Do not perform testing that could disrupt production services.
-        5. Submit the vulnerability through the private reporting channel.
+        5. Do not attempt to bypass access controls or expand testing
+           beyond explicitly authorized scope.
+        6. Submit the vulnerability through an authorized private
+           reporting channel.
+
+        ### Never include in this public issue
+
+        - Vulnerability descriptions or exploitation steps.
+        - Proof-of-concept code, payloads or attack traces.
+        - Private endpoints, hostnames or internal IP addresses.
+        - Passwords, API keys, access tokens or session cookies.
+        - Private keys, database credentials or connection strings.
+        - Personal, student, applicant or patient information.
+        - Confidential screenshots, logs or uploaded evidence.
+        - Security scan results containing exploitable details.
+        - Confidential information belonging to other organizations.
 
         ### Private Security Reporting
 
-        https://github.com/vivekchoubey366-dot/MedOrbits/security/advisories/new
+        **[Open MedOrbits Private Vulnerability Reporting](https://github.com/vivekchoubey366-dot/MedOrbits/security/advisories/new)**
+
+        This facility is available only if GitHub Private Vulnerability
+        Reporting is enabled and accessible for the repository.
 
         ### Security Policy
 
-        https://github.com/vivekchoubey366-dot/MedOrbits/blob/main/SECURITY.md
+        **[Read the MedOrbits SECURITY.md](https://github.com/vivekchoubey366-dot/MedOrbits/blob/main/SECURITY.md)**
 
-        All actual vulnerability reports must follow the repository's
-        private disclosure and security response procedures.
+        If private reporting is unavailable, consult SECURITY.md for
+        an applicable alternative reporting method.
+
+        Do not use this public form to transmit confidential information.
 
   # ---------------------------------------------------------------------------
   # SECTION 02 -- REPORT CLASSIFICATION
@@ -107,7 +144,7 @@ body:
       label: "1. Security Enquiry Category"
       description: >
         Select the general purpose of your enquiry.
-        Do not include vulnerability details.
+        Do not include vulnerability details or technical attack information.
       options:
         - General Security Policy Enquiry
         - Responsible Disclosure Guidance
@@ -118,6 +155,7 @@ body:
         - Security Governance Enquiry
         - Security Compliance Documentation
         - Security Policy Clarification
+        - Security Process Recommendation
         - Other Non-Sensitive Security Enquiry
     validations:
       required: true
@@ -126,6 +164,7 @@ body:
     id: enquiry_type
     attributes:
       label: "2. Enquiry Type"
+      description: "Select the primary purpose of your security enquiry."
       options:
         - Policy Clarification
         - Disclosure Procedure
@@ -133,6 +172,7 @@ body:
         - Documentation Correction
         - Security Process Improvement
         - General Security Information
+        - Security Awareness Recommendation
         - Other
     validations:
       required: true
@@ -141,11 +181,15 @@ body:
     id: enquiry_priority
     attributes:
       label: "3. Enquiry Priority"
-      description: "Select the general priority of this non-sensitive enquiry."
+      description: >
+        Select the general priority of this non-sensitive enquiry.
+        This selection does not establish a security incident severity
+        or guaranteed response time.
       options:
         - High - Time-Sensitive Policy Enquiry
         - Normal - Standard Security Enquiry
         - Low - Documentation or General Recommendation
+      default: 1
     validations:
       required: true
 
@@ -159,7 +203,7 @@ body:
       label: "4. Security Domain"
       description: >
         Identify the broad security subject without describing
-        a suspected vulnerability or exploit.
+        a suspected vulnerability, exploit or implementation weakness.
       options:
         - Application Security
         - Website Security
@@ -177,6 +221,8 @@ body:
         - Session Management
         - Security Configuration
         - Logging / Monitoring
+        - CI/CD Security
+        - Repository Security
         - Security Governance
         - Not Yet Determined
         - Other
@@ -189,7 +235,8 @@ body:
       label: "5. General Platform Area"
       description: >
         Select the broad platform area only.
-        Do not identify sensitive endpoints or implementation details.
+        Do not identify sensitive endpoints, implementation details
+        or exploitable components.
       options:
         - Public Website
         - Frontend Application
@@ -205,6 +252,8 @@ body:
         - Administration Services
         - User Account Services
         - Privacy / Data Protection
+        - Repository Configuration
+        - Security Documentation
         - Not Yet Determined
         - Other
     validations:
@@ -229,7 +278,8 @@ body:
 
         What documentation or reporting guidance do you need?
 
-        Do not include vulnerability details.
+        Do not include vulnerability details or technical evidence.
+      render: markdown
     validations:
       required: true
 
@@ -239,15 +289,19 @@ body:
       label: "7. Requested Clarification / Improvement"
       description: >
         Describe the non-sensitive information or documentation
-        improvement you are requesting.
+        improvement you are requesting. Do not include confidential
+        implementation details or vulnerability evidence.
       placeholder: |
-        Current documentation or process:
+        Current public documentation or process:
 
         Requested clarification:
 
         Suggested improvement:
 
+        Reason for the suggestion:
+
         Relevant public documentation:
+      render: markdown
     validations:
       required: false
 
@@ -259,6 +313,7 @@ body:
     id: documentation_area
     attributes:
       label: "8. Relevant Security Documentation"
+      description: "Select the relevant public documentation area."
       options:
         - SECURITY.md
         - Security Policy
@@ -267,6 +322,7 @@ body:
         - Repository Security Configuration
         - Security Contact Information
         - Security Awareness Documentation
+        - Security Governance Documentation
         - Other
         - Not Applicable
     validations:
@@ -277,8 +333,9 @@ body:
     attributes:
       label: "9. Public Documentation URL"
       description: >
-        Provide a public documentation link only.
-        Do not provide private system URLs or confidential references.
+        Provide a publicly accessible documentation link only.
+        Do not provide private system URLs, confidential references
+        or links containing access credentials.
       placeholder: "https://github.com/..."
     validations:
       required: false
@@ -287,13 +344,19 @@ body:
     id: documentation_feedback
     attributes:
       label: "10. Documentation Feedback"
-      description: "Describe any non-sensitive documentation issue."
+      description: >
+        Describe a non-sensitive documentation issue or improvement.
+        Do not include vulnerability details, private configuration,
+        confidential evidence or personal information.
       placeholder: |
-        Current documentation:
+        Current public documentation:
 
         Suggested correction:
 
         Reason for improvement:
+
+        Relevant public reference:
+      render: markdown
     validations:
       required: false
 
@@ -306,13 +369,15 @@ body:
     attributes:
       label: "11. Private Reporting Status"
       description: >
-        This field is optional. Do not provide report contents,
-        advisory identifiers or confidential correspondence.
+        Indicate your general reporting status.
+        Do not provide report contents, advisory identifiers,
+        private links or confidential correspondence.
       options:
         - I Need Guidance on Private Reporting
         - I Have Used the Private Reporting Channel
         - I Am Reviewing the Disclosure Policy
         - This Is a General Security Enquiry
+        - Private Reporting Is Unavailable to Me
         - Not Applicable
     validations:
       required: true
@@ -321,10 +386,12 @@ body:
     id: disclosure_guidance
     attributes:
       label: "12. Disclosure Guidance Required"
+      description: "Select the general guidance you require."
       options:
         - How to Submit a Private Security Report
         - How Responsible Disclosure Works
         - How to Follow the Security Policy
+        - How to Access the Private Reporting Facility
         - How to Contact the Security Team
         - How to Improve Security Documentation
         - No Additional Guidance Required
@@ -339,7 +406,9 @@ body:
     id: environment
     attributes:
       label: "13. General Environment"
-      description: "Select the broad environment, if relevant."
+      description: >
+        Select the broad environment, if relevant.
+        Do not provide internal hostnames, addresses or infrastructure details.
       options:
         - Production
         - Staging
@@ -357,6 +426,8 @@ body:
     id: platform_component
     attributes:
       label: "14. General Component"
+      description: >
+        Identify only the general component associated with the enquiry.
       options:
         - Website
         - Application
@@ -365,7 +436,9 @@ body:
         - Infrastructure
         - Third-Party Integration
         - Repository Configuration
-        - Documentation
+        - Authentication / Authorization
+        - File / Document Management
+        - Security Documentation
         - Not Applicable
         - Other
     validations:
@@ -382,13 +455,18 @@ body:
       description: >
         Provide only general information necessary to answer your enquiry.
         Do not include vulnerability evidence, exploit details,
-        confidential information or personal data.
+        credentials, confidential information or personal data.
       placeholder: |
         Additional context:
 
         Relevant public documentation:
 
         Requested information:
+
+        General policy clarification required:
+
+        Do not include technical vulnerability details.
+      render: markdown
     validations:
       required: false
 
@@ -402,6 +480,7 @@ body:
       label: "16. Public Disclosure Verification"
       description: >
         Confirm that this submission is appropriate for a public issue.
+        These acknowledgements do not make the issue confidential.
       options:
         - label: I understand that public GitHub issues are not confidential.
           required: true
@@ -409,16 +488,22 @@ body:
         - label: I have not included passwords, API keys, access tokens or session cookies.
           required: true
 
-        - label: I have not included personal, student or confidential information.
+        - label: I have not included personal, student, applicant or confidential information.
           required: true
 
         - label: I have not included vulnerability details, exploit instructions or attack payloads.
+          required: true
+
+        - label: I have not included private endpoints or confidential infrastructure information.
           required: true
 
         - label: I understand that actual vulnerabilities must be reported privately.
           required: true
 
         - label: I have reviewed the repository security reporting guidance.
+          required: true
+
+        - label: I have not attached confidential screenshots, logs or security evidence.
           required: true
 
   # ---------------------------------------------------------------------------
@@ -430,44 +515,59 @@ body:
       value: |
         ---
 
-        ## MEDORBITS -- RESPONSIBLE SECURITY DISCLOSURE
+        ## MEDORBITS GLOBAL -- RESPONSIBLE SECURITY DISCLOSURE
 
         MedOrbits encourages responsible security research and coordinated
         vulnerability disclosure.
 
-        Security reports should be submitted through the designated
-        private reporting channel.
+        Actual security vulnerability reports must be submitted through
+        an authorized private reporting channel.
 
         ### Private Vulnerability Reporting
 
-        https://github.com/vivekchoubey366-dot/MedOrbits/security/advisories/new
+        **[MedOrbits Private Vulnerability Reporting](https://github.com/vivekchoubey366-dot/MedOrbits/security/advisories/new)**
+
+        Availability depends on the repository's GitHub security settings.
 
         ### Security Policy
 
-        https://github.com/vivekchoubey366-dot/MedOrbits/blob/main/SECURITY.md
+        **[MedOrbits SECURITY.md](https://github.com/vivekchoubey366-dot/MedOrbits/blob/main/SECURITY.md)**
 
         ### Responsible Disclosure Principles
 
         - Protect user confidentiality and platform availability.
         - Avoid unauthorized access to information or systems.
+        - Do not modify, download or disclose other users' information.
         - Do not disrupt production services.
         - Do not publicly disclose exploitable vulnerability details.
+        - Avoid testing outside explicitly authorized scope.
         - Follow the repository's security reporting procedure.
         - Coordinate disclosure through the appropriate private channel.
 
-        ### Important
+        ### If Private Reporting Is Unavailable
 
-        This public form does not accept vulnerability reports or
-        confidential security evidence.
+        - Review SECURITY.md for alternative reporting instructions.
+        - Use only an authorized contact method documented by the project.
+        - Do not publish technical vulnerability information.
+        - Do not send sensitive information through unapproved channels.
+        - Do not assume this public issue is confidential.
 
-        Submission of a general security enquiry does not create
-        a confidential security reporting channel.
+        ### Important Reporting Limitations
+
+        This public form:
+
+        - Does not accept confidential vulnerability reports.
+        - Does not provide private security communication.
+        - Does not guarantee acknowledgement or investigation.
+        - Does not establish a response-time commitment.
+        - Does not authorize security testing or penetration testing.
+        - Does not establish a bug bounty or reward programme.
 
         Thank you for helping maintain the security, privacy,
-        integrity and reliability of MedOrbits.
+        integrity and reliability of MedOrbits Global.
 
 # =============================================================================
 # END OF MEDORBITS SECURITY REPORTING AND DISCLOSURE GUIDANCE
 # POLICY: MO-SECURITY-REPORT-001
-# VERSION: 2.0.0
+# VERSION: 3.0.0
 # =============================================================================

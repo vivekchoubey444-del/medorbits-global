@@ -1,0 +1,251 @@
+# MEDORBITS GLOBAL
+# BACKUP RESTORE TEST GOVERNANCE
+
+**File:** `.gitkeep`  
+**Directory:** `/storage/backups/restore-tests/`  
+**Document Version:** 1.0.0  
+**Policy ID:** `MO-BACKUP-RESTORE-TEST-001`  
+**Classification:** Internal -- Disaster Recovery  
+**Status:** Approved Specification  
+
+---
+
+## 1. Purpose
+
+This file preserves the backup restoration testing directory in version control and establishes its governance requirements.
+
+The directory is intended for controlled validation of backup recovery procedures.
+
+Restore testing verifies whether backup artifacts can be recovered into an approved, isolated environment.
+
+A backup is not considered recoverable merely because its archive exists or its checksum is valid.
+
+## 2. Directory Responsibilities
+
+The restore-testing area supports:
+
+- Backup archive integrity testing.
+- Backup metadata validation.
+- Checksum verification.
+- Digital signature verification.
+- Archive extraction testing.
+- Database restoration testing.
+- Application configuration recovery.
+- Dependency validation.
+- Service startup testing.
+- Recovery documentation.
+- Recovery-time measurement.
+- Recovery-point measurement.
+- Disaster recovery exercises.
+
+## 3. Directory Structure
+
+This directory must remain flat.
+
+All approved restore-test records and supporting artifacts must be stored directly inside:
+
+`/storage/backups/restore-tests/`
+
+Example:
+
+```text
+storage/
+└── backups/
+    └── restore-tests/
+        ├── .gitkeep
+        ├── README.md
+        ├── RESTORE-TEST-<UTC-TIMESTAMP>-<UNIQUE-ID>.manifest
+        ├── RESTORE-TEST-<UTC-TIMESTAMP>-<UNIQUE-ID>.log
+        ├── RESTORE-TEST-<UTC-TIMESTAMP>-<UNIQUE-ID>.report
+        └── RESTORE-TEST-<UTC-TIMESTAMP>-<UNIQUE-ID>.checksum
+```
+
+The filenames are illustrative.
+
+No nested directories or per-test folders are permitted.
+
+## 4. Restore-Test Classification
+
+Restore tests may include:
+
+### 4.1 Archive Integrity Test
+
+Confirms that the backup archive can be read and its integrity checks pass.
+
+### 4.2 Metadata Verification Test
+
+Validates the associated manifest, checksum, and digital signature.
+
+### 4.3 Extraction Test
+
+Confirms that the archive can be safely extracted into an isolated test location.
+
+### 4.4 Database Restoration Test
+
+Confirms that supported database backup artifacts can be restored and validated.
+
+### 4.5 Application Recovery Test
+
+Validates that required application components and configuration can be recovered.
+
+### 4.6 Disaster Recovery Test
+
+Evaluates the documented recovery procedure under controlled conditions.
+
+## 5. Naming Convention
+
+Recommended pattern:
+
+`RESTORE-TEST-<UTC-TIMESTAMP>-<UNIQUE-ID>.<EXTENSION>`
+
+Requirements:
+
+- Use the `RESTORE-TEST` prefix.
+- Use UTC timestamps.
+- Use collision-resistant unique identifiers.
+- Use the appropriate extension for each artifact.
+- Keep all artifacts directly in this directory.
+
+## 6. Test Isolation
+
+Restore tests must use an isolated environment.
+
+Requirements:
+
+- Do not overwrite production data.
+- Do not connect recovered services to production traffic.
+- Do not expose recovered personal information.
+- Use restricted network access.
+- Use dedicated test credentials.
+- Prevent accidental email, SMS, or payment execution.
+- Disable production integrations where appropriate.
+- Apply access controls to recovered data.
+
+Production backups may contain confidential information and must be treated accordingly.
+
+## 7. Test Evidence
+
+Each restore test should record:
+
+- Test identifier.
+- Backup identifier.
+- Backup archive reference.
+- Test creation timestamp.
+- Test execution timestamp.
+- Environment identifier.
+- Operator or service identity.
+- Test objectives.
+- Validation steps.
+- Results.
+- Failure details.
+- Recovery duration.
+- Recovery-point information.
+- Final test status.
+
+Do not include passwords, access tokens, encryption keys, or unnecessary personal information in test evidence.
+
+## 8. Restore-Test Status
+
+Recommended statuses:
+
+- `planned`
+- `running`
+- `passed`
+- `failed`
+- `blocked`
+- `cancelled`
+
+A test must not be marked `passed` unless all mandatory checks for its declared scope succeed.
+
+## 9. Security Requirements
+
+The restore-testing area must:
+
+- Restrict access to authorized personnel.
+- Protect backup-derived data.
+- Prevent public access.
+- Use approved encryption controls.
+- Prevent unauthorized modification.
+- Protect logs and reports.
+- Avoid storing production secrets in test artifacts.
+- Sanitize sensitive information before sharing reports.
+
+## 10. Retention Requirements
+
+Restore-test evidence must follow the approved operational retention policy.
+
+Requirements:
+
+- Retain required recovery evidence.
+- Remove expired sensitive test data securely.
+- Coordinate cleanup with test execution status.
+- Preserve records required for audits.
+- Never delete an active test's working artifacts.
+
+## 11. Git Policy
+
+This `.gitkeep` file preserves the directory in Git.
+
+Actual restore-test artifacts must not be committed when they contain:
+
+- Backup payloads.
+- Database dumps.
+- Personal information.
+- Credentials.
+- Private configuration.
+- Production logs.
+- Sensitive recovery reports.
+
+Only approved documentation and non-sensitive repository metadata may be tracked.
+
+## 12. Operational Requirements
+
+Restore testing must be performed periodically according to the approved disaster recovery schedule.
+
+The backup owner must review:
+
+- Successful restoration.
+- Failed restoration.
+- Recovery duration.
+- Data consistency.
+- Application functionality.
+- Security controls.
+- Outstanding remediation items.
+
+Restore-test failures must be documented and assigned for remediation.
+
+## 13. Recovery Objectives
+
+The implementation should define:
+
+**Recovery Time Objective (RTO):** The maximum acceptable time to restore the service.
+
+**Recovery Point Objective (RPO):** The maximum acceptable period of data loss measured in time.
+
+RTO and RPO values must be approved by the business and technical owners.
+
+Do not invent target values in test records.
+
+## 14. Implementation Boundary
+
+This governance marker does not:
+
+- Execute restoration.
+- Create test environments.
+- Validate backup archives.
+- Restore databases.
+- Run application health checks.
+- Schedule restore tests.
+- Generate reports.
+- Delete expired artifacts.
+
+Those functions must be implemented in the backup and disaster recovery systems.
+
+---
+
+**Document:** Backup Restore Test Governance  
+**Policy:** `MO-BACKUP-RESTORE-TEST-001`  
+**Version:** `1.0.0`  
+**Classification:** Internal  
+**Directory Policy:** Flat files only  
+**Primary Objective:** Verified backup recoverability

@@ -1,0 +1,283 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://medorbits.in/api/schemas/common/timestamps.schema.json",
+  "title": "MedOrbits Common Timestamps Schema",
+  "description": "Reusable timestamp definitions for API resources, database records, audit logs, scheduling, lifecycle events, and integrations.",
+  "$defs": {
+    "date": {
+      "type": "string",
+      "format": "date",
+      "description": "Calendar date in ISO 8601 YYYY-MM-DD format."
+    },
+    "dateTime": {
+      "type": "string",
+      "format": "date-time",
+      "description": "ISO 8601 date-time with timezone information."
+    },
+    "utcDateTime": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "Z$",
+      "description": "ISO 8601 UTC timestamp ending in Z."
+    },
+    "time": {
+      "type": "string",
+      "format": "time",
+      "description": "ISO 8601 time value."
+    },
+    "unixTimestamp": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Unix timestamp in seconds."
+    },
+    "unixTimestampMilliseconds": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Unix timestamp in milliseconds."
+    },
+    "createdAt": {
+      "$ref": "#/$defs/dateTime"
+    },
+    "updatedAt": {
+      "$ref": "#/$defs/dateTime"
+    },
+    "deletedAt": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/dateTime"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "publishedAt": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/dateTime"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "expiresAt": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/dateTime"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "scheduledAt": {
+      "$ref": "#/$defs/dateTime"
+    },
+    "processedAt": {
+      "$ref": "#/$defs/dateTime"
+    },
+    "completedAt": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/dateTime"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "cancelledAt": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/dateTime"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "lastAccessedAt": {
+      "$ref": "#/$defs/dateTime"
+    },
+    "lastLoginAt": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/dateTime"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "verifiedAt": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/dateTime"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "archivedAt": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/dateTime"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "auditTimestamps": {
+      "type": "object",
+      "properties": {
+        "createdAt": {
+          "$ref": "#/$defs/createdAt"
+        },
+        "updatedAt": {
+          "$ref": "#/$defs/updatedAt"
+        },
+        "deletedAt": {
+          "$ref": "#/$defs/deletedAt"
+        }
+      },
+      "required": [
+        "createdAt",
+        "updatedAt"
+      ],
+      "additionalProperties": false
+    },
+    "lifecycleTimestamps": {
+      "type": "object",
+      "properties": {
+        "publishedAt": {
+          "$ref": "#/$defs/publishedAt"
+        },
+        "scheduledAt": {
+          "$ref": "#/$defs/scheduledAt"
+        },
+        "expiresAt": {
+          "$ref": "#/$defs/expiresAt"
+        },
+        "completedAt": {
+          "$ref": "#/$defs/completedAt"
+        },
+        "cancelledAt": {
+          "$ref": "#/$defs/cancelledAt"
+        },
+        "archivedAt": {
+          "$ref": "#/$defs/archivedAt"
+        }
+      },
+      "additionalProperties": false
+    },
+    "authenticationTimestamps": {
+      "type": "object",
+      "properties": {
+        "lastLoginAt": {
+          "$ref": "#/$defs/lastLoginAt"
+        },
+        "lastAccessedAt": {
+          "$ref": "#/$defs/lastAccessedAt"
+        },
+        "verifiedAt": {
+          "$ref": "#/$defs/verifiedAt"
+        }
+      },
+      "additionalProperties": false
+    },
+    "timeRange": {
+      "type": "object",
+      "properties": {
+        "startAt": {
+          "$ref": "#/$defs/dateTime"
+        },
+        "endAt": {
+          "$ref": "#/$defs/dateTime"
+        }
+      },
+      "required": [
+        "startAt",
+        "endAt"
+      ],
+      "additionalProperties": false
+    },
+    "dateRange": {
+      "type": "object",
+      "properties": {
+        "startDate": {
+          "$ref": "#/$defs/date"
+        },
+        "endDate": {
+          "$ref": "#/$defs/date"
+        }
+      },
+      "required": [
+        "startDate",
+        "endDate"
+      ],
+      "additionalProperties": false
+    },
+    "eventTimestamp": {
+      "type": "object",
+      "properties": {
+        "occurredAt": {
+          "$ref": "#/$defs/dateTime"
+        },
+        "recordedAt": {
+          "$ref": "#/$defs/dateTime"
+        },
+        "processedAt": {
+          "$ref": "#/$defs/dateTime"
+        }
+      },
+      "required": [
+        "occurredAt",
+        "recordedAt"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "type": "object",
+  "properties": {
+    "createdAt": {
+      "$ref": "#/$defs/createdAt"
+    },
+    "updatedAt": {
+      "$ref": "#/$defs/updatedAt"
+    },
+    "deletedAt": {
+      "$ref": "#/$defs/deletedAt"
+    },
+    "publishedAt": {
+      "$ref": "#/$defs/publishedAt"
+    },
+    "expiresAt": {
+      "$ref": "#/$defs/expiresAt"
+    },
+    "scheduledAt": {
+      "$ref": "#/$defs/scheduledAt"
+    },
+    "processedAt": {
+      "$ref": "#/$defs/processedAt"
+    },
+    "completedAt": {
+      "$ref": "#/$defs/completedAt"
+    },
+    "cancelledAt": {
+      "$ref": "#/$defs/cancelledAt"
+    },
+    "audit": {
+      "$ref": "#/$defs/auditTimestamps"
+    },
+    "lifecycle": {
+      "$ref": "#/$defs/lifecycleTimestamps"
+    },
+    "authentication": {
+      "$ref": "#/$defs/authenticationTimestamps"
+    }
+  },
+  "additionalProperties": false
+}

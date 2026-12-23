@@ -1,0 +1,62 @@
+===============================================================================
+MEDORBITS GLOBAL | PRIVATE SUPPORTING DOCUMENT STORAGE
+===============================================================================
+
+DIRECTORY       : /storage/uploads/documents/supporting/
+POLICY ID       : MO-STORAGE-SUPPORTING-001
+VERSION         : 1.0.0
+CLASSIFICATION  : RESTRICTED / CONFIDENTIAL
+STORAGE MODEL   : PRIVATE ENCRYPTED FILESYSTEM
+ACCESS          : AUTHENTICATED AND AUTHORIZED SERVICES ONLY
+GIT POLICY      : TRACK DIRECTORY PLACEHOLDER ONLY
+
+PURPOSE
+------------------------------------------------------------------------------
+Stores additional supporting documents required for admission, applications,
+eligibility verification, counselling, recruitment and institutional services.
+
+DOCUMENT CATEGORIES
+------------------------------------------------------------------------------
+- Applicant supporting records
+- Official letters and correspondence
+- Declarations and undertakings
+- Affidavits and supporting evidence
+- Consent and authorization records
+- Institutional supporting documents
+- Financial supporting records
+- Additional verification documents
+- Other approved supporting records
+
+SECURITY REQUIREMENTS
+------------------------------------------------------------------------------
+- Store files outside the public web root.
+- Disable public access and directory listing.
+- Enforce authentication and server-side authorization.
+- Verify applicant and application ownership.
+- Validate file size, MIME type, extension and file signature.
+- Scan uploads for malware before availability.
+- Encrypt stored documents using managed encryption keys.
+- Generate random server-side filenames.
+- Verify integrity using SHA-256.
+- Audit uploads, downloads, verification and deletion.
+- Apply central retention and legal-hold policies.
+- Prevent unauthorized cross-applicant access.
+
+GIT AND DATA PROTECTION
+------------------------------------------------------------------------------
+- This file preserves the directory in Git.
+- Never commit actual applicant documents or personal information.
+- Never store credentials, encryption keys or access tokens here.
+- Exclude runtime uploads, temporary files and quarantine contents.
+- Track only approved source files and placeholders.
+
+OPERATIONAL NOTICE
+------------------------------------------------------------------------------
+This placeholder does not implement storage permissions, encryption,
+authorization, malware scanning or retention. These controls must be
+implemented by the MedOrbits backend, private storage service and
+infrastructure.
+
+===============================================================================
+MEDORBITS GLOBAL | END OF DIRECTORY PLACEHOLDER
+===============================================================================

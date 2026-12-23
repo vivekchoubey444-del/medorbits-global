@@ -1,12 +1,12 @@
 # =============================================================================
-# MEDORBITS GLOBAL | JAVASCRIPT CODEQL PACK
-# File: /.github/codeql/packs/javascript/qlpack.yml
-# Version: 2.0.0
+# MEDORBITS GLOBAL | JAVASCRIPT CODEQL QUERY PACK
+# File: .github/codeql/packs/javascript/qlpack.yml
+# Version: 3.0.0
 #
 # Policy: MO-CODEQL-JAVASCRIPT-001
 #
 # PURPOSE
-#   Centralized JavaScript and TypeScript CodeQL query suite pack.
+#   Centralized JavaScript and TypeScript CodeQL security query pack.
 #
 # SECURITY COVERAGE
 #   - Command injection
@@ -18,21 +18,94 @@
 #   - Open redirect vulnerabilities
 #   - Regular expression denial of service
 #   - Cross-site scripting
+#   - Additional GitHub-maintained security queries
 #
 # RUNTIME
 #   CodeQL JavaScript extractor
+#
+# DEFAULT SUITE
+#   suites/security.qls
+#
+# STATUS
+#   NOT_VERIFIED
 # =============================================================================
 
+# -----------------------------------------------------------------------------
+# 1. PACK IDENTITY
+# -----------------------------------------------------------------------------
+
 name: medorbits/javascript-security
-version: 2.0.0
+
+version: 3.0.0
 
 description: >
-  MedOrbits Global JavaScript and TypeScript security analysis pack.
+  MedOrbits Global JavaScript and TypeScript security analysis query pack.
   Provides centralized security query suites and integrates custom
   application security queries with GitHub-maintained CodeQL queries.
 
+# -----------------------------------------------------------------------------
+# 2. PACK TYPE
+# -----------------------------------------------------------------------------
+
+# This is an executable query pack, not a library-only pack.
 library: false
 
+# -----------------------------------------------------------------------------
+# 3. LANGUAGE EXTRACTOR
+# -----------------------------------------------------------------------------
+
+extractor: javascript
+
+# -----------------------------------------------------------------------------
+# 4. CODEQL DEPENDENCIES
+# -----------------------------------------------------------------------------
+
 dependencies:
+  # JavaScript and TypeScript standard CodeQL libraries.
   codeql/javascript-all: "^2.6.0"
+
+  # GitHub-maintained JavaScript and TypeScript query pack.
+  # Required for importing the official security-extended query suite.
   codeql/javascript-queries: "^2.6.0"
+
+# -----------------------------------------------------------------------------
+# 5. QUERY SUITE REGISTRATION
+# -----------------------------------------------------------------------------
+
+# Directory containing MedOrbits query suites.
+suites: suites
+
+# Default suite used when this pack is analyzed without an explicit suite.
+defaultSuiteFile: suites/security.qls
+
+# -----------------------------------------------------------------------------
+# 6. QUERY COMPILER POLICY
+# -----------------------------------------------------------------------------
+
+# Emit compiler warnings for implicit member predicate receivers.
+warnOnImplicitThis: true
+
+# -----------------------------------------------------------------------------
+# 7. PACK GOVERNANCE
+# -----------------------------------------------------------------------------
+
+# Query exclusions must be declared and reviewed in the relevant query suite.
+# Do not add blanket exclusions for security findings.
+#
+# Dependency versions must be resolved and locked using:
+#
+#   codeql pack install
+#
+# Commit the generated codeql-pack.lock.yml to version control.
+#
+# Verify the default suite using:
+#
+#   codeql resolve queries suites/security.qls
+#
+# Compile using:
+#
+#   codeql query compile suites/security.qls
+#
+# =============================================================================
+# END OF CODEQL PACK
+# =============================================================================

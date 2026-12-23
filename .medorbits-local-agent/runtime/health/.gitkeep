@@ -1,0 +1,262 @@
+# =============================================================================
+# MEDORBITS GLOBAL -- LOCAL AGENT HEALTH DIRECTORY
+# =============================================================================
+#
+# PROJECT GOVERNANCE
+# -----------------------------------------------------------------------------
+# Project                 : MedOrbits Global
+# Component               : MedOrbits Local Agent
+# Directory               : runtime/health/
+# Project Version         : 4.3.0
+# Agent Source Version    : 4.4.0
+# Health Policy Version   : 4.6.0
+# File                    : .gitkeep
+# File Classification     : Repository Directory Preservation Marker
+# Environment             : Local Runtime
+# Default Runtime State   : Not Started
+#
+# PURPOSE
+# -----------------------------------------------------------------------------
+# Preserve the health directory in version control while excluding generated
+# runtime health data, monitoring results and operational state.
+#
+# This file is documentation and a directory-preservation marker only.
+# It is not an executable configuration or health-monitoring implementation.
+#
+# =============================================================================
+# 1. DIRECTORY RESPONSIBILITIES
+# =============================================================================
+#
+# The runtime/health/ directory is reserved for operational health metadata
+# associated with the MedOrbits Local Agent.
+#
+# Responsibilities include:
+#
+# - Overall agent health status.
+# - Heartbeat state and monitoring observations.
+# - Process liveness and responsiveness.
+# - Application startup and service readiness.
+# - Health-check history and diagnostic metadata.
+# - Health-state persistence and integrity metadata.
+# - Operational failure and recovery observations.
+#
+# Health information must reflect actual runtime observations. Static
+# templates must never be treated as evidence of a running or healthy agent.
+#
+# =============================================================================
+# 2. STANDARD HEALTH FILE INVENTORY
+# =============================================================================
+#
+# health-status.json
+#   Consolidated health state, subsystem health and health-check summaries.
+#
+# heartbeat.json
+#   Heartbeat configuration, execution state and latest heartbeat result.
+#
+# liveness.json
+#   Process-alive and responsiveness observations.
+#
+# readiness.json
+#   Startup readiness, required checks and request-acceptance eligibility.
+#
+# .gitkeep
+#   Preserves this directory when generated runtime files are ignored.
+#
+# Additional files may be introduced only when their purpose, ownership,
+# lifecycle and persistence requirements are documented.
+#
+# =============================================================================
+# 3. HEALTH MODEL AND STATE SEMANTICS
+# =============================================================================
+#
+# Health monitoring must distinguish the following conditions:
+#
+# HEALTH
+#   Overall operational condition of the agent and its required subsystems.
+#
+# HEARTBEAT
+#   Evidence that the configured heartbeat operation has completed.
+#
+# LIVENESS
+#   Evidence that the agent process is alive and responsive.
+#
+# READINESS
+#   Evidence that all required startup and service gates have passed.
+#
+# These conditions are related but are not interchangeable.
+#
+# A live process may be unhealthy or not ready.
+# A successful heartbeat does not establish application readiness.
+# A readiness result must not be inferred from process existence alone.
+#
+# Initial and unobserved states must use explicit values such as:
+#
+#   unknown
+#   not_started
+#   not_checked
+#   not_ready
+#   pending
+#
+# Do not represent an unverified condition as healthy, alive, responsive
+# or ready.
+#
+# =============================================================================
+# 4. RUNTIME DATA INTEGRITY
+# =============================================================================
+#
+# - Generate runtime values from actual observations.
+# - Do not fabricate timestamps, durations, counters or check results.
+# - Do not invent process IDs, instance UUIDs or ownership confirmations.
+# - Preserve null values when runtime information is unavailable.
+# - Record failures with factual diagnostic information.
+# - Avoid overwriting useful failure context with fabricated success states.
+# - Keep health-state transitions internally consistent.
+# - Use UTC timestamps with an explicit timezone where timestamps are stored.
+# - Do not treat a template or placeholder as a completed health check.
+#
+# =============================================================================
+# 5. READINESS AND REQUEST-ACCEPTANCE POLICY
+# =============================================================================
+#
+# - Required startup checks must pass before readiness is reported.
+# - Required filesystem and configuration checks must be completed.
+# - Instance identity and lock ownership must be verified.
+# - The HTTP server must be confirmed listening before reporting server-ready.
+# - Liveness must be evaluated independently of readiness.
+# - Optional disabled services must not block readiness unless explicitly
+#   configured as required.
+# - Failed required checks must keep the agent in a not-ready state.
+# - Requests must not be accepted before required readiness gates pass.
+#
+# The readiness policy does not imply that every optional subsystem is active.
+#
+# =============================================================================
+# 6. SECURITY AND PROCESS OWNERSHIP
+# =============================================================================
+#
+# Network boundary:
+#   - Bind the local agent to 127.0.0.1.
+#   - Do not expose health endpoints to external network interfaces.
+#   - Do not permit unauthorised remote health probes.
+#
+# Process and lock ownership:
+#   - Verify the current instance identity before trusting process metadata.
+#   - Verify lock ownership before reporting ownership as confirmed.
+#   - Do not automatically delete stale or conflicting lock files.
+#   - Do not automatically terminate processes during health checks.
+#   - Treat identity mismatches and ownership uncertainty as failures.
+#
+# Sensitive information:
+#   - Never store credentials, access tokens or secret values in health files.
+#   - Redact sensitive values from diagnostic messages and logs.
+#   - Do not expose private filesystem details unnecessarily.
+#
+# =============================================================================
+# 7. FAILURE DETECTION AND RECOVERY BOUNDARIES
+# =============================================================================
+#
+# Health monitoring may record:
+#
+# - Failed checks and failure timestamps.
+# - Consecutive failure and success counts.
+# - Unresponsive process observations.
+# - Readiness-gate failures.
+# - Lock ownership conflicts.
+# - Recovery status and recovery-required indicators.
+#
+# The health directory does not authorise automatic recovery actions.
+#
+# Automatic restart, process termination, lock removal and recovery operations
+# remain disabled unless separately implemented, reviewed and authorised.
+#
+# Recovery must preserve instance identity and process ownership safeguards.
+#
+# =============================================================================
+# 8. PERSISTENCE AND VERSION CONTROL
+# =============================================================================
+#
+# Runtime-generated health files are operational data and should not normally
+# be committed to the source repository.
+#
+# Preserve this marker while excluding generated health-state files.
+#
+# Suggested rules for:
+#   .medorbits-local-agent/.gitignore
+#
+#   /runtime/health/*
+#   !/runtime/health/.gitkeep
+#   !/runtime/health/.gitignore
+#   !/runtime/health/README.md
+#
+# These rules assume the .gitignore file is located at the
+# .medorbits-local-agent/ directory root.
+#
+# Review rule ordering before adding new tracked documentation or configuration
+# files. Confirm actual Git ignore behaviour when modifying repository policy.
+#
+# =============================================================================
+# 9. IMPLEMENTATION BOUNDARY
+# =============================================================================
+#
+# This marker does not implement or activate:
+#
+# - Health-check execution.
+# - Heartbeat scheduling.
+# - Process liveness probes.
+# - Readiness evaluation.
+# - Runtime-state persistence.
+# - Monitoring history collection.
+# - Alert delivery.
+# - Automatic recovery or restart.
+# - Integrity verification.
+#
+# Each capability requires a corresponding implementation in the agent runtime.
+# Metadata declarations alone do not establish runtime enforcement.
+#
+# =============================================================================
+# 10. SUBSYSTEM STATUS
+# =============================================================================
+#
+# Node Agent             : Primary local runtime component
+# Python Agent           : Disabled
+# Archive Subsystem      : Disabled
+# Backup                 : Pending Implementation
+# Restoration            : Pending Implementation
+# Encryption             : Pending Implementation
+# Automation             : Pending Activation
+# Automatic Recovery     : Disabled
+#
+# These are documented project states, not live runtime observations.
+#
+# =============================================================================
+# 11. CHANGE CONTROL AND MAINTENANCE
+# =============================================================================
+#
+# - Keep health filenames and their documented purposes consistent.
+# - Document new health files before introducing them.
+# - Preserve existing runtime paths and endpoint contracts.
+# - Do not commit machine-specific runtime state.
+# - Review security and persistence implications before changing health policy.
+# - Update the policy version when this directory's governance changes.
+#
+# =============================================================================
+# 12. GOVERNANCE SUMMARY
+# =============================================================================
+#
+# Owner                   : MedOrbits Local Agent
+# Project                 : MedOrbits Global
+# Directory               : runtime/health/
+# Data Classification     : Operational Runtime Metadata
+# Repository Policy       : Preserve Marker; Exclude Generated State
+# Network Exposure        : Loopback Only
+# Identity Verification   : Required
+# Lock Ownership          : Required
+# Failure Handling        : Fail Closed
+# Automatic Lock Removal  : Prohibited
+# Automatic Process Kill  : Prohibited
+# Archive Subsystem       : Disabled
+# Automatic Recovery      : Disabled
+#
+# =============================================================================
+# END OF MEDORBITS LOCAL AGENT HEALTH DIRECTORY MARKER
+# =============================================================================

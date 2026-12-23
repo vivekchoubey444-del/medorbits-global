@@ -1,140 +1,73 @@
 /**
  * ============================================================================
- * MEDORBITS GLOBAL | CODEQL JAVASCRIPT HARDCODED SECRETS DETECTION
- * File: /.github/codeql/queries/customs/javascript/queries/hardcoded-secrets.ql
- * Version: 2.0.0
+ * MEDORBITs GLOBAL | CODEQL JAVASCRIPT HARDCODED SECRETS DETECTION
+ * ============================================================================
+ * File: .github/codeql/queries/customs/javascript/queries/hardcoded-secrets.ql
+ * Version: 2.1.0
+ * Project version: 3.2.3
+ * Policy: MO-CODEQL-JAVASCRIPT-001
  *
  * Query: medorbits/javascript-hardcoded-secrets
  * Language: JavaScript / TypeScript
- * Kind: problem
+ * Kind: path-problem
  * Severity: error
  * Precision: medium
  *
  * PURPOSE
- *   Detect potential hardcoded credentials and sensitive tokens in
- *   JavaScript and TypeScript source code.
+ *   Detect constant values that flow into credential-sensitive locations.
  *
  * DETECTION
- *   - GitHub, AWS, Stripe, Slack and Google API credential formats.
- *   - Password, token, API-key and client-secret assignments.
- *   - Private-key headers and embedded private-key material.
- *   - Credentials in variable declarations, assignments and object properties.
+ *   Uses the standard CodeQL JavaScript hardcoded-credentials model.
+ *
+ * SECURITY COVERAGE
+ *   - Hardcoded passwords.
+ *   - Hardcoded credential values.
+ *   - Hardcoded values reaching credential-sensitive API locations.
  *
  * LIMITATIONS
- *   - Pattern-based detection; findings require manual verification.
- *   - Dynamically assembled, encoded or externally loaded secrets may be missed.
- *   - Placeholder filtering is heuristic and cannot prove a value is harmless.
+ *   - Does not detect every secret format.
+ *   - Does not replace repository history scanning.
+ *   - Detection depends on the standard library's source and sink models.
+ *   - Environment-specific and dynamically generated secrets may be missed.
  *
- * SECURITY
- *   - Use environment variables or a managed secrets provider.
- *   - Never commit real credentials.
- *   - Rotate credentials confirmed to be exposed.
+ * RECOMMENDATION
+ *   Enable GitHub Secret Scanning and push protection where available.
  * ============================================================================
  */
 
 /**
- * @id medorbits/javascript-hardcoded-secrets
- * @kind problem
+ * @name Hardcoded credential
+ * @description A constant value may contain a hardcoded credential used in
+ *              a security-sensitive location.
+ * @kind path-problem
  * @problem.severity error
+ * @security-severity 8.0
  * @precision medium
+ * @id medorbits/javascript-hardcoded-secrets
  * @tags security
+ *       external/cwe/cwe-798
+ *       external/cwe/cwe-259
  */
 
 import javascript
+import semmle.javascript.security.dataflow.HardcodedCredentialsQuery
+
+import HardcodedCredentials::PathGraph
 
 /**
- * Returns true when a string resembles a known credential format.
+ * Identify constant credential values flowing into sensitive locations.
  */
-predicate hasKnownSecretFormat(String value) {
-  value.regexpMatch(
-    "(?i).*(gh[pousr]_[A-Za-z0-9_]{20,}|"
-    + "github_pat_[A-Za-z0-9_]{20,}|"
-    + "AKIA[0-9A-Z]{16}|"
-    + "ASIA[0-9A-Z]{16}|"
-    + "sk_live_[A-Za-z0-9]{16,}|"
-    + "rk_live_[A-Za-z0-9]{16,}|"
-    + "xox[baprs]-[A-Za-z0-9-]{10,}|"
-    + "AIza[0-9A-Za-z_-]{30,}|"
-    + "-----BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY-----).*"
-  )
-}
-
-/**
- * Excludes common documentation values and environment references.
- */
-predicate isPlaceholderValue(String value) {
-  value.regexpMatch(
-    "(?i).*(YOUR_|EXAMPLE|PLACEHOLDER|REPLACE_ME|"
-    + "CHANGE_ME|DUMMY|CHANGEME|INSERT_|"
-    + "process\\.env|import\\.meta\\.env|"
-    + "\\$\\{\\{|<YOUR_|<API_KEY>|<TOKEN>|"
-    + "xxxx+|\\*{4,}).*"
-  )
-}
-
-/**
- * Identifies names commonly associated with credentials.
- */
-predicate isCredentialName(String name) {
-  name.regexpMatch(
-    "(?i).*(password|passwd|pwd|secret|token|"
-    + "api[_-]?key|access[_-]?key|private[_-]?key|"
-    + "client[_-]?secret|auth[_-]?token|"
-    + "refresh[_-]?token|credential|"
-    + "connection[_-]?string|authorization).*"
-  )
-}
-
-/**
- * Checks whether a literal is assigned to a credential-like variable.
- */
-predicate isCredentialVariableValue(StringLiteral literal) {
-  exists(Assignment assignment |
-    assignment.getRhs() = literal and
-    isCredentialName(assignment.getLhs().toString())
-  )
-  or
-  exists(VariableDeclarator declarator |
-    declarator.getInit() = literal and
-    isCredentialName(declarator.getBindingPattern().toString())
-  )
-}
-
-/**
- * Checks whether a literal is stored in a credential-like object property.
- */
-predicate isCredentialPropertyValue(StringLiteral literal) {
-  exists(Property property |
-    property.getInit() = literal and
-    isCredentialName(property.getName())
-  )
-}
-
-/**
- * Identifies sensitive string literals.
- *
- * A literal is reported when it either matches a recognized credential
- * format or appears in a credential-related assignment or property.
- */
-predicate isSensitiveLiteral(StringLiteral literal) {
-  not isPlaceholderValue(literal.getValue()) and
-  (
-    hasKnownSecretFormat(literal.getValue())
-    or
-    (
-      literal.getValue().length() >= 8 and
-      (
-        isCredentialVariableValue(literal)
-        or
-        isCredentialPropertyValue(literal)
-      )
-    )
-  )
-}
-
-from StringLiteral literal
-where isSensitiveLiteral(literal)
-select literal,
-  "Potential hardcoded credential. Move this value into a managed "
-  + "secrets store or environment configuration. Verify whether the "
-  + "credential is active and rotate it if exposure is confirmed."
+from
+  HardcodedCredentials::PathNode source,
+  HardcodedCredentials::PathNode sink
+where
+  HardcodedCredentials::flowPath(source, sink)
+select
+  sink.getNode(),
+  source,
+  sink,
+  "Potential hardcoded credential: a constant value flows into a "
+  + "credential-sensitive location. Move the credential into an approved "
+  + "secret-management system and rotate it if it has been exposed.",
+  source.getNode(),
+  "hardcoded credential value"

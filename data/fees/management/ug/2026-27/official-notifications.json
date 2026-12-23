@@ -1,0 +1,321 @@
+{
+  "$schema": "../../../../../schemas/management-ug-fee-official-notifications.schema.json",
+  "version": "2.0.0",
+  "dataset": "management-ug-fee-official-notifications",
+  "academic_year": "2026-27",
+  "status": "current_cycle",
+  "category": "management",
+  "level": "ug",
+  "currency": "INR",
+  "timezone": "Asia/Kolkata",
+  "last_updated": null,
+  "verification": {
+    "status": "pending",
+    "verified_at": null,
+    "verified_by": null,
+    "review_required": true,
+    "notes": "Only original official financial notices, institutional fee schedules, government orders and verified scholarship notifications may be published as authoritative records."
+  },
+  "scope": {
+    "description": "Registry of official financial notifications applicable to undergraduate management programmes, including counselling fees, admission deposits, tuition payments, scholarships, concessions, reimbursements and refunds.",
+    "included_programmes": [
+      "BBA",
+      "BMS",
+      "BBM",
+      "BHM",
+      "BCA",
+      "INTEGRATED_MBA",
+      "INTEGRATED_MCA",
+      "OTHER"
+    ],
+    "included_examinations": [
+      "CUET_UG",
+      "IPMAT",
+      "JIPMAT",
+      "NPAT",
+      "SET",
+      "AIMA_UGAT",
+      "INSTITUTIONAL_EXAM",
+      "MERIT_BASED",
+      "OTHER"
+    ],
+    "notification_categories": [
+      "COUNSELLING_FEE",
+      "APPLICATION_FEE",
+      "ADMISSION_FEE",
+      "TUITION_FEE",
+      "SEMESTER_FEE",
+      "ANNUAL_FEE",
+      "SEAT_ACCEPTANCE_FEE",
+      "SECURITY_DEPOSIT",
+      "HOSTEL_FEE",
+      "MESS_FEE",
+      "SCHOLARSHIP",
+      "FEE_WAIVER",
+      "FEE_CONCESSION",
+      "REIMBURSEMENT",
+      "EDUCATION_LOAN_ASSISTANCE",
+      "REFUND",
+      "PAYMENT_EXTENSION",
+      "OTHER"
+    ]
+  },
+  "authorities": [
+    {
+      "id": "NTA",
+      "name": "National Testing Agency",
+      "scope": "CUET UG and JIPMAT examination administration. Institutional admission and financial notifications must be sourced from the relevant participating institution.",
+      "official_website": "https://exams.nta.ac.in/",
+      "verification_status": "pending"
+    },
+    {
+      "id": "IIM_INSTITUTES",
+      "name": "Indian Institutes of Management",
+      "scope": "Institution-specific undergraduate management programme admission, tuition, deposits and payment notifications.",
+      "official_website": "https://www.iimcat.ac.in/",
+      "verification_status": "pending"
+    },
+    {
+      "id": "NMIMS",
+      "name": "SVKM's NMIMS",
+      "scope": "NPAT-related institutional undergraduate admission and fee notifications.",
+      "official_website": "https://www.nmims.edu/",
+      "verification_status": "pending"
+    },
+    {
+      "id": "SYMBIOSIS",
+      "name": "Symbiosis International University",
+      "scope": "SET-related institutional undergraduate admission and fee notifications.",
+      "official_website": "https://www.set-test.org/",
+      "verification_status": "pending"
+    },
+    {
+      "id": "AIMA",
+      "name": "All India Management Association",
+      "scope": "UGAT examination administration. Participating institutions issue their own admission and financial notices.",
+      "official_website": "https://www.aima.in/",
+      "verification_status": "pending"
+    },
+    {
+      "id": "MINISTRY_OF_EDUCATION",
+      "name": "Ministry of Education",
+      "scope": "Government education-related financial assistance and scholarship notifications.",
+      "official_website": "https://www.education.gov.in/",
+      "verification_status": "pending"
+    },
+    {
+      "id": "NATIONAL_SCHOLARSHIP_PORTAL",
+      "name": "National Scholarship Portal",
+      "scope": "Government scholarship notifications, application procedures and financial assistance deadlines.",
+      "official_website": "https://scholarships.gov.in/",
+      "verification_status": "pending"
+    },
+    {
+      "id": "MINISTRY_SOCIAL_JUSTICE",
+      "name": "Ministry of Social Justice and Empowerment",
+      "scope": "Official scholarship and financial assistance notifications for eligible beneficiary categories.",
+      "official_website": "https://socialjustice.gov.in/",
+      "verification_status": "pending"
+    },
+    {
+      "id": "MINISTRY_TRIBAL_AFFAIRS",
+      "name": "Ministry of Tribal Affairs",
+      "scope": "Official financial assistance and scholarship notifications for eligible Scheduled Tribe students.",
+      "official_website": "https://tribal.nic.in/",
+      "verification_status": "pending"
+    },
+    {
+      "id": "STATE_ADMISSION_AUTHORITIES",
+      "name": "State admission and counselling authorities",
+      "scope": "State-specific undergraduate management admission charges, counselling fees and payment notifications.",
+      "official_website": null,
+      "verification_status": "pending"
+    },
+    {
+      "id": "STATE_SCHOLARSHIP_AUTHORITIES",
+      "name": "State scholarship and education departments",
+      "scope": "State-specific scholarships, fee concessions and reimbursement notifications.",
+      "official_website": null,
+      "verification_status": "pending"
+    },
+    {
+      "id": "UNIVERSITIES_AND_INSTITUTIONS",
+      "name": "Universities and undergraduate management institutions",
+      "scope": "Institution-specific admission fees, tuition schedules, deposits, refunds and financial assistance.",
+      "official_website": null,
+      "verification_status": "pending"
+    }
+  ],
+  "notifications": [],
+  "notification_registry": {
+    "total_notifications": 0,
+    "verified_notifications": 0,
+    "partially_verified_notifications": 0,
+    "pending_notifications": 0,
+    "revised_notifications": 0,
+    "withdrawn_notifications": 0,
+    "superseded_notifications": 0
+  },
+  "notification_schema": {
+    "required_fields": [
+      "notification_id",
+      "title",
+      "category",
+      "academic_year",
+      "issuing_authority",
+      "publication_date",
+      "source_url",
+      "verification_status"
+    ],
+    "recommended_fields": [
+      "programme",
+      "examination",
+      "institution",
+      "notification_number",
+      "effective_date",
+      "deadline",
+      "fee_components",
+      "financial_conditions",
+      "refund_conditions",
+      "document_hash",
+      "revision",
+      "supersedes",
+      "superseded_by"
+    ],
+    "supported_categories": [
+      "COUNSELLING_FEE",
+      "APPLICATION_FEE",
+      "ADMISSION_FEE",
+      "TUITION_FEE",
+      "SEMESTER_FEE",
+      "ANNUAL_FEE",
+      "SEAT_ACCEPTANCE_FEE",
+      "SECURITY_DEPOSIT",
+      "HOSTEL_FEE",
+      "MESS_FEE",
+      "SCHOLARSHIP",
+      "FEE_WAIVER",
+      "FEE_CONCESSION",
+      "REIMBURSEMENT",
+      "EDUCATION_LOAN_ASSISTANCE",
+      "REFUND",
+      "PAYMENT_EXTENSION",
+      "OTHER"
+    ],
+    "supported_verification_statuses": [
+      "PENDING",
+      "PARTIALLY_VERIFIED",
+      "VERIFIED",
+      "REVISED",
+      "WITHDRAWN",
+      "SUPERSEDED"
+    ]
+  },
+  "financial_detail_types": [
+    "COUNSELLING_REGISTRATION",
+    "APPLICATION_PROCESSING",
+    "CHOICE_FILLING",
+    "SEAT_ACCEPTANCE",
+    "ADMISSION",
+    "TUITION",
+    "SEMESTER_FEE",
+    "ANNUAL_FEE",
+    "SECURITY_DEPOSIT",
+    "HOSTEL",
+    "MESS",
+    "SCHOLARSHIP",
+    "FEE_WAIVER",
+    "FEE_CONCESSION",
+    "REIMBURSEMENT",
+    "REFUND",
+    "OTHER"
+  ],
+  "source_requirements": {
+    "official_source_required": true,
+    "accepted_document_types": [
+      "OFFICIAL_PDF_NOTIFICATION",
+      "OFFICIAL_INSTITUTIONAL_FEE_PAGE",
+      "GOVERNMENT_ORDER",
+      "OFFICIAL_CIRCULAR",
+      "OFFICIAL_PROSPECTUS",
+      "OFFICIAL_FEE_SCHEDULE",
+      "OFFICIAL_REFUND_POLICY",
+      "OFFICIAL_SCHOLARSHIP_NOTIFICATION"
+    ],
+    "required_source_metadata": [
+      "source_url",
+      "issuing_authority",
+      "academic_year",
+      "document_title",
+      "verification_status"
+    ],
+    "recommended_source_metadata": [
+      "publication_date",
+      "notification_number",
+      "document_hash",
+      "document_revision",
+      "effective_date",
+      "retrieved_at"
+    ],
+    "document_hash_algorithm": "SHA-256",
+    "secondary_sources_publishable_as_official": false,
+    "unverified_amounts_publishable": false
+  },
+  "revision_policy": {
+    "track_document_revisions": true,
+    "preserve_previous_versions": true,
+    "superseded_notifications_must_be_retained": true,
+    "withdrawn_notifications_must_be_retained": true,
+    "record_effective_dates": true,
+    "record_superseding_notification_id": true,
+    "silent_overwrite_allowed": false
+  },
+  "data_separation": {
+    "education_notifications_dataset": "data/education/management/ug/2026-27/official-notifications.json",
+    "fee_notifications_dataset": "data/fees/management/ug/2026-27/official-notifications.json",
+    "related_fee_datasets": {
+      "counselling": "data/fees/management/ug/2026-27/counselling.json",
+      "cutoffs": "data/fees/management/ug/2026-27/cutoffs.json",
+      "eligibility": "data/fees/management/ug/2026-27/eligibility.json",
+      "important_dates": "data/fees/management/ug/2026-27/important-dates.json",
+      "seat_matrix": "data/fees/management/ug/2026-27/seat-matrix.json"
+    },
+    "rules": [
+      "Academic admission notifications belong in education data.",
+      "Financial fee notifications belong in fee data.",
+      "Entrance examination application fees must remain separate from institutional admission fees.",
+      "Academic cutoffs and admission ranks must not be stored as financial notification amounts.",
+      "Scholarship and reimbursement notifications must identify their applicable financial conditions.",
+      "Actual seat counts must remain in education seat-matrix data.",
+      "Only verified official financial information may be presented as authoritative."
+    ]
+  },
+  "publication_policy": {
+    "official_source_required": true,
+    "academic_year_required": true,
+    "issuing_authority_required": true,
+    "programme_identification_required": true,
+    "notification_category_required": true,
+    "source_url_required": true,
+    "verification_status_required": true,
+    "financial_amount_verification_required": true,
+    "refund_condition_verification_required": true,
+    "document_revision_tracking_required": true,
+    "unverified_notifications_publishable_as_official": false,
+    "empty_notifications_allowed": true
+  },
+  "sources": [],
+  "change_history": [],
+  "notes": [
+    "This registry covers financial notifications only.",
+    "CUET UG and JIPMAT examination notifications must not automatically be treated as institutional admission or fee notices.",
+    "IPMAT, NPAT, SET and UGAT examination-related fees must remain separate from programme tuition and admission charges.",
+    "IIM, NMIMS, Symbiosis and other institutional fee structures must be recorded separately.",
+    "Government scholarships may have independent eligibility, deadlines and disbursement procedures.",
+    "State-specific reimbursement policies must identify the issuing department and applicable academic year.",
+    "A revised fee notice must supersede the earlier version without deleting its historical record.",
+    "A notification must not be considered verified solely because it appears on a third-party website.",
+    "Document checksums should be generated from the original downloaded document.",
+    "No notification records are populated until original official financial documents are verified."
+  ]
+}

@@ -1,131 +1,77 @@
 /**
  * ============================================================================
  * MEDORBITS GLOBAL | CODEQL JAVASCRIPT UNSAFE REDIRECT DETECTION
- * File: /.github/codeql/queries/customs/javascript/queries/unsafe-redirect.ql
- * Version: 2.0.0
+ * ============================================================================
+ * File: .github/codeql/queries/customs/javascript/queries/unsafe-redirect.ql
+ * Version: 2.1.0
+ * Project version: 3.2.3
+ * Policy: MO-CODEQL-JAVASCRIPT-001
  *
  * Query: medorbits/javascript-unsafe-redirect
  * Language: JavaScript / TypeScript
- * Kind: problem
+ * Kind: path-problem
  * Severity: warning
- * Precision: medium
+ * Security severity: 6.1
+ * Precision: high
  *
  * PURPOSE
- *   Detect redirect operations that may use externally controlled URLs.
+ *   Detect untrusted data flowing into server-side URL redirect operations.
  *
- * DETECTION TARGETS
- *   - Express response.redirect()
- *   - HTTP response Location header assignments
- *   - Browser location assignments
- *   - window.location and location.href assignments
- *   - Location.assign() and Location.replace()
+ * DETECTION
+ *   Uses the standard CodeQL server-side URL redirect taint-tracking model.
+ *
+ * SECURITY COVERAGE
+ *   - Unvalidated redirect destinations.
+ *   - User-controlled redirect URLs.
+ *   - Redirect operations modeled by the standard CodeQL library.
  *
  * LIMITATIONS
- *   - Dynamic destination detection is not equivalent to taint analysis.
- *   - A non-literal destination may still be safely validated.
- *   - Aliased redirect APIs and dynamically resolved properties may be missed.
+ *   - Does not replace client-side URL redirect analysis.
+ *   - Custom redirect wrappers may require additional modeling.
+ *   - Detection depends on source, sink and sanitizer models.
  *
- * SECURITY
- *   - Allowlist trusted redirect destinations.
- *   - Reject protocol-relative and unexpected absolute URLs.
- *   - Validate URL schemes and destination hosts.
- *   - Prefer server-controlled redirect identifiers over arbitrary URLs.
+ * SECURITY REQUIREMENTS
+ *   - Prefer an explicit allowlist of permitted redirect destinations.
+ *   - Validate destination origins.
+ *   - Reject untrusted external redirect targets.
+ *   - Avoid directly using request parameters as redirect destinations.
  * ============================================================================
  */
 
 /**
- * @id medorbits/javascript-unsafe-redirect
- * @kind problem
+ * @name Server-side unvalidated URL redirection
+ * @description Untrusted data flowing into a server-side redirect may allow
+ *              attackers to redirect users to malicious websites.
+ * @kind path-problem
  * @problem.severity warning
- * @precision medium
+ * @security-severity 6.1
+ * @precision high
+ * @id medorbits/javascript-unsafe-redirect
  * @tags security
+ *       external/cwe/cwe-601
  */
 
 import javascript
+import semmle.javascript.security.dataflow.ServerSideUrlRedirectQuery
 
 /**
- * Identifies calls to redirect().
+ * Standard CodeQL server-side URL redirect path graph.
  */
-predicate isRedirectCall(CallExpr call) {
-  exists(PropAccess property |
-    call.getCallee() = property and
-    property.getPropertyName() = "redirect"
-  )
-}
+import ServerSideUrlRedirectFlow::PathGraph
 
 /**
- * Identifies browser navigation methods.
+ * Report untrusted data reaching a server-side redirect sink.
  */
-predicate isLocationNavigationCall(CallExpr call) {
-  exists(PropAccess property |
-    call.getCallee() = property and
-    (
-      property.getPropertyName() = "assign"
-      or property.getPropertyName() = "replace"
-    ) and
-    property.getBase().toString().regexpMatch(
-      "(?i).*(location|window\\.location|document\\.location).*"
-    )
-  )
-}
-
-/**
- * Identifies assignments to browser navigation properties.
- */
-predicate isLocationAssignment(AssignExpr assignment) {
-  exists(PropAccess property |
-    assignment.getLhs() = property and
-    (
-      property.getPropertyName() = "href"
-      or property.getPropertyName() = "location"
-    )
-  )
-}
-
-/**
- * Identifies assignments to HTTP Location headers.
- */
-predicate isLocationHeaderAssignment(AssignExpr assignment) {
-  exists(PropAccess property |
-    assignment.getLhs() = property and
-    property.getPropertyName().toLowerCase() = "location"
-  )
-}
-
-/**
- * Identifies redirect operations with non-literal destinations.
- */
-predicate hasDynamicRedirectDestination(Expr expression) {
-  exists(CallExpr call |
-    expression = call and
-    isRedirectCall(call) and
-    call.getNumberOfArguments() > 0 and
-    not call.getArgument(0) instanceof StringLiteral
-  )
-  or
-  exists(CallExpr call |
-    expression = call and
-    isLocationNavigationCall(call) and
-    call.getNumberOfArguments() > 0 and
-    not call.getArgument(0) instanceof StringLiteral
-  )
-  or
-  exists(AssignExpr assignment |
-    expression = assignment and
-    (
-      isLocationAssignment(assignment)
-      or isLocationHeaderAssignment(assignment)
-    ) and
-    not assignment.getRhs() instanceof StringLiteral
-  )
-}
-
-/**
- * Report potentially unsafe dynamic redirect destinations.
- */
-from Expr expression
-where hasDynamicRedirectDestination(expression)
-select expression,
-  "Potential unsafe redirect: the destination is dynamically constructed. "
-  + "Determine whether the value is externally controlled and validate "
-  + "the destination against an explicit allowlist of trusted URLs."
+from
+  ServerSideUrlRedirectFlow::PathNode source,
+  ServerSideUrlRedirectFlow::PathNode sink
+where
+  ServerSideUrlRedirectFlow::flowPath(source, sink)
+select
+  sink.getNode(),
+  source,
+  sink,
+  "Unvalidated URL redirection: this redirect destination depends on "
+  + "a $@. Use an explicit allowlist or validate the destination origin.",
+  source.getNode(),
+  "user-controlled URL"

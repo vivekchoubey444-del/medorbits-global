@@ -1,0 +1,322 @@
+{
+  "$schema": "../../../../schemas/engineering-pg-official-notifications.schema.json",
+  "version": "2.0.0",
+  "metadata": {
+    "dataset_id": "ENGINEERING-PG-OFFICIAL-NOTIFICATIONS-2026-27",
+    "project": "MedOrbits Global",
+    "category": "engineering",
+    "level": "postgraduate",
+    "academic_year": "2026-2027",
+    "status": "current_cycle",
+    "verification_status": "pending",
+    "last_updated": null,
+    "timezone": "Asia/Kolkata",
+    "language": "en",
+    "description": "Official postgraduate engineering admission notifications, examination announcements, eligibility updates, application notices, counselling schedules, seat allotments, corrigenda and institutional admission circulars."
+  },
+  "supported_courses": [
+    "MTECH",
+    "ME",
+    "MS_ENGINEERING",
+    "INTEGRATED_MTECH",
+    "MTECH_RESEARCH",
+    "PG_DIPLOMA_ENGINEERING",
+    "OTHER"
+  ],
+  "entrance_examinations": [
+    "GATE",
+    "CEED",
+    "CUET_PG",
+    "TANCET",
+    "AP_PGECET",
+    "TS_PGECET",
+    "KARNATAKA_PGCET",
+    "WBUT_PGET",
+    "OJEE_PG",
+    "UNIVERSITY_ENTRANCE_EXAM",
+    "INSTITUTIONAL_EXAM",
+    "MERIT_BASED",
+    "OTHER"
+  ],
+  "notification_categories": [
+    "ADMISSION_ANNOUNCEMENT",
+    "INFORMATION_BULLETIN",
+    "APPLICATION_START",
+    "APPLICATION_EXTENSION",
+    "APPLICATION_CORRECTION",
+    "ELIGIBILITY_CRITERIA",
+    "ENTRANCE_EXAMINATION",
+    "EXAM_PATTERN",
+    "EXAM_SYLLABUS",
+    "EXAM_DATE",
+    "EXAM_CITY_INTIMATION",
+    "ADMIT_CARD",
+    "ANSWER_KEY",
+    "ANSWER_KEY_OBJECTION",
+    "RESULT",
+    "SCORECARD",
+    "RANK_LIST",
+    "MERIT_LIST",
+    "COUNSELLING_REGISTRATION",
+    "COUNSELLING_SCHEDULE",
+    "CHOICE_FILLING",
+    "CHOICE_LOCKING",
+    "MOCK_ALLOTMENT",
+    "SEAT_MATRIX",
+    "SEAT_ALLOTMENT",
+    "DOCUMENT_VERIFICATION",
+    "FEE_STRUCTURE",
+    "REFUND_POLICY",
+    "INSTITUTE_REPORTING",
+    "SPOT_ROUND",
+    "SPECIAL_ROUND",
+    "SPONSORED_ADMISSION",
+    "PART_TIME_ADMISSION",
+    "RESEARCH_ADMISSION",
+    "VACANCY_NOTICE",
+    "CORRIGENDUM",
+    "POSTPONEMENT",
+    "CANCELLATION",
+    "WITHDRAWAL",
+    "ADMISSION_CLOSURE",
+    "OTHER"
+  ],
+  "authorities": [
+    {
+      "authority_id": "GATE",
+      "name": "Graduate Aptitude Test in Engineering Organising Institute",
+      "website": "https://gate2026.iisc.ac.in",
+      "authority_type": "EXAMINATION_AUTHORITY",
+      "applicable_examinations": [
+        "GATE"
+      ]
+    },
+    {
+      "authority_id": "NTA",
+      "name": "National Testing Agency",
+      "website": "https://nta.ac.in",
+      "authority_type": "EXAMINATION_AUTHORITY",
+      "applicable_examinations": [
+        "CUET_PG"
+      ]
+    },
+    {
+      "authority_id": "CEED",
+      "name": "Common Entrance Examination for Design",
+      "website": "https://www.ceed.iitb.ac.in",
+      "authority_type": "EXAMINATION_AUTHORITY",
+      "applicable_examinations": [
+        "CEED"
+      ]
+    },
+    {
+      "authority_id": "STATE_CET_AUTHORITIES",
+      "name": "State-level entrance examination authorities",
+      "website": null,
+      "authority_type": "STATE_AUTHORITY",
+      "applicable_examinations": [
+        "TANCET",
+        "AP_PGECET",
+        "TS_PGECET",
+        "KARNATAKA_PGCET",
+        "WBUT_PGET",
+        "OJEE_PG"
+      ]
+    },
+    {
+      "authority_id": "UNIVERSITIES",
+      "name": "Recognized universities and postgraduate admission authorities",
+      "website": null,
+      "authority_type": "UNIVERSITY_AUTHORITY",
+      "applicable_examinations": [
+        "UNIVERSITY_ENTRANCE_EXAM",
+        "MERIT_BASED",
+        "OTHER"
+      ]
+    },
+    {
+      "authority_id": "ENGINEERING_INSTITUTIONS",
+      "name": "Engineering institutions and autonomous admission authorities",
+      "website": null,
+      "authority_type": "INSTITUTIONAL_AUTHORITY",
+      "applicable_examinations": [
+        "GATE",
+        "INSTITUTIONAL_EXAM",
+        "MERIT_BASED",
+        "OTHER"
+      ]
+    }
+  ],
+  "notifications": [],
+  "notification_record_schema": {
+    "required_fields": [
+      "notification_id",
+      "title",
+      "category",
+      "authority",
+      "publication_date",
+      "official_url",
+      "verification_status"
+    ],
+    "fields": {
+      "notification_id": null,
+      "title": null,
+      "short_title": null,
+      "category": null,
+      "academic_year": "2026-2027",
+      "course": null,
+      "specialization": null,
+      "entrance_examination": null,
+      "institution": {
+        "institution_id": null,
+        "name": null,
+        "campus": null,
+        "state": null
+      },
+      "authority": {
+        "authority_id": null,
+        "name": null,
+        "authority_type": null,
+        "official_website": null
+      },
+      "publication_date": null,
+      "effective_date": null,
+      "application_start_date": null,
+      "application_end_date": null,
+      "event_date": null,
+      "title_description": null,
+      "summary": null,
+      "full_description": null,
+      "official_url": null,
+      "document_url": null,
+      "document_format": null,
+      "document_size_bytes": null,
+      "page_count": null,
+      "language": "en",
+      "revision_number": 1,
+      "revision_status": "original",
+      "supersedes_notification_id": null,
+      "superseded_by_notification_id": null,
+      "related_notification_ids": [],
+      "correction_details": null,
+      "verification_status": "pending",
+      "verified_at": null,
+      "verified_by": null,
+      "source_hash": {
+        "algorithm": "SHA-256",
+        "value": null
+      },
+      "tags": [],
+      "notes": []
+    }
+  },
+  "notification_statuses": [
+    "DRAFT",
+    "PUBLISHED",
+    "VERIFIED",
+    "REVISED",
+    "SUPERSEDED",
+    "WITHDRAWN",
+    "CANCELLED",
+    "ARCHIVED"
+  ],
+  "revision_tracking": {
+    "enabled": true,
+    "preserve_original_notification": true,
+    "track_corrigenda": true,
+    "track_schedule_extensions": true,
+    "track_postponements": true,
+    "track_cancellations": true,
+    "track_superseded_documents": true,
+    "revision_history": []
+  },
+  "official_source_policy": {
+    "primary_sources_only": true,
+    "official_domain_preferred": true,
+    "document_url_required_when_available": true,
+    "publication_date_required_when_available": true,
+    "source_hash_required_for_downloaded_documents": true,
+    "unofficial_summaries_must_not_replace_original_notices": true,
+    "third_party_sources_may_be_used_for_discovery_only": true,
+    "unverified_notifications_must_not_be_published": true
+  },
+  "search_configuration": {
+    "searchable_fields": [
+      "title",
+      "short_title",
+      "summary",
+      "category",
+      "authority.name",
+      "institution.name",
+      "course",
+      "specialization",
+      "entrance_examination",
+      "tags"
+    ],
+    "filters": [
+      "academic_year",
+      "category",
+      "authority",
+      "institution",
+      "course",
+      "specialization",
+      "entrance_examination",
+      "publication_date",
+      "verification_status",
+      "revision_status"
+    ],
+    "sort_options": [
+      "publication_date_desc",
+      "publication_date_asc",
+      "title_asc",
+      "category_asc"
+    ]
+  },
+  "display_configuration": {
+    "show_title": true,
+    "show_category": true,
+    "show_authority": true,
+    "show_publication_date": true,
+    "show_effective_date": true,
+    "show_academic_year": true,
+    "show_course": true,
+    "show_specialization": true,
+    "show_entrance_examination": true,
+    "show_revision_status": true,
+    "show_verification_status": true,
+    "show_official_document_link": true,
+    "show_source_hash": false,
+    "allow_search": true,
+    "allow_filtering": true,
+    "allow_sorting": true,
+    "allow_download": true
+  },
+  "data_quality": {
+    "official_source_required": true,
+    "source_url_validation_required": true,
+    "document_integrity_check_required": true,
+    "duplicate_notification_detection_required": true,
+    "revision_relationship_validation_required": true,
+    "academic_year_validation_required": true,
+    "authority_validation_required": true,
+    "publication_verification_required": true,
+    "unverified_records_publishable": false,
+    "last_verified_at": null,
+    "review_notes": [
+      "Use original examination authority notices for examination-related announcements.",
+      "Use the relevant counselling authority for registration, choice filling and allotment notifications.",
+      "Keep GATE examination notices separate from institute-specific postgraduate admission notices.",
+      "Keep central, state and institutional admission notifications separate.",
+      "Record corrigenda and revised schedules without deleting earlier notices.",
+      "Do not treat third-party admission articles as official notifications.",
+      "Do not invent notification numbers, publication dates, deadlines or official document URLs."
+    ]
+  },
+  "sources": [],
+  "integrity": {
+    "checksum_algorithm": "SHA-256",
+    "checksum": null,
+    "revision": 1,
+    "previous_revision": null
+  }
+}

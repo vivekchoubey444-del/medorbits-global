@@ -1,0 +1,78 @@
+===============================================================================
+MEDORBITS GLOBAL | SECURITY QUARANTINE STORAGE
+===============================================================================
+
+DIRECTORY       : /storage/uploads/quarantine/
+POLICY ID       : MO-STORAGE-QUARANTINE-001
+VERSION         : 1.0.0
+CLASSIFICATION  : HIGHLY RESTRICTED / CONFIDENTIAL
+STORAGE MODEL   : PRIVATE ISOLATED ENCRYPTED FILESYSTEM
+ACCESS          : AUTHORIZED SECURITY SERVICES ONLY
+GIT POLICY      : TRACK DIRECTORY PLACEHOLDER ONLY
+
+PURPOSE
+------------------------------------------------------------------------------
+Isolates suspicious, infected, malformed or untrusted uploaded files
+detected during MedOrbits Global upload validation and security scanning.
+
+QUARANTINE REASONS
+------------------------------------------------------------------------------
+- Malware or virus detection
+- Suspicious file signatures
+- Unsupported or malformed content
+- MIME type and extension mismatch
+- File integrity failure
+- Security policy violation
+- Manual security review
+- Automated scanning failure
+
+SECURITY REQUIREMENTS
+------------------------------------------------------------------------------
+- Keep storage outside the public web root.
+- Prohibit public access and directory listing.
+- Deny applicant and ordinary staff access.
+- Restrict access to authorized security services.
+- Prevent execution, preview and download of quarantined content.
+- Generate random server-side filenames.
+- Isolate quarantined files from permanent document storage.
+- Preserve security scan results and incident references.
+- Encrypt stored quarantine data using managed keys.
+- Audit every access, transfer and deletion.
+- Prevent automatic release without authorized approval.
+
+QUARANTINE LIFECYCLE
+------------------------------------------------------------------------------
+1. Detect suspicious or unsafe upload.
+2. Block document availability.
+3. Move or isolate the file in quarantine.
+4. Record detection reason and scan metadata.
+5. Notify the authorized security workflow.
+6. Perform controlled investigation or rescan.
+7. Approve secure release or authorize deletion.
+8. Record final action and audit event.
+
+RETENTION AND DELETION
+------------------------------------------------------------------------------
+- Apply a dedicated quarantine retention policy.
+- Preserve required security incident evidence.
+- Respect legal holds and investigation requirements.
+- Delete files only through authorized cleanup services.
+- Audit all deletion and release operations.
+
+GIT AND DATA PROTECTION
+------------------------------------------------------------------------------
+- This file preserves the directory in Git.
+- Never commit quarantined files or malware samples.
+- Never store credentials or encryption keys here.
+- Exclude all runtime quarantine contents.
+- Track only approved documentation and placeholders.
+
+OPERATIONAL NOTICE
+------------------------------------------------------------------------------
+This placeholder does not enforce isolation, encryption, malware detection,
+access control or retention. These controls must be implemented by the
+MedOrbits security services, backend and infrastructure.
+
+===============================================================================
+MEDORBITS GLOBAL | END OF QUARANTINE PLACEHOLDER
+===============================================================================

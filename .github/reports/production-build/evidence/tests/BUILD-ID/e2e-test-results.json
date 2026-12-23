@@ -1,0 +1,176 @@
+{
+  "evidenceType": "e2e-test-results",
+  "schemaVersion": "1.0.0",
+  "project": {
+    "name": "MedOrbits Global",
+    "version": "3.2.3",
+    "repository": "https://github.com/vivekchoubey444-del/medorbits-global"
+  },
+  "build": {
+    "id": "BUILD-ID",
+    "commit": null,
+    "branch": null,
+    "runId": null,
+    "runAttempt": null,
+    "runUrl": null,
+    "createdAt": null,
+    "environment": null
+  },
+  "execution": {
+    "status": "NOT_RUN",
+    "command": "npm run test:e2e",
+    "configFile": "playwright.config.mjs",
+    "startedAt": null,
+    "completedAt": null,
+    "durationSeconds": null,
+    "exitCode": null,
+    "timeoutSeconds": null,
+    "workerCount": null,
+    "fullyParallel": null,
+    "retryCount": null,
+    "reporter": null
+  },
+  "runtime": {
+    "nodeVersion": null,
+    "npmVersion": null,
+    "operatingSystem": null,
+    "architecture": null,
+    "browserVersions": {
+      "chromium": null,
+      "firefox": null,
+      "webkit": null
+    },
+    "baseUrl": null,
+    "deploymentReference": null
+  },
+  "results": {
+    "suites": {
+      "total": null,
+      "passed": null,
+      "failed": null,
+      "skipped": null,
+      "interrupted": null
+    },
+    "tests": {
+      "total": null,
+      "passed": null,
+      "failed": null,
+      "flaky": null,
+      "skipped": null,
+      "interrupted": null,
+      "expectedToFail": null
+    },
+    "assertions": {
+      "total": null,
+      "passed": null,
+      "failed": null
+    },
+    "errors": []
+  },
+  "testCoverage": {
+    "authentication": {
+      "status": "NOT_VERIFIED",
+      "scenarios": []
+    },
+    "authorization": {
+      "status": "NOT_VERIFIED",
+      "scenarios": []
+    },
+    "navigation": {
+      "status": "NOT_VERIFIED",
+      "scenarios": []
+    },
+    "admissions": {
+      "status": "NOT_VERIFIED",
+      "scenarios": []
+    },
+    "careerServices": {
+      "status": "NOT_VERIFIED",
+      "scenarios": []
+    },
+    "recruitmentServices": {
+      "status": "NOT_VERIFIED",
+      "scenarios": []
+    },
+    "studentServices": {
+      "status": "NOT_VERIFIED",
+      "scenarios": []
+    },
+    "formsAndValidation": {
+      "status": "NOT_VERIFIED",
+      "scenarios": []
+    },
+    "documentManagement": {
+      "status": "NOT_VERIFIED",
+      "scenarios": []
+    },
+    "payments": {
+      "status": "NOT_VERIFIED",
+      "scenarios": []
+    },
+    "apiIntegration": {
+      "status": "NOT_VERIFIED",
+      "scenarios": []
+    },
+    "responsiveLayouts": {
+      "status": "NOT_VERIFIED",
+      "scenarios": []
+    },
+    "accessibility": {
+      "status": "NOT_VERIFIED",
+      "scenarios": []
+    },
+    "errorHandling": {
+      "status": "NOT_VERIFIED",
+      "scenarios": []
+    }
+  },
+  "failures": [],
+  "flakyTests": [],
+  "skippedTests": [],
+  "environmentIssues": [],
+  "artifacts": {
+    "playwrightReport": "playwright-report/",
+    "junitReport": null,
+    "htmlReport": null,
+    "screenshots": [],
+    "videos": [],
+    "traces": [],
+    "logs": [],
+    "sha256": null
+  },
+  "qualityGate": {
+    "status": "NOT_EVALUATED",
+    "criteria": {
+      "executionCompleted": false,
+      "noUnexpectedFailures": false,
+      "noUnresolvedCriticalFailures": false,
+      "requiredSuitesPassed": false,
+      "artifactsCollected": false
+    },
+    "failedCriteria": [],
+    "approvalRequired": true
+  },
+  "provenance": {
+    "workflow": null,
+    "workflowFile": null,
+    "workflowRunUrl": null,
+    "packageLockSha256": null,
+    "playwrightConfigSha256": null,
+    "testSourceCommit": null
+  },
+  "verification": {
+    "status": "NOT_VERIFIED",
+    "verifiedBy": null,
+    "verifiedAt": null,
+    "verificationMethod": null,
+    "evidenceReferences": [],
+    "limitations": [
+      "This file is a template until populated from an actual Playwright execution.",
+      "Test scenarios must correspond to implemented application functionality.",
+      "A passing E2E run does not establish complete security, accessibility, or business-rule correctness.",
+      "Skipped and flaky tests must remain visible in the evidence record.",
+      "Production payment tests must use an approved test environment and must not trigger unintended live transactions."
+    ]
+  }
+}

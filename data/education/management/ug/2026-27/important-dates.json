@@ -1,0 +1,262 @@
+{
+  "$schema": "../../../../../schemas/management-ug-important-dates.schema.json",
+  "version": "2.0.0",
+  "metadata": {
+    "dataset_id": "MANAGEMENT-UG-IMPORTANT-DATES-2026-27",
+    "project": "MedOrbits Global",
+    "category": "management",
+    "level": "undergraduate",
+    "academic_year": "2026-27",
+    "status": "current_cycle",
+    "verification_status": "pending",
+    "last_updated": null,
+    "timezone": "Asia/Kolkata",
+    "description": "Official undergraduate management entrance examination, application, registration, result, counselling, admission and reporting schedules."
+  },
+  "supported_courses": [
+    "BBA",
+    "BMS",
+    "BBM",
+    "BHM",
+    "BCA",
+    "INTEGRATED_MBA",
+    "INTEGRATED_MCA",
+    "OTHER"
+  ],
+  "entrance_examinations": [
+    "CUET_UG",
+    "IPMAT",
+    "JIPMAT",
+    "NPAT",
+    "SET",
+    "AIMA_UGAT",
+    "INSTITUTIONAL_EXAM",
+    "MERIT_BASED",
+    "OTHER"
+  ],
+  "date_policy": {
+    "timezone": "Asia/Kolkata",
+    "date_format": "YYYY-MM-DD",
+    "datetime_format": "YYYY-MM-DDTHH:mm:ss+05:30",
+    "official_source_required": true,
+    "revised_dates_override_original_dates": true,
+    "original_dates_must_be_preserved": true,
+    "tentative_dates_must_be_labelled": true,
+    "unannounced_dates_must_be_null": true,
+    "institution_specific_schedules_must_be_separated": true,
+    "examination_dates_and_admission_dates_must_be_separated": true,
+    "academic_year_consistency_required": true
+  },
+  "examination_calendars": [
+    {
+      "examination": "CUET_UG",
+      "full_name": "Common University Entrance Test Undergraduate",
+      "authority": "National Testing Agency",
+      "official_url": "https://exams.nta.nic.in/cuet-ug/",
+      "events": [],
+      "verification_status": "pending"
+    },
+    {
+      "examination": "IPMAT",
+      "full_name": "Integrated Programme in Management Aptitude Test",
+      "authority": "Participating Institutions",
+      "official_url": null,
+      "events": [],
+      "verification_status": "pending"
+    },
+    {
+      "examination": "JIPMAT",
+      "full_name": "Joint Integrated Programme in Management Admission Test",
+      "authority": "National Testing Agency",
+      "official_url": "https://exams.nta.nic.in/jipmat/",
+      "events": [],
+      "verification_status": "pending"
+    },
+    {
+      "examination": "NPAT",
+      "full_name": "NMIMS Programs After Twelfth",
+      "authority": "Narsee Monjee Institute of Management Studies",
+      "official_url": "https://www.nmims.edu",
+      "events": [],
+      "verification_status": "pending"
+    },
+    {
+      "examination": "SET",
+      "full_name": "Symbiosis Entrance Test",
+      "authority": "Symbiosis International University",
+      "official_url": "https://www.set-test.org",
+      "events": [],
+      "verification_status": "pending"
+    },
+    {
+      "examination": "AIMA_UGAT",
+      "full_name": "Under Graduate Aptitude Test",
+      "authority": "All India Management Association",
+      "official_url": "https://www.aima.in",
+      "events": [],
+      "verification_status": "pending"
+    },
+    {
+      "examination": "INSTITUTIONAL_EXAM",
+      "full_name": "Institutional Entrance Examination",
+      "authority": "Individual Universities and Institutions",
+      "official_url": null,
+      "events": [],
+      "verification_status": "pending"
+    }
+  ],
+  "admission_event_types": [
+    "APPLICATION_START",
+    "APPLICATION_DEADLINE",
+    "APPLICATION_CORRECTION_WINDOW",
+    "ENTRANCE_EXAM_REGISTRATION",
+    "ENTRANCE_EXAM_ADMIT_CARD",
+    "ENTRANCE_EXAM_DATE",
+    "ANSWER_KEY",
+    "ANSWER_KEY_OBJECTION_WINDOW",
+    "RESULT_DECLARATION",
+    "SCORECARD_RELEASE",
+    "MERIT_LIST",
+    "SHORTLIST_DECLARATION",
+    "INTERVIEW_SCHEDULE",
+    "COUNSELLING_REGISTRATION",
+    "CHOICE_FILLING",
+    "CHOICE_LOCKING",
+    "SEAT_ALLOTMENT",
+    "DOCUMENT_VERIFICATION",
+    "SEAT_ACCEPTANCE",
+    "ADMISSION_FEE_PAYMENT",
+    "TUITION_FEE_PAYMENT",
+    "WITHDRAWAL_DEADLINE",
+    "REPORTING",
+    "PROGRAMME_COMMENCEMENT",
+    "OTHER"
+  ],
+  "institutional_admission_calendars": [],
+  "state_admission_calendars": [],
+  "university_admission_calendars": [],
+  "counselling_calendars": [],
+  "important_events": [],
+  "event_record_schema": {
+    "event_id": null,
+    "academic_year": "2026-27",
+    "event_type": null,
+    "event_name": null,
+    "course": null,
+    "specialisation": null,
+    "entrance_examination": null,
+    "institution_id": null,
+    "institution_name": null,
+    "university_name": null,
+    "state": null,
+    "authority": null,
+    "round": null,
+    "start_date": null,
+    "end_date": null,
+    "start_datetime": null,
+    "end_datetime": null,
+    "date_status": "unannounced",
+    "is_tentative": false,
+    "is_extended": false,
+    "original_date": null,
+    "revised_date": null,
+    "official_url": null,
+    "notification_id": null,
+    "source_publication_date": null,
+    "verification_status": "pending",
+    "remarks": null
+  },
+  "date_status_types": [
+    "announced",
+    "tentative",
+    "revised",
+    "extended",
+    "postponed",
+    "cancelled",
+    "unannounced"
+  ],
+  "notification_tracking": {
+    "track_original_notifications": true,
+    "track_corrigenda": true,
+    "track_schedule_extensions": true,
+    "track_postponements": true,
+    "track_cancellations": true,
+    "maintain_revision_history": true
+  },
+  "official_source_registry": [
+    {
+      "id": "NTA_CUET_UG",
+      "name": "National Testing Agency - CUET UG",
+      "url": "https://exams.nta.nic.in/cuet-ug/",
+      "scope": "CUET UG registration, examination, admit card, answer key and result schedules."
+    },
+    {
+      "id": "NTA_JIPMAT",
+      "name": "National Testing Agency - JIPMAT",
+      "url": "https://exams.nta.nic.in/jipmat/",
+      "scope": "JIPMAT examination and result announcements."
+    },
+    {
+      "id": "IPMAT_AUTHORITIES",
+      "name": "IPMAT Participating Institutions",
+      "url": null,
+      "scope": "Institution-specific IPMAT registration, examination, interview and admission schedules."
+    },
+    {
+      "id": "NMIMS",
+      "name": "Narsee Monjee Institute of Management Studies",
+      "url": "https://www.nmims.edu",
+      "scope": "NPAT registration, examination and institutional admission schedules."
+    },
+    {
+      "id": "SYMBIOSIS",
+      "name": "Symbiosis International University",
+      "url": "https://www.set-test.org",
+      "scope": "SET registration, examination, result and applicable admission schedules."
+    },
+    {
+      "id": "AIMA",
+      "name": "All India Management Association",
+      "url": "https://www.aima.in",
+      "scope": "UGAT examination and registration schedules."
+    },
+    {
+      "id": "STATE_AUTHORITIES",
+      "name": "State Admission Authorities",
+      "url": null,
+      "scope": "State-specific application, entrance examination, counselling and admission schedules."
+    },
+    {
+      "id": "UNIVERSITIES",
+      "name": "University Admission Authorities",
+      "url": null,
+      "scope": "University-specific application, merit, counselling and reporting calendars."
+    },
+    {
+      "id": "INSTITUTIONS",
+      "name": "Institutional Admission Authorities",
+      "url": null,
+      "scope": "Institution-specific applications, interviews, selection and admission schedules."
+    }
+  ],
+  "sources": [],
+  "data_quality": {
+    "official_source_required": true,
+    "source_verification_required": true,
+    "date_and_timezone_required": true,
+    "academic_year_consistency_required": true,
+    "revised_schedule_tracking_required": true,
+    "institution_specific_calendar_required": true,
+    "examination_and_counselling_calendar_separation_required": true,
+    "unannounced_dates_must_remain_null": true,
+    "unverified_dates_publication_allowed": false,
+    "invented_dates_allowed": false,
+    "estimated_deadlines_allowed": false
+  },
+  "integrity": {
+    "algorithm": "SHA-256",
+    "checksum": null,
+    "revision": 1,
+    "previous_revision": null
+  }
+}

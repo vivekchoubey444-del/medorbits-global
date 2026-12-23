@@ -1,0 +1,139 @@
+{
+  "$schema": "https://json.schemastore.org/package.json",
+  "name": "@medorbits/law-ug-fees",
+  "version": "3.2.2",
+  "private": true,
+  "license": "UNLICENSED",
+  "type": "module",
+  "description": "MedOrbits Global undergraduate law financial data management, counselling payments, fee cutoffs, scholarship eligibility, financial deadlines, official notifications and institutional fee structures.",
+  "packageManager": "npm@10.9.0",
+  "engines": {
+    "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
+    "npm": ">=10.9.0"
+  },
+  "scripts": {
+    "validate": "npm run validate:json && npm run validate:schemas && npm run validate:fees",
+    "validate:json": "node ../../../../tools/validate-json.js data/fees/law/ug",
+    "validate:schemas": "node ../../../../tools/validate-schemas.js data/fees/law/ug",
+    "validate:fees": "node ../../../../tools/validate-fees.js data/fees/law/ug",
+    "validate:2026-27": "node ../../../../tools/validate-fees.js data/fees/law/ug/2026-27",
+    "format": "prettier --write \"2026-27/**/*.json\" \"*.json\"",
+    "format:check": "prettier --check \"2026-27/**/*.json\" \"*.json\"",
+    "audit": "npm audit",
+    "audit:production": "npm audit --omit=dev",
+    "check": "npm run format:check && npm run validate"
+  },
+  "medorbits": {
+    "module": "law-ug-fees",
+    "moduleVersion": "3.2.2",
+    "moduleType": "fee-data",
+    "project": "MedOrbits Global",
+    "dataRoot": "data/fees/law/ug",
+    "schemaRoot": "data/schemas",
+    "academicYears": {
+      "2025-26": {
+        "status": "historical",
+        "directory": "2025-26"
+      },
+      "2026-27": {
+        "status": "current_cycle",
+        "directory": "2026-27"
+      }
+    },
+    "datasets": [
+      {
+        "name": "counselling",
+        "file": "counselling.json",
+        "schema": "law-ug-fee-counselling.schema.json",
+        "description": "Undergraduate law counselling registration fees, choice-filling charges, admission deposits, security deposits, seat acceptance payments and refund conditions."
+      },
+      {
+        "name": "cutoffs",
+        "file": "cutoffs.json",
+        "schema": "law-ug-fee-cutoffs.schema.json",
+        "description": "Financial thresholds, income limits, scholarship limits, fee concessions and reimbursement ceilings."
+      },
+      {
+        "name": "eligibility",
+        "file": "eligibility.json",
+        "schema": "law-ug-fee-eligibility.schema.json",
+        "description": "Financial eligibility criteria for undergraduate law scholarships, fee waivers, reimbursements, concessions and assistance programmes."
+      },
+      {
+        "name": "important-dates",
+        "file": "important-dates.json",
+        "schema": "law-ug-fee-important-dates.schema.json",
+        "description": "Financial payment deadlines, counselling deposits, scholarship applications, reimbursement windows, withdrawals and refunds."
+      },
+      {
+        "name": "official-notifications",
+        "file": "official-notifications.json",
+        "schema": "law-ug-fee-official-notifications.schema.json",
+        "description": "Official undergraduate law financial notifications, admission payment instructions, tuition fee schedules, scholarships and refund policies."
+      },
+      {
+        "name": "seat-matrix",
+        "file": "seat-matrix.json",
+        "schema": "law-ug-fee-seat-matrix.schema.json",
+        "description": "Financial information associated with undergraduate law seat categories, quotas and institutional fee structures. Actual seat counts are maintained in education datasets."
+      }
+    ],
+    "supportedCourses": [
+      "BA_LLB",
+      "BBA_LLB",
+      "BSC_LLB",
+      "BCOM_LLB",
+      "BLS_LLB",
+      "LLB_INTEGRATED",
+      "OTHER"
+    ],
+    "supportedExaminations": [
+      "CLAT_UG",
+      "AILET_UG",
+      "CUET_UG",
+      "MH_CET_LAW",
+      "KLEE",
+      "TS_LAWCET",
+      "AP_LAWCET",
+      "TG_LAWCET",
+      "RULET",
+      "ULSAT",
+      "SLAT",
+      "UNIVERSITY_ENTRANCE_EXAM",
+      "INSTITUTIONAL_EXAM",
+      "MERIT_BASED",
+      "OTHER"
+    ],
+    "currency": "INR",
+    "timezone": "Asia/Kolkata",
+    "governance": {
+      "officialSourcesRequired": true,
+      "academicYearVerificationRequired": true,
+      "institutionVerificationRequired": true,
+      "programmeVerificationRequired": true,
+      "manualReviewRequired": true,
+      "documentChecksumRequired": true,
+      "preserveOriginalNotifications": true,
+      "preserveRevisionHistory": true,
+      "allowInventedFeeAmounts": false,
+      "allowEstimatedFeePublication": false,
+      "allowUnverifiedPublication": false
+    },
+    "dataSeparation": {
+      "educationDataRoot": "data/education/law/ug",
+      "feeDataRoot": "data/fees/law/ug",
+      "academicEligibilityLocation": "data/education/law/ug",
+      "admissionCutoffsLocation": "data/education/law/ug",
+      "actualSeatCountsLocation": "data/education/law/ug",
+      "financialEligibilityLocation": "data/fees/law/ug",
+      "financialCutoffsLocation": "data/fees/law/ug",
+      "financialSeatStructuresLocation": "data/fees/law/ug"
+    }
+  },
+  "devDependencies": {
+    "ajv": "^8.17.1",
+    "ajv-formats": "^3.0.1",
+    "check-jsonschema": "^0.33.0",
+    "prettier": "^3.6.2"
+  }
+}

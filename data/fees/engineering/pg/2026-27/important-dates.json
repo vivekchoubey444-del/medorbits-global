@@ -1,0 +1,247 @@
+{
+  "$schema": "../../../../../schemas/engineering-pg-fee-important-dates.schema.json",
+  "version": "2.0.0",
+  "metadata": {
+    "dataset_id": "ENGINEERING-PG-FEE-IMPORTANT-DATES-2026-27",
+    "project": "MedOrbits Global",
+    "category": "engineering",
+    "level": "postgraduate",
+    "academic_year": "2026-27",
+    "status": "current_cycle",
+    "verification_status": "pending",
+    "last_updated": null,
+    "timezone": "Asia/Kolkata",
+    "currency": "INR",
+    "description": "Official fee-related deadlines and payment schedules for postgraduate engineering programmes, including counselling registration, seat acceptance, admission payments, tuition fees, scholarships, financial assistance, refunds and reimbursements."
+  },
+  "supported_courses": [
+    "MTECH",
+    "ME",
+    "MS_ENGINEERING",
+    "INTEGRATED_MTECH",
+    "MTECH_RESEARCH",
+    "PG_DIPLOMA_ENGINEERING",
+    "OTHER"
+  ],
+  "event_categories": [
+    "COUNSELLING_REGISTRATION_FEE",
+    "COUNSELLING_FEE_PAYMENT",
+    "SECURITY_DEPOSIT_PAYMENT",
+    "SEAT_ACCEPTANCE_PAYMENT",
+    "PARTIAL_ADMISSION_FEE",
+    "INSTITUTE_FEE_PAYMENT",
+    "TUITION_FEE_PAYMENT",
+    "UNIVERSITY_FEE_PAYMENT",
+    "HOSTEL_FEE_PAYMENT",
+    "MESS_FEE_PAYMENT",
+    "SCHOLARSHIP_APPLICATION",
+    "FINANCIAL_ASSISTANCE_APPLICATION",
+    "FEE_WAIVER_APPLICATION",
+    "FEE_REIMBURSEMENT_APPLICATION",
+    "REFUND_REQUEST",
+    "REFUND_PROCESSING",
+    "FEE_EXTENSION",
+    "FEE_REVISION",
+    "OTHER"
+  ],
+  "event_status_types": [
+    "NOT_ANNOUNCED",
+    "ANNOUNCED",
+    "OPEN",
+    "UPCOMING",
+    "EXTENDED",
+    "POSTPONED",
+    "CLOSED",
+    "CANCELLED",
+    "COMPLETED"
+  ],
+  "fee_events": [],
+  "event_record_schema": {
+    "event_id": null,
+    "academic_year": "2026-27",
+    "title": null,
+    "description": null,
+    "event_category": null,
+    "event_status": "NOT_ANNOUNCED",
+    "authority_id": null,
+    "authority_name": null,
+    "institution_id": null,
+    "institution_name": null,
+    "course": "MTECH",
+    "specialisation": null,
+    "counselling_round": null,
+    "entrance_examination": null,
+    "quota": null,
+    "candidate_category": null,
+    "fee_category": null,
+    "amount": null,
+    "currency": "INR",
+    "start_date": null,
+    "end_date": null,
+    "deadline": null,
+    "deadline_timezone": "Asia/Kolkata",
+    "extension_date": null,
+    "payment_method": [],
+    "payment_gateway_url": null,
+    "refund_eligibility": null,
+    "official_notification_id": null,
+    "publication_date": null,
+    "official_source_url": null,
+    "document_url": null,
+    "document_checksum": null,
+    "verification_status": "pending",
+    "verified_at": null,
+    "remarks": null
+  },
+  "authority_calendars": [
+    {
+      "authority_id": "CCMT",
+      "authority_name": "Centralized Counselling for M.Tech, M.Arch and M.Plan",
+      "official_website": "https://ccmt.admissions.nic.in",
+      "scope": [
+        "Counselling registration fee payment",
+        "Seat acceptance fee payment",
+        "Partial admission fee payment",
+        "Institute reporting and payment",
+        "Refund and withdrawal deadlines"
+      ],
+      "events": []
+    },
+    {
+      "authority_id": "COAP",
+      "authority_name": "Common Offer Acceptance Portal",
+      "official_website": "https://coap.iitm.ac.in",
+      "scope": [
+        "Offer acceptance schedule",
+        "Institution-specific admission payment deadlines"
+      ],
+      "events": [],
+      "notes": "COAP offer acceptance dates must be distinguished from institutional fee payment deadlines."
+    },
+    {
+      "authority_id": "STATE_AUTHORITIES",
+      "authority_name": "State Postgraduate Engineering Admission Authorities",
+      "official_website": null,
+      "scope": [
+        "State counselling payment deadlines",
+        "Security deposit schedules",
+        "Institution reporting and admission payments",
+        "Fee reimbursement deadlines"
+      ],
+      "events": []
+    },
+    {
+      "authority_id": "UNIVERSITY_AUTHORITIES",
+      "authority_name": "University Admission Authorities",
+      "official_website": null,
+      "scope": [
+        "University registration and admission payments",
+        "Tuition fee deadlines",
+        "Scholarship and reimbursement applications"
+      ],
+      "events": []
+    },
+    {
+      "authority_id": "INSTITUTIONAL_AUTHORITIES",
+      "authority_name": "Institutional Admission Authorities",
+      "official_website": null,
+      "scope": [
+        "Institution-specific fee payment schedules",
+        "Hostel and mess fee deadlines",
+        "Deposit and refund schedules"
+      ],
+      "events": []
+    },
+    {
+      "authority_id": "SCHOLARSHIP_AUTHORITIES",
+      "authority_name": "Government and Scholarship Administrators",
+      "official_website": "https://scholarships.gov.in",
+      "scope": [
+        "Scholarship application deadlines",
+        "Document verification deadlines",
+        "Renewal deadlines",
+        "Financial assistance application schedules"
+      ],
+      "events": []
+    }
+  ],
+  "date_classification": {
+    "official_deadline": "A deadline explicitly published by the competent authority.",
+    "extended_deadline": "A revised deadline supported by an official extension notice.",
+    "tentative_date": "A provisional date explicitly described as tentative by the authority.",
+    "estimated_date": "An internally estimated date that must not be published as an official deadline.",
+    "payment_date": "A date or deadline for completing a specified payment.",
+    "refund_date": "An officially stated refund initiation or completion date."
+  },
+  "calendar_rules": {
+    "academic_year_specific": true,
+    "authority_specific": true,
+    "course_specific": true,
+    "institution_specific": true,
+    "counselling_round_specific": true,
+    "fee_category_specific": true,
+    "timezone": "Asia/Kolkata",
+    "store_original_deadlines": true,
+    "preserve_extended_deadlines": true,
+    "preserve_postponed_events": true,
+    "preserve_cancelled_events": true,
+    "distinguish_payment_deadline_from_admission_deadline": true,
+    "distinguish_offer_acceptance_from_fee_payment": true,
+    "do_not_infer_unpublished_deadlines": true
+  },
+  "reminder_configuration": {
+    "enabled": true,
+    "default_reminders": [
+      {
+        "reminder_id": "FEE-DEADLINE-7D",
+        "days_before": 7,
+        "enabled": true
+      },
+      {
+        "reminder_id": "FEE-DEADLINE-3D",
+        "days_before": 3,
+        "enabled": true
+      },
+      {
+        "reminder_id": "FEE-DEADLINE-1D",
+        "days_before": 1,
+        "enabled": true
+      }
+    ],
+    "notify_on_deadline_extension": true,
+    "notify_on_payment_confirmation": true,
+    "notify_on_refund_updates": true,
+    "reminders_require_verified_dates": true
+  },
+  "verification_policy": {
+    "official_source_required": true,
+    "academic_year_match_required": true,
+    "authority_verification_required": true,
+    "fee_category_verification_required": true,
+    "deadline_verification_required": true,
+    "timezone_verification_required": true,
+    "extension_notice_required_for_revised_deadline": true,
+    "document_checksum_required": true,
+    "invented_dates_allowed": false,
+    "estimated_dates_publishable": false,
+    "unverified_deadlines_publishable": false
+  },
+  "publication_policy": {
+    "default_visibility": "unpublished",
+    "manual_review_required": true,
+    "official_source_required": true,
+    "preserve_original_notices": true,
+    "preserve_revision_history": true,
+    "allow_unverified_publication": false,
+    "allow_estimated_deadlines": false
+  },
+  "sources": [],
+  "revision_history": [],
+  "integrity": {
+    "algorithm": "SHA-256",
+    "checksum": null,
+    "revision": 1,
+    "previous_revision": null,
+    "last_verified_at": null
+  }
+}

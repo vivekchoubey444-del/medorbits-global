@@ -1,0 +1,778 @@
+{
+  "$schema": "../../../../../schemas/neet-pg-seat-matrix.schema.json",
+  "schema_version": "2.0.0",
+  "metadata": {
+    "dataset_id": "NEET-PG-SEAT-MATRIX-2026-27",
+    "title": "NEET PG 2026-27 Official Seat Matrix",
+    "description": "Structured seat matrix for postgraduate medical admissions through NEET PG counselling for the 2026-27 academic session.",
+    "academic_year": "2026-2027",
+    "examination_year": 2026,
+    "admission_year": 2026,
+    "status": "current_cycle",
+    "data_status": "awaiting_verified_official_records",
+    "currency": "INR",
+    "country": "India",
+    "language": "en",
+    "last_updated": null,
+    "last_verified": null,
+    "maintained_by": "MedOrbits Global",
+    "version": "2.0.0"
+  },
+  "settings": {
+    "enabled": true,
+    "public_display": true,
+    "allow_search": true,
+    "allow_filtering": true,
+    "allow_comparison": true,
+    "allow_download": true,
+    "allow_api_access": true,
+    "require_source_reference": true,
+    "require_official_verification": true,
+    "allow_unverified_publication": false,
+    "show_empty_datasets": false,
+    "default_sort": "institution_name",
+    "default_sort_order": "ascending",
+    "default_round": null,
+    "default_quota": null,
+    "default_course": null,
+    "timezone": "Asia/Kolkata"
+  },
+  "authorities": {
+    "examination_authority": {
+      "name": "National Board of Examinations in Medical Sciences",
+      "abbreviation": "NBEMS",
+      "website": "https://natboard.edu.in/"
+    },
+    "central_counselling_authority": {
+      "name": "Medical Counselling Committee",
+      "abbreviation": "MCC",
+      "website": "https://mcc.nic.in/"
+    },
+    "regulatory_authority": {
+      "name": "National Medical Commission",
+      "abbreviation": "NMC",
+      "website": "https://www.nmc.org.in/"
+    },
+    "state_counselling_authorities": [],
+    "institution_counselling_authorities": []
+  },
+  "course_categories": [
+    {
+      "code": "MD",
+      "name": "Doctor of Medicine",
+      "enabled": true
+    },
+    {
+      "code": "MS",
+      "name": "Master of Surgery",
+      "enabled": true
+    },
+    {
+      "code": "PG_DIPLOMA",
+      "name": "Postgraduate Diploma",
+      "enabled": true
+    },
+    {
+      "code": "OTHER_PG",
+      "name": "Other Postgraduate Medical Course",
+      "enabled": true
+    },
+    {
+      "code": "DNB",
+      "name": "Diplomate of National Board",
+      "enabled": false,
+      "note": "Maintain DNB admissions separately where the counselling workflow, seat classification or reporting authority differs."
+    }
+  ],
+  "specialities": [
+    {
+      "code": "GENERAL_MEDICINE",
+      "name": "General Medicine",
+      "course_category": "MD"
+    },
+    {
+      "code": "GENERAL_SURGERY",
+      "name": "General Surgery",
+      "course_category": "MS"
+    },
+    {
+      "code": "PAEDIATRICS",
+      "name": "Paediatrics",
+      "course_category": "MD"
+    },
+    {
+      "code": "OBSTETRICS_GYNAECOLOGY",
+      "name": "Obstetrics and Gynaecology",
+      "course_category": "MS"
+    },
+    {
+      "code": "ORTHOPAEDICS",
+      "name": "Orthopaedics",
+      "course_category": "MS"
+    },
+    {
+      "code": "RADIO_DIAGNOSIS",
+      "name": "Radiodiagnosis",
+      "course_category": "MD"
+    },
+    {
+      "code": "DERMATOLOGY",
+      "name": "Dermatology",
+      "course_category": "MD"
+    },
+    {
+      "code": "ANAESTHESIOLOGY",
+      "name": "Anaesthesiology",
+      "course_category": "MD"
+    },
+    {
+      "code": "PSYCHIATRY",
+      "name": "Psychiatry",
+      "course_category": "MD"
+    },
+    {
+      "code": "RESPIRATORY_MEDICINE",
+      "name": "Respiratory Medicine",
+      "course_category": "MD"
+    },
+    {
+      "code": "PATHOLOGY",
+      "name": "Pathology",
+      "course_category": "MD"
+    },
+    {
+      "code": "MICROBIOLOGY",
+      "name": "Microbiology",
+      "course_category": "MD"
+    },
+    {
+      "code": "BIOCHEMISTRY",
+      "name": "Biochemistry",
+      "course_category": "MD"
+    },
+    {
+      "code": "PHARMACOLOGY",
+      "name": "Pharmacology",
+      "course_category": "MD"
+    },
+    {
+      "code": "COMMUNITY_MEDICINE",
+      "name": "Community Medicine",
+      "course_category": "MD"
+    },
+    {
+      "code": "ANATOMY",
+      "name": "Anatomy",
+      "course_category": "MD"
+    },
+    {
+      "code": "PHYSIOLOGY",
+      "name": "Physiology",
+      "course_category": "MD"
+    },
+    {
+      "code": "OPHTHALMOLOGY",
+      "name": "Ophthalmology",
+      "course_category": "MS"
+    },
+    {
+      "code": "ENT",
+      "name": "Otorhinolaryngology (ENT)",
+      "course_category": "MS"
+    },
+    {
+      "code": "OTHER",
+      "name": "Other Recognised Speciality",
+      "course_category": "OTHER_PG"
+    }
+  ],
+  "institution_types": [
+    {
+      "code": "GOVERNMENT",
+      "name": "Government Medical College"
+    },
+    {
+      "code": "CENTRAL_GOVERNMENT",
+      "name": "Central Government Medical Institution"
+    },
+    {
+      "code": "AIIMS",
+      "name": "All India Institute of Medical Sciences"
+    },
+    {
+      "code": "DEEMED_UNIVERSITY",
+      "name": "Deemed University"
+    },
+    {
+      "code": "PRIVATE",
+      "name": "Private Medical College"
+    },
+    {
+      "code": "UNIVERSITY",
+      "name": "University Medical Institution"
+    },
+    {
+      "code": "OTHER",
+      "name": "Other Recognised Institution"
+    }
+  ],
+  "seat_types": [
+    {
+      "code": "SANCTIONED_INTAKE",
+      "name": "Sanctioned Intake",
+      "description": "Approved annual intake for the relevant course and speciality."
+    },
+    {
+      "code": "COUNSELLING_SEATS",
+      "name": "Counselling Seats",
+      "description": "Seats included in a specific counselling authority's published seat matrix."
+    },
+    {
+      "code": "AVAILABLE",
+      "name": "Available Seats",
+      "description": "Seats available for consideration in the specified counselling snapshot."
+    },
+    {
+      "code": "ALLOTTED",
+      "name": "Allotted Seats",
+      "description": "Seats allotted to candidates in the specified round."
+    },
+    {
+      "code": "OCCUPIED",
+      "name": "Occupied Seats",
+      "description": "Seats confirmed as occupied according to the reporting or admission record."
+    },
+    {
+      "code": "VACANT",
+      "name": "Vacant Seats",
+      "description": "Seats officially reported as vacant in the specified snapshot."
+    },
+    {
+      "code": "CONVERTED",
+      "name": "Converted Seats",
+      "description": "Seats converted between categories or quotas under applicable official rules."
+    }
+  ],
+  "counselling_types": [
+    {
+      "code": "AIQ",
+      "name": "All India Quota"
+    },
+    {
+      "code": "STATE",
+      "name": "State Counselling"
+    },
+    {
+      "code": "DEEMED",
+      "name": "Deemed University Counselling"
+    },
+    {
+      "code": "CENTRAL",
+      "name": "Central Institution Counselling"
+    },
+    {
+      "code": "INSTITUTIONAL",
+      "name": "Institutional Counselling"
+    },
+    {
+      "code": "PRIVATE",
+      "name": "Private Institution Counselling"
+    },
+    {
+      "code": "OTHER",
+      "name": "Other Official Counselling"
+    }
+  ],
+  "quotas": [
+    {
+      "code": "AIQ",
+      "name": "All India Quota"
+    },
+    {
+      "code": "STATE",
+      "name": "State Quota"
+    },
+    {
+      "code": "DEEMED",
+      "name": "Deemed University Quota"
+    },
+    {
+      "code": "CENTRAL",
+      "name": "Central Institution Quota"
+    },
+    {
+      "code": "MANAGEMENT",
+      "name": "Management Quota"
+    },
+    {
+      "code": "NRI",
+      "name": "Non-Resident Indian Quota"
+    },
+    {
+      "code": "INSTITUTIONAL",
+      "name": "Institutional Quota"
+    },
+    {
+      "code": "OTHER",
+      "name": "Other Officially Defined Quota"
+    }
+  ],
+  "reservation_categories": [
+    {
+      "code": "UR",
+      "name": "Unreserved"
+    },
+    {
+      "code": "EWS",
+      "name": "Economically Weaker Section"
+    },
+    {
+      "code": "OBC_NCL",
+      "name": "Other Backward Classes - Non Creamy Layer"
+    },
+    {
+      "code": "SC",
+      "name": "Scheduled Caste"
+    },
+    {
+      "code": "ST",
+      "name": "Scheduled Tribe"
+    },
+    {
+      "code": "UR_PWD",
+      "name": "Unreserved - Persons with Benchmark Disabilities"
+    },
+    {
+      "code": "EWS_PWD",
+      "name": "EWS - Persons with Benchmark Disabilities"
+    },
+    {
+      "code": "OBC_NCL_PWD",
+      "name": "OBC-NCL - Persons with Benchmark Disabilities"
+    },
+    {
+      "code": "SC_PWD",
+      "name": "SC - Persons with Benchmark Disabilities"
+    },
+    {
+      "code": "ST_PWD",
+      "name": "ST - Persons with Benchmark Disabilities"
+    },
+    {
+      "code": "OTHER",
+      "name": "Other Officially Defined Category"
+    }
+  ],
+  "counselling_rounds": [
+    {
+      "code": "ROUND_1",
+      "name": "Round 1",
+      "sequence": 1
+    },
+    {
+      "code": "ROUND_2",
+      "name": "Round 2",
+      "sequence": 2
+    },
+    {
+      "code": "ROUND_3",
+      "name": "Round 3",
+      "sequence": 3
+    },
+    {
+      "code": "STRAY",
+      "name": "Stray Vacancy Round",
+      "sequence": 4
+    },
+    {
+      "code": "SPECIAL_STRAY",
+      "name": "Special Stray Vacancy Round",
+      "sequence": 5
+    },
+    {
+      "code": "OTHER",
+      "name": "Other Official Round",
+      "sequence": 6
+    }
+  ],
+  "seat_matrix_records": [],
+  "institution_records": [],
+  "course_wise_records": [],
+  "speciality_wise_records": [],
+  "state_wise_records": [],
+  "quota_wise_records": [],
+  "category_wise_records": [],
+  "round_wise_records": [],
+  "vacancy_records": [],
+  "conversion_records": [],
+  "institution_recognition_records": [],
+  "record_structure": {
+    "record_id": null,
+    "source_record_id": null,
+    "academic_year": "2026-2027",
+    "counselling_authority": null,
+    "counselling_type": null,
+    "counselling_round": null,
+    "state": null,
+    "state_code": null,
+    "institution_id": null,
+    "institution_name": null,
+    "institution_type": null,
+    "university_name": null,
+    "course_code": null,
+    "course_name": null,
+    "speciality_code": null,
+    "speciality_name": null,
+    "qualification": null,
+    "quota_code": null,
+    "quota_name": null,
+    "category_code": null,
+    "category_name": null,
+    "seat_type": null,
+    "sanctioned_intake": null,
+    "counselling_seats": null,
+    "available_seats": null,
+    "allotted_seats": null,
+    "occupied_seats": null,
+    "vacant_seats": null,
+    "converted_seats": null,
+    "gender_restriction": null,
+    "disability_eligibility": null,
+    "seat_status": "unverified",
+    "effective_from": null,
+    "effective_until": null,
+    "publication_date": null,
+    "source_title": null,
+    "source_document_url": null,
+    "source_document_path": null,
+    "source_notification_number": null,
+    "source_hash_sha256": null,
+    "verification_status": "unverified",
+    "verified_by": null,
+    "verified_at": null,
+    "last_updated": null,
+    "notes": null
+  },
+  "institution_structure": {
+    "institution_id": null,
+    "institution_name": null,
+    "institution_short_name": null,
+    "institution_type": null,
+    "state": null,
+    "district": null,
+    "city": null,
+    "university_name": null,
+    "official_website": null,
+    "recognition_authority": "NMC",
+    "recognition_status": "unverified",
+    "recognition_reference": null,
+    "recognition_effective_date": null,
+    "recognition_expiry_date": null,
+    "courses": [],
+    "source_references": []
+  },
+  "seat_calculation": {
+    "enabled": true,
+    "allow_automatic_totals": true,
+    "allow_estimated_values": false,
+    "require_verified_source": true,
+    "prevent_negative_counts": true,
+    "prevent_duplicate_records": true,
+    "prevent_cross_round_double_counting": true,
+    "prevent_cross_quota_double_counting": true,
+    "preserve_original_counts": true,
+    "round_snapshot_required": true,
+    "calculation_rules": [
+      "Keep sanctioned intake separate from counselling seat availability.",
+      "Keep available seats separate from allotted seats.",
+      "Keep allotted seats separate from confirmed occupied seats.",
+      "Calculate vacancies only from compatible, officially reported snapshots.",
+      "Do not add seat counts from overlapping quotas.",
+      "Do not add the same institution and speciality across multiple rounds to calculate unique annual intake.",
+      "Record seat conversions as separate events with source references.",
+      "Do not interpret missing values as zero."
+    ],
+    "derived_fields": {
+      "vacancy_count": {
+        "enabled": false,
+        "formula": null,
+        "note": "Enable only when the source defines compatible seat-count fields and the calculation is valid for that round."
+      },
+      "occupancy_percentage": {
+        "enabled": false,
+        "formula": null,
+        "note": "Calculate only when the denominator and snapshot are verified and comparable."
+      }
+    }
+  },
+  "seat_conversion": {
+    "enabled": true,
+    "require_official_notification": true,
+    "require_source_reference": true,
+    "preserve_original_category": true,
+    "preserve_original_quota": true,
+    "conversion_types": [
+      "category_conversion",
+      "quota_conversion",
+      "round_conversion",
+      "other_official_conversion"
+    ],
+    "conversion_record_structure": {
+      "conversion_id": null,
+      "institution_id": null,
+      "course_code": null,
+      "speciality_code": null,
+      "source_category": null,
+      "destination_category": null,
+      "source_quota": null,
+      "destination_quota": null,
+      "seat_count": null,
+      "conversion_type": null,
+      "effective_round": null,
+      "notification_number": null,
+      "notification_date": null,
+      "source_document_url": null,
+      "verification_status": "unverified"
+    }
+  },
+  "vacancy_tracking": {
+    "enabled": true,
+    "require_official_vacancy_list": true,
+    "track_by_round": true,
+    "track_by_institution": true,
+    "track_by_speciality": true,
+    "track_by_quota": true,
+    "track_by_category": true,
+    "track_publication_date": true,
+    "preserve_previous_snapshots": true,
+    "allow_inferred_vacancies": false,
+    "vacancy_statuses": [
+      "unverified",
+      "reported_vacant",
+      "available_for_allotment",
+      "allotted",
+      "reported_occupied",
+      "converted",
+      "withdrawn",
+      "closed"
+    ]
+  },
+  "comparison": {
+    "enabled": true,
+    "compare_institutions": true,
+    "compare_specialities": true,
+    "compare_states": true,
+    "compare_quotas": true,
+    "compare_categories": true,
+    "compare_rounds": true,
+    "compare_sanctioned_intake": true,
+    "compare_available_seats": true,
+    "compare_vacancies": true,
+    "require_same_academic_year": true,
+    "require_compatible_seat_type": true,
+    "require_same_snapshot_context": true,
+    "show_source_and_verification_status": true
+  },
+  "search": {
+    "enabled": true,
+    "search_fields": [
+      "institution_name",
+      "institution_short_name",
+      "state",
+      "district",
+      "city",
+      "university_name",
+      "course_name",
+      "speciality_name",
+      "quota_name",
+      "category_name",
+      "counselling_authority"
+    ],
+    "filters": [
+      "institution_type",
+      "state",
+      "course_code",
+      "speciality_code",
+      "counselling_type",
+      "counselling_round",
+      "quota_code",
+      "category_code",
+      "seat_type",
+      "seat_status",
+      "verification_status"
+    ],
+    "pagination": {
+      "enabled": true,
+      "default_limit": 25,
+      "maximum_limit": 100
+    }
+  },
+  "validation": {
+    "enabled": true,
+    "schema_validation": true,
+    "reject_unknown_course_codes": true,
+    "reject_unknown_speciality_codes": true,
+    "reject_unknown_quota_codes": true,
+    "reject_unknown_category_codes": true,
+    "reject_unknown_round_codes": true,
+    "require_institution_identifier": true,
+    "require_course_identifier": true,
+    "require_source_reference": true,
+    "require_seat_type": true,
+    "require_verification_before_publication": true,
+    "seat_count_rules": {
+      "integer_only": true,
+      "minimum": 0,
+      "allow_null": true,
+      "allow_negative": false
+    },
+    "date_rules": {
+      "format": "date",
+      "allow_null": true,
+      "effective_until_must_not_precede_effective_from": true
+    },
+    "duplicate_detection": {
+      "enabled": true,
+      "fields": [
+        "academic_year",
+        "counselling_authority",
+        "counselling_round",
+        "institution_id",
+        "course_code",
+        "speciality_code",
+        "quota_code",
+        "category_code",
+        "seat_type",
+        "source_record_id"
+      ]
+    }
+  },
+  "verification": {
+    "required": true,
+    "minimum_sources": 1,
+    "preferred_sources": [
+      "official_counselling_authority",
+      "official_institution",
+      "NMC"
+    ],
+    "verification_statuses": [
+      "unverified",
+      "pending",
+      "verified",
+      "rejected",
+      "superseded"
+    ],
+    "verification_checks": [
+      "Confirm academic session.",
+      "Confirm counselling authority and round.",
+      "Confirm institution identity and location.",
+      "Confirm course and speciality.",
+      "Confirm quota and reservation category.",
+      "Confirm the seat type and count definition.",
+      "Check whether the record supersedes an earlier matrix.",
+      "Retain the original official document.",
+      "Record publication and effective dates.",
+      "Verify the source URL and document integrity."
+    ],
+    "publication_policy": {
+      "unverified_records_public": false,
+      "pending_records_public": false,
+      "verified_records_public": true,
+      "rejected_records_public": false,
+      "superseded_records_public": false
+    }
+  },
+  "sources": {
+    "primary": [
+      {
+        "name": "Medical Counselling Committee",
+        "abbreviation": "MCC",
+        "url": "https://mcc.nic.in/",
+        "source_type": "central_counselling"
+      },
+      {
+        "name": "National Board of Examinations in Medical Sciences",
+        "abbreviation": "NBEMS",
+        "url": "https://natboard.edu.in/",
+        "source_type": "examination_authority"
+      },
+      {
+        "name": "National Medical Commission",
+        "abbreviation": "NMC",
+        "url": "https://www.nmc.org.in/",
+        "source_type": "regulatory_authority"
+      }
+    ],
+    "secondary": [
+      {
+        "name": "Ministry of Health and Family Welfare",
+        "abbreviation": "MoHFW",
+        "url": "https://mohfw.gov.in/",
+        "source_type": "government_authority"
+      }
+    ],
+    "state_authorities": [],
+    "institution_sources": []
+  },
+  "audit": {
+    "enabled": true,
+    "track_creation": true,
+    "track_updates": true,
+    "track_deletions": true,
+    "track_verification": true,
+    "track_publication": true,
+    "preserve_previous_versions": true,
+    "require_change_reason": true,
+    "audit_fields": [
+      "record_id",
+      "action",
+      "previous_value",
+      "new_value",
+      "changed_by",
+      "changed_at",
+      "change_reason",
+      "source_reference"
+    ]
+  },
+  "statistics": {
+    "enabled": true,
+    "include_institution_count": true,
+    "include_course_count": true,
+    "include_speciality_count": true,
+    "include_sanctioned_intake": true,
+    "include_counselling_seat_count": true,
+    "include_available_seat_count": true,
+    "include_allotted_seat_count": true,
+    "include_occupied_seat_count": true,
+    "include_vacancy_count": true,
+    "include_quota_distribution": true,
+    "include_category_distribution": true,
+    "include_state_distribution": true,
+    "include_round_distribution": true,
+    "exclude_unverified_records": true,
+    "exclude_duplicate_records": true,
+    "last_calculated": null
+  },
+  "publication": {
+    "status": "draft",
+    "public_url": null,
+    "published_at": null,
+    "published_by": null,
+    "require_admin_approval": true,
+    "require_verified_records": true,
+    "show_last_updated": true,
+    "show_source_links": true,
+    "show_verification_status": true,
+    "show_disclaimer": true,
+    "allow_csv_export": true,
+    "allow_json_export": true,
+    "allow_pdf_export": true
+  },
+  "disclaimer": {
+    "title": "NEET PG Seat Matrix Data Disclaimer",
+    "message": "Seat counts and availability are subject to official counselling authority notifications, revisions, seat conversions and round-wise updates. This dataset must not be treated as an official seat allotment notice. Users should verify the latest seat matrix and eligibility conditions directly with the relevant counselling authority before making admission decisions.",
+    "official_verification_required": true,
+    "admission_guarantee": false,
+    "last_reviewed": null
+  }
+}

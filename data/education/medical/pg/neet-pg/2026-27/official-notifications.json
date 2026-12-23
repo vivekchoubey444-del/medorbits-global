@@ -1,0 +1,490 @@
+{
+  "$schema": "../../../../../schemas/neet-pg-official-notifications.schema.json",
+  "version": "2.0.0",
+  "metadata": {
+    "dataset_id": "NEET-PG-OFFICIAL-NOTIFICATIONS-2026-27",
+    "project": "MedOrbits Global",
+    "category": "medical",
+    "level": "postgraduate",
+    "entrance_examination": "NEET_PG",
+    "academic_year": "2026-2027",
+    "examination_year": 2026,
+    "status": "current_cycle",
+    "verification_status": "partially_verified",
+    "last_updated": null,
+    "timezone": "Asia/Kolkata",
+    "language": "en",
+    "description": "Official NEET PG 2026 examination, result, counselling, seat matrix, admission and regulatory notifications issued by NBEMS, MCC, NMC and applicable state counselling authorities."
+  },
+  "official_portals": [
+    {
+      "authority_id": "NBEMS",
+      "authority_name": "National Board of Examinations in Medical Sciences",
+      "website": "https://natboard.edu.in",
+      "neet_pg_portal": "https://webmail.natboard.edu.in/viewnbeexam?exam=neetpg",
+      "notice_board": "https://webdisk.natboard.edu.in/deptnotice",
+      "responsibility": [
+        "NEET PG examination",
+        "Information bulletin",
+        "Application process",
+        "Admit card",
+        "Examination notices",
+        "Result",
+        "Scorecard"
+      ]
+    },
+    {
+      "authority_id": "MCC",
+      "authority_name": "Medical Counselling Committee",
+      "website": "https://mcc.nic.in",
+      "pg_counselling_portal": "https://mcc.nic.in/pg-medical-counselling/",
+      "news_events_url": "https://mcc.nic.in/news-events-pg/",
+      "schedule_url": "https://mcc.nic.in/eservices-schedule-pg/",
+      "responsibility": [
+        "Applicable All India Quota counselling",
+        "Central institution counselling",
+        "Deemed university counselling",
+        "Seat allotment",
+        "Counselling schedules",
+        "Reporting and resignation notices"
+      ]
+    },
+    {
+      "authority_id": "NMC",
+      "authority_name": "National Medical Commission",
+      "website": "https://www.nmc.org.in",
+      "responsibility": [
+        "Medical education regulations",
+        "Postgraduate medical education standards",
+        "Disability assessment guidelines",
+        "Recognition and regulatory directions"
+      ]
+    },
+    {
+      "authority_id": "STATE_COUNSELLING_AUTHORITIES",
+      "authority_name": "State Medical Education and Counselling Authorities",
+      "website": null,
+      "responsibility": [
+        "State quota counselling",
+        "State merit lists",
+        "State seat matrices",
+        "State-specific admission notices"
+      ]
+    }
+  ],
+  "notification_categories": [
+    "INFORMATION_BULLETIN",
+    "APPLICATION",
+    "ELIGIBILITY",
+    "CORRECTION_WINDOW",
+    "ADMIT_CARD",
+    "EXAMINATION",
+    "TEST_CITY",
+    "ANSWER_KEY",
+    "RESULT",
+    "SCORECARD",
+    "RANK_LIST",
+    "QUALIFYING_CUTOFF",
+    "COUNSELLING",
+    "COUNSELLING_SCHEDULE",
+    "REGISTRATION",
+    "CHOICE_FILLING",
+    "SEAT_MATRIX",
+    "SEAT_ALLOTMENT",
+    "DOCUMENT_VERIFICATION",
+    "REPORTING",
+    "RESIGNATION",
+    "UPGRADATION",
+    "STRAY_VACANCY",
+    "RESERVATION",
+    "PWD_GUIDELINES",
+    "NRI",
+    "FEE",
+    "CORRIGENDUM",
+    "EXTENSION",
+    "ADVISORY",
+    "COURT_ORDER",
+    "OTHER"
+  ],
+  "notifications": [
+    {
+      "notification_id": "NEETPG2026-NBEMS-TEST-CITY-001",
+      "academic_year": "2026-2027",
+      "examination_year": 2026,
+      "authority_id": "NBEMS",
+      "authority_name": "National Board of Examinations in Medical Sciences",
+      "title": "NEET-PG 2026 – Test City Intimation",
+      "category": "TEST_CITY",
+      "notification_date": "2026-08-12",
+      "publication_status": "official",
+      "summary": "NBEMS published a notice concerning test city intimation for NEET PG 2026 applicants.",
+      "affected_candidates": [
+        "NEET PG 2026 applicants"
+      ],
+      "document_url": null,
+      "source_url": "https://webmail.natboard.edu.in/viewnbeexam?exam=neetpg",
+      "source_title": "NBEMS NEET PG examination portal",
+      "source_publication_date": "2026-08-12",
+      "verification_status": "verified_listing",
+      "supersedes_notification_id": null,
+      "attachments": [],
+      "notes": []
+    },
+    {
+      "notification_id": "NEETPG2026-NBEMS-RESULT-001",
+      "academic_year": "2026-2027",
+      "examination_year": 2026,
+      "authority_id": "NBEMS",
+      "authority_name": "National Board of Examinations in Medical Sciences",
+      "title": "Result of NEET-PG 2026 Declared",
+      "category": "RESULT",
+      "notification_date": "2026-09-24",
+      "publication_status": "official",
+      "summary": "NBEMS published the NEET PG 2026 examination result.",
+      "affected_candidates": [
+        "NEET PG 2026 candidates"
+      ],
+      "document_url": null,
+      "source_url": "https://webdisk.natboard.edu.in/deptnotice",
+      "source_title": "NBEMS official notice board",
+      "source_publication_date": "2026-09-24",
+      "verification_status": "verified_listing",
+      "supersedes_notification_id": null,
+      "attachments": [],
+      "notes": [
+        "Use the official result document for candidate-specific result verification."
+      ]
+    },
+    {
+      "notification_id": "NEETPG2026-NBEMS-SCORECARD-001",
+      "academic_year": "2026-2027",
+      "examination_year": 2026,
+      "authority_id": "NBEMS",
+      "authority_name": "National Board of Examinations in Medical Sciences",
+      "title": "Scorecard and Answer Key of NEET-PG 2026",
+      "category": "SCORECARD",
+      "notification_date": "2026-10-01",
+      "publication_status": "official",
+      "summary": "NBEMS published the NEET PG 2026 scorecard and answer key notice.",
+      "affected_candidates": [
+        "NEET PG 2026 candidates"
+      ],
+      "document_url": null,
+      "source_url": "https://webdisk.natboard.edu.in/deptnotice",
+      "source_title": "NBEMS official notice board",
+      "source_publication_date": "2026-10-01",
+      "verification_status": "verified_listing",
+      "supersedes_notification_id": null,
+      "attachments": [],
+      "notes": []
+    },
+    {
+      "notification_id": "NEETPG2026-NBEMS-PWBD-001",
+      "academic_year": "2026-2027",
+      "examination_year": 2026,
+      "authority_id": "NBEMS",
+      "authority_name": "National Board of Examinations in Medical Sciences",
+      "title": "Adoption of Guidelines for Assessment of Persons with Benchmark Disabilities for Admission to Post Graduate Medical Courses, 2026",
+      "category": "PWD_GUIDELINES",
+      "notification_date": "2026-09-29",
+      "publication_status": "official",
+      "summary": "NBEMS adopted the NMC guidelines dated 16 September 2026 for assessment of persons with benchmark disabilities for postgraduate medical admissions.",
+      "affected_candidates": [
+        "PwBD candidates",
+        "NBEMS accredited institutions",
+        "Postgraduate medical admission stakeholders"
+      ],
+      "document_url": "https://webdisk.natboard.edu.in/natboard-data/publicnotice/Notice_202609294341.pdf",
+      "source_url": "https://webdisk.natboard.edu.in/natboard-data/publicnotice/Notice_202609294341.pdf",
+      "source_title": "NBEMS notice dated 29 September 2026",
+      "source_publication_date": "2026-09-29",
+      "verification_status": "verified_document",
+      "supersedes_notification_id": null,
+      "attachments": [
+        {
+          "type": "PDF",
+          "title": "NBEMS PwBD guidelines adoption notice",
+          "url": "https://webdisk.natboard.edu.in/natboard-data/publicnotice/Notice_202609294341.pdf"
+        }
+      ],
+      "notes": [
+        "Check the applicable NMC guidelines and specialty mapping before determining individual candidate eligibility."
+      ]
+    },
+    {
+      "notification_id": "NEETPG2026-MCC-ROUND2-001",
+      "academic_year": "2026-2027",
+      "examination_year": 2026,
+      "authority_id": "MCC",
+      "authority_name": "Medical Counselling Committee",
+      "title": "Notice for commencement and revised schedule of Round 2 of PG Counselling 2026",
+      "category": "COUNSELLING_SCHEDULE",
+      "notification_date": "2026-11-07",
+      "publication_status": "official",
+      "summary": "MCC issued a modified Round 2 schedule following the addition of postgraduate seats to the seat matrix.",
+      "affected_candidates": [
+        "PG counselling 2026 candidates",
+        "Participating medical institutions"
+      ],
+      "document_url": "https://cdnbbsr.s3waas.gov.in/s3e0f7a4d0ef9b84b83b693bbf3feb8e6e/uploads/2026/11/20261107776874972.pdf",
+      "source_url": "https://cdnbbs.s3waas.gov.in/s3e0f7a4d0ef9b84b83b693bbf3feb8e6e/uploads/2026/11/20261107776874972.pdf",
+      "source_title": "MCC Notice No. 5 dated 7 November 2026",
+      "source_publication_date": "2026-11-07",
+      "verification_status": "verified_document",
+      "supersedes_notification_id": null,
+      "attachments": [
+        {
+          "type": "PDF",
+          "title": "Revised Round 2 PG Counselling 2026 schedule",
+          "url": "https://cdnbbs.s3waas.gov.in/s3e0f7a4d0ef9b84b83b693bbf3feb8e6e/uploads/2026/11/20261107776874972.pdf"
+        }
+      ],
+      "notes": [
+        "The notice includes revised Round 2 registration and payment schedule details.",
+        "Use subsequent MCC notices for later revisions."
+      ]
+    },
+    {
+      "notification_id": "NEETPG2026-MCC-ROUND3-001",
+      "academic_year": "2026-2027",
+      "examination_year": 2026,
+      "authority_id": "MCC",
+      "authority_name": "Medical Counselling Committee",
+      "title": "Notice regarding schedule of Round 3 of PG Counselling 2026",
+      "category": "COUNSELLING_SCHEDULE",
+      "notification_date": null,
+      "publication_status": "official",
+      "summary": "MCC published a notice concerning the Round 3 PG counselling schedule.",
+      "affected_candidates": [
+        "PG counselling 2026 candidates"
+      ],
+      "document_url": null,
+      "source_url": "https://mcc.nic.in/news-events-pg/",
+      "source_title": "MCC News and Events PG",
+      "source_publication_date": null,
+      "verification_status": "verified_listing",
+      "supersedes_notification_id": null,
+      "attachments": [],
+      "notes": [
+        "Exact publication date and individual notice document URL require verification from the notice attachment."
+      ]
+    },
+    {
+      "notification_id": "NEETPG2026-MCC-SEATS-ROUND3-001",
+      "academic_year": "2026-2027",
+      "examination_year": 2026,
+      "authority_id": "MCC",
+      "authority_name": "Medical Counselling Committee",
+      "title": "Notice for addition of seats in Round 3 PG Counselling 2026",
+      "category": "SEAT_MATRIX",
+      "notification_date": "2026-12-01",
+      "publication_status": "official",
+      "summary": "MCC published a notice concerning addition of seats to Round 3 of PG Counselling 2026.",
+      "affected_candidates": [
+        "PG counselling 2026 candidates",
+        "Participating medical institutions"
+      ],
+      "document_url": null,
+      "source_url": "https://mcc.nic.in/news-events-pg/",
+      "source_title": "MCC News and Events PG",
+      "source_publication_date": "2026-12-01",
+      "verification_status": "verified_listing",
+      "supersedes_notification_id": null,
+      "attachments": [],
+      "notes": [
+        "The detailed seat additions should be taken from the official MCC attachment and corresponding seat matrix."
+      ]
+    },
+    {
+      "notification_id": "NEETPG2026-MCC-FAKE-NOTICE-001",
+      "academic_year": "2026-2027",
+      "examination_year": 2026,
+      "authority_id": "MCC",
+      "authority_name": "Medical Counselling Committee",
+      "title": "Advisory for Fake Notice regarding Percentile Reduction",
+      "category": "ADVISORY",
+      "notification_date": "2026-12-03",
+      "publication_status": "official",
+      "summary": "MCC refuted circulating claims about a percentile reduction decision and advised candidates to rely on its official website.",
+      "affected_candidates": [
+        "NEET PG 2026 counselling candidates"
+      ],
+      "document_url": "https://cdnbbs.s3waas.gov.in/s3e0f7a4d0ef9b84b83b693bbf3feb8e6e/uploads/2026/12/202612031818184912.pdf",
+      "source_url": "https://cdnbbs.s3waas.gov.in/s3e0f7a4d0ef9b84b83b693bbf3feb8e6e/uploads/2026/12/202612031818184912.pdf",
+      "source_title": "MCC Notice No. 15 dated 3 December 2026",
+      "source_publication_date": "2026-12-03",
+      "verification_status": "verified_document",
+      "supersedes_notification_id": null,
+      "attachments": [
+        {
+          "type": "PDF",
+          "title": "MCC advisory regarding fake percentile reduction notice",
+          "url": "https://cdnbbs.s3waas.gov.in/s3e0f7a4d0ef9b84b83b693bbf3feb8e6e/uploads/2026/12/202612031818184912.pdf"
+        }
+      ],
+      "notes": [
+        "Do not treat unofficial social media claims as an official cutoff or percentile revision."
+      ]
+    },
+    {
+      "notification_id": "NEETPG2026-MCC-RESIGNATION-001",
+      "academic_year": "2026-2027",
+      "examination_year": 2026,
+      "authority_id": "MCC",
+      "authority_name": "Medical Counselling Committee",
+      "title": "Notice for Re-Opening of Resignation dated 21.12.2026",
+      "category": "RESIGNATION",
+      "notification_date": "2026-12-21",
+      "publication_status": "official",
+      "summary": "MCC listed a notice concerning reopening of resignation for PG counselling.",
+      "affected_candidates": [
+        "Applicable PG counselling 2026 candidates"
+      ],
+      "document_url": null,
+      "source_url": "https://mcc.nic.in/news-events-pg/",
+      "source_title": "MCC News and Events PG",
+      "source_publication_date": "2026-12-21",
+      "verification_status": "verified_listing",
+      "supersedes_notification_id": null,
+      "attachments": [],
+      "notes": [
+        "Verify the attached notice for applicable rounds, eligibility conditions and resignation deadline before advising candidates."
+      ]
+    }
+  ],
+  "notification_record_schema": {
+    "required_fields": [
+      "notification_id",
+      "academic_year",
+      "authority_id",
+      "title",
+      "category",
+      "publication_status",
+      "source_url",
+      "verification_status"
+    ],
+    "fields": {
+      "notification_id": null,
+      "academic_year": "2026-2027",
+      "examination_year": 2026,
+      "authority_id": null,
+      "authority_name": null,
+      "title": null,
+      "category": null,
+      "notification_date": null,
+      "publication_status": "unverified",
+      "summary": null,
+      "affected_candidates": [],
+      "document_url": null,
+      "source_url": null,
+      "source_title": null,
+      "source_publication_date": null,
+      "verification_status": "pending",
+      "supersedes_notification_id": null,
+      "attachments": [],
+      "notes": []
+    }
+  },
+  "notification_revision_policy": {
+    "preserve_original_notification": true,
+    "preserve_previous_versions": true,
+    "record_corrigenda_separately": true,
+    "link_superseded_notifications": true,
+    "never_overwrite_original_document": true,
+    "maintain_publication_date_and_effective_date_separately": true,
+    "record_notice_number_where_available": true,
+    "record_document_checksum": true
+  },
+  "verification_status_values": [
+    "pending",
+    "verified_listing",
+    "verified_document",
+    "partially_verified",
+    "superseded",
+    "withdrawn",
+    "rejected"
+  ],
+  "publication_status_values": [
+    "official",
+    "tentative",
+    "draft",
+    "unverified",
+    "superseded",
+    "withdrawn"
+  ],
+  "source_validation": {
+    "official_domain_required": true,
+    "document_or_listing_required": true,
+    "publication_date_required_where_available": true,
+    "document_checksum_required_for_archived_pdfs": true,
+    "duplicate_detection_required": true,
+    "corrigendum_linkage_required": true,
+    "third_party_sources_allowed_for_discovery_only": true,
+    "social_media_as_authoritative_source": false
+  },
+  "data_quality": {
+    "verification_status": "partially_verified",
+    "last_verified_at": null,
+    "review_required": true,
+    "review_notes": [
+      "The NBEMS NEET PG portal is the primary source for examination-specific notices.",
+      "The MCC PG News and Events page is the primary source for MCC counselling notices.",
+      "The NBEMS examination authority and MCC counselling authority must remain separate.",
+      "State counselling notices must be collected from the respective state authorities.",
+      "Verify individual notice attachments before publishing detailed candidate instructions.",
+      "Do not infer missing notice dates from search-result ordering.",
+      "Do not publish third-party summaries as official notifications.",
+      "Keep the original PDF and its SHA-256 checksum when archiving a notice."
+    ]
+  },
+  "sources": [
+    {
+      "source_id": "SRC-NBEMS-NEETPG-2026",
+      "authority": "NBEMS",
+      "title": "NEET PG examination portal",
+      "url": "https://webmail.natboard.edu.in/viewnbeexam?exam=neetpg",
+      "access_type": "official"
+    },
+    {
+      "source_id": "SRC-NBEMS-NOTICEBOARD",
+      "authority": "NBEMS",
+      "title": "NBEMS Notice Board",
+      "url": "https://webdisk.natboard.edu.in/deptnotice",
+      "access_type": "official"
+    },
+    {
+      "source_id": "SRC-MCC-PG-NEWS",
+      "authority": "MCC",
+      "title": "News and Events PG",
+      "url": "https://mcc.nic.in/news-events-pg/",
+      "access_type": "official"
+    },
+    {
+      "source_id": "SRC-MCC-PG-SCHEDULE",
+      "authority": "MCC",
+      "title": "PG Counselling Schedule",
+      "url": "https://mcc.nic.in/eservices-schedule-pg/",
+      "access_type": "official"
+    },
+    {
+      "source_id": "SRC-MCC-PG-PORTAL",
+      "authority": "MCC",
+      "title": "PG Medical Counselling",
+      "url": "https://mcc.nic.in/pg-medical-counselling/",
+      "access_type": "official"
+    },
+    {
+      "source_id": "SRC-NMC",
+      "authority": "NMC",
+      "title": "National Medical Commission",
+      "url": "https://www.nmc.org.in",
+      "access_type": "official"
+    }
+  ],
+  "integrity": {
+    "checksum_algorithm": "SHA-256",
+    "checksum": null,
+    "revision": 1,
+    "previous_revision": null
+  }
+}

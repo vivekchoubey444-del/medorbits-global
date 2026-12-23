@@ -1,0 +1,49 @@
+# MEDORBITS LOCAL AGENT
+# Directory placeholder: backups/manifests/
+# Version: 1.0.0
+# Policy: MO-BACKUP-MANIFEST-001
+
+Purpose:
+Preserve the centralized backup manifest directory in version control.
+
+This directory stores metadata templates and approved manifest
+definitions for backup operations managed by the MedOrbits Local Agent.
+
+Manifest categories:
+- General backup manifests.
+- Recovery backup manifests.
+- Project backup manifests.
+- Configuration backup manifests.
+- Shared component backup manifests.
+
+Requirements:
+- Use valid UTF-8 JSON.
+- Maintain a consistent schema version.
+- Assign unique backup identifiers.
+- Record creation timestamps in UTC.
+- Identify backup source and classification.
+- Record archive filename, format, and size.
+- Include SHA-256 checksum metadata.
+- Record encryption status.
+- Maintain integrity verification results.
+- Record source application and version.
+- Validate manifests against the approved schema.
+- Never mark unverified backups as successful.
+
+Security:
+- Never store plaintext passwords, API keys, access tokens,
+  private keys, or encryption secrets in manifests.
+- Restrict access to authorized operating-system users.
+- Protect sensitive metadata.
+- Do not expose manifest files through public HTTP endpoints.
+
+Git policy:
+- Keep this placeholder file tracked.
+- Keep sanitized schemas and templates tracked.
+- Exclude generated operational manifests and sensitive metadata.
+
+Implementation note:
+This placeholder does not generate, validate, verify, or process
+backup manifests.
+
+END OF FILE

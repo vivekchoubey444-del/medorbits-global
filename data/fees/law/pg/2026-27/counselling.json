@@ -1,0 +1,258 @@
+{
+  "$schema": "../../../../../schemas/law-pg-fee-counselling.schema.json",
+  "version": "2.0.0",
+  "metadata": {
+    "dataset_id": "LAW-PG-FEE-COUNSELLING-2026-27",
+    "project": "MedOrbits Global",
+    "category": "law",
+    "level": "postgraduate",
+    "academic_year": "2026-27",
+    "status": "current_cycle",
+    "verification_status": "pending",
+    "last_updated": null,
+    "currency": "INR",
+    "timezone": "Asia/Kolkata",
+    "description": "Postgraduate law counselling registration fees, admission deposits, security deposits, seat acceptance payments, institutional admission charges, refunds and forfeiture conditions."
+  },
+  "supported_courses": [
+    "LLM",
+    "LLM_SPECIALISATION",
+    "POSTGRADUATE_DIPLOMA_LAW",
+    "OTHER"
+  ],
+  "entrance_examinations": [
+    "CLAT_PG",
+    "AILET_PG",
+    "CUET_PG",
+    "UNIVERSITY_ENTRANCE_EXAM",
+    "INSTITUTIONAL_EXAM",
+    "MERIT_BASED",
+    "OTHER"
+  ],
+  "counselling_authorities": [
+    {
+      "authority_id": "CLAT_CONSORTIUM",
+      "name": "Consortium of National Law Universities",
+      "scope": [
+        "Participating National Law Universities",
+        "CLAT PG counselling",
+        "Postgraduate law seat allocation"
+      ],
+      "official_website": "https://consortiumofnlus.ac.in",
+      "fee_records": []
+    },
+    {
+      "authority_id": "NLU_INSTITUTIONS",
+      "name": "National Law University Admission Authorities",
+      "scope": [
+        "Institution-specific postgraduate law admission",
+        "Institutional admission payments",
+        "University fee deposits"
+      ],
+      "official_website": null,
+      "fee_records": []
+    },
+    {
+      "authority_id": "AILET_AUTHORITY",
+      "name": "National Law University Delhi",
+      "scope": [
+        "AILET PG admission",
+        "Institution-specific counselling and admission payments"
+      ],
+      "official_website": "https://nationallawuniversitydelhi.in",
+      "fee_records": []
+    },
+    {
+      "authority_id": "UNIVERSITY_AUTHORITIES",
+      "name": "University Admission Authorities",
+      "scope": [
+        "CUET PG participating university admissions",
+        "University-level postgraduate law counselling",
+        "University admission payments"
+      ],
+      "official_website": null,
+      "fee_records": []
+    },
+    {
+      "authority_id": "STATE_AUTHORITIES",
+      "name": "State Law Admission Authorities",
+      "scope": [
+        "State-level postgraduate law admissions",
+        "State university counselling",
+        "Applicable admission deposits"
+      ],
+      "official_website": null,
+      "fee_records": []
+    },
+    {
+      "authority_id": "INSTITUTIONAL_AUTHORITIES",
+      "name": "Institutional Postgraduate Law Admission Authorities",
+      "scope": [
+        "Private university admissions",
+        "Institutional counselling",
+        "Admission and tuition deposits"
+      ],
+      "official_website": null,
+      "fee_records": []
+    }
+  ],
+  "fee_categories": [
+    "COUNSELLING_REGISTRATION_FEE",
+    "NON_REFUNDABLE_REGISTRATION_FEE",
+    "REFUNDABLE_SECURITY_DEPOSIT",
+    "SEAT_ACCEPTANCE_FEE",
+    "ADMISSION_FEE",
+    "TUITION_FEE_DEPOSIT",
+    "UNIVERSITY_REGISTRATION_FEE",
+    "DOCUMENT_VERIFICATION_FEE",
+    "INSTITUTIONAL_FEE",
+    "HOSTEL_FEE",
+    "MESS_FEE",
+    "OTHER"
+  ],
+  "candidate_categories": [
+    "GENERAL",
+    "EWS",
+    "OBC_NCL",
+    "SC",
+    "ST",
+    "PWD",
+    "STATE_CATEGORY",
+    "OTHER"
+  ],
+  "quota_types": [
+    "ALL_INDIA_QUOTA",
+    "STATE_QUOTA",
+    "HOME_STATE",
+    "OTHER_STATE",
+    "OPEN",
+    "INSTITUTE_QUOTA",
+    "NRI_QUOTA",
+    "INTERNATIONAL",
+    "OTHER"
+  ],
+  "fee_records": [],
+  "fee_record_schema": {
+    "fee_record_id": null,
+    "academic_year": "2026-27",
+    "authority_id": null,
+    "authority_name": null,
+    "counselling_round": null,
+    "course": "LLM",
+    "specialisation": null,
+    "entrance_examination": null,
+    "institution_id": null,
+    "institution_name": null,
+    "state": null,
+    "candidate_category": null,
+    "quota": null,
+    "fee_category": null,
+    "amount": null,
+    "currency": "INR",
+    "refundable": null,
+    "refund_percentage": null,
+    "refund_amount": null,
+    "payment_deadline": null,
+    "payment_method": [],
+    "applicable_conditions": [],
+    "forfeiture_conditions": [],
+    "refund_conditions": [],
+    "official_notification_id": null,
+    "publication_date": null,
+    "effective_date": null,
+    "official_source_url": null,
+    "document_url": null,
+    "document_format": null,
+    "document_checksum": null,
+    "checksum_algorithm": "SHA-256",
+    "verification_status": "pending",
+    "verified_at": null,
+    "remarks": null
+  },
+  "refund_and_forfeiture_policy": {
+    "rules": [],
+    "policy_notes": [
+      "Counselling registration fees and admission security deposits must be recorded separately.",
+      "Refundable and non-refundable amounts must be distinguished.",
+      "CLAT PG counselling payment rules must follow the applicable Consortium notification.",
+      "AILET PG admissions must follow the applicable NLU Delhi admission notification.",
+      "CUET PG examination application fees must not be treated as university counselling fees.",
+      "University-specific admission and tuition payments must be maintained separately from centralized counselling charges.",
+      "Withdrawal, non-reporting, admission cancellation and forfeiture conditions must be verified independently.",
+      "Refund policies must reflect the applicable official academic-year notification."
+    ]
+  },
+  "official_source_registry": [
+    {
+      "id": "CLAT_CONSORTIUM",
+      "name": "Consortium of National Law Universities",
+      "url": "https://consortiumofnlus.ac.in",
+      "scope": "CLAT PG counselling registration, admission deposits, payment deadlines, withdrawal and refund notifications."
+    },
+    {
+      "id": "NLU_DELHI",
+      "name": "National Law University Delhi",
+      "url": "https://nationallawuniversitydelhi.in",
+      "scope": "AILET PG admission payments, institutional fees and applicable refund notifications."
+    },
+    {
+      "id": "NTA_CUET_PG",
+      "name": "National Testing Agency - CUET PG",
+      "url": "https://exams.nta.nic.in/cuet-pg",
+      "scope": "CUET PG examination application payments only; not participating university counselling charges."
+    },
+    {
+      "id": "UNIVERSITY_AUTHORITIES",
+      "name": "University Admission Authorities",
+      "url": null,
+      "scope": "University-specific LLM admission fees, deposits and refund policies."
+    },
+    {
+      "id": "INSTITUTIONAL_AUTHORITIES",
+      "name": "Institutional Admission Authorities",
+      "url": null,
+      "scope": "Institutional postgraduate law admission charges and payment conditions."
+    }
+  ],
+  "payment_policy": {
+    "accepted_payment_methods": [],
+    "official_payment_gateway_required": true,
+    "payment_confirmation_required": true,
+    "transaction_reference_required": true,
+    "duplicate_payment_handling": null,
+    "failed_transaction_handling": null
+  },
+  "data_quality": {
+    "official_source_required": true,
+    "academic_year_match_required": true,
+    "authority_verification_required": true,
+    "course_verification_required": true,
+    "quota_verification_required": true,
+    "category_verification_required": true,
+    "refund_rule_verification_required": true,
+    "amount_verification_required": true,
+    "currency_required": true,
+    "invented_fee_amounts_allowed": false,
+    "estimated_fee_amounts_publishable": false,
+    "unverified_refund_rules_publishable": false
+  },
+  "publication_policy": {
+    "default_visibility": "unpublished",
+    "manual_review_required": true,
+    "require_official_source": true,
+    "require_document_checksum": true,
+    "preserve_original_notifications": true,
+    "preserve_revision_history": true,
+    "allow_unverified_publication": false,
+    "allow_estimated_fees": false
+  },
+  "sources": [],
+  "revision_history": [],
+  "integrity": {
+    "algorithm": "SHA-256",
+    "checksum": null,
+    "revision": 1,
+    "previous_revision": null,
+    "last_verified_at": null
+  }
+}

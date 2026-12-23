@@ -1,0 +1,338 @@
+================================================================================
+MEDORBITS LOCAL AGENT
+SHARED PROJECT BACKUP GOVERNANCE DIRECTORY
+================================================================================
+
+File:           .medorbits-local-agent/backups/projects/shared/.gitkeep
+Document Type:  Directory Governance Marker
+Marker Version: 4.0.0
+Policy ID:      MO-LOCAL-AGENT-BACKUP-SHARED-001
+Project:        MedOrbits Global
+Project ID:     medorbits
+Project Version: 4.2.0
+Parent:         .medorbits-local-agent/backups/projects/
+Status:         Active governance specification
+
+================================================================================
+1. DIRECTORY PURPOSE
+================================================================================
+
+This directory contains shared backup governance documentation and standards
+applicable to projects managed by the MedOrbits Local Agent.
+
+It provides a common policy foundation for:
+
+- Backup classification and identification.
+- Project source traceability.
+- Backup scope and inventory.
+- Integrity and checksum verification.
+- Encryption and confidentiality.
+- Backup verification and acceptance.
+- Recovery and restoration.
+- Retention and archival.
+- Audit and accountability.
+- Cross-project compatibility.
+- Git and repository protection.
+
+This directory is a governance location, not a backup archive location.
+
+================================================================================
+2. APPROVED DIRECTORY CONTENTS
+================================================================================
+
+Expected structure:
+
+.medorbits-local-agent/backups/projects/shared/
+├── README.md
+└── .gitkeep
+
+README.md:
+  Shared project backup governance specification.
+
+.gitkeep:
+  Directory-preservation and governance marker.
+
+Do not store actual backup archives, database dumps, private documents,
+credentials, encryption keys, or generated confidential operational records
+in this directory.
+
+================================================================================
+3. VERSION ALIGNMENT
+================================================================================
+
+Shared governance marker:          4.0.0
+Shared governance README:          3.0.0
+MedOrbits project version:         4.2.0
+
+The marker version and README version identify separate documents.
+They must not be treated as the project application version.
+
+Project-specific backup policies must remain compatible with this shared
+governance specification.
+
+================================================================================
+4. BACKUP GOVERNANCE
+================================================================================
+
+Every project backup must have:
+
+- A unique backup identifier.
+- An accurate backup classification.
+- A documented source project identity.
+- The actual source project version.
+- A declared backup scope.
+- An inventory of included content.
+- Documented exclusions.
+- A creation timestamp in UTC.
+- A responsible owner or service identity.
+- An applicable retention policy.
+
+Backup metadata must describe the actual backup rather than intended or
+assumed contents.
+
+================================================================================
+5. INTEGRITY REQUIREMENTS
+================================================================================
+
+Supported checksum algorithms should include:
+
+- SHA-256
+- SHA-384
+- SHA-512
+
+Integrity verification must compare the calculated checksum against a trusted
+reference.
+
+A checksum mismatch must prevent successful integrity acceptance.
+
+Checksum verification does not independently prove authenticity, authorization,
+or protection against modification of both the archive and checksum record.
+
+================================================================================
+6. ENCRYPTION AND SECURITY
+================================================================================
+
+Sensitive backup data must be protected using an approved encryption policy.
+
+Requirements:
+
+- Keep encryption keys separate from backup archives.
+- Never store raw encryption keys in backup records.
+- Restrict access to authorized identities.
+- Record encryption algorithm and key references where applicable.
+- Verify encrypted backup readability through an authorized process.
+- Document approved plaintext exceptions.
+- Never silently fall back to plaintext after encryption failure.
+
+An unencrypted backup must not be represented as encryption-verified.
+
+================================================================================
+7. VERIFICATION AND ACCEPTANCE
+================================================================================
+
+Backup creation and backup verification are separate operations.
+
+Acceptance checks should include:
+
+- Metadata validation.
+- Schema validation.
+- Archive readability.
+- Archive structure.
+- Checksum verification.
+- Inventory completeness.
+- File and directory count consistency.
+- Path safety.
+- Encryption-policy compliance.
+- Sensitive-data exposure review.
+- Tampering and corruption checks.
+- Project source traceability.
+
+Failed checks must be recorded.
+
+A failed or incomplete backup must not be marked verified.
+
+================================================================================
+8. RECOVERY AND RESTORATION
+================================================================================
+
+Backup verification does not guarantee successful restoration.
+
+Recovery procedures must document:
+
+- Recovery objective.
+- Target environment.
+- Required dependencies.
+- Required permissions.
+- Database recovery requirements.
+- Configuration restoration.
+- Post-restoration validation.
+- Recovery outcome.
+- Responsible operator.
+
+Maintain distinct statuses for:
+
+- Verified backup.
+- Recovery-ready backup.
+- Restore-tested backup.
+- Completed production restoration.
+
+Restore tests must use an approved environment and must not overwrite
+production data without explicit authorization.
+
+================================================================================
+9. RETENTION AND DELETION
+================================================================================
+
+Every project must define applicable retention requirements.
+
+Retention records should include:
+
+- Retention period.
+- Creation timestamp.
+- Expiration timestamp.
+- Archive status.
+- Legal-hold status.
+- Deletion eligibility.
+- Deletion authorization.
+- Review evidence.
+
+Expiration does not automatically authorize deletion.
+
+Backups under legal hold or mandatory preservation requirements must not be
+deleted.
+
+================================================================================
+10. AUDIT AND ACCOUNTABILITY
+================================================================================
+
+Relevant backup events must be traceable:
+
+- Backup creation.
+- Backup verification.
+- Verification failure.
+- Archival.
+- Retention review.
+- Recovery preparation.
+- Restore testing.
+- Restoration.
+- Quarantine.
+- Deletion approval.
+- Deletion.
+- Failed operations.
+
+Audit records should identify the backup, event, UTC timestamp, actor,
+operation status, outcome, and relevant evidence.
+
+Historical records should be append-only wherever feasible.
+
+================================================================================
+11. FILESYSTEM AND ACCESS CONTROLS
+================================================================================
+
+Recommended POSIX permissions:
+
+Directories: 0700
+Sensitive files: 0600
+
+Example:
+
+chmod 700 /path/to/backup-directory
+chmod 600 /path/to/backup-file
+
+Apply least-privilege access.
+
+Separate backup creation, verification, restoration, and deletion privileges
+where practical.
+
+Do not expose private backup paths, credentials, or key references in public
+logs.
+
+================================================================================
+12. GIT AND REPOSITORY POLICY
+================================================================================
+
+This directory may contain approved governance documentation and directory
+markers.
+
+Do not commit:
+
+- Backup archives.
+- Database dumps.
+- Confidential documents.
+- Runtime backup payloads.
+- Credentials or encryption keys.
+- Generated private manifests.
+- Confidential history records.
+- Sensitive verification evidence.
+- Restore-test payloads.
+
+Repository ignore rules must protect operational backup data.
+
+The presence of this marker does not establish that the directory is excluded
+from Git tracking.
+
+================================================================================
+13. VALIDATION REQUIREMENTS
+================================================================================
+
+Where backup records use JSON, validate them against the applicable
+JSON Schema Draft 2020-12 schema.
+
+Schema validation must be supplemented with runtime verification.
+
+A valid JSON record does not prove that the associated archive is authentic,
+complete, encrypted, recoverable, or safe to restore.
+
+================================================================================
+14. IMPLEMENTATION BOUNDARY
+================================================================================
+
+This marker does not:
+
+- Create or schedule backups.
+- Calculate checksums.
+- Encrypt or decrypt archives.
+- Manage encryption keys.
+- Validate backup contents.
+- Enforce filesystem permissions.
+- Enforce retention or legal holds.
+- Authorize deletion.
+- Execute recovery or restoration.
+- Guarantee successful disaster recovery.
+- Guarantee immutable audit history.
+
+These capabilities must be implemented in the relevant operational services.
+
+================================================================================
+15. COMPLIANCE CHECKLIST
+================================================================================
+
+[ ] Shared governance README is present.
+[ ] Project-specific backup policies are aligned.
+[ ] Backup identifiers are unique.
+[ ] Backup scope and inventory are documented.
+[ ] Integrity verification is implemented.
+[ ] Encryption requirements are defined.
+[ ] Access controls are applied.
+[ ] Verification failures are recorded.
+[ ] Recovery procedures are documented.
+[ ] Retention and deletion controls are defined.
+[ ] Audit records are maintained.
+[ ] Runtime backup data is excluded from Git.
+[ ] Applicable schemas are validated.
+
+================================================================================
+16. CHANGE CONTROL
+================================================================================
+
+Changes to this marker must remain consistent with:
+
+- shared/README.md
+- parent project backup governance
+- project-specific backup policies
+- applicable manifest and verification schemas
+
+Review dependent documentation whenever shared requirements change.
+
+END OF SHARED PROJECT BACKUP GOVERNANCE MARKER
+================================================================================

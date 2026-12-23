@@ -1,0 +1,62 @@
+===============================================================================
+MEDORBITS GLOBAL | PRIVATE ADMISSION UPLOAD STORAGE
+===============================================================================
+
+DIRECTORY       : /storage/uploads/admissions/
+POLICY ID       : MO-STORAGE-ADMISSIONS-001
+VERSION         : 1.0.0
+CLASSIFICATION  : RESTRICTED / CONFIDENTIAL
+STORAGE MODEL   : PRIVATE ENCRYPTED FILESYSTEM
+ACCESS          : AUTHENTICATED AND AUTHORIZED BACKEND SERVICES ONLY
+GIT POLICY      : TRACK DIRECTORY PLACEHOLDER ONLY
+
+PURPOSE
+------------------------------------------------------------------------------
+Stores admission-related upload data for student applications, college
+admissions, course selection, document verification and admission processing.
+
+DOCUMENT CATEGORIES
+------------------------------------------------------------------------------
+- Admission applications
+- Academic certificates and marksheets
+- Entrance examination records
+- Identity and domicile documents
+- Eligibility and reservation certificates
+- Admission offer and allotment letters
+- Fee receipts and payment evidence
+- Institutional correspondence
+- Additional admission supporting documents
+
+SECURITY REQUIREMENTS
+------------------------------------------------------------------------------
+- Keep storage outside the public web root.
+- Disable public access and directory listing.
+- Enforce authentication and application ownership.
+- Apply role-based and attribute-based authorization.
+- Validate file size, extension, MIME type and file signature.
+- Scan uploads for malware before availability.
+- Encrypt stored files using managed encryption keys.
+- Generate random server-side filenames.
+- Verify integrity using SHA-256.
+- Audit uploads, downloads, verification and deletion.
+- Enforce central retention and legal-hold policies.
+- Prevent unauthorized cross-applicant access.
+
+GIT AND DATA PROTECTION
+------------------------------------------------------------------------------
+- This file preserves the directory in Git.
+- Never commit actual applicant documents or personal information.
+- Never store encryption keys, credentials or access tokens here.
+- Exclude runtime uploads, temporary files and quarantine contents.
+- Track only approved source files and placeholders.
+
+OPERATIONAL NOTICE
+------------------------------------------------------------------------------
+This placeholder does not implement storage permissions, encryption,
+authorization, malware scanning or retention. These controls must be
+implemented by the MedOrbits backend, private storage service and
+infrastructure.
+
+===============================================================================
+MEDORBITS GLOBAL | END OF ADMISSION UPLOAD PLACEHOLDER
+===============================================================================

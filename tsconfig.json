@@ -1,9 +1,61 @@
 {
   "$schema": "https://json.schemastore.org/tsconfig",
+  "compilerOptions": {
+    "target": "ES2022",
+    "skipLibCheck": true,
+    "strict": true,
+    "forceConsistentCasingInFileNames": true,
+    "noEmit": true
+  },
   "files": [],
+  "include": [],
+  "exclude": [
+    "node_modules",
+    "**/node_modules/**",
+    ".git",
+    "**/.git/**",
+    ".next",
+    "**/.next/**",
+    ".vercel",
+    "**/.vercel/**",
+    ".wrangler",
+    "**/.wrangler/**",
+    "dist",
+    "**/dist/**",
+    "build",
+    "**/build/**",
+    "coverage",
+    "**/coverage/**",
+    "reports",
+    "**/reports/**",
+    "logs",
+    "**/logs/**",
+    "backups",
+    "**/backups/**",
+    "generated",
+    "**/generated/**",
+    "vendor",
+    "**/vendor/**",
+    "playwright-report",
+    "**/playwright-report/**",
+    "test-results",
+    "**/test-results/**",
+    "artifacts",
+    "**/artifacts/**",
+    "tmp",
+    "**/tmp/**",
+    "temp",
+    "**/temp/**"
+  ],
   "references": [
-    { "path": "./apps/web/tsconfig.app.json" },
-    { "path": "./tsconfig.node.json" },
-    { "path": "./tsconfig.worker.json" }
+    {
+      "path": "./apps/web/tsconfig.app.json"
+    },
+    {
+      "path": "./tsconfig.node.json"
+    },
+    {
+      "path": "./tsconfig.worker.json"
+    }
   ]
 }

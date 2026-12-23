@@ -1,17 +1,10 @@
 {
+  "$schema": "https://json.schemastore.org/package.json",
   "name": "medorbits",
-  "version": "3.2.3",
+  "version": "4.2.0",
   "private": true,
   "license": "UNLICENSED",
   "description": "MedOrbits Global - Medical Education, Admissions, Student Services, Career Guidance and Recruitment Platform",
-  "engines": {
-    "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
-    "npm": ">=10.9.0"
-  },
-  "packageManager": "npm@10.9.0",
-  "type": "module",
-  "$schema": "https://json.schemastore.org/package.json",
-  "main": "server.js",
   "homepage": "https://medorbits.in",
   "author": "MedOrbits Team",
   "repository": {
@@ -21,6 +14,16 @@
   "bugs": {
     "url": "https://github.com/vivekchoubey444-del/medorbits-global/issues"
   },
+  "main": "server.js",
+  "type": "module",
+  "packageManager": "npm@10.9.0",
+  "engines": {
+    "node": ">=22.19.0",
+    "npm": ">=10.9.0"
+  },
+    {
+  "$ref": "./permissions.schema.json#/$defs/role_definition"
+}
   "workspaces": [
     "apps/web"
   ],
@@ -30,11 +33,14 @@
     "dev:frontend": "npm --workspace apps/web run dev",
     "build:frontend": "npm --workspace apps/web run build",
     "preview:frontend": "npm --workspace apps/web run preview",
+
     "install:clean": "npm ci --no-audit --no-fund",
     "install:lockfile": "npm install --package-lock-only --ignore-scripts --no-audit --no-fund",
     "install:verify": "npm run install:lockfile && npm ci --no-audit --no-fund",
+
     "check:workspace": "npm ls --workspaces --depth=0",
     "check:lockfile:sync": "node scripts/verify-npm-lockfile.mjs",
+
     "build": "npm run validate:repository && npm run check:syntax && npm run check:typescript && npm run check:data && npm run build:documents",
     "build:production": "npm run validate:repository:strict && npm run check:syntax:strict && npm run check:typescript && npm run check:data:strict && npm run check:lockfiles:strict && npm run check:migrations:strict && npm run check:security && npm run build:documents",
     "build:all": "npm run build && npm run build:frontend && npm run build:site",
@@ -43,6 +49,7 @@
     "build:site:strict": "node scripts/build-site.mjs --strict",
     "build:site:check": "node scripts/build-site.mjs --dry-run",
     "build:site:json": "node scripts/build-site.mjs --json",
+
     "autobot": "node scripts/site-autobot.js",
     "autobot:scan": "node scripts/site-autobot.js --scan",
     "autobot:inventory": "node scripts/site-autobot.js --inventory",
@@ -51,6 +58,7 @@
     "autobot:plan": "node scripts/site-autobot.js --plan scripts/autobot-plan.json",
     "autobot:apply": "node scripts/site-autobot.js --plan scripts/autobot-plan.json --apply",
     "autobot:status": "node scripts/site-autobot.js --git-status",
+
     "agent": "python local-agent/agent.py start",
     "agent:plan": "python local-agent/agent.py plan",
     "agent:validate": "python local-agent/agent.py validate",
@@ -60,30 +68,46 @@
     "agent:apply:force": "python local-agent/agent.py start --apply --force",
     "agent:apply:delete": "python local-agent/agent.py start --apply --allow-delete",
     "agent:apply:all": "python local-agent/agent.py start --apply --force --allow-delete",
-    "lint": "eslint --config apps/web/eslint.config.js apps/web",
-    "lint:fix": "eslint --config apps/web/eslint.config.js apps/web --fix",
+
+    "lint": "eslint .",
+    "lint:check": "eslint . --max-warnings=0",
+    "lint:fix": "eslint . --fix",
+    "lint:report": "eslint . --format json --output-file reports/eslint-report.json",
+    "lint:debug": "eslint . --debug",
+    "lint:web": "eslint --config apps/web/eslint.config.js apps/web",
+    "lint:web:fix": "eslint --config apps/web/eslint.config.js apps/web --fix",
     "lint:staged": "lint-staged --config lint-staged.config.js",
     "lint:python": "python -m ruff check src/python tests scripts tools",
     "lint:python:fix": "python -m ruff check --fix src/python tests scripts tools",
-    "format": "npm run format:write",
-    "format:write": "prettier --write .",
-    "format:check": "prettier --check .",
+
+    "format": "prettier . --check",
+    "format:write": "prettier . --write",
+    "format:check": "prettier . --check",
+    "format:js": "prettier \"**/*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}\" --check",
+    "format:json": "prettier \"**/*.{json,jsonc,json5}\" --check",
+    "format:yaml": "prettier \"**/*.{yml,yaml}\" --check",
+    "format:markdown": "prettier \"**/*.{md,mdx}\" --check",
+    "format:changed": "prettier \"**/*.{js,jsx,mjs,cjs,ts,tsx,json,jsonc,css,scss,html,md,yml,yaml}\" --write",
     "format:python": "python -m ruff format src/python tests scripts tools",
     "format:python:check": "python -m ruff format --check src/python tests scripts tools",
+
     "typecheck": "tsc --build --pretty",
     "check:typescript": "node .github/scripts/check-typescript.mjs",
+
     "test": "node scripts/run-ci-tests.js",
     "test:ci": "node scripts/run-ci-tests.js",
     "test:node": "node --test",
     "test:watch": "node --test --watch tests/unit",
     "test:db": "node --test tests/database",
     "test:db:watch": "node --test --watch tests/database",
+
     "test:vitest": "vitest run",
     "test:vitest:ci": "vitest run",
     "test:vitest:watch": "vitest",
     "test:vitest:coverage": "vitest run --coverage",
     "test:coverage": "npm run test:vitest:coverage",
     "test:vitest:ui": "vitest --ui",
+
     "test:e2e": "playwright test --config=playwright.config.mjs",
     "test:e2e:headed": "playwright test --config=playwright.config.mjs --headed",
     "test:e2e:ui": "playwright test --config=playwright.config.mjs --ui",
@@ -94,30 +118,36 @@
     "test:e2e:all": "playwright test --config=playwright.config.mjs --project=chromium --project=firefox --project=webkit",
     "test:e2e:debug": "playwright test --config=playwright.config.mjs --debug",
     "test:e2e:list": "playwright test --config=playwright.config.mjs --list",
+
     "lockfiles": "python .github/scripts/generate-lockfiles.py",
     "lockfiles:check": "python .github/scripts/generate-lockfiles.py --dry-run",
     "lockfiles:repair": "python .github/scripts/generate-lockfiles.py --repair-only",
     "lockfiles:strict": "python .github/scripts/generate-lockfiles.py --strict",
     "lockfiles:verbose": "python .github/scripts/generate-lockfiles.py --verbose",
     "repair:lockfile": "node scripts/repair-lockfile.mjs",
+
     "check:syntax": "node tools/validate-javascript.js",
     "check:syntax:strict": "node tools/validate-javascript.js --strict",
     "check:data": "node tools/validate-json.js",
     "check:data:strict": "node tools/validate-json.js --strict",
+
     "check:node": "node scripts/check-node-version.js",
     "check:node:strict": "node scripts/check-node-version.js --strict",
     "check:node:json": "node scripts/check-node-version.js --json",
     "check:npm": "node scripts/check-npm-version.js",
     "check:runtime": "npm run check:node && npm run check:npm",
+
     "check:migrations": "node scripts/validate-migrations.js",
     "check:migrations:strict": "node scripts/validate-migrations.js --strict",
     "check:migrations:json": "node scripts/validate-migrations.js --json",
+
     "validate:json": "node tools/validate-json.js",
     "validate:json:all": "node tools/validate-json.js --all",
     "validate:json:staged": "node tools/validate-json.js --staged",
     "validate:json:changed": "node tools/validate-json.js --changed",
     "validate:json:strict": "node tools/validate-json.js --strict",
     "validate:json:report": "node tools/validate-json.js --all --json",
+
     "check:yaml": "node tools/validate-yaml.js",
     "check:html": "node tools/validate-html.js",
     "check:lockfiles": "node tools/validate-lockfiles.js",
@@ -129,24 +159,31 @@
     "locks:dry-run": "node tools/validate-lockfiles.js --dry-run",
     "locks:write": "node tools/validate-lockfiles.js --write",
     "locks:write:strict": "node tools/validate-lockfiles.js --write --strict",
+
     "check:python": "python -m ruff check src/python tests scripts tools && python -m ruff format --check src/python tests scripts tools && python -m mypy --config-file pyproject.toml src/python/medorbits",
     "check:python:strict": "python -m ruff check src/python tests scripts tools --output-format=concise && python -m ruff format --check src/python tests scripts tools && python -m mypy --strict --config-file pyproject.toml src/python/medorbits",
+
     "check:security:repo": "python .github/scripts/check-secrets.py",
     "check:security:python": "python -m pip_audit -r requirements.lock",
     "check:security": "npm run check:security:repo && npm run security:audit:high && npm run check:security:python",
+
     "validate:repository": "node tools/validate-repository.js",
     "validate:repository:strict": "node tools/validate-repository.js --strict",
     "validate:repository:json": "node tools/validate-repository.js --json",
     "validate:strict": "npm run validate:repository:strict",
-    "validate": "npm run check:runtime && npm run check:workspace && npm run validate:repository && npm run check:syntax && npm run check:typescript && npm run check:data && npm run check:yaml && npm run check:html && npm run check:lockfiles && npm run check:migrations && npm run check:python && npm run check:security && npm run lint && npm run format:check && npm test",
-    "validate:strict:all": "npm run check:runtime && npm run check:workspace && npm run validate:repository:strict && npm run check:syntax:strict && npm run check:typescript && npm run check:data:strict && npm run check:yaml && npm run check:html && npm run check:lockfiles:strict && npm run check:migrations:strict && npm run check:python:strict && npm run check:security && npm run lint && npm run format:check && npm test",
+
+    "validate": "npm run check:runtime && npm run check:workspace && npm run validate:repository && npm run check:syntax && npm run check:typescript && npm run check:data && npm run check:yaml && npm run check:html && npm run check:lockfiles && npm run check:migrations && npm run check:python && npm run check:security && npm run lint:check && npm run format:check && npm test",
+    "validate:strict:all": "npm run check:runtime && npm run check:workspace && npm run validate:repository:strict && npm run check:syntax:strict && npm run check:typescript && npm run check:data:strict && npm run check:yaml && npm run check:html && npm run check:lockfiles:strict && npm run check:migrations:strict && npm run check:python:strict && npm run check:security && npm run lint:check && npm run format:check && npm test",
     "validate:all": "npm run validate",
+
     "security:audit": "npm audit",
     "security:audit:high": "npm audit --audit-level=high",
     "security:audit:production": "npm audit --omit=dev --audit-level=high",
     "security:audit:fix": "npm audit fix",
+
     "seed": "node scripts/seed.js",
     "db:migrate": "node scripts/migrate.js",
+
     "prepublishOnly": "npm run validate:strict:all && npm run security:audit:production"
   },
   "keywords": [
@@ -208,6 +245,8 @@
     "ajv-formats": "^3.0.1",
     "eslint": "^10.17.0",
     "eslint-config-prettier": "^10.2.0",
+    "eslint-plugin-import": "^2.32.0",
+    "eslint-plugin-security": "^3.0.1",
     "globals": "^17.15.0",
     "jsonc-parser": "^3.3.1",
     "lint-staged": "^15.5.2",
@@ -215,6 +254,7 @@
     "prettier": "^3.10.2",
     "tailwindcss": "^4.3.5",
     "typescript": "^7.0.2",
+    "typescript-eslint": "^8.57.0",
     "vite": "^8.4.2",
     "vitest": "5.1.2",
     "yaml": "^2.9.1"

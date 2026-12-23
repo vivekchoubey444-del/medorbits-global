@@ -1,0 +1,472 @@
+{
+  "$schema": "../../../../../schemas/engineering-ug-counselling.schema.json",
+  "version": "2.0.0",
+  "metadata": {
+    "dataset_id": "ENGINEERING-UG-COUNSELLING-2026-27",
+    "project": "MedOrbits Global",
+    "category": "engineering",
+    "level": "undergraduate",
+    "academic_year": "2026-27",
+    "status": "current_cycle",
+    "verification_status": "pending",
+    "last_updated": null,
+    "timezone": "Asia/Kolkata",
+    "language": "en",
+    "description": "Official-source-driven undergraduate engineering admission counselling data covering national, state, university and institutional admission processes in India."
+  },
+  "supported_courses": [
+    "BE",
+    "BTECH",
+    "INTEGRATED_BTECH",
+    "DUAL_DEGREE",
+    "BTECH_MTECH",
+    "OTHER"
+  ],
+  "entrance_examinations": [
+    "JEE_MAIN",
+    "JEE_ADVANCED",
+    "BITSAT",
+    "VITEEE",
+    "SRMJEEE",
+    "MET",
+    "COMEDK_UGET",
+    "MHT_CET",
+    "KCET",
+    "WBJEE",
+    "AP_EAPCET",
+    "TS_EAPCET",
+    "KEAM",
+    "OJEE",
+    "ASSAM_CEE",
+    "UNIVERSITY_ENTRANCE_EXAM",
+    "INSTITUTIONAL_EXAM",
+    "MERIT_BASED",
+    "OTHER"
+  ],
+  "counselling_types": [
+    "CENTRAL",
+    "NATIONAL",
+    "STATE",
+    "UNIVERSITY",
+    "INSTITUTIONAL",
+    "PRIVATE",
+    "MANAGEMENT",
+    "NRI",
+    "FOREIGN_NATIONAL",
+    "DIRECT_ADMISSION",
+    "OTHER"
+  ],
+  "authorities": [
+    {
+      "authority_id": "JOSAA",
+      "name": "Joint Seat Allocation Authority",
+      "website": "https://josaa.nic.in",
+      "responsibility": [
+        "Participating IIT, NIT, IIIT and GFTI counselling",
+        "Choice filling and locking",
+        "Mock seat allocation",
+        "Round-wise seat allocation",
+        "Reporting and admission instructions"
+      ]
+    },
+    {
+      "authority_id": "CSAB",
+      "name": "Central Seat Allocation Board",
+      "website": "https://csab.nic.in",
+      "responsibility": [
+        "Applicable special counselling and vacant-seat allocation",
+        "Special round seat matrices",
+        "Round-wise allotment and reporting"
+      ]
+    },
+    {
+      "authority_id": "NTA",
+      "name": "National Testing Agency",
+      "website": "https://nta.ac.in",
+      "responsibility": [
+        "JEE Main examination notifications",
+        "Examination results and rank information"
+      ]
+    },
+    {
+      "authority_id": "JAB",
+      "name": "Joint Admission Board",
+      "website": "https://jeeadv.ac.in",
+      "responsibility": [
+        "JEE Advanced examination and admission policy"
+      ]
+    },
+    {
+      "authority_id": "STATE_AUTHORITIES",
+      "name": "State Engineering Admission and Counselling Authorities",
+      "website": null,
+      "responsibility": [
+        "State entrance examinations",
+        "State counselling registration",
+        "State quota seat allocation",
+        "Document verification and reporting"
+      ]
+    },
+    {
+      "authority_id": "PRIVATE_UNIVERSITIES",
+      "name": "Private Universities and Institutions",
+      "website": null,
+      "responsibility": [
+        "Institutional entrance examinations",
+        "Merit-based admissions",
+        "Institution-level counselling and selection"
+      ]
+    }
+  ],
+  "counselling_processes": [
+    {
+      "process_id": "JOSAA_2026",
+      "process_name": "JoSAA Centralized Counselling",
+      "authority": "JOSAA",
+      "applicable_courses": [
+        "BE",
+        "BTECH",
+        "DUAL_DEGREE",
+        "INTEGRATED_BTECH",
+        "OTHER"
+      ],
+      "entrance_examinations": [
+        "JEE_MAIN",
+        "JEE_ADVANCED"
+      ],
+      "participating_institutions": [],
+      "registration": {
+        "required": true,
+        "start_date": null,
+        "end_date": null,
+        "official_url": "https://josaa.nic.in"
+      },
+      "choice_filling": {
+        "required": true,
+        "start_date": null,
+        "end_date": null,
+        "choice_locking_deadline": null
+      },
+      "seat_allotment": {
+        "rounds": [],
+        "allotment_dates": []
+      },
+      "document_verification": {
+        "required": true,
+        "mode": null,
+        "instructions_url": null
+      },
+      "fee_details": {
+        "registration_fee": null,
+        "seat_acceptance_fee": null,
+        "partial_admission_fee": null,
+        "currency": "INR",
+        "verification_status": "pending"
+      },
+      "source_urls": [
+        "https://josaa.nic.in"
+      ],
+      "verification_status": "pending",
+      "notes": [
+        "IIT admission eligibility and JEE Advanced requirements must be distinguished from NIT, IIIT and GFTI admission through JEE Main.",
+        "Only participating institutions and programmes should be included.",
+        "Use official round-wise seat matrices and allotment results."
+      ]
+    },
+    {
+      "process_id": "CSAB_2026",
+      "process_name": "CSAB Special Counselling",
+      "authority": "CSAB",
+      "applicable_courses": [
+        "BE",
+        "BTECH",
+        "OTHER"
+      ],
+      "entrance_examinations": [
+        "JEE_MAIN"
+      ],
+      "participating_institutions": [],
+      "registration": {
+        "required": null,
+        "start_date": null,
+        "end_date": null,
+        "official_url": "https://csab.nic.in"
+      },
+      "choice_filling": {
+        "required": null,
+        "start_date": null,
+        "end_date": null,
+        "choice_locking_deadline": null
+      },
+      "seat_allotment": {
+        "rounds": [],
+        "allotment_dates": []
+      },
+      "document_verification": {
+        "required": null,
+        "mode": null,
+        "instructions_url": null
+      },
+      "fee_details": {
+        "registration_fee": null,
+        "special_round_fee": null,
+        "currency": "INR",
+        "verification_status": "pending"
+      },
+      "source_urls": [
+        "https://csab.nic.in"
+      ],
+      "verification_status": "pending",
+      "notes": [
+        "CSAB special counselling is a separate process from JoSAA regular counselling.",
+        "Eligibility, participation and available seats must follow the official 2026-27 CSAB brochure."
+      ]
+    },
+    {
+      "process_id": "STATE_COUNSELLING_2026",
+      "process_name": "State Engineering Counselling",
+      "authority": "STATE_AUTHORITIES",
+      "applicable_courses": [
+        "BE",
+        "BTECH",
+        "OTHER"
+      ],
+      "entrance_examinations": [
+        "MHT_CET",
+        "KCET",
+        "WBJEE",
+        "AP_EAPCET",
+        "TS_EAPCET",
+        "KEAM",
+        "OJEE",
+        "ASSAM_CEE",
+        "OTHER"
+      ],
+      "participating_institutions": [],
+      "states": [],
+      "registration": {
+        "required": null,
+        "start_date": null,
+        "end_date": null,
+        "official_url": null
+      },
+      "choice_filling": {
+        "required": null,
+        "start_date": null,
+        "end_date": null,
+        "choice_locking_deadline": null
+      },
+      "seat_allotment": {
+        "rounds": [],
+        "allotment_dates": []
+      },
+      "document_verification": {
+        "required": null,
+        "mode": null,
+        "instructions_url": null
+      },
+      "fee_details": {
+        "registration_fee": null,
+        "currency": "INR",
+        "verification_status": "pending"
+      },
+      "source_urls": [],
+      "verification_status": "pending",
+      "notes": [
+        "State counselling procedures and domicile requirements vary by state.",
+        "Entrance examination and counselling authorities must be identified separately.",
+        "State-specific reservation, category and eligibility policies must be verified."
+      ]
+    },
+    {
+      "process_id": "PRIVATE_INSTITUTION_2026",
+      "process_name": "Private University and Institution Admission",
+      "authority": "PRIVATE_UNIVERSITIES",
+      "applicable_courses": [
+        "BE",
+        "BTECH",
+        "INTEGRATED_BTECH",
+        "DUAL_DEGREE",
+        "BTECH_MTECH",
+        "OTHER"
+      ],
+      "entrance_examinations": [
+        "JEE_MAIN",
+        "BITSAT",
+        "VITEEE",
+        "SRMJEEE",
+        "MET",
+        "COMEDK_UGET",
+        "UNIVERSITY_ENTRANCE_EXAM",
+        "INSTITUTIONAL_EXAM",
+        "MERIT_BASED",
+        "OTHER"
+      ],
+      "participating_institutions": [],
+      "registration": {
+        "required": null,
+        "start_date": null,
+        "end_date": null,
+        "official_url": null
+      },
+      "choice_filling": {
+        "required": null,
+        "start_date": null,
+        "end_date": null,
+        "choice_locking_deadline": null
+      },
+      "seat_allotment": {
+        "rounds": [],
+        "allotment_dates": []
+      },
+      "document_verification": {
+        "required": null,
+        "mode": null,
+        "instructions_url": null
+      },
+      "fee_details": {
+        "application_fee": null,
+        "admission_fee": null,
+        "currency": "INR",
+        "verification_status": "pending"
+      },
+      "source_urls": [],
+      "verification_status": "pending",
+      "notes": [
+        "Institution-specific admission policies must be recorded separately.",
+        "Management, NRI and foreign-national seats must not be assumed to follow identical procedures.",
+        "Verify institutional recognition and programme approval before publishing admission information."
+      ]
+    }
+  ],
+  "counselling_rounds": [],
+  "registration_requirements": {
+    "common_documents": [
+      "Class 10 certificate or date-of-birth proof",
+      "Class 12 certificate and mark sheet",
+      "JEE Main or applicable entrance examination scorecard",
+      "Entrance examination admit card where required",
+      "Government-issued photo identity proof",
+      "Recent passport-size photographs",
+      "Candidate signature",
+      "Transfer certificate where required",
+      "Migration certificate where required",
+      "Character certificate where required"
+    ],
+    "conditional_documents": [
+      "JEE Advanced qualification proof where applicable",
+      "SC certificate",
+      "ST certificate",
+      "OBC-NCL certificate",
+      "EWS certificate",
+      "PwD certificate",
+      "Domicile or residence certificate",
+      "Income certificate",
+      "Nationality certificate where required",
+      "NRI or foreign-national documents",
+      "Medical fitness certificate where required",
+      "Gap certificate where required"
+    ],
+    "document_rules": [
+      "Document requirements depend on the counselling authority and institution.",
+      "Category certificates must comply with the applicable official format and validity requirements.",
+      "Domicile and state reservation requirements must be checked separately for each state.",
+      "JEE Advanced qualification is required for applicable IIT admission routes.",
+      "Original documents may be required during verification and institutional reporting."
+    ]
+  },
+  "candidate_categories": [
+    "GENERAL",
+    "EWS",
+    "OBC_NCL",
+    "SC",
+    "ST",
+    "PWD",
+    "STATE_CATEGORY",
+    "HOME_STATE",
+    "OTHER_STATE",
+    "FEMALE",
+    "NRI",
+    "FOREIGN_NATIONAL",
+    "OTHER"
+  ],
+  "candidate_workflow": [
+    {
+      "step": 1,
+      "name": "Check eligibility",
+      "description": "Verify Class 12 subject and marks requirements, examination qualification and institution-specific eligibility."
+    },
+    {
+      "step": 2,
+      "name": "Register",
+      "description": "Complete registration on the relevant national, state or institutional counselling portal."
+    },
+    {
+      "step": 3,
+      "name": "Verify documents",
+      "description": "Upload or present academic, identity, category and domicile documents as required."
+    },
+    {
+      "step": 4,
+      "name": "Fill choices",
+      "description": "Select eligible institutions, branches, courses and seat preferences."
+    },
+    {
+      "step": 5,
+      "name": "Lock choices",
+      "description": "Confirm choices within the published deadline where choice locking is applicable."
+    },
+    {
+      "step": 6,
+      "name": "Check allotment",
+      "description": "Review official seat allotment results and instructions."
+    },
+    {
+      "step": 7,
+      "name": "Accept seat",
+      "description": "Complete seat acceptance, fee payment and document verification."
+    },
+    {
+      "step": 8,
+      "name": "Report to institution",
+      "description": "Complete physical or online reporting and admission formalities within the prescribed deadline."
+    }
+  ],
+  "important_distinctions": [
+    "JEE Main and JEE Advanced have different examination and admission eligibility requirements.",
+    "JoSAA and CSAB are separate counselling processes.",
+    "State counselling and national counselling must be recorded independently.",
+    "Home-state and other-state quotas are institution and counselling specific.",
+    "Private university admissions may use separate entrance examinations or merit-based selection.",
+    "An entrance examination rank does not guarantee a seat.",
+    "Seat acceptance fees, tuition fees and counselling registration fees are different fee categories."
+  ],
+  "data_quality": {
+    "official_source_required": true,
+    "source_url_required": true,
+    "publication_date_required_when_available": true,
+    "counselling_schedule_verification_required": true,
+    "fee_verification_required": true,
+    "document_requirement_verification_required": true,
+    "institution_participation_verification_required": true,
+    "quota_and_category_verification_required": true,
+    "unverified_records_publishable": false,
+    "review_notes": [
+      "No unverified counselling dates or fee amounts are included.",
+      "Use official JoSAA and CSAB brochures for their respective processes.",
+      "Do not merge JoSAA and CSAB seat matrices or counselling rounds.",
+      "State-specific counselling rules must be sourced from the issuing state authority.",
+      "Private institution admission policies must be verified individually.",
+      "Preserve revised schedules, corrigenda and official notices.",
+      "Do not infer 2026-27 dates or fees from previous admission cycles.",
+      "Do not publish unverified institution participation or seat availability."
+    ]
+  },
+  "sources": [],
+  "integrity": {
+    "checksum_algorithm": "SHA-256",
+    "checksum": null,
+    "revision": 1,
+    "previous_revision": null
+  }
+}

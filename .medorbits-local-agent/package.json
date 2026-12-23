@@ -1,0 +1,151 @@
+{
+  "name": "medorbits-local-agent",
+  "version": "4.4.0",
+  "description": "MedOrbits Global Local Agent: secure local automation, archive governance, configuration management, integrity verification, access control, authorization, audit logging, backup and recovery operations.",
+  "private": true,
+  "license": "UNLICENSED",
+
+  "engines": {
+    "node": ">=22.19.0",
+    "npm": ">=10.9.0"
+  },
+
+  "packageManager": "npm@10.9.0",
+  "type": "commonjs",
+
+  "scripts": {
+    "start": "node index.js",
+
+    "version:check": "node --version && npm --version",
+    "runtime:check": "node -e \"const v=process.versions.node.split('.').map(Number);const min=[22,19,0];if(v.some((n,i)=>n!==min[i]&&v.slice(0,i).every((x,j)=>x===min[j]))&&v[0]>=22)process.exit(0);if(v[0]>22||v[0]===22&&(v[1]>19||v[1]===19&&v[2]>=0))process.exit(0);console.error('Node.js >=22.19.0 required');process.exit(1)\"",
+
+    "test": "node --test",
+    "test:watch": "node --test --watch",
+    "test:coverage": "node --experimental-test-coverage --test",
+    "test:ci": "npm run version:check && npm test",
+
+    "test:strict": "node --test --test-reporter=spec",
+    "test:coverage:ci": "node --experimental-test-coverage --test --test-reporter=spec",
+
+    "audit": "npm audit --audit-level=high",
+    "audit:production": "npm audit --omit=dev --audit-level=high",
+    "audit:fix:review": "npm audit fix --dry-run",
+
+    "outdated": "npm outdated",
+    "dependencies:tree": "npm ls --all",
+    "dependencies:production": "npm ls --omit=dev",
+    "dependencies:check": "npm ls",
+
+    "package:check": "npm pkg get name version private license engines packageManager",
+    "package:validate": "npm pkg fix --dry-run",
+
+    "syntax:check": "node --check index.js",
+    "syntax:check:all": "node --check index.js",
+
+    "agent:health": "node -e \"fetch('http://127.0.0.1:4317/health').then(async r=>{console.log(await r.text());if(!r.ok)process.exitCode=1}).catch(e=>{console.error(e.message);process.exitCode=1})\"",
+    "agent:ready": "node -e \"fetch('http://127.0.0.1:4317/ready').then(async r=>{console.log(await r.text());if(!r.ok)process.exitCode=1}).catch(e=>{console.error(e.message);process.exitCode=1})\"",
+    "agent:status": "node -e \"fetch('http://127.0.0.1:4317/status').then(async r=>{console.log(await r.text());if(!r.ok)process.exitCode=1}).catch(e=>{console.error(e.message);process.exitCode=1})\""
+  },
+
+  "keywords": [
+    "medorbits",
+    "medorbits-global",
+    "medorbits-local-agent",
+    "local-agent",
+    "local-automation",
+    "automation",
+    "archive-management",
+    "archive-governance",
+    "backup",
+    "recovery",
+    "disaster-recovery",
+    "security",
+    "cybersecurity",
+    "integrity",
+    "cryptographic-verification",
+    "authorization",
+    "access-control",
+    "rbac",
+    "audit-logging",
+    "data-protection",
+    "configuration-management",
+    "json-schema",
+    "draft-2020-12",
+    "operational-monitoring",
+    "runtime-monitoring",
+    "process-management",
+    "health-checks",
+    "secure-logging",
+    "incident-response",
+    "fail-closed",
+    "local-security"
+  ],
+
+  "config": {
+    "medorbits": {
+      "application": "MedOrbits Global",
+      "project": "MedOrbits Local Agent",
+
+      "projectVersion": "4.4.0",
+      "agentVersion": "4.4.0",
+
+      "runtime": {
+        "platform": "nodejs",
+        "minimumNodeVersion": "22.19.0",
+        "minimumNpmVersion": "10.9.0",
+        "moduleSystem": "commonjs",
+        "networkBinding": "loopback-only",
+        "defaultHost": "127.0.0.1",
+        "defaultPort": 4317
+      },
+
+      "archivePolicyVersion": "4.0.0",
+      "documentationVersion": "4.2.0",
+      "schemaStandard": "JSON Schema Draft 2020-12",
+
+      "security": {
+        "defaultClassification": "internal",
+        "defaultAuthorization": "deny",
+        "failureMode": "fail-closed",
+        "authenticationSupport": true,
+        "remoteAccess": false,
+        "proxyTrust": false,
+        "corsEnabled": false,
+        "secretRedaction": true,
+        "processLocking": true,
+        "pidOwnershipVerification": true
+      },
+
+      "logging": {
+        "format": "jsonl",
+        "structuredLogging": true,
+        "separateErrorLog": true,
+        "rotationSupported": true,
+        "sensitiveDataRedaction": true
+      },
+
+      "operations": {
+        "healthEndpoint": "/health",
+        "readinessEndpoint": "/ready",
+        "statusEndpoint": "/status",
+        "gracefulShutdown": true,
+        "rateLimiting": true,
+        "requestConcurrencyLimit": true
+      },
+
+      "archive": {
+        "enabled": false,
+        "activationRequired": true,
+        "policyVersion": "4.0.0"
+      },
+
+      "productionActivation": false
+    }
+  },
+
+  "publishConfig": {
+    "access": "restricted"
+  },
+
+  "funding": false
+}

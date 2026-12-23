@@ -1,0 +1,71 @@
+===============================================================================
+MEDORBITS GLOBAL | PRIVATE EMPLOYMENT DOCUMENT STORAGE
+===============================================================================
+
+DIRECTORY       : /storage/uploads/documents/employment/
+POLICY ID       : MO-STORAGE-EMPLOYMENT-001
+VERSION         : 1.0.0
+CLASSIFICATION  : RESTRICTED / CONFIDENTIAL
+STORAGE MODEL   : PRIVATE FILESYSTEM
+ACCESS          : AUTHENTICATED AND AUTHORIZED SERVICES ONLY
+GIT POLICY      : TRACK DIRECTORY PLACEHOLDER ONLY
+
+PURPOSE
+------------------------------------------------------------------------------
+Stores applicant and candidate employment-related documents for recruitment,
+job applications, employment verification, onboarding and career services.
+
+DOCUMENT CATEGORIES
+------------------------------------------------------------------------------
+- Resumes and CVs
+- Employment and experience certificates
+- Offer and appointment letters
+- Relieving and resignation letters
+- Salary slips and compensation records
+- Professional references
+- Skill and training certificates
+- Background verification records
+- Work authorization documents
+- Other employment-related records
+
+SECURITY REQUIREMENTS
+------------------------------------------------------------------------------
+- Store documents outside the public web root.
+- Disable public access and directory listing.
+- Enforce authenticated access and role-based authorization.
+- Verify applicant, candidate and employer access permissions.
+- Validate file size, extension, MIME type and file signature.
+- Perform malware scanning before document availability.
+- Encrypt stored documents using approved key management.
+- Generate server-side filenames and private storage keys.
+- Verify document integrity using SHA-256.
+- Audit uploads, downloads, verification and deletion.
+- Apply retention, legal-hold and secure-deletion policies.
+
+GIT AND DATA PROTECTION
+------------------------------------------------------------------------------
+- This file preserves the directory in version control.
+- Never commit actual employment documents or personal records.
+- Never store credentials, encryption keys or sensitive metadata in Git.
+- Exclude runtime uploads, temporary files and quarantine contents.
+- Keep only approved application configuration and placeholder files tracked.
+
+RELATED SECURITY CONTROLS
+------------------------------------------------------------------------------
+- Private filesystem permissions
+- Applicant and employer access isolation
+- Malware scanning and quarantine
+- Encryption at rest
+- Controlled document downloads
+- Audit logging and retention management
+- Backup encryption and recovery verification
+
+OPERATIONAL NOTICE
+------------------------------------------------------------------------------
+This placeholder does not implement storage, access control, encryption,
+malware scanning or retention. These controls must be enforced by the
+MedOrbits backend, storage service and infrastructure.
+
+===============================================================================
+MEDORBITS GLOBAL | END OF DIRECTORY PLACEHOLDER
+===============================================================================

@@ -1,0 +1,200 @@
+{
+  "evidenceType": "integration-test-results",
+  "schemaVersion": "1.0.0",
+  "project": {
+    "name": "MedOrbits Global",
+    "version": "3.2.3",
+    "repository": "https://github.com/vivekchoubey444-del/medorbits-global"
+  },
+  "build": {
+    "id": "BUILD-ID",
+    "commit": null,
+    "branch": null,
+    "runId": null,
+    "runAttempt": null,
+    "runUrl": null,
+    "createdAt": null,
+    "environment": null
+  },
+  "execution": {
+    "status": "NOT_RUN",
+    "command": "npm run test:db",
+    "startedAt": null,
+    "completedAt": null,
+    "durationSeconds": null,
+    "exitCode": null,
+    "timeoutSeconds": null,
+    "testRunner": "Node.js test runner",
+    "testScope": "tests/database",
+    "parallelExecution": null,
+    "retryCount": null
+  },
+  "runtime": {
+    "nodeVersion": null,
+    "npmVersion": null,
+    "operatingSystem": null,
+    "architecture": null,
+    "database": {
+      "engine": "PostgreSQL",
+      "version": null,
+      "hostType": null,
+      "connectionMode": null,
+      "tlsEnabled": null,
+      "testDatabaseIsolated": null,
+      "databaseNameRedacted": true
+    },
+    "serviceDependencies": []
+  },
+  "results": {
+    "suites": {
+      "total": null,
+      "passed": null,
+      "failed": null,
+      "skipped": null,
+      "cancelled": null
+    },
+    "tests": {
+      "total": null,
+      "passed": null,
+      "failed": null,
+      "skipped": null,
+      "todo": null,
+      "cancelled": null
+    },
+    "assertions": {
+      "total": null,
+      "passed": null,
+      "failed": null
+    },
+    "errors": []
+  },
+  "testCoverage": {
+    "databaseConnectivity": {
+      "status": "NOT_VERIFIED",
+      "scenarios": []
+    },
+    "databaseInitialization": {
+      "status": "NOT_VERIFIED",
+      "scenarios": []
+    },
+    "schemaAndMigrations": {
+      "status": "NOT_VERIFIED",
+      "scenarios": []
+    },
+    "seedData": {
+      "status": "NOT_VERIFIED",
+      "scenarios": []
+    },
+    "transactions": {
+      "status": "NOT_VERIFIED",
+      "scenarios": []
+    },
+    "rollbackBehavior": {
+      "status": "NOT_VERIFIED",
+      "scenarios": []
+    },
+    "connectionPooling": {
+      "status": "NOT_VERIFIED",
+      "scenarios": []
+    },
+    "repositoryOperations": {
+      "status": "NOT_VERIFIED",
+      "scenarios": []
+    },
+    "apiDatabaseIntegration": {
+      "status": "NOT_VERIFIED",
+      "scenarios": []
+    },
+    "authenticationAndAuthorization": {
+      "status": "NOT_VERIFIED",
+      "scenarios": []
+    },
+    "documentPersistence": {
+      "status": "NOT_VERIFIED",
+      "scenarios": []
+    },
+    "paymentPersistence": {
+      "status": "NOT_VERIFIED",
+      "scenarios": []
+    },
+    "errorHandling": {
+      "status": "NOT_VERIFIED",
+      "scenarios": []
+    },
+    "concurrency": {
+      "status": "NOT_VERIFIED",
+      "scenarios": []
+    },
+    "dataIntegrity": {
+      "status": "NOT_VERIFIED",
+      "scenarios": []
+    }
+  },
+  "databaseChecks": {
+    "connectionEstablished": null,
+    "schemaValidated": null,
+    "migrationStateValidated": null,
+    "foreignKeysValidated": null,
+    "uniqueConstraintsValidated": null,
+    "transactionIsolationValidated": null,
+    "connectionPoolValidated": null,
+    "cleanupCompleted": null,
+    "dataIsolationConfirmed": null
+  },
+  "failures": [],
+  "skippedTests": [],
+  "environmentIssues": [],
+  "dataManagement": {
+    "testDataStrategy": null,
+    "fixturesUsed": [],
+    "cleanupStrategy": null,
+    "productionDataUsed": false,
+    "sensitiveDataExposed": false
+  },
+  "artifacts": {
+    "testLogs": [],
+    "junitReport": null,
+    "databaseLogs": [],
+    "migrationOutput": null,
+    "diagnosticReports": [],
+    "sha256": null
+  },
+  "qualityGate": {
+    "status": "NOT_EVALUATED",
+    "criteria": {
+      "executionCompleted": false,
+      "noUnexpectedFailures": false,
+      "databaseChecksPassed": false,
+      "dataIntegrityConfirmed": false,
+      "testIsolationConfirmed": false,
+      "cleanupCompleted": false,
+      "artifactsCollected": false
+    },
+    "failedCriteria": [],
+    "approvalRequired": true
+  },
+  "provenance": {
+    "workflow": null,
+    "workflowFile": null,
+    "workflowRunUrl": null,
+    "packageLockSha256": null,
+    "databaseConfigSha256": null,
+    "migrationSourceCommit": null,
+    "testSourceCommit": null
+  },
+  "verification": {
+    "status": "NOT_VERIFIED",
+    "verifiedBy": null,
+    "verifiedAt": null,
+    "verificationMethod": null,
+    "evidenceReferences": [],
+    "limitations": [
+      "This file is a template until populated from actual integration-test execution.",
+      "The configured test:db script runs tests under tests/database; it does not establish that every application integration has been tested.",
+      "Database engine and version must be confirmed from the test environment.",
+      "Test database isolation and cleanup must be verified before execution.",
+      "Credentials, connection strings, tokens, and personal data must not be recorded in this evidence file.",
+      "Production database migrations must not be tested against live production data without an approved change procedure."
+    ]
+  }
+}

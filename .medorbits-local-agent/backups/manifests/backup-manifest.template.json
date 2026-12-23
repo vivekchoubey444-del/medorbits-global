@@ -1,0 +1,193 @@
+{
+  "$schema": "./manifest.schema.json",
+  "$id": "https://medorbits.in/schemas/local-agent/backups/medorbits-project-backup-manifest.schema.json",
+  "schema_version": "2.0.0",
+  "record_type": "backup_manifest",
+  "manifest_id": null,
+  "backup_id": null,
+  "status": "pending",
+  "created_at": null,
+  "updated_at": null,
+
+  "source": {
+    "application": "MedOrbits Local Agent",
+    "agent_version": null,
+    "project_id": "medorbits",
+    "project_name": "MedOrbits Global",
+    "project_version": "4.2.0",
+    "source_type": null,
+    "source_location": null,
+    "source_revision": null,
+    "branch": null,
+    "commit_id": null,
+    "environment": null,
+    "platform": null,
+    "architecture": null,
+    "timezone": "UTC"
+  },
+
+  "backup": {
+    "classification": "confidential",
+    "backup_type": "full",
+    "filename": null,
+    "format": null,
+    "compression": {
+      "enabled": null,
+      "algorithm": null,
+      "level": null
+    },
+    "size_bytes": null,
+    "file_count": null,
+    "directory_count": null,
+    "created_at": null,
+    "completed_at": null,
+    "storage_location": null,
+    "storage_backend": null,
+    "scope": {
+      "scope_type": "project",
+      "included_paths": [],
+      "excluded_paths": [],
+      "allowlist_applied": false,
+      "denylist_applied": false,
+      "symlinks_included": false,
+      "external_paths_included": false,
+      "inventory_complete": false
+    },
+    "inventory": {
+      "inventory_id": null,
+      "inventory_file": null,
+      "inventory_format": null,
+      "inventory_checksum": null,
+      "inventory_checksum_algorithm": "SHA-256",
+      "total_entries": null,
+      "verified": false
+    },
+    "dependencies": {
+      "dependency_manifest_included": false,
+      "database_backup_included": false,
+      "external_dependencies": []
+    }
+  },
+
+  "integrity": {
+    "algorithm": "SHA-256",
+    "checksum": null,
+    "checksum_scope": "backup_payload",
+    "checksum_verified": false,
+    "archive_readable": false,
+    "archive_structure_valid": false,
+    "inventory_verified": false,
+    "size_verified": false,
+    "file_count_verified": false,
+    "verified_at": null,
+    "verification_method": null,
+    "verification_reference": null
+  },
+
+  "encryption": {
+    "encrypted": null,
+    "algorithm": null,
+    "mode": null,
+    "key_reference": null,
+    "key_version": null,
+    "key_storage": null,
+    "encryption_verified": false,
+    "authentication_verified": false,
+    "plaintext_fallback_allowed": false
+  },
+
+  "verification": {
+    "status": "not_checked",
+    "schema_validated": false,
+    "archive_validated": false,
+    "checksum_validated": false,
+    "metadata_consistent": false,
+    "inventory_validated": false,
+    "path_safety_validated": false,
+    "encryption_validated": false,
+    "compatibility_validated": false,
+    "restore_tested": false,
+    "verified_at": null,
+    "verified_by": null,
+    "verification_method": null,
+    "verification_duration_ms": null,
+    "verification_errors": [],
+    "verification_warnings": [],
+    "evidence_references": []
+  },
+
+  "retention": {
+    "policy": null,
+    "classification": "confidential",
+    "retention_days": null,
+    "expires_at": null,
+    "legal_hold": false,
+    "legal_hold_reference": null,
+    "archival_status": "not_archived",
+    "deletion_eligible": false,
+    "last_retention_review_at": null
+  },
+
+  "restoration": {
+    "restorable": null,
+    "restore_readiness": "not_assessed",
+    "last_restore_test_at": null,
+    "last_restore_status": "not_checked",
+    "last_restored_at": null,
+    "target_project_id": null,
+    "target_version": null,
+    "compatibility_status": "not_checked",
+    "migration_required": null,
+    "rollback_supported": null,
+    "restore_test_reference": null,
+    "notes": null
+  },
+
+  "ownership": {
+    "created_by": null,
+    "created_by_type": null,
+    "approved_by": null,
+    "approval_status": "pending",
+    "approval_reference": null,
+    "authorization_reference": null
+  },
+
+  "audit": {
+    "operation_id": null,
+    "correlation_id": null,
+    "request_id": null,
+    "log_reference": null,
+    "audit_reference": null,
+    "events_recorded": false,
+    "creation_event_recorded": false,
+    "verification_event_recorded": false,
+    "modification_event_recorded": false
+  },
+
+  "execution": {
+    "started_at": null,
+    "completed_at": null,
+    "duration_ms": null,
+    "exit_code": null,
+    "process_id": null,
+    "host_reference": null,
+    "retry_count": 0,
+    "attempt_id": null
+  },
+
+  "errors": [],
+  "warnings": [],
+  "notes": null,
+
+  "metadata": {
+    "policy_id": "MO-LOCAL-AGENT-BACKUP-001",
+    "project_version": "4.2.0",
+    "record_version": "2.0.0",
+    "generated_by": "MedOrbits Local Agent",
+    "tags": [
+      "medorbits",
+      "project-backup",
+      "backup-manifest"
+    ]
+  }
+}

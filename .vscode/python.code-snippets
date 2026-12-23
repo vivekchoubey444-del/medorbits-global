@@ -1,14 +1,17 @@
 {
   "MedOrbits Python File Header": {
+    "scope": "python",
     "prefix": "mo-py-header",
     "body": [
       "\"\"\"",
-      "MedOrbits Global",
+      "MEDORBITS GLOBAL",
       "File: ${1:path/to/file.py}",
       "Module: ${2:MODULE_NAME}",
       "Version: ${3:1.0.0}",
       "Purpose: ${4:Module description}",
       "Runtime: Python 3.12+",
+      "Architecture: Modular Service-Oriented Architecture",
+      "License: Proprietary",
       "\"\"\"",
       "",
       "$0"
@@ -16,6 +19,7 @@
     "description": "Standard MedOrbits Python documentation header"
   },
   "MedOrbits Python Module": {
+    "scope": "python",
     "prefix": "mo-py-module",
     "body": [
       "\"\"\"${1:Module description}.\"\"\"",
@@ -35,6 +39,7 @@
     "description": "Reusable Python module structure"
   },
   "MedOrbits Dataclass": {
+    "scope": "python",
     "prefix": "mo-py-dataclass",
     "body": [
       "from dataclasses import dataclass, field",
@@ -52,6 +57,7 @@
     "description": "Typed Python dataclass"
   },
   "MedOrbits Enum": {
+    "scope": "python",
     "prefix": "mo-py-enum",
     "body": [
       "from enum import StrEnum",
@@ -68,6 +74,7 @@
     "description": "String-based status enumeration"
   },
   "MedOrbits JSON Loader": {
+    "scope": "python",
     "prefix": "mo-py-json",
     "body": [
       "import json",
@@ -78,13 +85,13 @@
       "def load_json(file_path: str | Path) -> Any:",
       "    \"\"\"Load and parse a UTF-8 JSON file.\"\"\"",
       "    path = Path(file_path)",
-      "",
       "    with path.open(\"r\", encoding=\"utf-8\") as file:",
       "        return json.load(file)"
     ],
     "description": "JSON data loader"
   },
   "MedOrbits JSON Validator": {
+    "scope": "python",
     "prefix": "mo-py-validate-json",
     "body": [
       "import json",
@@ -104,10 +111,17 @@
     "description": "Validate JSON syntax"
   },
   "MedOrbits Repository JSON Audit": {
+    "scope": "python",
     "prefix": "mo-py-json-audit",
     "body": [
       "import json",
       "from pathlib import Path",
+      "",
+      "",
+      "EXCLUDED_DIRECTORIES = {",
+      "    \"node_modules\", \".git\", \".venv\", \"venv\",",
+      "    \"dist\", \"build\", \"__pycache__\", \"coverage\"",
+      "}",
       "",
       "",
       "def audit_json_directory(root: Path) -> list[Path]:",
@@ -115,7 +129,8 @@
       "    failures: list[Path] = []",
       "",
       "    for file_path in root.rglob(\"*.json\"):",
-      "        if any(part in {\"node_modules\", \".git\", \".venv\", \"venv\", \"dist\", \"build\"} for part in file_path.parts):",
+      "        relative_parts = file_path.relative_to(root).parts",
+      "        if EXCLUDED_DIRECTORIES.intersection(relative_parts):",
       "            continue",
       "",
       "        try:",
@@ -136,14 +151,19 @@
     "description": "Repository-wide JSON syntax audit"
   },
   "MedOrbits JSON Schema Validation": {
+    "scope": "python",
     "prefix": "mo-py-schema",
     "body": [
-      "from pathlib import Path",
+      "from typing import Any",
       "from jsonschema import Draft202012Validator",
       "",
       "",
-      "def validate_dataset(data: dict, schema: dict) -> list[str]:",
+      "def validate_dataset(",
+      "    data: dict[str, Any],",
+      "    schema: dict[str, Any]",
+      ") -> list[str]:",
       "    \"\"\"Validate a dataset against JSON Schema Draft 2020-12.\"\"\"",
+      "    Draft202012Validator.check_schema(schema)",
       "    validator = Draft202012Validator(schema)",
       "",
       "    return [",
@@ -154,6 +174,7 @@
     "description": "JSON Schema Draft 2020-12 validation"
   },
   "MedOrbits NEET Dataset": {
+    "scope": "python",
     "prefix": "mo-py-neet",
     "body": [
       "from dataclasses import dataclass",
@@ -176,6 +197,7 @@
     "description": "Typed NEET UG candidate model"
   },
   "MedOrbits Admission Dates": {
+    "scope": "python",
     "prefix": "mo-py-dates",
     "body": [
       "from datetime import date",
@@ -195,12 +217,12 @@
       "    \"\"\"Check that an event has a valid date range.\"\"\"",
       "    if event.start_date is None or event.end_date is None:",
       "        return False",
-      "",
       "    return event.start_date <= event.end_date"
     ],
     "description": "Admission event date validation"
   },
   "MedOrbits College Record": {
+    "scope": "python",
     "prefix": "mo-py-college",
     "body": [
       "from dataclasses import dataclass, field",
@@ -221,6 +243,7 @@
     "description": "Medical college data model"
   },
   "MedOrbits Seat Matrix": {
+    "scope": "python",
     "prefix": "mo-py-seats",
     "body": [
       "from dataclasses import dataclass",
@@ -229,26 +252,25 @@
       "@dataclass(frozen=True, slots=True)",
       "class SeatAllocation:",
       "    college_id: str",
-      "course: str",
-      "quota: str",
-      "category: str",
-      "total_seats: int",
-      "available_seats: int | None = None",
+      "    course: str",
+      "    quota: str",
+      "    category: str",
+      "    total_seats: int",
+      "    available_seats: int | None = None",
       "",
       "",
       "def validate_seat_allocation(seat: SeatAllocation) -> bool:",
       "    \"\"\"Validate basic seat matrix constraints.\"\"\"",
       "    if seat.total_seats < 0:",
       "        return False",
-      "",
       "    if seat.available_seats is not None:",
       "        return 0 <= seat.available_seats <= seat.total_seats",
-      "",
       "    return True"
     ],
     "description": "Seat matrix data model and validation"
   },
   "MedOrbits Cutoff Analysis": {
+    "scope": "python",
     "prefix": "mo-py-cutoff",
     "body": [
       "from dataclasses import dataclass",
@@ -267,12 +289,12 @@
       "def validate_cutoff(cutoff: AdmissionCutoff) -> bool:",
       "    if cutoff.opening_rank is None or cutoff.closing_rank is None:",
       "        return False",
-      "",
       "    return 0 < cutoff.opening_rank <= cutoff.closing_rank"
     ],
     "description": "Admission cutoff validation"
   },
   "MedOrbits Fee Analysis": {
+    "scope": "python",
     "prefix": "mo-py-fees",
     "body": [
       "from decimal import Decimal",
@@ -282,12 +304,12 @@
       "    \"\"\"Calculate fee components using decimal arithmetic.\"\"\"",
       "    if any(value < 0 for value in components.values()):",
       "        raise ValueError(\"Fee components cannot be negative\")",
-      "",
       "    return sum(components.values(), Decimal(\"0.00\"))"
     ],
     "description": "Precise financial fee calculation"
   },
   "MedOrbits Structured Logging": {
+    "scope": "python",
     "prefix": "mo-py-logger",
     "body": [
       "import logging",
@@ -302,6 +324,7 @@
     "description": "Python application logging"
   },
   "MedOrbits Exception Handling": {
+    "scope": "python",
     "prefix": "mo-py-try",
     "body": [
       "try:",
@@ -316,6 +339,7 @@
     "description": "Structured exception handling"
   },
   "MedOrbits Environment Configuration": {
+    "scope": "python",
     "prefix": "mo-py-env",
     "body": [
       "import os",
@@ -324,15 +348,16 @@
       "def get_required_env(name: str) -> str:",
       "    \"\"\"Retrieve a required environment variable.\"\"\"",
       "    value = os.getenv(name)",
-      "",
       "    if not value:",
-      "        raise RuntimeError(f\"Missing required environment variable: {name}\")",
-      "",
+      "        raise RuntimeError(",
+      "            f\"Missing required environment variable: {name}\"",
+      "        )",
       "    return value"
     ],
     "description": "Environment variable validation"
   },
   "MedOrbits API Request": {
+    "scope": "python",
     "prefix": "mo-py-api",
     "body": [
       "import requests",
@@ -346,23 +371,22 @@
       "        headers={\"Accept\": \"application/json\"}",
       "    )",
       "    response.raise_for_status()",
-      "",
       "    data = response.json()",
       "    if not isinstance(data, dict):",
       "        raise ValueError(\"Expected a JSON object response\")",
-      "",
       "    return data"
     ],
     "description": "HTTP API integration"
   },
   "MedOrbits PostgreSQL Connection": {
+    "scope": "python",
     "prefix": "mo-py-postgres",
     "body": [
       "import os",
       "import psycopg",
       "",
       "",
-      "def get_database_connection():",
+      "def get_database_connection() -> psycopg.Connection:",
       "    \"\"\"Create a PostgreSQL connection.\"\"\"",
       "    database_url = os.environ[\"DATABASE_URL\"]",
       "    return psycopg.connect(database_url, connect_timeout=10)"
@@ -370,6 +394,7 @@
     "description": "PostgreSQL connection using psycopg"
   },
   "MedOrbits Data Deduplication": {
+    "scope": "python",
     "prefix": "mo-py-dedupe",
     "body": [
       "from collections.abc import Callable, Iterable",
@@ -378,22 +403,24 @@
       "T = TypeVar(\"T\")",
       "",
       "",
-      "def deduplicate(items: Iterable[T], key: Callable[[T], object]) -> list[T]:",
+      "def deduplicate(",
+      "    items: Iterable[T],",
+      "    key: Callable[[T], object]",
+      ") -> list[T]:",
       "    \"\"\"Remove duplicate records while preserving first occurrence.\"\"\"",
       "    seen: set[object] = set()",
       "    result: list[T] = []",
-      "",
       "    for item in items:",
       "        identifier = key(item)",
       "        if identifier not in seen:",
       "            seen.add(identifier)",
       "            result.append(item)",
-      "",
       "    return result"
     ],
     "description": "Generic dataset deduplication"
   },
   "MedOrbits Data Quality Report": {
+    "scope": "python",
     "prefix": "mo-py-quality",
     "body": [
       "from dataclasses import dataclass",
@@ -415,6 +442,7 @@
     "description": "Dataset quality reporting model"
   },
   "MedOrbits Repository Inventory": {
+    "scope": "python",
     "prefix": "mo-py-inventory",
     "body": [
       "from pathlib import Path",
@@ -427,16 +455,12 @@
       "        \"__pycache__\", \"dist\", \"build\",",
       "        \".next\", \"coverage\"",
       "    }",
-      "",
       "    records: list[dict[str, str | int]] = []",
-      "",
       "    for path in root.rglob(\"*\"):",
       "        if not path.is_file():",
       "            continue",
-      "",
       "        if excluded.intersection(path.relative_to(root).parts):",
       "            continue",
-      "",
       "        stat = path.stat()",
       "        records.append({",
       "            \"relative_path\": str(path.relative_to(root)),",
@@ -444,12 +468,12 @@
       "            \"extension\": path.suffix,",
       "            \"size_bytes\": stat.st_size",
       "        })",
-      "",
       "    return records"
     ],
     "description": "Repository file inventory"
   },
   "MedOrbits CSV Export": {
+    "scope": "python",
     "prefix": "mo-py-csv",
     "body": [
       "import csv",
@@ -474,6 +498,7 @@
     "description": "CSV report generation"
   },
   "MedOrbits Pytest Test": {
+    "scope": "python",
     "prefix": "mo-py-test",
     "body": [
       "import pytest",
@@ -483,7 +508,6 @@
       "    \"\"\"Verify expected MedOrbits behavior.\"\"\"",
       "    actual = ${2:example}",
       "    expected = ${3:example}",
-      "",
       "    assert actual == expected",
       "",
       "",
@@ -500,6 +524,7 @@
     "description": "Pytest unit test template"
   },
   "MedOrbits Command Line Interface": {
+    "scope": "python",
     "prefix": "mo-py-cli",
     "body": [
       "import argparse",
@@ -511,7 +536,6 @@
       "    )",
       "    parser.add_argument(\"--root\", default=\".\")",
       "    args = parser.parse_args()",
-      "",
       "    print(f\"Processing repository: {args.root}\")",
       "    return 0",
       "",
@@ -520,5 +544,138 @@
       "    raise SystemExit(main())"
     ],
     "description": "Reusable command-line utility"
+  },
+  "MedOrbits Async Function": {
+    "scope": "python",
+    "prefix": "mo-py-async",
+    "body": [
+      "import asyncio",
+      "",
+      "",
+      "async def ${1:process_resource}() -> ${2:None}:",
+      "    \"\"\"Execute an asynchronous operation.\"\"\"",
+      "    try:",
+      "        result = await ${3:async_operation}()",
+      "        return result",
+      "    except asyncio.CancelledError:",
+      "        logger.info(\"Operation cancelled\")",
+      "        raise"
+    ],
+    "description": "Async Python operation"
+  },
+  "MedOrbits Pydantic Model": {
+    "scope": "python",
+    "prefix": "mo-py-model",
+    "body": [
+      "from pydantic import BaseModel, ConfigDict, Field",
+      "",
+      "",
+      "class ${1:Resource}Model(BaseModel):",
+      "    \"\"\"Validated MedOrbits resource model.\"\"\"",
+      "",
+      "    model_config = ConfigDict(extra=\"forbid\", str_strip_whitespace=True)",
+      "",
+      "    id: str = Field(min_length=1)",
+      "    name: str = Field(min_length=1, max_length=200)",
+      "    status: str = \"pending\""
+    ],
+    "description": "Pydantic request or data model"
+  },
+  "MedOrbits Retry Operation": {
+    "scope": "python",
+    "prefix": "mo-py-retry",
+    "body": [
+      "import asyncio",
+      "from collections.abc import Awaitable, Callable",
+      "from typing import TypeVar",
+      "",
+      "T = TypeVar(\"T\")",
+      "",
+      "",
+      "async def retry_async(",
+      "    operation: Callable[[], Awaitable[T]],",
+      "    attempts: int = 3,",
+      "    delay: float = 1.0",
+      ") -> T:",
+      "    \"\"\"Retry an idempotent asynchronous operation.\"\"\"",
+      "    if attempts < 1 or delay < 0:",
+      "        raise ValueError(\"Invalid retry configuration\")",
+      "",
+      "    for attempt in range(attempts):",
+      "        try:",
+      "            return await operation()",
+      "        except (TimeoutError, ConnectionError):",
+      "            if attempt == attempts - 1:",
+      "                raise",
+      "            await asyncio.sleep(delay * (2 ** attempt))",
+      "",
+      "    raise RuntimeError(\"Retry operation failed\")"
+    ],
+    "description": "Bounded asynchronous retry with exponential backoff"
+  },
+  "MedOrbits Safe File Write": {
+    "scope": "python",
+    "prefix": "mo-py-atomic-write",
+    "body": [
+      "import os",
+      "import tempfile",
+      "from pathlib import Path",
+      "",
+      "",
+      "def atomic_write_text(path: Path, content: str) -> None:",
+      "    \"\"\"Write text using a temporary file and atomic replacement.\"\"\"",
+      "    path.parent.mkdir(parents=True, exist_ok=True)",
+      "    temporary_path: Path | None = None",
+      "",
+      "    try:",
+      "        with tempfile.NamedTemporaryFile(",
+      "            mode=\"w\",",
+      "            encoding=\"utf-8\",",
+      "            dir=path.parent,",
+      "            delete=False",
+      "        ) as temporary_file:",
+      "            temporary_file.write(content)",
+      "            temporary_file.flush()",
+      "            os.fsync(temporary_file.fileno())",
+      "            temporary_path = Path(temporary_file.name)",
+      "",
+      "        temporary_path.replace(path)",
+      "    finally:",
+      "        if temporary_path is not None:",
+      "            temporary_path.unlink(missing_ok=True)"
+    ],
+    "description": "Atomic text file write helper"
+  },
+  "MedOrbits Python Security Check": {
+    "scope": "python",
+    "prefix": "mo-py-security",
+    "body": [
+      "def validate_secure_path(root: Path, relative_path: str) -> Path:",
+      "    \"\"\"Resolve a path and reject traversal outside the permitted root.\"\"\"",
+      "    resolved_root = root.resolve(strict=True)",
+      "    candidate = (resolved_root / relative_path).resolve()",
+      "",
+      "    if not candidate.is_relative_to(resolved_root):",
+      "        raise PermissionError(\"Path escapes the permitted directory\")",
+      "",
+      "    return candidate"
+    ],
+    "description": "Filesystem path traversal protection"
+  },
+  "MedOrbits Python Main Entry Point": {
+    "scope": "python",
+    "prefix": "mo-py-main",
+    "body": [
+      "def main() -> int:",
+      "    \"\"\"Run the MedOrbits application module.\"\"\"",
+      "    logger.info(\"Starting MedOrbits module\")",
+      "    ${1:run_application}()",
+      "    return 0",
+      "",
+      "",
+      "if __name__ == \"__main__\":",
+      "    raise SystemExit(main())"
+    ],
+    "description": "Python application entry point"
   }
 }

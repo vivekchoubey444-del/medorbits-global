@@ -1,0 +1,146 @@
+{
+  "$schema": "../../../../schemas/management-pg-important-dates.schema.json",
+  "version": "2.0.0",
+  "metadata": {
+    "dataset_id": "MANAGEMENT-PG-DATES-2025-26",
+    "academic_year": "2025-2026",
+    "status": "historical",
+    "verification_status": "pending",
+    "last_updated": null
+  },
+  "timezone": "Asia/Kolkata",
+  "event_categories": [
+    "application",
+    "registration",
+    "application_fee",
+    "correction",
+    "entrance_exam",
+    "admit_card",
+    "result",
+    "shortlisting",
+    "interview",
+    "group_discussion",
+    "counselling",
+    "choice_filling",
+    "allotment",
+    "document_verification",
+    "fee_payment",
+    "reporting",
+    "admission",
+    "other"
+  ],
+  "examination_calendar": {
+    "CAT": {
+      "application_start": null,
+      "application_end": null,
+      "exam_date": null,
+      "result_date": null
+    },
+    "MAT": {
+      "application_start": null,
+      "application_end": null,
+      "exam_date": null,
+      "result_date": null
+    },
+    "CMAT": {
+      "application_start": null,
+      "application_end": null,
+      "exam_date": null,
+      "result_date": null
+    },
+    "XAT": {
+      "application_start": null,
+      "application_end": null,
+      "exam_date": null,
+      "result_date": null
+    },
+    "GMAT": {
+      "application_start": null,
+      "application_end": null,
+      "exam_date": null,
+      "result_date": null
+    },
+    "OTHER": {
+      "events": []
+    }
+  },
+  "admission_calendar": {
+    "application_start": null,
+    "application_end": null,
+    "shortlisting_dates": [],
+    "interview_dates": [],
+    "group_discussion_dates": [],
+    "merit_list_dates": [],
+    "counselling_dates": [],
+    "allotment_dates": [],
+    "document_verification_dates": [],
+    "fee_payment_deadlines": [],
+    "reporting_deadlines": []
+  },
+  "institution_wise_calendar": [],
+  "course_wise_calendar": [],
+  "entrance_exam_wise_calendar": [],
+  "event_record_structure": {
+    "event_id": null,
+    "event_name": null,
+    "event_category": null,
+    "entrance_exam": null,
+    "institution_id": null,
+    "institution_name": null,
+    "course": null,
+    "start_date": null,
+    "end_date": null,
+    "deadline": null,
+    "status": "unverified",
+    "source_url": null,
+    "notification_reference": null,
+    "last_verified": null
+  },
+  "event_statuses": [
+    "upcoming",
+    "ongoing",
+    "completed",
+    "postponed",
+    "cancelled",
+    "extended",
+    "unverified"
+  ],
+  "date_management": {
+    "date_format": "YYYY-MM-DD",
+    "timezone": "Asia/Kolkata",
+    "preserve_original_dates": true,
+    "track_revisions": true,
+    "track_extensions": true,
+    "track_postponements": true,
+    "allow_unverified_countdown": false
+  },
+  "reminders": {
+    "enabled": false,
+    "require_user_opt_in": true,
+    "intervals_days": [
+      30,
+      14,
+      7,
+      3,
+      1
+    ]
+  },
+  "verification": {
+    "official_source_required": true,
+    "verification_statuses": [
+      "unverified",
+      "pending",
+      "verified",
+      "rejected",
+      "superseded"
+    ],
+    "verified_by": null,
+    "verified_at": null
+  },
+  "publication": {
+    "status": "draft",
+    "require_admin_approval": true,
+    "allow_unverified_publication": false
+  },
+  "disclaimer": "Management postgraduate examination and admission schedules vary by institution, course and entrance examination. Historical 2025-26 dates must be verified against official examination notifications and institutional admission notices."
+}

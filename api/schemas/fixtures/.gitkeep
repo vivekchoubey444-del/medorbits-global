@@ -1,0 +1,6 @@
+# This directory contains reusable test fixtures and sample datasets for MedOrbits API schemas.
+# Fixtures cover valid and invalid payloads, authentication records, user profiles,
+# admission applications, education records, career listings, document metadata,
+# payment transactions, counselling records, API requests, API responses,
+# validation failures, boundary conditions, edge cases, security test scenarios,
+# and automated schema validation test data.

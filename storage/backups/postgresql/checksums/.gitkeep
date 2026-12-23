@@ -1,0 +1,14 @@
+# MEDORBITS GLOBAL
+# POSTGRESQL BACKUP CHECKSUM DIRECTORY
+
+Policy: MO-POSTGRESQL-CHECKSUM-001
+Classification: Internal
+Purpose: Preserve PostgreSQL backup checksum storage.
+
+All production checksum records must be generated from finalized backup files using SHA-256.
+
+Do not commit production checksum records, backup data, credentials, or secrets to Git.
+
+Restrict access to authorized backup services and administrators.
+
+Checksum verification must succeed before a backup is accepted for restoration.

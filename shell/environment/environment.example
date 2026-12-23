@@ -1,211 +1,343 @@
 # =============================================================================
-# MEDORBITS SHELL ENVIRONMENT TEMPLATE
+# MEDORBITS GLOBAL
 # File: shell/environment/environment.example
-# Version: 1.0.0
-# Project: MedOrbits 3.0.8
+# Version: 4.1.0
+# Policy: MO-ENV-001
 #
-# IMPORTANT:
-# - Template only. Never put real credentials in this file.
-# - Copy to shell/environment/.env for local shell configuration.
-# - Keep production secrets in the deployment platform's secret manager.
-# - Do not commit populated environment files.
+# PURPOSE
+#   Reference environment configuration for local development,
+#   testing and deployment configuration.
+#
+# IMPORTANT
+#   - This file contains placeholders, not production credentials.
+#   - Copy to the environment file expected by your application.
+#   - Never commit real secrets or credentials.
+#   - Never use example secrets in production.
+#   - The application must explicitly load and validate each variable.
 # =============================================================================
 
-# =============================================================================
-# PROJECT IDENTITY
-# =============================================================================
-
-MEDORBITS_ENVIRONMENT=development
-MEDORBITS_PROJECT_VERSION=3.0.8
-MEDORBITS_SHELL_VERSION=1.0.0
-MEDORBITS_SHELL_MODE=standard
-
-# Set this to the absolute repository root when invoking shell tools
-# from outside the project directory.
-# MEDORBITS_PROJECT_ROOT=/absolute/path/to/MedOrbits
 
 # =============================================================================
-# RUNTIME REQUIREMENTS
+# 01. APPLICATION
 # =============================================================================
 
-MEDORBITS_REQUIRED_NODE_VERSION=22.13.0
-MEDORBITS_REQUIRED_NPM_VERSION=10.8.0
-MEDORBITS_REQUIRED_PYTHON_VERSION=3.12
+NODE_ENV=development
+APP_NAME=MedOrbits
+APP_VERSION=4.1.0
+APP_ENV=local
+
+HOST=127.0.0.1
+PORT=3000
+
+APP_URL=http://localhost:3000
+API_URL=http://localhost:3000
+FRONTEND_URL=http://localhost:3000
+
+TIMEZONE=Asia/Kolkata
+DEFAULT_LOCALE=en
+DEFAULT_CURRENCY=INR
 
 # =============================================================================
-# SHELL OUTPUT AND DEBUGGING
+# 02. FRONTEND
 # =============================================================================
 
-MEDORBITS_SHELL_VERBOSE=false
-MEDORBITS_SHELL_DEBUG=false
-MEDORBITS_SHELL_TRACE=false
-MEDORBITS_SHELL_QUIET=false
-MEDORBITS_SHELL_COLOR=auto
+FRONTEND_HOST=127.0.0.1
+FRONTEND_PORT=3001
+FRONTEND_URL=http://localhost:3001
 
-MEDORBITS_SHELL_OUTPUT_FORMAT=text
-MEDORBITS_SHELL_SHOW_BANNER=true
-MEDORBITS_SHELL_SHOW_VERSION=true
-MEDORBITS_SHELL_SHOW_TIMING=false
+# Public frontend variables must never contain secrets.
+# Add framework-specific public prefixes only when required.
 
-# =============================================================================
-# SHELL EXECUTION POLICY
-# =============================================================================
-
-MEDORBITS_SHELL_ALLOW_INTERACTIVE=true
-MEDORBITS_SHELL_ALLOW_NETWORK=true
-MEDORBITS_SHELL_ALLOW_SUDO=false
-MEDORBITS_SHELL_ALLOW_ROOT=true
-
-MEDORBITS_SHELL_ALLOW_PRODUCTION_OPERATIONS=false
-MEDORBITS_SHELL_ALLOW_DATABASE_RESET=false
-MEDORBITS_SHELL_ALLOW_DATABASE_ROLLBACK=false
-MEDORBITS_SHELL_ALLOW_DEPLOYMENT=false
-MEDORBITS_SHELL_ALLOW_DESTRUCTIVE_CLEANUP=false
+NEXT_PUBLIC_APP_NAME=MedOrbits
+NEXT_PUBLIC_APP_URL=http://localhost:3001
+NEXT_PUBLIC_API_URL=http://localhost:3000
 
 # =============================================================================
-# CONFIRMATION AND APPROVAL
+# 03. POSTGRESQL DATABASE
 # =============================================================================
 
-MEDORBITS_SHELL_REQUIRE_CONFIRMATION=true
-MEDORBITS_SHELL_REQUIRE_PRODUCTION_APPROVAL=true
-MEDORBITS_SHELL_REQUIRE_DATABASE_APPROVAL=true
-MEDORBITS_SHELL_REQUIRE_CLEANUP_APPROVAL=true
+DATABASE_CLIENT=postgres
 
-MEDORBITS_SHELL_CONFIRMATION_FLAG=--yes
+# Preferred connection configuration.
+# Supply a real local database URL in your private environment file.
+DATABASE_URL=
 
-# Explicit production migration approval.
-# This is an additional operational gate, not an authentication mechanism.
-# Set only in a controlled deployment environment after independent approval.
-# MEDORBITS_ALLOW_PRODUCTION_MIGRATIONS=false
+# Optional standard PostgreSQL connection settings.
+# Use these when DATABASE_URL is not configured.
+PGHOST=127.0.0.1
+PGPORT=5432
+PGDATABASE=medorbits
+PGUSER=postgres
+PGPASSWORD=
 
-# =============================================================================
-# DATABASE CONFIGURATION
-# =============================================================================
+# PostgreSQL connection behavior.
+PGSSLMODE=prefer
+PGCONNECT_TIMEOUT=10
+PGAPPNAME=medorbits
 
-MEDORBITS_DATABASE_ENGINE=postgresql
-MEDORBITS_DATABASE_DRIVER=pg
-MEDORBITS_DATABASE_REQUIRE_URL=true
+# Application database pool settings.
+DB_POOL_MIN=2
+DB_POOL_MAX=10
+DB_IDLE_TIMEOUT_MS=30000
+DB_CONNECTION_TIMEOUT_MS=10000
+DB_QUERY_TIMEOUT_MS=30000
 
-# Supply the actual value through a secret manager or local untracked env file.
-# DATABASE_URL=postgresql://USER:PASSWORD@HOST:5432/DATABASE
-
-MEDORBITS_DATABASE_SSL_MODE=verify-full
-MEDORBITS_DATABASE_CONNECTION_TIMEOUT=10000
-
-# Keep destructive database operations disabled.
-MEDORBITS_DATABASE_ALLOW_RESET=false
-MEDORBITS_DATABASE_ALLOW_ROLLBACK=false
-
-# =============================================================================
-# LOGGING
-# =============================================================================
-
-MEDORBITS_SHELL_LOG_LEVEL=INFO
-MEDORBITS_SHELL_LOG_FORMAT=text
-MEDORBITS_SHELL_LOG_TIMESTAMP=true
-MEDORBITS_SHELL_LOG_TO_FILE=false
-MEDORBITS_SHELL_LOG_TO_STDERR=false
-
-MEDORBITS_SHELL_LOG_DIRECTORY=logs
-MEDORBITS_SHELL_LOG_FILENAME=shell.log
+# Database safety.
+DB_AUTO_MIGRATE=false
+DB_AUTO_SEED=false
+DB_ALLOW_RESET=false
 
 # =============================================================================
-# TEMPORARY FILES
+# 04. AUTHENTICATION AND SESSION SECURITY
 # =============================================================================
 
-MEDORBITS_SHELL_TEMP_PREFIX=medorbits-shell
-MEDORBITS_SHELL_TEMP_PRIVATE=true
-MEDORBITS_SHELL_TEMP_CLEANUP_ON_EXIT=true
+# Generate independent, cryptographically secure values.
+# Do not use the placeholders below as actual secrets.
 
-# Uses the operating system temporary directory by default.
-# TMPDIR=/secure/private/temp/directory
+SESSION_SECRET=
+SESSION_NAME=medorbits.sid
+SESSION_COOKIE_SECURE=false
+SESSION_COOKIE_HTTPONLY=true
+SESSION_COOKIE_SAMESITE=lax
+SESSION_MAX_AGE_MS=86400000
 
-# =============================================================================
-# EXECUTION LIMITS
-# =============================================================================
+JWT_SECRET=
+JWT_REFRESH_SECRET=
+JWT_ISSUER=medorbits
+JWT_AUDIENCE=medorbits-users
+JWT_ACCESS_EXPIRES_IN=15m
+JWT_REFRESH_EXPIRES_IN=7d
 
-MEDORBITS_SHELL_COMMAND_TIMEOUT=300
-MEDORBITS_SHELL_NETWORK_TIMEOUT=15
-MEDORBITS_SHELL_CONNECT_TIMEOUT=5
-
-MEDORBITS_SHELL_MAX_RETRIES=2
-MEDORBITS_SHELL_RETRY_DELAY=2
-
-# =============================================================================
-# VALIDATION
-# =============================================================================
-
-MEDORBITS_SHELL_VALIDATE_PROJECT=true
-MEDORBITS_SHELL_VALIDATE_JSON=true
-MEDORBITS_SHELL_VALIDATE_SHELL=true
-MEDORBITS_SHELL_VALIDATE_ENVIRONMENT=true
-MEDORBITS_SHELL_VALIDATE_DEPENDENCIES=true
-
-MEDORBITS_SHELL_STRICT_MODE=false
-MEDORBITS_SHELL_FAIL_ON_WARNING=false
+AUTH_TOKEN_ISSUER=medorbits
+AUTH_TOKEN_AUDIENCE=medorbits-users
 
 # =============================================================================
-# SECURITY CHECKS
+# 05. SECURITY
 # =============================================================================
 
-MEDORBITS_SHELL_SECURITY_SCAN=true
-MEDORBITS_SHELL_SECRET_SCAN=true
-MEDORBITS_SHELL_PERMISSION_SCAN=true
-MEDORBITS_SHELL_GIT_EXPOSURE_SCAN=true
+CORS_ORIGIN=http://localhost:3001
+CORS_CREDENTIALS=true
 
-MEDORBITS_SHELL_PRINT_SECRETS=false
-MEDORBITS_SHELL_ALLOW_SECRET_OUTPUT=false
-MEDORBITS_SHELL_ALLOW_INSECURE_TLS=false
+TRUST_PROXY=false
 
-# =============================================================================
-# MAINTENANCE AND CLEANUP
-# =============================================================================
+RATE_LIMIT_ENABLED=true
+RATE_LIMIT_WINDOW_MS=900000
+RATE_LIMIT_MAX_REQUESTS=100
 
-MEDORBITS_SHELL_CLEANUP_ALLOWED=false
-MEDORBITS_SHELL_CLEANUP_REQUIRE_CONFIRMATION=true
+AUTH_RATE_LIMIT_WINDOW_MS=900000
+AUTH_RATE_LIMIT_MAX_REQUESTS=10
 
-MEDORBITS_SHELL_CLEANUP_CACHE_DIRS=.cache .pytest_cache .ruff_cache .mypy_cache
-MEDORBITS_SHELL_CLEANUP_PROTECTED_DIRS=storage uploads database .git node_modules
-
-# =============================================================================
-# DIAGNOSTICS
-# =============================================================================
-
-MEDORBITS_DIAGNOSTICS_ENABLED=true
-MEDORBITS_DIAGNOSTICS_STRICT=false
-MEDORBITS_DIAGNOSTICS_JSON=false
-
-MEDORBITS_HEALTH_CHECK_ENABLED=true
-MEDORBITS_HEALTH_CHECK_TIMEOUT=15
-
-# Configure only when an actual deployed health endpoint exists.
-# MEDORBITS_HEALTH_URL=https://medorbits.in/health
+PASSWORD_MIN_LENGTH=12
+PASSWORD_REQUIRE_UPPERCASE=true
+PASSWORD_REQUIRE_LOWERCASE=true
+PASSWORD_REQUIRE_NUMBER=true
+PASSWORD_REQUIRE_SPECIAL=true
 
 # =============================================================================
-# DEPENDENCY AUDIT
+# 06. LOGGING AND MONITORING
 # =============================================================================
 
-MEDORBITS_SECURITY_AUDIT_ENABLED=false
-MEDORBITS_SECURITY_AUDIT_LEVEL=high
-MEDORBITS_SECURITY_AUDIT_OMIT=dev
+LOG_LEVEL=info
+LOG_FORMAT=json
+LOG_CONSOLE=true
+LOG_FILE_ENABLED=false
+LOG_DIR=.medorbits-local-agent/logs
+LOG_MAX_SIZE_MB=10
+LOG_MAX_FILES=5
+
+ENABLE_REQUEST_LOGGING=true
+ENABLE_ERROR_REPORTING=true
+
+SENTRY_DSN=
+SENTRY_ENVIRONMENT=development
+SENTRY_TRACES_SAMPLE_RATE=0.1
 
 # =============================================================================
-# CI/CD
+# 07. FILE STORAGE AND UPLOADS
 # =============================================================================
 
-MEDORBITS_CI=false
-MEDORBITS_CI_STRICT=true
-MEDORBITS_CI_ALLOW_DEPLOYMENT=false
+STORAGE_DRIVER=local
+STORAGE_ROOT=storage
+UPLOAD_DIR=storage/uploads
+TEMP_DIR=storage/tmp
+
+MAX_UPLOAD_SIZE_MB=20
+MAX_UPLOAD_FILES=10
+
+ALLOWED_UPLOAD_EXTENSIONS=pdf,jpg,jpeg,png,doc,docx,xls,xlsx
 
 # =============================================================================
-# PYTHON TOOLING
+# 08. OBJECT STORAGE (OPTIONAL)
 # =============================================================================
 
-MEDORBITS_PYTHON_MIN_VERSION=3.12
-MEDORBITS_PYTHON_TEST_COMMAND=pytest
-MEDORBITS_PYTHON_LINT_COMMAND=ruff
-MEDORBITS_PYTHON_TYPECHECK_COMMAND=mypy
+S3_ENABLED=false
+S3_ENDPOINT=
+S3_REGION=
+S3_BUCKET=
+S3_ACCESS_KEY_ID=
+S3_SECRET_ACCESS_KEY=
+S3_FORCE_PATH_STYLE=false
 
 # =============================================================================
-# END OF TEMPLATE
+# 09. EMAIL AND NOTIFICATIONS
+# =============================================================================
+
+MAIL_ENABLED=false
+MAIL_DRIVER=smtp
+
+MAIL_HOST=
+MAIL_PORT=587
+MAIL_SECURE=false
+MAIL_USER=
+MAIL_PASSWORD=
+
+MAIL_FROM_NAME=MedOrbits
+MAIL_FROM_ADDRESS=
+
+MAIL_REPLY_TO=
+
+NOTIFICATION_EMAIL_ENABLED=false
+NOTIFICATION_SMS_ENABLED=false
+
+# =============================================================================
+# 10. AI INTEGRATION (OPTIONAL)
+# =============================================================================
+
+AI_ENABLED=false
+AI_PROVIDER=
+AI_API_URL=
+AI_API_KEY=
+AI_MODEL=
+
+AI_TIMEOUT_MS=30000
+AI_MAX_RETRIES=2
+
+# Never expose AI_API_KEY through frontend environment variables.
+
+# =============================================================================
+# 11. EXTERNAL SERVICE INTEGRATIONS (OPTIONAL)
+# =============================================================================
+
+GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_SECRET=
+GOOGLE_CALLBACK_URL=http://localhost:3000/api/auth/google/callback
+
+GITHUB_CLIENT_ID=
+GITHUB_CLIENT_SECRET=
+GITHUB_CALLBACK_URL=http://localhost:3000/api/auth/github/callback
+
+# =============================================================================
+# 12. PAYMENT GATEWAY (OPTIONAL)
+# =============================================================================
+
+PAYMENT_ENABLED=false
+PAYMENT_PROVIDER=
+
+PAYMENT_PUBLIC_KEY=
+PAYMENT_SECRET_KEY=
+PAYMENT_WEBHOOK_SECRET=
+
+PAYMENT_CURRENCY=INR
+PAYMENT_ENVIRONMENT=test
+
+# =============================================================================
+# 13. CACHE AND QUEUE
+# =============================================================================
+
+CACHE_DRIVER=memory
+CACHE_TTL_SECONDS=300
+
+REDIS_ENABLED=false
+REDIS_URL=
+
+QUEUE_ENABLED=false
+QUEUE_DRIVER=database
+
+# =============================================================================
+# 14. BACKGROUND JOBS
+# =============================================================================
+
+JOBS_ENABLED=false
+JOBS_CONCURRENCY=2
+JOBS_RETRY_LIMIT=3
+
+SCHEDULED_TASKS_ENABLED=false
+
+# =============================================================================
+# 15. APPLICATION FEATURES
+# =============================================================================
+
+ENABLE_REGISTRATION=true
+ENABLE_EMAIL_VERIFICATION=true
+ENABLE_PASSWORD_RESET=true
+
+ENABLE_STUDENT_PORTAL=true
+ENABLE_ADMIN_PORTAL=true
+ENABLE_CAREER_SERVICES=true
+ENABLE_RECRUITMENT_SERVICES=true
+
+ENABLE_DOCUMENT_UPLOADS=true
+ENABLE_APPLICATION_TRACKING=true
+ENABLE_NOTIFICATIONS=true
+
+# =============================================================================
+# 16. API CONFIGURATION
+# =============================================================================
+
+API_PREFIX=/api
+API_VERSION=v1
+
+API_TIMEOUT_MS=30000
+API_BODY_LIMIT=2mb
+
+ENABLE_API_DOCUMENTATION=false
+ENABLE_API_HEALTH_CHECK=true
+
+# =============================================================================
+# 17. DEVELOPMENT AND TESTING
+# =============================================================================
+
+DEBUG=false
+VERBOSE_LOGGING=false
+
+TEST_ENVIRONMENT=test
+TEST_DATABASE_URL=
+
+ENABLE_MOCK_SERVICES=false
+SKIP_EMAIL_DELIVERY=false
+
+# =============================================================================
+# 18. BACKUP CONFIGURATION
+# =============================================================================
+
+BACKUP_ENABLED=false
+BACKUP_DIR=backups
+BACKUP_RETENTION_DAYS=30
+BACKUP_COMPRESSION=true
+
+# =============================================================================
+# 19. DEPLOYMENT
+# =============================================================================
+
+DEPLOY_ENVIRONMENT=local
+DEPLOY_BRANCH=main
+
+BUILD_ENVIRONMENT=development
+
+# Set these in the hosting provider's environment configuration.
+# Do not store deployment credentials in this template.
+
+# =============================================================================
+# 20. OPTIONAL INTEGRATIONS
+# =============================================================================
+
+CLOUDFLARE_ENABLED=false
+CLOUDFLARE_API_TOKEN=
+CLOUDFLARE_ZONE_ID=
+
+WEBHOOK_ENABLED=false
+WEBHOOK_SECRET=
+
+# =============================================================================
+# END OF FILE
 # =============================================================================

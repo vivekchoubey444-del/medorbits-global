@@ -1,0 +1,31 @@
+# MEDORBITS GLOBAL
+# File Backup Metadata Storage
+
+Policy: MO-FILE-METADATA-001
+Version: 1.0.0
+Classification: Internal
+
+PURPOSE
+Reserved for metadata records associated with managed application file backups.
+
+GOVERNANCE
+- Store metadata for finalized backup artifacts only.
+- Maintain unique backup and artifact identifiers.
+- Record UTC timestamps and exact file references.
+- Preserve required filenames, formats, sizes, and directory relationships.
+- Maintain SHA-256 checksum references.
+- Validate metadata before acceptance.
+- Never fabricate metadata or verification results.
+
+SECURITY
+- Restrict access to authorized backup services.
+- Protect metadata against unauthorized modification or disclosure.
+- Never store credentials, tokens, or private keys.
+- Apply appropriate data protection and retention policies.
+
+GIT POLICY
+- Never commit production metadata records.
+- Track this directory marker only.
+
+IMPLEMENTATION
+Metadata generation, validation, integrity association, access control, and retention are responsibilities of the backup management service.

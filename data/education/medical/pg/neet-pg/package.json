@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json.schemastore.org/package.json",
+  "name": "@medorbits/neet-pg-data",
+  "version": "3.2.2",
+  "private": true,
+  "license": "UNLICENSED",
+  "description": "MedOrbits Global NEET PG academic-year datasets, eligibility, counselling, cutoffs, important dates, official notifications and seat matrices.",
+  "type": "module",
+  "engines": {
+    "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
+    "npm": ">=10.9.0"
+  },
+  "packageManager": "npm@10.9.0",
+  "scripts": {
+    "validate": "npm run validate:json && npm run validate:schemas && npm run validate:admissions",
+    "validate:json": "node ../../../../tools/validate-json.js",
+    "validate:schemas": "node ../../../../tools/validate-json-schemas.js",
+    "validate:admissions": "node ../../../../tools/validate-admission-data.js",
+    "validate:all": "npm run validate",
+    "validate:2026-27": "node ../../../../tools/validate-admission-data.js --path 2026-27",
+    "format": "prettier --write \"**/*.json\"",
+    "format:check": "prettier --check \"**/*.json\"",
+    "audit": "npm audit --audit-level=high",
+    "check": "npm run format:check && npm run validate"
+  },
+  "devDependencies": {
+    "ajv": "^8.17.1",
+    "ajv-formats": "^3.0.1",
+    "check-jsonschema": "^0.33.3",
+    "prettier": "^3.6.2"
+  },
+  "config": {
+    "medorbits": {
+      "project": "MedOrbits Global",
+      "category": "medical",
+      "level": "postgraduate",
+      "entranceExamination": "NEET_PG",
+      "dataRoot": "data/education/medical/pg/neet-pg",
+      "schemaRoot": "data/schemas",
+      "academicYears": [
+        {
+          "year": "2026-27",
+          "status": "current_cycle",
+          "path": "2026-27"
+        }
+      ],
+      "datasets": [
+        "counselling.json",
+        "cutoffs.json",
+        "eligibility.json",
+        "important-dates.json",
+        "official-notifications.json",
+        "seat-matrix.json"
+      ]
+    }
+  },
+  "keywords": [
+    "medorbits",
+    "neet-pg",
+    "medical-admissions",
+    "postgraduate-medical",
+    "medical-counselling",
+    "seat-matrix",
+    "eligibility",
+    "cutoffs",
+    "admission-data"
+  ]
+}

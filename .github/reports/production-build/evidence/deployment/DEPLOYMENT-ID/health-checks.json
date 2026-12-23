@@ -1,0 +1,544 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "metadata": {
+    "document": "production-deployment-health-checks",
+    "documentVersion": "1.0.0",
+    "project": "MedOrbits Global",
+    "projectVersion": "3.2.3",
+    "recordType": "deployment-health-checks",
+    "deploymentId": "DEPLOYMENT-ID",
+    "environment": "production",
+    "status": "NOT_VERIFIED",
+    "classification": "RESTRICTED_OPERATIONAL",
+    "createdAt": null,
+    "updatedAt": null
+  },
+  "execution": {
+    "healthCheckId": null,
+    "executionId": null,
+    "executionStatus": "NOT_RUN",
+    "executionMode": "POST_DEPLOYMENT",
+    "startedAt": null,
+    "completedAt": null,
+    "durationSeconds": null,
+    "executedBy": null,
+    "executionHost": null,
+    "deploymentVersion": null,
+    "releaseId": null,
+    "commitSha": null,
+    "deploymentReference": "deployment-summary.json",
+    "approvalReference": "deployment-approval.json",
+    "overallResult": "NOT_EVALUATED"
+  },
+  "target": {
+    "environment": "production",
+    "baseUrl": null,
+    "backendBaseUrl": null,
+    "frontendBaseUrl": null,
+    "deploymentPlatform": null,
+    "deploymentRegion": null,
+    "deploymentInstance": null,
+    "expectedAvailability": null,
+    "networkContext": null
+  },
+  "healthPolicy": {
+    "required": true,
+    "failOnCriticalFailure": true,
+    "failOnReadinessFailure": true,
+    "failOnDatabaseFailure": true,
+    "failOnFrontendFailure": true,
+    "failOnSecurityFailure": true,
+    "allowNonCriticalWarnings": true,
+    "allowSkippedMandatoryChecks": false,
+    "requireEvidenceForPassedChecks": true,
+    "requireTimestampForExecutedChecks": true,
+    "requireHttpResponseVerification": true,
+    "consecutiveSuccessfulChecksRequired": 3,
+    "stabilityObservationWindowMinutes": 15
+  },
+  "backendHealth": {
+    "status": "NOT_CHECKED",
+    "service": "MedOrbits Global Backend",
+    "technology": "Node.js",
+    "framework": "Express 4",
+    "entryPoint": "server.js",
+    "checks": [
+      {
+        "checkId": "BACKEND-001",
+        "name": "LIVENESS",
+        "endpoint": "/health/live",
+        "method": "GET",
+        "required": true,
+        "status": "NOT_CHECKED",
+        "expectedHttpStatus": 200,
+        "actualHttpStatus": null,
+        "responseTimeMs": null,
+        "checkedAt": null,
+        "consecutiveSuccesses": 0,
+        "responseValidation": "NOT_EVALUATED",
+        "error": null,
+        "evidenceReference": null
+      },
+      {
+        "checkId": "BACKEND-002",
+        "name": "READINESS",
+        "endpoint": "/health/ready",
+        "method": "GET",
+        "required": true,
+        "status": "NOT_CHECKED",
+        "expectedHttpStatus": 200,
+        "actualHttpStatus": null,
+        "responseTimeMs": null,
+        "checkedAt": null,
+        "consecutiveSuccesses": 0,
+        "responseValidation": "NOT_EVALUATED",
+        "error": null,
+        "evidenceReference": null
+      },
+      {
+        "checkId": "BACKEND-003",
+        "name": "GENERAL_HEALTH",
+        "endpoint": "/health",
+        "method": "GET",
+        "required": true,
+        "status": "NOT_CHECKED",
+        "expectedHttpStatus": 200,
+        "actualHttpStatus": null,
+        "responseTimeMs": null,
+        "checkedAt": null,
+        "consecutiveSuccesses": 0,
+        "responseValidation": "NOT_EVALUATED",
+        "error": null,
+        "evidenceReference": null
+      }
+    ],
+    "startup": {
+      "status": "NOT_CHECKED",
+      "processRunning": false,
+      "processId": null,
+      "startedAt": null,
+      "restartCount": null,
+      "startupLogReference": null
+    },
+    "errorHandling": {
+      "status": "NOT_EVALUATED",
+      "unhandledErrorsDetected": null,
+      "unhandledRejectionsDetected": null,
+      "errorLogReference": null
+    },
+    "overallEvidenceReference": null
+  },
+  "databaseHealth": {
+    "status": "NOT_CHECKED",
+    "engine": "PostgreSQL",
+    "required": true,
+    "checks": [
+      {
+        "checkId": "DATABASE-001",
+        "name": "DATABASE_CONNECTIVITY",
+        "status": "NOT_CHECKED",
+        "required": true,
+        "connectionEstablished": false,
+        "checkedAt": null,
+        "responseTimeMs": null,
+        "error": null,
+        "evidenceReference": null
+      },
+      {
+        "checkId": "DATABASE-002",
+        "name": "DATABASE_READ_QUERY",
+        "status": "NOT_CHECKED",
+        "required": true,
+        "queryExecuted": false,
+        "queryType": "READ_ONLY",
+        "checkedAt": null,
+        "responseTimeMs": null,
+        "error": null,
+        "evidenceReference": null
+      },
+      {
+        "checkId": "DATABASE-003",
+        "name": "DATABASE_POOL_HEALTH",
+        "status": "NOT_CHECKED",
+        "required": true,
+        "poolTotal": null,
+        "poolIdle": null,
+        "poolWaiting": null,
+        "checkedAt": null,
+        "error": null,
+        "evidenceReference": null
+      }
+    ],
+    "schema": {
+      "status": "NOT_EVALUATED",
+      "expectedVersion": null,
+      "actualVersion": null,
+      "migrationStatus": "NOT_EVALUATED",
+      "compatibilityVerified": false,
+      "evidenceReference": null
+    },
+    "dataIntegrity": {
+      "status": "NOT_EVALUATED",
+      "integrityChecksExecuted": false,
+      "transactionConsistencyVerified": false,
+      "evidenceReference": null
+    },
+    "security": {
+      "tlsVerification": "NOT_EVALUATED",
+      "leastPrivilegeReviewed": false,
+      "credentialsExposed": false,
+      "evidenceReference": null
+    },
+    "overallEvidenceReference": null
+  },
+  "frontendHealth": {
+    "status": "NOT_CHECKED",
+    "required": true,
+    "technology": "React",
+    "bundler": "Vite",
+    "workspace": "apps/web",
+    "buildVersion": null,
+    "deploymentUrl": null,
+    "hostingIntegrationVerified": false,
+    "checks": [
+      {
+        "checkId": "FRONTEND-001",
+        "name": "FRONTEND_AVAILABILITY",
+        "status": "NOT_CHECKED",
+        "required": true,
+        "url": null,
+        "expectedHttpStatus": 200,
+        "actualHttpStatus": null,
+        "responseTimeMs": null,
+        "checkedAt": null,
+        "error": null,
+        "evidenceReference": null
+      },
+      {
+        "checkId": "FRONTEND-002",
+        "name": "APPLICATION_SHELL",
+        "status": "NOT_CHECKED",
+        "required": true,
+        "contentVerified": false,
+        "checkedAt": null,
+        "error": null,
+        "evidenceReference": null
+      },
+      {
+        "checkId": "FRONTEND-003",
+        "name": "STATIC_ASSET_LOADING",
+        "status": "NOT_CHECKED",
+        "required": true,
+        "assetsChecked": null,
+        "assetsFailed": null,
+        "checkedAt": null,
+        "error": null,
+        "evidenceReference": null
+      },
+      {
+        "checkId": "FRONTEND-004",
+        "name": "CLIENT_ROUTING",
+        "status": "NOT_CHECKED",
+        "required": true,
+        "routesChecked": null,
+        "routesFailed": null,
+        "checkedAt": null,
+        "error": null,
+        "evidenceReference": null
+      }
+    ],
+    "browserCompatibility": {
+      "status": "NOT_EVALUATED",
+      "browsersTested": [],
+      "evidenceReference": null
+    },
+    "accessibility": {
+      "status": "NOT_EVALUATED",
+      "automatedAuditCompleted": false,
+      "manualReviewCompleted": false,
+      "evidenceReference": null
+    },
+    "overallEvidenceReference": null
+  },
+  "apiHealth": {
+    "status": "NOT_CHECKED",
+    "required": true,
+    "checks": [],
+    "summary": {
+      "totalEndpoints": 0,
+      "passed": 0,
+      "failed": 0,
+      "skipped": 0
+    },
+    "authenticationRequiredEndpointsReviewed": false,
+    "authorizationControlsReviewed": false,
+    "rateLimitBehaviorReviewed": false,
+    "evidenceReference": null
+  },
+  "applicationWorkflows": {
+    "status": "NOT_CHECKED",
+    "required": true,
+    "workflows": [
+      {
+        "workflowId": "WORKFLOW-001",
+        "name": "USER_AUTHENTICATION",
+        "required": true,
+        "status": "NOT_CHECKED",
+        "checkedAt": null,
+        "evidenceReference": null,
+        "findings": []
+      },
+      {
+        "workflowId": "WORKFLOW-002",
+        "name": "USER_AUTHORIZATION",
+        "required": true,
+        "status": "NOT_CHECKED",
+        "checkedAt": null,
+        "evidenceReference": null,
+        "findings": []
+      },
+      {
+        "workflowId": "WORKFLOW-003",
+        "name": "ACCOUNT_MANAGEMENT",
+        "required": true,
+        "status": "NOT_CHECKED",
+        "checkedAt": null,
+        "evidenceReference": null,
+        "findings": []
+      },
+      {
+        "workflowId": "WORKFLOW-004",
+        "name": "COURSE_DISCOVERY",
+        "required": true,
+        "status": "NOT_CHECKED",
+        "checkedAt": null,
+        "evidenceReference": null,
+        "findings": []
+      },
+      {
+        "workflowId": "WORKFLOW-005",
+        "name": "ADMISSION_APPLICATIONS",
+        "required": true,
+        "status": "NOT_CHECKED",
+        "checkedAt": null,
+        "evidenceReference": null,
+        "findings": []
+      },
+      {
+        "workflowId": "WORKFLOW-006",
+        "name": "DOCUMENT_MANAGEMENT",
+        "required": true,
+        "status": "NOT_CHECKED",
+        "checkedAt": null,
+        "evidenceReference": null,
+        "findings": []
+      },
+      {
+        "workflowId": "WORKFLOW-007",
+        "name": "PAYMENT_PROCESSING",
+        "required": true,
+        "status": "NOT_CHECKED",
+        "checkedAt": null,
+        "evidenceReference": null,
+        "findings": []
+      },
+      {
+        "workflowId": "WORKFLOW-008",
+        "name": "CAREER_SERVICES",
+        "required": true,
+        "status": "NOT_CHECKED",
+        "checkedAt": null,
+        "evidenceReference": null,
+        "findings": []
+      }
+    ],
+    "overallEvidenceReference": null
+  },
+  "externalDependencies": {
+    "status": "NOT_EVALUATED",
+    "dependencies": [],
+    "summary": {
+      "total": 0,
+      "available": 0,
+      "unavailable": 0,
+      "notChecked": 0
+    },
+    "evidenceReference": null
+  },
+  "backgroundWorkers": {
+    "status": "NOT_EVALUATED",
+    "required": false,
+    "workers": [],
+    "summary": {
+      "total": 0,
+      "running": 0,
+      "failed": 0,
+      "notChecked": 0
+    },
+    "queueHealth": "NOT_EVALUATED",
+    "evidenceReference": null
+  },
+  "securityHealth": {
+    "status": "NOT_EVALUATED",
+    "checks": {
+      "httpsEnabled": "NOT_CHECKED",
+      "tlsCertificateValid": "NOT_CHECKED",
+      "securityHeadersPresent": "NOT_CHECKED",
+      "corsPolicyVerified": "NOT_CHECKED",
+      "authenticationAvailable": "NOT_CHECKED",
+      "authorizationEnforced": "NOT_CHECKED",
+      "sensitiveDataExposureReviewed": "NOT_CHECKED",
+      "secretExposureReviewed": "NOT_CHECKED",
+      "dependencyRiskReviewed": "NOT_CHECKED"
+    },
+    "criticalFindings": null,
+    "highFindings": null,
+    "securityEvidenceReference": null
+  },
+  "performanceHealth": {
+    "status": "NOT_EVALUATED",
+    "measurementWindowMinutes": 15,
+    "metrics": {
+      "availabilityPercent": null,
+      "averageResponseTimeMs": null,
+      "p95ResponseTimeMs": null,
+      "p99ResponseTimeMs": null,
+      "errorRatePercent": null,
+      "cpuUtilizationPercent": null,
+      "memoryUtilizationPercent": null,
+      "databaseConnectionUtilizationPercent": null
+    },
+    "thresholds": {
+      "availabilityMinimumPercent": null,
+      "responseTimeMaximumMs": null,
+      "errorRateMaximumPercent": null,
+      "cpuMaximumPercent": null,
+      "memoryMaximumPercent": null
+    },
+    "thresholdsConfigured": false,
+    "thresholdsSatisfied": false,
+    "measurementStartedAt": null,
+    "measurementCompletedAt": null,
+    "evidenceReference": null
+  },
+  "monitoringHealth": {
+    "status": "NOT_EVALUATED",
+    "checks": {
+      "applicationLogsAvailable": false,
+      "errorLogsReviewed": false,
+      "metricsAvailable": false,
+      "dashboardsAvailable": false,
+      "alertsConfigured": false,
+      "alertDeliveryVerified": false,
+      "incidentDetectionAvailable": false
+    },
+    "monitoringPlatform": null,
+    "dashboardReference": null,
+    "alertEvidenceReference": null,
+    "monitoringOwner": null,
+    "evidenceReference": null
+  },
+  "serviceStability": {
+    "status": "NOT_EVALUATED",
+    "observationWindowMinutes": 15,
+    "observationStartedAt": null,
+    "observationCompletedAt": null,
+    "restartCount": null,
+    "unexpectedShutdowns": null,
+    "crashEvents": null,
+    "criticalErrors": null,
+    "degradationDetected": null,
+    "stabilityAccepted": false,
+    "evidenceReference": null
+  },
+  "healthCheckSummary": {
+    "totalChecks": 0,
+    "requiredChecks": 0,
+    "passed": 0,
+    "failed": 0,
+    "warnings": 0,
+    "skipped": 0,
+    "notChecked": 0,
+    "notApplicable": 0,
+    "blockingFailures": [],
+    "nonBlockingWarnings": [],
+    "overallStatus": "NOT_EVALUATED"
+  },
+  "incidentAssessment": {
+    "incidentDetected": false,
+    "incidentCount": 0,
+    "incidentReferences": [],
+    "highestSeverity": "NONE",
+    "customerImpact": "NOT_EVALUATED",
+    "dataIntegrityImpact": "NOT_EVALUATED",
+    "securityImpact": "NOT_EVALUATED",
+    "rollbackRecommendation": "NOT_EVALUATED",
+    "incidentOwner": null
+  },
+  "rollbackAssessment": {
+    "required": false,
+    "recommended": false,
+    "triggered": false,
+    "decisionReference": null,
+    "rollbackTargetReleaseId": null,
+    "rollbackProcedureReference": null,
+    "databaseRecoveryRequired": false,
+    "paymentReconciliationRequired": false,
+    "assessmentStatus": "NOT_EVALUATED"
+  },
+  "evidence": {
+    "deploymentSummaryReference": "deployment-summary.json",
+    "deploymentLogReference": "deployment-log.txt",
+    "approvalReference": "deployment-approval.json",
+    "releaseMetadataReference": null,
+    "releaseValidationReference": null,
+    "testEvidenceReferences": [],
+    "securityEvidenceReferences": [],
+    "databaseEvidenceReferences": [],
+    "monitoringEvidenceReferences": [],
+    "incidentEvidenceReferences": [],
+    "additionalEvidenceReferences": []
+  },
+  "audit": {
+    "createdBy": null,
+    "createdAt": null,
+    "updatedBy": null,
+    "updatedAt": null,
+    "changeHistory": [],
+    "integrity": {
+      "algorithm": "SHA-256",
+      "digest": null,
+      "verified": false,
+      "verifiedAt": null
+    }
+  },
+  "finalAssessment": {
+    "decision": "PENDING",
+    "healthy": false,
+    "deploymentAccepted": false,
+    "allRequiredChecksPassed": false,
+    "blockingFailuresResolved": false,
+    "stabilityVerified": false,
+    "rollbackRequired": false,
+    "rollbackInitiated": false,
+    "reviewedBy": null,
+    "reviewedAt": null,
+    "reviewComments": null,
+    "evidenceReference": null
+  },
+  "finalStatus": {
+    "status": "NOT_RUN",
+    "healthChecksExecuted": false,
+    "backendVerified": false,
+    "databaseVerified": false,
+    "frontendVerified": false,
+    "applicationWorkflowsVerified": false,
+    "securityVerified": false,
+    "monitoringVerified": false,
+    "serviceStabilityVerified": false,
+    "deploymentAccepted": false,
+    "recordClosed": false,
+    "closedAt": null,
+    "closedBy": null
+  }
+}

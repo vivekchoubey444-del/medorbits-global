@@ -1,0 +1,139 @@
+{
+  "$schema": "../../../../schemas/management-ug-important-dates.schema.json",
+  "version": "2.0.0",
+  "metadata": {
+    "dataset_id": "MANAGEMENT-UG-IMPORTANT-DATES-2026-27",
+    "academic_year": "2026-2027",
+    "status": "current_cycle",
+    "verification_status": "pending",
+    "last_updated": null
+  },
+  "supported_examinations": [
+    "CUET_UG",
+    "IPMAT",
+    "JIPMAT",
+    "NPAT",
+    "SET",
+    "AIMA_UGAT",
+    "INSTITUTIONAL_EXAM",
+    "MERIT_BASED",
+    "OTHER"
+  ],
+  "event_categories": [
+    "notification_release",
+    "application_start",
+    "application_deadline",
+    "application_correction",
+    "admit_card_release",
+    "examination",
+    "answer_key_release",
+    "objection_window",
+    "result_declaration",
+    "shortlist",
+    "interview",
+    "group_discussion",
+    "written_ability_test",
+    "merit_list",
+    "counselling_registration",
+    "choice_filling",
+    "seat_allotment",
+    "document_verification",
+    "fee_payment",
+    "admission_confirmation",
+    "class_commencement",
+    "other"
+  ],
+  "calendars": [],
+  "date_record_structure": {
+    "event_id": null,
+    "academic_year": "2026-2027",
+    "examination": null,
+    "institution_id": null,
+    "institution_name": null,
+    "university": null,
+    "course": null,
+    "specialisation": null,
+    "event_category": null,
+    "event_name": null,
+    "event_description": null,
+    "start_date": null,
+    "end_date": null,
+    "start_time": null,
+    "end_time": null,
+    "timezone": "Asia/Kolkata",
+    "mode": null,
+    "application_portal": null,
+    "official_notification_url": null,
+    "status": "unverified",
+    "is_extended": false,
+    "original_deadline": null,
+    "revised_deadline": null,
+    "source_authority": null,
+    "source_document": null,
+    "last_verified": null,
+    "remarks": []
+  },
+  "examination_calendars": {
+    "CUET_UG": {
+      "conducting_authority": "National Testing Agency",
+      "events": []
+    },
+    "IPMAT": {
+      "conducting_authority": "Participating Indian Institutes of Management",
+      "events": []
+    },
+    "JIPMAT": {
+      "conducting_authority": "National Testing Agency",
+      "events": []
+    },
+    "NPAT": {
+      "conducting_authority": "SVKM's NMIMS",
+      "events": []
+    },
+    "SET": {
+      "conducting_authority": "Symbiosis International University",
+      "events": []
+    },
+    "AIMA_UGAT": {
+      "conducting_authority": "All India Management Association",
+      "events": []
+    },
+    "INSTITUTIONAL_EXAM": {
+      "conducting_authority": null,
+      "events": []
+    },
+    "MERIT_BASED": {
+      "conducting_authority": null,
+      "events": []
+    },
+    "OTHER": {
+      "conducting_authority": null,
+      "events": []
+    }
+  },
+  "reminders": {
+    "enabled": false,
+    "default_timezone": "Asia/Kolkata",
+    "reminder_intervals_days": [
+      30,
+      14,
+      7,
+      3,
+      1
+    ]
+  },
+  "verification_policy": {
+    "official_source_required": true,
+    "verify_revised_dates": true,
+    "preserve_original_deadlines": true,
+    "record_corrigenda": true,
+    "record_timezone": true,
+    "preserve_institution_specific_schedules": true,
+    "allow_unverified_publication": false
+  },
+  "publication": {
+    "status": "draft",
+    "verified": false
+  },
+  "disclaimer": "Management undergraduate admission schedules differ across examinations, institutions and programmes. Examination dates, application deadlines, interview schedules and counselling events must be verified against the relevant official 2026-27 notifications. Revised dates must retain their original schedule and source history."
+}

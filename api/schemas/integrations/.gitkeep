@@ -1,0 +1,7 @@
+# This directory contains reusable JSON Schema definitions for MedOrbits external integration APIs.
+# Schemas cover third-party service integrations, payment gateways, authentication providers,
+# email delivery services, SMS gateways, cloud storage providers, document verification,
+# educational institution integrations, university databases, counselling platforms,
+# recruitment services, webhook payloads, external API requests and responses,
+# synchronization records, integration credentials metadata, provider configurations,
+# callback events, error handling, retry policies, and integration status tracking.

@@ -1,0 +1,471 @@
+{
+  "$schema": "../../../../../schemas/law-pg-cutoffs.schema.json",
+  "version": "2.0.0",
+  "metadata": {
+    "dataset_id": "LAW-PG-CUTOFFS-2026-27",
+    "project": "MedOrbits Global",
+    "category": "law",
+    "level": "postgraduate",
+    "academic_year": "2026-27",
+    "status": "current_cycle",
+    "verification_status": "pending",
+    "last_updated": null,
+    "timezone": "Asia/Kolkata",
+    "language": "en",
+    "description": "Entrance examination qualifying thresholds, institution-wise admission cutoffs, category-wise closing ranks and programme-wise postgraduate law admission cutoff records for India."
+  },
+  "supported_courses": [
+    "LLM",
+    "LLM_SPECIALISATION",
+    "POSTGRADUATE_DIPLOMA_LAW",
+    "OTHER"
+  ],
+  "entrance_examinations": [
+    "CLAT_PG",
+    "AILET_PG",
+    "CUET_PG",
+    "SLAT",
+    "LSAT_INDIA",
+    "MH_CET_LAW",
+    "UNIVERSITY_ENTRANCE_EXAM",
+    "INSTITUTIONAL_EXAM",
+    "MERIT_BASED",
+    "OTHER"
+  ],
+  "cutoff_types": [
+    "QUALIFYING_MARKS",
+    "QUALIFYING_PERCENTAGE",
+    "QUALIFYING_PERCENTILE",
+    "ENTRANCE_SCORE",
+    "NORMALIZED_SCORE",
+    "PERCENTILE",
+    "RANK",
+    "OPENING_RANK",
+    "CLOSING_RANK",
+    "OPENING_SCORE",
+    "CLOSING_SCORE",
+    "MINIMUM_ADMISSION_SCORE",
+    "CATEGORY_CUTOFF",
+    "INSTITUTION_CUTOFF",
+    "PROGRAMME_CUTOFF",
+    "SPECIALISATION_CUTOFF",
+    "ROUND_WISE_CUTOFF",
+    "OTHER"
+  ],
+  "candidate_categories": [
+    "GENERAL",
+    "EWS",
+    "OBC_NCL",
+    "SC",
+    "ST",
+    "PWD",
+    "WOMEN",
+    "STATE_CATEGORY",
+    "DOMICILE",
+    "NRI",
+    "FOREIGN_NATIONAL",
+    "OTHER"
+  ],
+  "cutoff_units": [
+    "MARKS",
+    "SCORE",
+    "PERCENTAGE",
+    "PERCENTILE",
+    "RANK",
+    "MERIT_POSITION",
+    "OTHER"
+  ],
+  "cutoff_definitions": {
+    "qualifying_cutoff": "Minimum examination threshold required to qualify under the applicable examination rules, where such a threshold is prescribed.",
+    "admission_cutoff": "Institution or programme-specific threshold used for admission or selection.",
+    "opening_rank": "Best rank admitted or allotted within a specified institution, programme, category, quota and round.",
+    "closing_rank": "Last rank admitted or allotted within a specified institution, programme, category, quota and round.",
+    "minimum_admission_score": "Minimum entrance examination score used for a specific admission process where officially published."
+  },
+  "examination_cutoff_framework": [
+    {
+      "examination": "CLAT_PG",
+      "authority": "CNLU_CONSORTIUM",
+      "applicable_courses": [
+        "LLM",
+        "LLM_SPECIALISATION"
+      ],
+      "official_portal": "https://consortiumofnlus.ac.in",
+      "cutoff_types": [
+        "RANK",
+        "OPENING_RANK",
+        "CLOSING_RANK",
+        "ENTRANCE_SCORE",
+        "CATEGORY_CUTOFF",
+        "ROUND_WISE_CUTOFF"
+      ],
+      "qualifying_threshold": null,
+      "admission_cutoffs": [],
+      "notes": [
+        "Record institution-wise and programme-wise admission ranks separately.",
+        "Preserve counselling round, category, quota and seat-allocation status.",
+        "Do not treat an examination rank as an admission guarantee.",
+        "Verify the applicable CLAT PG 2026 admission and counselling notices."
+      ],
+      "verification_status": "pending"
+    },
+    {
+      "examination": "AILET_PG",
+      "authority": "NLU_DELHI",
+      "applicable_courses": [
+        "LLM",
+        "LLM_SPECIALISATION"
+      ],
+      "official_portal": "https://nationallawuniversitydelhi.in",
+      "cutoff_types": [
+        "QUALIFYING_MARKS",
+        "ENTRANCE_SCORE",
+        "RANK",
+        "OPENING_RANK",
+        "CLOSING_RANK",
+        "CATEGORY_CUTOFF"
+      ],
+      "qualifying_threshold": null,
+      "admission_cutoffs": [],
+      "notes": [
+        "Maintain AILET PG cutoffs independently from CLAT PG records.",
+        "Record category-wise and programme-specific admission thresholds.",
+        "Distinguish examination performance from final admission selection.",
+        "Verify all thresholds against official AILET PG 2026 documents."
+      ],
+      "verification_status": "pending"
+    },
+    {
+      "examination": "CUET_PG",
+      "authority": "NTA",
+      "applicable_courses": [
+        "LLM",
+        "LLM_SPECIALISATION",
+        "POSTGRADUATE_DIPLOMA_LAW",
+        "OTHER"
+      ],
+      "official_portal": "https://exams.nta.ac.in",
+      "cutoff_types": [
+        "ENTRANCE_SCORE",
+        "NORMALIZED_SCORE",
+        "PERCENTILE",
+        "RANK",
+        "MINIMUM_ADMISSION_SCORE",
+        "CATEGORY_CUTOFF"
+      ],
+      "qualifying_threshold": null,
+      "admission_cutoffs": [],
+      "notes": [
+        "NTA examination scores must be distinguished from university admission cutoffs.",
+        "Each participating university may prescribe its own programme-specific admission criteria.",
+        "Preserve paper code, score type, category and university admission round.",
+        "Do not assume a single national CUET PG LLM closing cutoff."
+      ],
+      "verification_status": "pending"
+    },
+    {
+      "examination": "UNIVERSITY_ENTRANCE_EXAM",
+      "authority": "UNIVERSITY_AUTHORITIES",
+      "applicable_courses": [
+        "LLM",
+        "LLM_SPECIALISATION",
+        "POSTGRADUATE_DIPLOMA_LAW",
+        "OTHER"
+      ],
+      "official_portal": null,
+      "cutoff_types": [
+        "QUALIFYING_MARKS",
+        "ENTRANCE_SCORE",
+        "PERCENTILE",
+        "RANK",
+        "MINIMUM_ADMISSION_SCORE",
+        "CATEGORY_CUTOFF"
+      ],
+      "qualifying_threshold": null,
+      "admission_cutoffs": [],
+      "notes": [
+        "Maintain separate records for every university and programme.",
+        "Verify the examination scoring system and admission merit rules.",
+        "Do not compare scores across different university examinations without a documented normalization method."
+      ],
+      "verification_status": "pending"
+    },
+    {
+      "examination": "INSTITUTIONAL_EXAM",
+      "authority": "INSTITUTIONAL_ADMISSION_AUTHORITIES",
+      "applicable_courses": [
+        "LLM",
+        "LLM_SPECIALISATION",
+        "POSTGRADUATE_DIPLOMA_LAW",
+        "OTHER"
+      ],
+      "official_portal": null,
+      "cutoff_types": [
+        "QUALIFYING_MARKS",
+        "ENTRANCE_SCORE",
+        "RANK",
+        "MINIMUM_ADMISSION_SCORE",
+        "CATEGORY_CUTOFF"
+      ],
+      "qualifying_threshold": null,
+      "admission_cutoffs": [],
+      "notes": [
+        "Record institution-specific examination and admission thresholds.",
+        "Verify campus, programme and specialisation before associating a cutoff.",
+        "Keep entrance-based and merit-based selection records separate."
+      ],
+      "verification_status": "pending"
+    },
+    {
+      "examination": "MERIT_BASED",
+      "authority": "UNIVERSITY_AUTHORITIES",
+      "applicable_courses": [
+        "LLM",
+        "LLM_SPECIALISATION",
+        "POSTGRADUATE_DIPLOMA_LAW",
+        "OTHER"
+      ],
+      "official_portal": null,
+      "cutoff_types": [
+        "QUALIFYING_PERCENTAGE",
+        "PERCENTAGE",
+        "MERIT_POSITION",
+        "MINIMUM_ADMISSION_SCORE",
+        "CATEGORY_CUTOFF"
+      ],
+      "qualifying_threshold": null,
+      "admission_cutoffs": [],
+      "notes": [
+        "Record the academic qualification and calculation method used for merit.",
+        "Do not assume every institution uses the same LLB aggregate or conversion formula.",
+        "Preserve category-wise merit lists and programme-specific selection rules."
+      ],
+      "verification_status": "pending"
+    }
+  ],
+  "course_wise_cutoff_framework": [
+    {
+      "course": "LLM",
+      "course_name": "Master of Laws",
+      "cutoff_types": [
+        "ENTRANCE_SCORE",
+        "RANK",
+        "OPENING_RANK",
+        "CLOSING_RANK",
+        "CATEGORY_CUTOFF",
+        "ROUND_WISE_CUTOFF"
+      ],
+      "accepted_examinations": [
+        "CLAT_PG",
+        "AILET_PG",
+        "CUET_PG",
+        "UNIVERSITY_ENTRANCE_EXAM",
+        "INSTITUTIONAL_EXAM",
+        "MERIT_BASED",
+        "OTHER"
+      ],
+      "records": [],
+      "verification_status": "pending"
+    },
+    {
+      "course": "LLM_SPECIALISATION",
+      "course_name": "Master of Laws - Specialisation",
+      "cutoff_types": [
+        "ENTRANCE_SCORE",
+        "RANK",
+        "OPENING_RANK",
+        "CLOSING_RANK",
+        "CATEGORY_CUTOFF",
+        "ROUND_WISE_CUTOFF"
+      ],
+      "accepted_examinations": [
+        "CLAT_PG",
+        "AILET_PG",
+        "CUET_PG",
+        "UNIVERSITY_ENTRANCE_EXAM",
+        "INSTITUTIONAL_EXAM",
+        "MERIT_BASED",
+        "OTHER"
+      ],
+      "records": [],
+      "verification_status": "pending"
+    },
+    {
+      "course": "POSTGRADUATE_DIPLOMA_LAW",
+      "course_name": "Postgraduate Diploma in Law",
+      "cutoff_types": [
+        "QUALIFYING_PERCENTAGE",
+        "ENTRANCE_SCORE",
+        "MERIT_POSITION",
+        "MINIMUM_ADMISSION_SCORE"
+      ],
+      "accepted_examinations": [
+        "CUET_PG",
+        "UNIVERSITY_ENTRANCE_EXAM",
+        "INSTITUTIONAL_EXAM",
+        "MERIT_BASED",
+        "OTHER"
+      ],
+      "records": [],
+      "verification_status": "pending"
+    }
+  ],
+  "cutoff_record_schema": {
+    "required_fields": [
+      "cutoff_id",
+      "academic_year",
+      "institution_id",
+      "course",
+      "examination",
+      "cutoff_type",
+      "unit",
+      "source",
+      "verification_status"
+    ],
+    "fields": {
+      "cutoff_id": null,
+      "academic_year": "2026-27",
+      "institution_id": null,
+      "institution_name": null,
+      "state": null,
+      "campus": null,
+      "course": null,
+      "specialisation": null,
+      "examination": null,
+      "paper_code": null,
+      "cutoff_type": null,
+      "unit": null,
+      "category": null,
+      "quota": null,
+      "round": null,
+      "opening_rank": null,
+      "closing_rank": null,
+      "opening_score": null,
+      "closing_score": null,
+      "minimum_marks": null,
+      "minimum_percentage": null,
+      "minimum_percentile": null,
+      "merit_position": null,
+      "total_candidates": null,
+      "seat_count": null,
+      "selection_status": null,
+      "source": {
+        "authority": null,
+        "title": null,
+        "url": null,
+        "publication_date": null,
+        "page_number": null,
+        "document_checksum": null
+      },
+      "verification_status": "pending",
+      "last_verified_at": null,
+      "notes": []
+    }
+  },
+  "comparison_rules": {
+    "academic_year_must_match": true,
+    "examination_must_match": true,
+    "course_and_specialisation_must_match": true,
+    "institution_must_match": true,
+    "category_must_match": true,
+    "quota_must_match": true,
+    "round_must_match": true,
+    "cutoff_type_must_match": true,
+    "score_units_must_match": true,
+    "qualifying_and_admission_cutoffs_must_be_separate": true,
+    "opening_and_closing_ranks_must_be_separate": true,
+    "normalized_and_raw_scores_must_be_separate": true,
+    "university_specific_cutoffs_must_be_preserved": true,
+    "unverified_cutoffs_publishable": false
+  },
+  "cutoff_management": {
+    "official_source_required": true,
+    "original_cutoff_document_required": true,
+    "source_document_checksum_required": true,
+    "category_wise_records_required": true,
+    "programme_wise_records_required": true,
+    "specialisation_wise_records_required": true,
+    "round_wise_records_required": true,
+    "revision_history_enabled": true,
+    "historical_comparison_enabled": true,
+    "unknown_numeric_values": null,
+    "zero_must_not_represent_unknown": true,
+    "rules": [
+      "Use official 2026-27 examination results, merit lists, counselling records and institutional admission documents.",
+      "Do not fabricate qualifying marks, scores, percentiles, ranks or closing ranks.",
+      "Do not treat an entrance examination qualifying threshold as an institution admission cutoff.",
+      "Do not compare CLAT PG and AILET PG scores or ranks directly.",
+      "Do not combine CUET PG examination scores with university-specific admission cutoffs.",
+      "Preserve the institution, course, specialisation, category, quota and counselling round for every cutoff.",
+      "Record the official scoring unit and calculation method.",
+      "A missing cutoff must remain null or absent rather than being represented as zero.",
+      "Do not infer a cutoff from the last candidate in an incomplete merit list.",
+      "Retain revised and superseded cutoff documents for audit history."
+    ]
+  },
+  "official_sources": [
+    {
+      "source_id": "SRC-CLAT",
+      "authority": "CNLU_CONSORTIUM",
+      "title": "Consortium of National Law Universities",
+      "url": "https://consortiumofnlus.ac.in",
+      "source_type": "entrance_and_admission"
+    },
+    {
+      "source_id": "SRC-NLU-DELHI",
+      "authority": "NLU_DELHI",
+      "title": "National Law University Delhi",
+      "url": "https://nationallawuniversitydelhi.in",
+      "source_type": "entrance_and_admission"
+    },
+    {
+      "source_id": "SRC-NTA",
+      "authority": "NTA",
+      "title": "National Testing Agency",
+      "url": "https://nta.ac.in",
+      "source_type": "entrance_examination"
+    },
+    {
+      "source_id": "SRC-BCI",
+      "authority": "BCI",
+      "title": "Bar Council of India",
+      "url": "https://www.barcouncilofindia.org",
+      "source_type": "legal_education_regulatory"
+    },
+    {
+      "source_id": "SRC-UGC",
+      "authority": "UGC",
+      "title": "University Grants Commission",
+      "url": "https://www.ugc.gov.in",
+      "source_type": "higher_education_regulatory"
+    }
+  ],
+  "cutoff_records": [],
+  "data_quality": {
+    "verification_status": "pending",
+    "last_verified_at": null,
+    "official_source_required": true,
+    "examination_score_verification_required": true,
+    "institution_admission_cutoff_verification_required": true,
+    "category_verification_required": true,
+    "specialisation_verification_required": true,
+    "round_verification_required": true,
+    "unit_consistency_check_required": true,
+    "unverified_records_publishable": false,
+    "review_notes": [
+      "No unverified 2026-27 cutoff values are pre-populated.",
+      "CLAT PG and AILET PG must remain separate datasets within the examination framework.",
+      "CUET PG scores must not be treated as university admission cutoffs.",
+      "Institutional admission thresholds may vary by programme, specialisation, category and round.",
+      "Qualifying thresholds and admission closing ranks represent different selection stages.",
+      "All numerical cutoff values require traceable official source documents."
+    ]
+  },
+  "sources": [],
+  "integrity": {
+    "checksum_algorithm": "SHA-256",
+    "checksum": null,
+    "revision": 1,
+    "previous_revision": null
+  }
+}

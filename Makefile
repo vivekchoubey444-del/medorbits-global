@@ -1,13 +1,13 @@
 # =============================================================================
 # MEDORBITS GLOBAL
 # File: /Makefile
-# Version: 6.0.0
+# Version: 8.0.0
 # Project Version: 3.2.3
-# Policy: MO-MAKEFILE-001
+# Policy: MO-MAKEFILE-002
 #
 # PURPOSE
-#   Unified development, validation, testing, security, dependency
-#   management and release-readiness operations.
+#   Production-oriented development, validation, testing, security,
+#   dependency management, Next.js operations, Docker and release gates.
 #
 # RUNTIME REQUIREMENTS
 #   Node.js: ^22.19.0 || ^24.0.0 || >=26.0.0
@@ -34,7 +34,15 @@
 #   - No automatic production database migration.
 #   - Validation targets do not intentionally modify source files.
 #   - Installation and formatting targets may modify local files.
-#   - Cleanup is restricted to known Python cache artifacts.
+#   - Cleanup is restricted to approved Python cache artifacts.
+#   - Docker targets require explicit invocation.
+#   - Release validation does not publish or deploy artifacts.
+#
+# IMPORTANT
+#   This Makefile validates repository configuration and invokes project
+#   tooling. It does not replace application-level integration testing,
+#   production infrastructure validation or deployment approval.
+#
 # =============================================================================
 
 
@@ -51,25 +59,23 @@
 .ONESHELL:
 
 SHELL := /bin/bash
-.SHELLFLAGS := -eu -o pipefail -c
+.SHELLFLAGS := -Eeuo pipefail -c
 
 MAKEFLAGS += --no-builtin-rules
-
 
 # =============================================================================
 # 02. TOOL CONFIGURATION
 # =============================================================================
 
-NODE   ?= node
-NPM    ?= npm
+NODE ?= node
+NPM ?= npm
 PYTHON ?= python3
-PIP    ?= $(PYTHON) -m pip
-GIT    ?= git
+GIT ?= git
 DOCKER ?= docker
 
 PYTEST ?= $(PYTHON) -m pytest
-RUFF   ?= $(PYTHON) -m ruff
-MYPY   ?= $(PYTHON) -m mypy
+RUFF ?= $(PYTHON) -m ruff
+MYPY ?= $(PYTHON) -m mypy
 
 # Runtime requirements.
 
@@ -79,10 +85,14 @@ NPM_MIN_VERSION := 10.9.0
 PYTHON_MIN_MAJOR := 3
 PYTHON_MIN_MINOR := 12
 
+SUPPORTED_NODE_POLICY := ^22.19.0 || ^24.0.0 || >=26.0.0
+
 # Project identity.
 
 PROJECT_NAME := medorbits
 PROJECT_VERSION ?= 3.2.3
+
+export PROJECT_VERSION
 
 # Project manifests.
 
@@ -105,6 +115,8 @@ MYPY_CONFIG ?= pyproject.toml
 
 PYTHON_PACKAGE ?= src/python/medorbits
 
+PYTHON_PATHS ?= src/python tests scripts tools
+
 # Repository configuration.
 
 PROJECT_MANIFEST ?= project.manifest.json
@@ -114,10 +126,15 @@ REPAIR_CONFIG ?= repair-config.json
 
 DOCKERFILE ?= Dockerfile
 DOCKER_COMPOSE ?= docker-compose.yml
+DOCKER_SERVICE ?= app
 
 # Optional API package validation.
 
 CHECK_API ?= 1
+
+# Next.js configuration.
+
+NEXT_CONFIG ?= next.config.js
 
 # Test arguments.
 
@@ -132,6 +149,22 @@ BASE_URL ?= http://127.0.0.1:3000
 
 export BASE_URL
 
+# JSON and syntax scan exclusions.
+
+SCAN_EXCLUDES := \
+	.git \
+	node_modules \
+	.next \
+	dist \
+	build \
+	coverage \
+	.venv \
+	venv \
+	env \
+	__pycache__ \
+	.pytest_cache \
+	.ruff_cache \
+	.mypy_cache
 
 # =============================================================================
 # 03. PHONY TARGETS
@@ -145,7 +178,8 @@ export BASE_URL
 	check-runtime check-package check-api-package \
 	check-syntax check-json check-json-strict \
 	check-package-lock check-api-package-lock \
-	check-manifests check-references \
+	check-manifests check-references check-next-config \
+	dev build start build-standalone \
 	test test-node test-node-watch \
 	test-python test-collect test-fail-fast \
 	test-vitest test-vitest-watch test-vitest-coverage \
@@ -162,7 +196,8 @@ export BASE_URL
 	docker-validate docker-build docker-up docker-down \
 	docker-status docker-logs \
 	release-preview release-validate \
-	clean-cache clean-python-cache
+	clean-cache clean-python-cache \
+	_check-python-paths _check-tooling
 
 
 # =============================================================================
@@ -188,6 +223,12 @@ help: ## Display available development commands
 	printf '  make security\n'
 	printf '  make release-validate\n'
 
+	printf '\nNEXT.JS\n'
+	printf '  make dev\n'
+	printf '  make build\n'
+	printf '  make start\n'
+	printf '  make build-standalone\n'
+
 	printf '\nTESTING\n'
 	printf '  make test-node\n'
 	printf '  make test-python\n'
@@ -205,11 +246,10 @@ help: ## Display available development commands
 
 
 # =============================================================================
-# 05. ENVIRONMENT VALIDATION
+# 05. INTERNAL VALIDATION HELPERS
 # =============================================================================
 
-environment: ## Verify required development tools and versions
-
+_check-tooling:
 	for tool in "$(NODE)" "$(NPM)" "$(PYTHON)" "$(GIT)" make; do
 		if ! command -v "$$tool" >/dev/null 2>&1; then
 			echo "ERROR: Required tool not found: $$tool"
@@ -217,11 +257,42 @@ environment: ## Verify required development tools and versions
 		fi
 	done
 
-	$(NODE) -e '
+_check-python-paths:
+	python_paths=()
+
+	for path in $(PYTHON_PATHS); do
+		if [[ -d "$$path" ]]; then
+			python_paths+=("$$path")
+		elif [[ -f "$$path" ]]; then
+			python_paths+=("$$path")
+		else
+			echo "INFO: Python quality path not present: $$path"
+		fi
+	done
+
+	if [[ "$${#python_paths[@]}" -eq 0 ]]; then
+		echo "ERROR: No configured Python source paths exist."
+		exit 1
+	fi
+
+
+# =============================================================================
+# 06. ENVIRONMENT VALIDATION
+# =============================================================================
+
+environment: _check-tooling ## Verify required development tools and versions
+
+	$(NODE) --input-type=module -e '
 		const [nodeVersion, npmVersion] = process.argv.slice(1);
 
 		function parse(value) {
-			return value.replace(/^v/, "").split(".").map(Number);
+			const match = String(value).match(/^v?(\d+)\.(\d+)\.(\d+)/);
+
+			if (!match) {
+				throw new Error("Invalid runtime version: " + value);
+			}
+
+			return match.slice(1).map(Number);
 		}
 
 		function compare(actual, minimum) {
@@ -240,13 +311,14 @@ environment: ## Verify required development tools and versions
 		const npm = parse(npmVersion);
 
 		const supportedNode =
-			(node[0] === 22 && node[1] >= 19) ||
-			node[0] === 24 ||
-			node[0] >= 26;
+			(node[0] === 22 && compare(node, [22, 19, 0]) >= 0) ||
+			(node[0] === 24 && compare(node, [24, 0, 0]) >= 0) ||
+			(node[0] >= 26);
 
 		if (!supportedNode) {
 			throw new Error(
-				"Supported Node.js: ^22.19.0 || ^24.0.0 || >=26.0.0"
+				"Unsupported Node.js version: " + nodeVersion +
+				". Required: " + process.env.SUPPORTED_NODE_POLICY
 			);
 		}
 
@@ -255,11 +327,15 @@ environment: ## Verify required development tools and versions
 		}
 	' "$$($(NODE) --version)" "$$($(NPM) --version)"
 
+	SUPPORTED_NODE_POLICY="$(SUPPORTED_NODE_POLICY)" \
 	$(PYTHON) -c '
 import sys
 
 if sys.version_info < (3, 12):
-    raise SystemExit("Python >=3.12 required.")
+    raise SystemExit(
+        "Python >=3.12 required. Found: "
+        + sys.version.split()[0]
+    )
 '
 
 	printf '\nEnvironment validation passed.\n'
@@ -273,12 +349,13 @@ if sys.version_info < (3, 12):
 
 status: ## Show Git branch, working tree and latest commit
 	$(GIT) status --short --branch
+
 	printf '\nLatest commit:\n'
 	$(GIT) log -1 --oneline
 
 
 # =============================================================================
-# 06. PACKAGE VALIDATION
+# 07. PACKAGE VALIDATION
 # =============================================================================
 
 check-package: ## Validate root package manifest
@@ -291,28 +368,39 @@ check-package: ## Validate root package manifest
 	$(NODE) --input-type=module -e '
 		import fs from "node:fs";
 
-		const pkg = JSON.parse(
-			fs.readFileSync("$(PACKAGE_FILE)", "utf8")
-		);
+		const file = process.argv[1];
+		const pkg = JSON.parse(fs.readFileSync(file, "utf8"));
 
 		if (!pkg || Array.isArray(pkg) || typeof pkg !== "object") {
 			throw new Error("Invalid package.json root.");
 		}
 
-		if (!pkg.name || !pkg.version) {
-			throw new Error("Package name or version is missing.");
+		if (!pkg.name || typeof pkg.name !== "string") {
+			throw new Error("Package name is missing or invalid.");
 		}
 
-		if (pkg.version !== "$(PROJECT_VERSION)") {
-			throw new Error("Project version mismatch.");
+		if (!pkg.version || typeof pkg.version !== "string") {
+			throw new Error("Package version is missing or invalid.");
+		}
+
+		if (pkg.version !== process.env.PROJECT_VERSION) {
+			throw new Error(
+				"Project version mismatch. Expected " +
+				process.env.PROJECT_VERSION +
+				", found " + pkg.version
+			);
 		}
 
 		if (pkg.type !== "module") {
 			throw new Error("Expected ESM package configuration.");
 		}
 
+		if (!pkg.scripts || typeof pkg.scripts !== "object") {
+			throw new Error("Package scripts object is missing.");
+		}
+
 		console.log("Root package manifest is valid.");
-	'
+	' "$(PACKAGE_FILE)"
 
 
 check-runtime: environment check-package ## Validate runtime declarations
@@ -321,7 +409,7 @@ check-runtime: environment check-package ## Validate runtime declarations
 		import fs from "node:fs";
 
 		const pkg = JSON.parse(
-			fs.readFileSync("$(PACKAGE_FILE)", "utf8")
+			fs.readFileSync(process.argv[1], "utf8")
 		);
 
 		if (pkg.engines?.node !==
@@ -334,13 +422,13 @@ check-runtime: environment check-package ## Validate runtime declarations
 		}
 
 		console.log("Runtime declarations are valid.");
-	'
+	' "$(PACKAGE_FILE)"
 
 
 check-api-package: ## Validate separate API package when present
 
 	if [[ ! -f "$(API_PACKAGE_FILE)" ]]; then
-		echo "INFO: No separate API package manifest found."
+		echo "INFO: No separate API package found."
 		exit 0
 	fi
 
@@ -348,19 +436,23 @@ check-api-package: ## Validate separate API package when present
 		import fs from "node:fs";
 
 		const pkg = JSON.parse(
-			fs.readFileSync("$(API_PACKAGE_FILE)", "utf8")
+			fs.readFileSync(process.argv[1], "utf8")
 		);
 
 		if (!pkg || Array.isArray(pkg) || typeof pkg !== "object") {
 			throw new Error("Invalid API package manifest.");
 		}
 
+		if (!pkg.name || !pkg.version) {
+			throw new Error("API package name or version is missing.");
+		}
+
 		console.log("API package manifest is valid.");
-	'
+	' "$(API_PACKAGE_FILE)"
 
 
 # =============================================================================
-# 07. DEPENDENCY INSTALLATION
+# 08. DEPENDENCY INSTALLATION
 # =============================================================================
 
 install: ## Install root Node.js dependencies from lockfile
@@ -373,12 +465,13 @@ install: ## Install root Node.js dependencies from lockfile
 
 install-clean: ## Clean reinstall of root Node.js dependencies
 
+	test -f "$(PACKAGE_FILE)"
 	test -f "$(LOCK_FILE)"
 
 	$(NPM) ci
 
 
-install-api: ## Install separate API dependencies when configured
+install-api: ## Install separate API dependencies from lockfile
 
 	test -f "$(API_PACKAGE_FILE)" || {
 		echo "ERROR: API package manifest is missing."
@@ -398,7 +491,7 @@ install-python: ## Install Python runtime and development dependencies
 	test -f "$(REQUIREMENTS_FILE)"
 	test -f "$(REQUIREMENTS_DEV)"
 
-	$(PIP) install \
+	$(PYTHON) -m pip install \
 		-r "$(REQUIREMENTS_FILE)" \
 		-r "$(REQUIREMENTS_DEV)"
 
@@ -406,22 +499,26 @@ install-python: ## Install Python runtime and development dependencies
 install-python-dev: install-python ## Install complete Python development environment
 
 
-install-python-locked: ## Install Python runtime dependencies from lockfile
+install-python-locked: ## Install Python runtime dependencies from hash lockfile
 
 	test -f "$(PYTHON_LOCK)"
 
-	$(PIP) install --require-hashes -r "$(PYTHON_LOCK)"
+	$(PYTHON) -m pip install \
+		--require-hashes \
+		-r "$(PYTHON_LOCK)"
 
 
 install-python-dev-locked: ## Install complete Python development lockfile
 
 	test -f "$(PYTHON_DEV_LOCK)"
 
-	$(PIP) install --require-hashes -r "$(PYTHON_DEV_LOCK)"
+	$(PYTHON) -m pip install \
+		--require-hashes \
+		-r "$(PYTHON_DEV_LOCK)"
 
 
 # =============================================================================
-# 08. JAVASCRIPT SYNTAX VALIDATION
+# 09. JAVASCRIPT SYNTAX VALIDATION
 # =============================================================================
 
 check-syntax: ## Validate JavaScript and module syntax
@@ -440,6 +537,8 @@ check-syntax: ## Validate JavaScript and module syntax
 			"coverage",
 			".venv",
 			"venv",
+			"env",
+			"__pycache__",
 		]);
 
 		const extensions = new Set([
@@ -473,12 +572,18 @@ check-syntax: ## Validate JavaScript and module syntax
 
 		walk(".");
 
+		files.sort();
+
 		for (const file of files) {
 			const result = spawnSync(
 				process.execPath,
 				["--check", file],
 				{ stdio: "inherit" }
 			);
+
+			if (result.error) {
+				throw result.error;
+			}
 
 			if (result.status !== 0) {
 				process.exit(result.status ?? 1);
@@ -490,7 +595,7 @@ check-syntax: ## Validate JavaScript and module syntax
 
 
 # =============================================================================
-# 09. JSON VALIDATION
+# 10. JSON VALIDATION
 # =============================================================================
 
 check-json: ## Validate repository JSON files
@@ -507,10 +612,14 @@ excluded = {
     ".next",
     "dist",
     "build",
+    "coverage",
     ".venv",
     "venv",
-    "coverage",
+    "env",
     "__pycache__",
+    ".pytest_cache",
+    ".ruff_cache",
+    ".mypy_cache",
 }
 
 errors = []
@@ -524,9 +633,11 @@ for path in root.rglob("*.json"):
         continue
 
     try:
-        with path.open(encoding="utf-8") as file:
+        with path.open("r", encoding="utf-8") as file:
             json.load(file)
+
         count += 1
+
     except (json.JSONDecodeError, UnicodeDecodeError, OSError) as exc:
         errors.append((path.relative_to(root), str(exc)))
 
@@ -544,7 +655,7 @@ check-json-strict: check-json ## Run strict JSON validation
 
 
 # =============================================================================
-# 10. LOCKFILE VALIDATION
+# 11. LOCKFILE VALIDATION
 # =============================================================================
 
 check-package-lock: ## Validate root npm lockfile metadata
@@ -556,11 +667,11 @@ check-package-lock: ## Validate root npm lockfile metadata
 		import fs from "node:fs";
 
 		const pkg = JSON.parse(fs.readFileSync(
-			"$(PACKAGE_FILE)", "utf8"
+			process.argv[1], "utf8"
 		));
 
 		const lock = JSON.parse(fs.readFileSync(
-			"$(LOCK_FILE)", "utf8"
+			process.argv[2], "utf8"
 		));
 
 		if (![2, 3].includes(lock.lockfileVersion)) {
@@ -579,8 +690,8 @@ check-package-lock: ## Validate root npm lockfile metadata
 			}
 		}
 
-		console.log("Root npm lockfile is valid.");
-	'
+		console.log("Root npm lockfile metadata is valid.");
+	' "$(PACKAGE_FILE)" "$(LOCK_FILE)"
 
 
 check-api-package-lock: ## Validate API npm lockfile metadata
@@ -599,11 +710,11 @@ check-api-package-lock: ## Validate API npm lockfile metadata
 		import fs from "node:fs";
 
 		const pkg = JSON.parse(fs.readFileSync(
-			"$(API_PACKAGE_FILE)", "utf8"
+			process.argv[1], "utf8"
 		));
 
 		const lock = JSON.parse(fs.readFileSync(
-			"$(API_LOCK_FILE)", "utf8"
+			process.argv[2], "utf8"
 		));
 
 		if (![2, 3].includes(lock.lockfileVersion)) {
@@ -622,23 +733,30 @@ check-api-package-lock: ## Validate API npm lockfile metadata
 			}
 		}
 
-		console.log("API lockfile is valid.");
-	'
+		console.log("API npm lockfile metadata is valid.");
+	' "$(API_PACKAGE_FILE)" "$(API_LOCK_FILE)"
 
 
 # =============================================================================
-# 11. PROJECT MANIFESTS
+# 12. PROJECT MANIFESTS AND REFERENCES
 # =============================================================================
 
 check-manifests: ## Validate optional repository manifests
 
 	for file in "$(PROJECT_MANIFEST)" "$(REPAIR_CONFIG)"; do
 		if [[ -f "$$file" ]]; then
-			$(NODE) -e '
-				const fs = require("node:fs");
-				const value = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
+			$(NODE) --input-type=module -e '
+				import fs from "node:fs";
 
-				if (!value || Array.isArray(value) || typeof value !== "object") {
+				const value = JSON.parse(
+					fs.readFileSync(process.argv[1], "utf8")
+				);
+
+				if (
+					!value ||
+					Array.isArray(value) ||
+					typeof value !== "object"
+				) {
 					throw new Error("Expected JSON object.");
 				}
 			' "$$file"
@@ -655,11 +773,44 @@ check-references: ## Run repository reference validation
 	$(NPM) run validate:repository --if-present
 
 
+check-next-config: ## Validate Next.js configuration syntax
+
+	test -f "$(NEXT_CONFIG)"
+
+	$(NODE) --check "$(NEXT_CONFIG)"
+
+	echo "Next.js configuration syntax is valid."
+
+
 # =============================================================================
-# 12. NODE.JS TESTING
+# 13. NEXT.JS OPERATIONS
 # =============================================================================
 
-test: test-node ## Run Node.js tests
+dev: ## Start Next.js development server
+
+	$(NPM) exec -- next dev
+
+
+build: ## Create optimized Next.js production build
+
+	$(NPM) exec -- next build
+
+
+start: ## Start Next.js production server
+
+	$(NPM) exec -- next start
+
+
+build-standalone: ## Build Next.js using standalone output mode
+
+	NEXT_OUTPUT_MODE=standalone $(NPM) exec -- next build
+
+
+# =============================================================================
+# 14. NODE.JS TESTING
+# =============================================================================
+
+test: test-node ## Run Node.js native test runner
 
 
 test-node: ## Run Node.js native test runner
@@ -673,7 +824,7 @@ test-node-watch: ## Run Node.js tests in watch mode
 
 
 # =============================================================================
-# 13. PYTHON TESTING
+# 15. PYTHON TESTING
 # =============================================================================
 
 test-python: ## Run Python pytest suite
@@ -692,7 +843,7 @@ test-fail-fast: ## Stop Python tests after first failure
 
 
 # =============================================================================
-# 14. VITEST
+# 16. VITEST
 # =============================================================================
 
 test-vitest: ## Run Vitest unit and integration tests
@@ -711,7 +862,7 @@ test-vitest-coverage: ## Run Vitest with coverage
 
 
 # =============================================================================
-# 15. PLAYWRIGHT
+# 17. PLAYWRIGHT
 # =============================================================================
 
 test-e2e-list: ## List Playwright browser tests
@@ -719,7 +870,7 @@ test-e2e-list: ## List Playwright browser tests
 	$(NPM) exec -- playwright test --list $(PLAYWRIGHT_ARGS)
 
 
-test-e2e: ## Run Playwright E2E tests
+test-e2e: ## Run Playwright Chromium tests
 
 	$(NPM) exec -- playwright test --project=chromium $(PLAYWRIGHT_ARGS)
 
@@ -730,53 +881,48 @@ test-e2e-all: ## Run all configured Playwright browser projects
 
 
 # =============================================================================
-# 16. PYTHON QUALITY
+# 18. PYTHON QUALITY
 # =============================================================================
 
 lint: lint-python ## Alias for Python linting
 
 
-lint-python: ## Run Ruff lint checks
+lint-python: _check-python-paths ## Run Ruff lint checks
 
-	$(RUFF) check src/python tests scripts tools
-
-
-lint-python-fix: ## Apply Ruff automatic fixes
-
-	$(RUFF) check --fix src/python tests scripts tools
+	$(RUFF) check "$${python_paths[@]}"
 
 
-format-python: ## Format Python files
+lint-python-fix: _check-python-paths ## Apply Ruff automatic fixes
 
-	$(RUFF) format src/python tests scripts tools
+	$(RUFF) check --fix "$${python_paths[@]}"
 
 
-format-python-check: ## Verify Python formatting
+format-python: _check-python-paths ## Format Python files
 
-	$(RUFF) format --check src/python tests scripts tools
+	$(RUFF) format "$${python_paths[@]}"
+
+
+format-python-check: _check-python-paths ## Verify Python formatting
+
+	$(RUFF) format --check "$${python_paths[@]}"
 
 
 typecheck-python: ## Run MyPy using pyproject.toml
 
 	test -f "$(PYPROJECT_FILE)"
-
 	test -d "$(PYTHON_PACKAGE)"
 
 	$(MYPY) --config-file "$(MYPY_CONFIG)" "$(PYTHON_PACKAGE)"
 
 
-check-python: ## Run Python checks
-
-	$(RUFF) check src/python tests scripts tools
-	$(RUFF) format --check src/python tests scripts tools
-	$(MYPY) --config-file "$(MYPY_CONFIG)" "$(PYTHON_PACKAGE)"
+check-python: lint-python format-python-check typecheck-python ## Run Python checks
 
 
-quality: lint-python format-python-check typecheck-python ## Run Python quality checks
+quality: check-python ## Run complete Python quality checks
 
 
 # =============================================================================
-# 17. DEPENDENCY VALIDATION
+# 19. DEPENDENCY VALIDATION
 # =============================================================================
 
 check-dependencies: ## Inspect root npm dependencies
@@ -796,14 +942,16 @@ check-api-dependencies: ## Inspect separate API dependencies
 
 check-python-dependencies: ## Check Python dependency consistency
 
-	$(PIP) check
+	$(PYTHON) -m pip check
 
 
 # =============================================================================
-# 18. SECURITY AUDITING
+# 20. SECURITY AUDITING
 # =============================================================================
 
 audit-npm: ## Audit root npm dependencies
+
+	test -f "$(LOCK_FILE)"
 
 	$(NPM) audit --audit-level=high
 
@@ -815,6 +963,8 @@ audit-api: ## Audit separate API dependencies
 		exit 0
 	fi
 
+	test -f "$(API_LOCK_FILE)"
+
 	$(NPM) --prefix api audit --audit-level=high
 
 
@@ -822,15 +972,18 @@ audit-python: ## Audit Python dependencies
 
 	if [[ -f "$(PYTHON_LOCK)" ]]; then
 		$(PYTHON) -m pip_audit -r "$(PYTHON_LOCK)"
-	else
+	elif [[ -f "$(REQUIREMENTS_FILE)" ]]; then
 		$(PYTHON) -m pip_audit -r "$(REQUIREMENTS_FILE)"
+	else
+		echo "ERROR: No Python dependency input found."
+		exit 1
 	fi
 
 
 security: audit-npm audit-python ## Audit npm and Python dependencies
 
 
-security-all: security ## Run all available security audits
+security-all: security ## Run all configured dependency audits
 
 	if [[ "$(CHECK_API)" == "1" && -f "$(API_PACKAGE_FILE)" ]]; then
 		$(MAKE) audit-api
@@ -838,27 +991,34 @@ security-all: security ## Run all available security audits
 
 
 # =============================================================================
-# 19. UNIFIED VALIDATION
+# 21. UNIFIED VALIDATION
 # =============================================================================
 
-check: check-runtime check-package-lock check-syntax check-json \
-       check-manifests test-node ## Run baseline validation
+check: \
+	check-runtime \
+	check-package-lock \
+	check-syntax \
+	check-json \
+	check-manifests \
+	check-next-config \
+	check-references \
+	test-node ## Run baseline validation
 
 
 check-all: check quality check-python-dependencies ## Run comprehensive checks
 
 
-check-strict: check-all test-python ## Run strict validation
+check-strict: check-all test-python test-vitest ## Run strict validation
 
 
-validate: check-all ## Alias for comprehensive validation
+validate: check-all ## Alias for comprehensive checks
 
 
 validate-strict: check-strict ## Alias for strict validation
 
 
 # =============================================================================
-# 20. GIT INTEGRITY
+# 22. GIT INTEGRITY
 # =============================================================================
 
 conflicts: ## Detect unresolved Git index conflicts
@@ -897,17 +1057,22 @@ conflict-markers: ## Scan tracked files for conflict markers
 
 
 # =============================================================================
-# 21. DOCKER VALIDATION AND BUILD
+# 23. DOCKER VALIDATION AND OPERATIONS
 # =============================================================================
 
 docker-validate: ## Validate Docker Compose configuration
 
-	command -v "$(DOCKER)" >/dev/null
+	command -v "$(DOCKER)" >/dev/null 2>&1 || {
+		echo "ERROR: Docker executable not found."
+		exit 1
+	}
 
 	test -f "$(DOCKERFILE)"
 	test -f "$(DOCKER_COMPOSE)"
 
 	$(DOCKER) compose -f "$(DOCKER_COMPOSE)" config --quiet
+
+	echo "Docker Compose configuration is valid."
 
 
 docker-build: docker-validate ## Build production Docker image
@@ -915,7 +1080,7 @@ docker-build: docker-validate ## Build production Docker image
 	$(DOCKER) compose -f "$(DOCKER_COMPOSE)" build
 
 
-docker-up: docker-validate ## Build and start application
+docker-up: docker-validate ## Build and start application containers
 
 	$(DOCKER) compose -f "$(DOCKER_COMPOSE)" up -d --build
 
@@ -932,11 +1097,11 @@ docker-status: ## Display Docker application status
 
 docker-logs: ## Follow application logs
 
-	$(DOCKER) compose -f "$(DOCKER_COMPOSE)" logs -f app
+	$(DOCKER) compose -f "$(DOCKER_COMPOSE)" logs -f "$(DOCKER_SERVICE)"
 
 
 # =============================================================================
-# 22. RELEASE READINESS
+# 24. RELEASE READINESS
 # =============================================================================
 
 release-preview: ## Display release information without modifying files
@@ -955,10 +1120,15 @@ release-preview: ## Display release information without modifying files
 	echo
 	echo "Package version:"
 
-	$(NODE) -e '
-		const pkg = require("./package.json");
+	$(NODE) --input-type=module -e '
+		import fs from "node:fs";
+
+		const pkg = JSON.parse(
+			fs.readFileSync(process.argv[1], "utf8")
+		);
+
 		console.log(pkg.version);
-	'
+	' "$(PACKAGE_FILE)"
 
 	echo
 	echo "Recent tags:"
@@ -972,19 +1142,28 @@ release-preview: ## Display release information without modifying files
 	echo
 
 
-release-validate: check-strict check-package-lock check-runtime conflicts ## Validate release readiness
+release-validate: \
+	check-strict \
+	check-package-lock \
+	check-runtime \
+	conflicts \
+	conflict-markers \
+	security-all ## Run release readiness validation
 
 	if [[ "$(CHECK_API)" == "1" && -f "$(API_PACKAGE_FILE)" ]]; then
+		$(MAKE) check-api-package
 		$(MAKE) check-api-package-lock
+		$(MAKE) check-api-dependencies
 	fi
 
+	echo
 	echo "Release validation completed."
 	echo "Review version, dependencies, release notes and working tree."
-	echo "No commit, push, tag or deployment was performed."
+	echo "No commit, push, tag, migration, publication or deployment was performed."
 
 
 # =============================================================================
-# 23. SAFE CACHE CLEANUP
+# 25. SAFE CACHE CLEANUP
 # =============================================================================
 
 clean-cache: clean-python-cache ## Remove approved Python cache artifacts
@@ -1009,6 +1188,9 @@ excluded = {
     "uploads",
     "backups",
     "vendor",
+    ".next",
+    "dist",
+    "build",
 }
 
 cache_names = {

@@ -1,0 +1,198 @@
+{
+  "$schema": "../../../../schemas/fee-manifest.schema.json",
+  "version": "3.2.2",
+  "manifest_id": "MO-FEES-MEDICAL-PG-NEET-PG-MANIFEST-001",
+  "policy": "MO-FEES-MEDICAL-PG-NEET-PG-MANIFEST-POLICY-001",
+  "project": "MedOrbits Global",
+  "project_version": "4.1.0",
+  "name": "NEET PG Fee Dataset",
+  "description": "Central manifest for NEET PG postgraduate medical counselling charges, financial eligibility, fee-related thresholds and institution-wise financial information.",
+  "category": "medical",
+  "level": "postgraduate",
+  "examination": "NEET_PG",
+  "data_type": "fees",
+  "data_root": "data/fees/medical/pg/neet-pg",
+  "schema_root": "data/schemas",
+  "timezone": "Asia/Kolkata",
+  "currency": "INR",
+  "status": "active",
+  "verification_status": "pending",
+  "last_updated": null,
+  "academic_years": [
+    {
+      "year": "2025-26",
+      "status": "historical",
+      "directory": "2025-26",
+      "datasets": [
+        {
+          "id": "counselling",
+          "file": "counselling.json",
+          "path": "data/fees/medical/pg/neet-pg/2025-26/counselling.json",
+          "schema": "data/schemas/neet-pg-fee-counselling.schema.json",
+          "required": true
+        },
+        {
+          "id": "cutoffs",
+          "file": "cutoffs.json",
+          "path": "data/fees/medical/pg/neet-pg/2025-26/cutoffs.json",
+          "schema": "data/schemas/neet-pg-fee-cutoffs.schema.json",
+          "required": true
+        },
+        {
+          "id": "eligibility",
+          "file": "eligibility.json",
+          "path": "data/fees/medical/pg/neet-pg/2025-26/eligibility.json",
+          "schema": "data/schemas/neet-pg-fee-eligibility.schema.json",
+          "required": true
+        },
+        {
+          "id": "seat-matrix",
+          "file": "seat-matrix.json",
+          "path": "data/fees/medical/pg/neet-pg/2025-26/seat-matrix.json",
+          "schema": "data/schemas/neet-pg-fee-seat-matrix.schema.json",
+          "required": true
+        }
+      ]
+    },
+    {
+      "year": "2026-27",
+      "status": "current_cycle",
+      "directory": "2026-27",
+      "datasets": [
+        {
+          "id": "counselling",
+          "file": "counselling.json",
+          "path": "data/fees/medical/pg/neet-pg/2026-27/counselling.json",
+          "schema": "data/schemas/neet-pg-fee-counselling.schema.json",
+          "required": true
+        },
+        {
+          "id": "cutoffs",
+          "file": "cutoffs.json",
+          "path": "data/fees/medical/pg/neet-pg/2026-27/cutoffs.json",
+          "schema": "data/schemas/neet-pg-fee-cutoffs.schema.json",
+          "required": true
+        },
+        {
+          "id": "eligibility",
+          "file": "eligibility.json",
+          "path": "data/fees/medical/pg/neet-pg/2026-27/eligibility.json",
+          "schema": "data/schemas/neet-pg-fee-eligibility.schema.json",
+          "required": true
+        },
+        {
+          "id": "seat-matrix",
+          "file": "seat-matrix.json",
+          "path": "data/fees/medical/pg/neet-pg/2026-27/seat-matrix.json",
+          "schema": "data/schemas/neet-pg-fee-seat-matrix.schema.json",
+          "required": true
+        }
+      ]
+    }
+  ],
+  "datasets": [
+    {
+      "id": "counselling",
+      "file": "counselling.json",
+      "schema": "data/schemas/neet-pg-fee-counselling.schema.json",
+      "description": "Counselling registration fees, security deposits, admission deposits, payment conditions, refunds and forfeiture rules."
+    },
+    {
+      "id": "cutoffs",
+      "file": "cutoffs.json",
+      "schema": "data/schemas/neet-pg-fee-cutoffs.schema.json",
+      "description": "Verified monetary thresholds, income limits and financial eligibility cutoffs. NEET PG qualifying cutoffs and admission ranks are excluded."
+    },
+    {
+      "id": "eligibility",
+      "file": "eligibility.json",
+      "schema": "data/schemas/neet-pg-fee-eligibility.schema.json",
+      "description": "Eligibility for fee concessions, scholarships, financial assistance, reimbursements and exemptions."
+    },
+    {
+      "id": "seat-matrix",
+      "file": "seat-matrix.json",
+      "schema": "data/schemas/neet-pg-fee-seat-matrix.schema.json",
+      "description": "Institution-wise, programme-wise, quota-wise and category-wise financial information associated with NEET PG seats."
+    }
+  ],
+  "supported_courses": [
+    "MD",
+    "MS",
+    "PG_DIPLOMA",
+    "DNB",
+    "OTHER"
+  ],
+  "supported_quotas": [
+    "ALL_INDIA_QUOTA",
+    "CENTRAL_UNIVERSITY",
+    "DEEMED_UNIVERSITY",
+    "STATE_QUOTA",
+    "PRIVATE_COLLEGE",
+    "INSTITUTIONAL_QUOTA",
+    "NRI_QUOTA",
+    "OTHER"
+  ],
+  "supported_categories": [
+    "GENERAL",
+    "EWS",
+    "OBC_NCL",
+    "SC",
+    "ST",
+    "PWD",
+    "STATE_CATEGORY",
+    "NRI",
+    "OTHER"
+  ],
+  "data_relationships": {
+    "education_root": "data/education/medical/pg/neet-pg",
+    "education_counselling": "data/education/medical/pg/neet-pg/2026-27/counselling.json",
+    "education_cutoffs": "data/education/medical/pg/neet-pg/2026-27/cutoffs.json",
+    "education_eligibility": "data/education/medical/pg/neet-pg/2026-27/eligibility.json",
+    "education_seat_matrix": "data/education/medical/pg/neet-pg/2026-27/seat-matrix.json"
+  },
+  "source_policy": {
+    "official_sources_required": true,
+    "primary_documents_required": true,
+    "academic_year_verification_required": true,
+    "authority_verification_required": true,
+    "institution_verification_required": true,
+    "quota_verification_required": true,
+    "category_verification_required": true,
+    "preserve_source_urls": true,
+    "preserve_document_checksums": true,
+    "preserve_revision_history": true,
+    "third_party_sources_as_primary": false
+  },
+  "publication_policy": {
+    "default_visibility": "unpublished",
+    "manual_review_required": true,
+    "verification_required": true,
+    "allow_unverified_publication": false,
+    "allow_fabricated_data": false,
+    "allow_invented_fee_amounts": false,
+    "allow_invented_cutoffs": false,
+    "allow_invented_income_thresholds": false,
+    "allow_invented_refund_rules": false,
+    "allow_invented_seat_counts": false
+  },
+  "validation": {
+    "require_all_datasets": true,
+    "require_all_academic_years": true,
+    "require_schema_validation": true,
+    "require_json_validation": true,
+    "require_unique_dataset_ids": true,
+    "require_unique_dataset_paths": true,
+    "require_academic_year_consistency": true,
+    "require_currency_consistency": true,
+    "require_source_verification": true,
+    "require_integrity_checks": true
+  },
+  "integrity": {
+    "algorithm": "SHA-256",
+    "checksum": null,
+    "revision": 1,
+    "previous_revision": null,
+    "last_verified_at": null
+  }
+}

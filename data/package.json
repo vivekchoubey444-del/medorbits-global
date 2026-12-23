@@ -1,8 +1,9 @@
 {
+  "$schema": "https://json.schemastore.org/package.json",
   "name": "medorbits-data",
   "version": "3.2.2",
   "private": true,
-  "license": "MIT",
+  "license": "UNLICENSED",
   "description": "MedOrbits Global centralized educational, medical admission, counselling, institutional, financial, reference and historical data registry.",
   "engines": {
     "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
@@ -30,6 +31,7 @@
     "admissions/",
     "fees/",
     "archive/",
+    "scripts/",
     "index.js",
     "README.md"
   ],
@@ -42,9 +44,15 @@
     "check:datasets": "node scripts/validate-datasets.js",
     "check:academic-years": "node scripts/validate-academic-years.js",
     "check:integrity": "node scripts/validate-integrity.js",
+    "check:financial-data": "node scripts/validate-financial-data.js",
+    "check:data-separation": "node scripts/validate-data-separation.js",
     "check:format": "prettier --check \"**/*.json\"",
     "format": "prettier --write \"**/*.json\"",
-    "validate": "npm run check:runtime && npm run check:json && npm run check:schemas && npm run check:manifest && npm run check:references && npm run check:datasets && npm run check:academic-years && npm run check:integrity",
+    "validate:core": "npm run check:runtime && npm run check:json && npm run check:schemas && npm run check:manifest",
+    "validate:references": "npm run check:references && npm run check:datasets",
+    "validate:governance": "npm run check:academic-years && npm run check:financial-data && npm run check:data-separation",
+    "validate:integrity": "npm run check:integrity",
+    "validate": "npm run validate:core && npm run validate:references && npm run validate:governance && npm run validate:integrity",
     "test": "npm run validate",
     "ci": "npm test && npm run check:format"
   },
@@ -54,15 +62,64 @@
     "prettier": "^3.5.3"
   },
   "medorbits": {
+    "project": "MedOrbits Global",
+    "domain": "https://medorbits.in",
     "manifest": "./manifest.json",
     "schemaRegistry": "./schemas/manifest.json",
-    "academicYear": "2026-2027",
+    "academicYear": "2026-27",
     "dataFormat": "json",
     "schemaStandard": "JSON Schema Draft 2020-12",
     "database": {
       "canonical": "PostgreSQL",
       "dataFiles": "JSON",
       "databaseCredentialsInDataFiles": false
+    },
+    "dataRoots": {
+      "education": "./education/",
+      "admissions": "./admissions/",
+      "fees": "./fees/",
+      "reference": "./reference/",
+      "sources": "./sources/",
+      "archive": "./archive/"
+    },
+    "academicYears": {
+      "current": "2026-27",
+      "historical": [
+        "2025-26"
+      ],
+      "preserveHistoricalRecords": true,
+      "allowCrossYearOverwrite": false
+    },
+    "feeRegistry": {
+      "current": "./fees/current.json",
+      "supportedCategories": [
+        "medical",
+        "engineering",
+        "law",
+        "management"
+      ],
+      "supportedLevels": [
+        "ug",
+        "pg"
+      ],
+      "supportedDatasets": [
+        "counselling",
+        "cutoffs",
+        "eligibility",
+        "important-dates",
+        "official-notifications",
+        "seat-matrix"
+      ],
+      "currency": "INR",
+      "timezone": "Asia/Kolkata",
+      "requireOfficialFinancialSources": true,
+      "requireInstitutionIdentification": true,
+      "requireProgrammeIdentification": true,
+      "requireAcademicYearIdentification": true,
+      "requireFeeVerification": true,
+      "separateEducationAndFeeData": true,
+      "prohibitInventedFeeAmounts": true,
+      "prohibitInventedSeatCounts": true
     },
     "governance": {
       "policyId": "MO-DATA-PACKAGE-001",
@@ -72,7 +129,10 @@
       "requireChangeAudit": true,
       "preserveHistoricalRecords": true,
       "allowUnverifiedPublication": false,
-      "allowAutomaticProductionPublication": false
+      "allowAutomaticProductionPublication": false,
+      "requireSourceTraceability": true,
+      "requireAcademicYearConsistency": true,
+      "requireDatasetOwnership": true
     },
     "validation": {
       "strictJson": true,
@@ -84,16 +144,22 @@
       "validateInstitutionReferences": true,
       "validateStatusCodes": true,
       "validateChecksums": true,
+      "validateFinancialData": true,
+      "validateEducationFeeSeparation": true,
       "failOnMissingRequiredFiles": true,
       "failOnDuplicateDatasetIds": true,
-      "failOnUnresolvedReferences": true
+      "failOnUnresolvedReferences": true,
+      "failOnInvalidAcademicYear": true,
+      "failOnUnverifiedPublishedAmounts": true
     },
     "security": {
       "allowRemoteSchemaResolution": false,
       "allowDynamicCodeExecution": false,
       "allowUntrustedSchemaRegistration": false,
       "allowPublicPersonalData": false,
-      "requirePrivateDocumentStorage": true
+      "requirePrivateDocumentStorage": true,
+      "requireCredentialSeparation": true,
+      "requireChecksumVerification": true
     }
   }
 }

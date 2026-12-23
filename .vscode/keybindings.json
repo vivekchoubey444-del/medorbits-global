@@ -78,5 +78,183 @@
   {
     "key": "ctrl+shift+alt+o",
     "command": "workbench.action.files.openFolder"
+  },
+  {
+    "key": "ctrl+shift+alt+i",
+    "command": "workbench.action.tasks.runTask",
+    "args": "MedOrbits: Install Dependencies"
+  },
+  {
+    "key": "ctrl+shift+alt+b",
+    "command": "workbench.action.tasks.runTask",
+    "args": "MedOrbits: Production Build"
+  },
+  {
+    "key": "ctrl+shift+alt+y",
+    "command": "workbench.action.tasks.runTask",
+    "args": "MedOrbits: Type Check"
+  },
+  {
+    "key": "ctrl+shift+alt+u",
+    "command": "workbench.action.tasks.runTask",
+    "args": "MedOrbits: Unit Tests"
+  },
+  {
+    "key": "ctrl+shift+alt+w",
+    "command": "workbench.action.tasks.runTask",
+    "args": "MedOrbits: Workflow Validation"
+  },
+  {
+    "key": "ctrl+shift+alt+s",
+    "command": "workbench.action.tasks.runTask",
+    "args": "MedOrbits: Dependency Audit"
+  },
+  {
+    "key": "ctrl+shift+alt+h",
+    "command": "workbench.action.tasks.runTask",
+    "args": "MedOrbits: HTML Validation"
+  },
+  {
+    "key": "ctrl+shift+alt+k",
+    "command": "workbench.action.tasks.runTask",
+    "args": "MedOrbits: Database Validation"
+  },
+  {
+    "key": "ctrl+shift+alt+2",
+    "command": "workbench.action.tasks.runTask",
+    "args": "MedOrbits: API Tests"
+  },
+  {
+    "key": "ctrl+shift+alt+3",
+    "command": "workbench.action.tasks.runTask",
+    "args": "MedOrbits: End-to-End Tests"
+  },
+  {
+    "key": "ctrl+shift+alt+4",
+    "command": "workbench.action.tasks.runTask",
+    "args": "MedOrbits: Accessibility Audit"
+  },
+  {
+    "key": "ctrl+shift+alt+5",
+    "command": "workbench.action.tasks.runTask",
+    "args": "MedOrbits: Performance Audit"
+  },
+  {
+    "key": "ctrl+shift+alt+6",
+    "command": "workbench.action.tasks.runTask",
+    "args": "MedOrbits: Release Readiness"
+  },
+  {
+    "key": "ctrl+shift+alt+7",
+    "command": "workbench.action.tasks.runTask",
+    "args": "MedOrbits: Clean Build"
+  },
+  {
+    "key": "ctrl+shift+alt+8",
+    "command": "workbench.action.tasks.runTask",
+    "args": "MedOrbits: Full Security Scan"
+  },
+  {
+    "key": "ctrl+shift+alt+9",
+    "command": "workbench.action.tasks.runTask",
+    "args": "MedOrbits: JSON Schema Validation"
+  },
+  {
+    "key": "ctrl+shift+alt+0",
+    "command": "workbench.action.tasks.runTask",
+    "args": "MedOrbits: Full CI Pipeline"
+  },
+  {
+    "key": "ctrl+shift+alt+enter",
+    "command": "workbench.action.terminal.new"
+  },
+  {
+    "key": "ctrl+shift+alt+backspace",
+    "command": "workbench.action.terminal.kill"
+  },
+  {
+    "key": "ctrl+shift+alt+left",
+    "command": "workbench.action.navigateBack"
+  },
+  {
+    "key": "ctrl+shift+alt+right",
+    "command": "workbench.action.navigateForward"
+  },
+  {
+    "key": "ctrl+shift+alt+up",
+    "command": "workbench.action.navigateToLastEditLocation"
+  },
+  {
+    "key": "ctrl+shift+alt+down",
+    "command": "workbench.action.gotoSymbol"
+  },
+  {
+    "key": "ctrl+shift+alt+z",
+    "command": "workbench.action.toggleZenMode"
+  },
+  {
+    "key": "ctrl+shift+alt+.",
+    "command": "editor.action.formatDocument",
+    "when": "editorTextFocus && !editorReadonly"
+  },
+  {
+    "key": "ctrl+shift+alt+,",
+    "command": "editor.action.organizeImports",
+    "when": "editorTextFocus && !editorReadonly && editorLangId == 'typescript'"
+  },
+  {
+    "key": "ctrl+shift+alt+;",
+    "command": "editor.action.quickFix",
+    "when": "editorHasCodeActionsProvider && editorTextFocus && !editorReadonly"
+  },
+  {
+    "key": "ctrl+shift+alt+/",
+    "command": "editor.action.commentLine",
+    "when": "editorTextFocus && !editorReadonly"
+  },
+  {
+    "key": "ctrl+shift+alt+\\",
+    "command": "editor.action.blockComment",
+    "when": "editorTextFocus && !editorReadonly"
+  },
+  {
+    "key": "ctrl+shift+alt+f12",
+    "command": "editor.action.goToReferences",
+    "when": "editorHasReferenceProvider && editorTextFocus"
+  },
+  {
+    "key": "ctrl+shift+alt+f11",
+    "command": "editor.action.revealDefinition",
+    "when": "editorHasDefinitionProvider && editorTextFocus"
+  },
+  {
+    "key": "ctrl+shift+alt+f10",
+    "command": "editor.action.rename",
+    "when": "editorHasRenameProvider && editorTextFocus"
+  },
+  {
+    "key": "ctrl+shift+alt+f9",
+    "command": "workbench.action.debug.start",
+    "when": "debuggersAvailable"
+  },
+  {
+    "key": "ctrl+shift+alt+f8",
+    "command": "workbench.action.debug.stop",
+    "when": "inDebugMode"
+  },
+  {
+    "key": "ctrl+shift+alt+f7",
+    "command": "workbench.action.debug.continue",
+    "when": "inDebugMode"
+  },
+  {
+    "key": "ctrl+shift+alt+f6",
+    "command": "workbench.action.debug.stepOver",
+    "when": "inDebugMode"
+  },
+  {
+    "key": "ctrl+shift+alt+f5",
+    "command": "workbench.action.debug.stepInto",
+    "when": "inDebugMode"
   }
 ]

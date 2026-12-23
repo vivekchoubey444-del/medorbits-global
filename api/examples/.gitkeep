@@ -1,1 +1,6 @@
-This directory stores API usage examples, sample requests and responses, endpoint demonstrations, authentication examples, integration scenarios, and reusable reference implementations to support API development, testing, documentation, and third-party integrations.
+# This directory contains example API requests and responses for MedOrbits Global.
+# Examples cover authentication, users, education, admissions, applications,
+# documents, payments, scholarships, careers, recruitment, notifications,
+# integrations, API errors, pagination, filtering, and data validation.
+# All examples must follow approved API contracts and JSON Schema definitions.
+# Use synthetic data only; never include production credentials or personal information.

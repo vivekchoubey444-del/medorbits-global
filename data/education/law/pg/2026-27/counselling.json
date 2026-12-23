@@ -1,0 +1,456 @@
+{
+  "$schema": "../../../../../schemas/law-pg-counselling.schema.json",
+  "version": "2.0.0",
+  "metadata": {
+    "dataset_id": "LAW-PG-COUNSELLING-2026-27",
+    "project": "MedOrbits Global",
+    "category": "law",
+    "level": "postgraduate",
+    "academic_year": "2026-27",
+    "status": "current_cycle",
+    "verification_status": "pending",
+    "last_updated": null,
+    "timezone": "Asia/Kolkata",
+    "language": "en",
+    "description": "Postgraduate law admission counselling processes, registration, choice filling, seat allocation, document verification and reporting information for Indian universities and law institutions."
+  },
+  "supported_courses": [
+    "LLM",
+    "LLM_SPECIALISATION",
+    "POSTGRADUATE_DIPLOMA_LAW",
+    "OTHER"
+  ],
+  "entrance_examinations": [
+    "CLAT_PG",
+    "AILET_PG",
+    "CUET_PG",
+    "SLAT",
+    "LSAT_INDIA",
+    "MH_CET_LAW",
+    "UNIVERSITY_ENTRANCE_EXAM",
+    "INSTITUTIONAL_EXAM",
+    "MERIT_BASED",
+    "OTHER"
+  ],
+  "counselling_authorities": [
+    {
+      "authority_id": "CNLU_CONSORTIUM",
+      "name": "Consortium of National Law Universities",
+      "official_url": "https://consortiumofnlus.ac.in",
+      "scope": "CLAT-based admissions to participating universities and programmes where applicable.",
+      "verification_status": "pending"
+    },
+    {
+      "authority_id": "NLSIU",
+      "name": "National Law School of India University",
+      "official_url": "https://www.nls.ac.in",
+      "scope": "University-specific postgraduate law admissions.",
+      "verification_status": "pending"
+    },
+    {
+      "authority_id": "NLU_DELHI",
+      "name": "National Law University Delhi",
+      "official_url": "https://nationallawuniversitydelhi.in",
+      "scope": "AILET-based and university-specific postgraduate law admissions.",
+      "verification_status": "pending"
+    },
+    {
+      "authority_id": "NTA",
+      "name": "National Testing Agency",
+      "official_url": "https://exams.nta.ac.in",
+      "scope": "CUET-PG examination and result information; university admission processes remain separately administered.",
+      "verification_status": "pending"
+    },
+    {
+      "authority_id": "STATE_AUTHORITIES",
+      "name": "State Law Admission and Counselling Authorities",
+      "official_url": null,
+      "scope": "State-level postgraduate law admission processes where applicable.",
+      "verification_status": "pending"
+    },
+    {
+      "authority_id": "UNIVERSITY_AUTHORITIES",
+      "name": "University and Institutional Admission Authorities",
+      "official_url": null,
+      "scope": "University-specific entrance, merit, counselling and admission processes.",
+      "verification_status": "pending"
+    }
+  ],
+  "counselling_systems": [
+    {
+      "system_id": "CLAT_PG_ADMISSION",
+      "name": "CLAT PG Admission Process",
+      "entrance_examination": "CLAT_PG",
+      "authority": "CNLU_CONSORTIUM",
+      "applicable_courses": [
+        "LLM",
+        "LLM_SPECIALISATION"
+      ],
+      "applicable_institutions": [
+        "PARTICIPATING_NLUS"
+      ],
+      "official_url": "https://consortiumofnlus.ac.in",
+      "registration_required": null,
+      "centralised_counselling": null,
+      "choice_filling_required": null,
+      "seat_allocation": null,
+      "rounds": [],
+      "important_dates": [],
+      "fees": [],
+      "documents": [],
+      "verification_status": "pending",
+      "notes": [
+        "Verify the official CLAT PG 2026 admission notification and participating institution list.",
+        "Participating university admission rules and programme availability must be checked individually.",
+        "Do not assume that every postgraduate programme at every NLU participates in the same process."
+      ]
+    },
+    {
+      "system_id": "AILET_PG_ADMISSION",
+      "name": "AILET PG Admission Process",
+      "entrance_examination": "AILET_PG",
+      "authority": "NLU_DELHI",
+      "applicable_courses": [
+        "LLM",
+        "LLM_SPECIALISATION"
+      ],
+      "applicable_institutions": [
+        "NATIONAL_LAW_UNIVERSITY_DELHI"
+      ],
+      "official_url": "https://nationallawuniversitydelhi.in",
+      "registration_required": null,
+      "centralised_counselling": false,
+      "choice_filling_required": null,
+      "seat_allocation": null,
+      "rounds": [],
+      "important_dates": [],
+      "fees": [],
+      "documents": [],
+      "verification_status": "pending",
+      "notes": [
+        "Maintain AILET PG admission separately from CLAT PG counselling.",
+        "Verify the university's official admission and merit-list notifications.",
+        "Record category-wise and programme-wise admission conditions from the official prospectus."
+      ]
+    },
+    {
+      "system_id": "CUET_PG_ADMISSION",
+      "name": "CUET PG University Admission Process",
+      "entrance_examination": "CUET_PG",
+      "authority": "UNIVERSITY_AUTHORITIES",
+      "applicable_courses": [
+        "LLM",
+        "LLM_SPECIALISATION",
+        "POSTGRADUATE_DIPLOMA_LAW",
+        "OTHER"
+      ],
+      "applicable_institutions": [
+        "PARTICIPATING_UNIVERSITIES"
+      ],
+      "official_url": "https://exams.nta.ac.in",
+      "registration_required": null,
+      "centralised_counselling": false,
+      "choice_filling_required": null,
+      "seat_allocation": null,
+      "rounds": [],
+      "important_dates": [],
+      "fees": [],
+      "documents": [],
+      "verification_status": "pending",
+      "notes": [
+        "NTA conducts the examination; participating universities administer their own admission processes.",
+        "Do not treat a CUET PG scorecard as a central university seat allotment.",
+        "Verify programme mapping, accepted paper codes and university-specific eligibility."
+      ]
+    },
+    {
+      "system_id": "STATE_LAW_ADMISSION",
+      "name": "State Postgraduate Law Admission",
+      "entrance_examination": "OTHER",
+      "authority": "STATE_AUTHORITIES",
+      "applicable_courses": [
+        "LLM",
+        "LLM_SPECIALISATION",
+        "POSTGRADUATE_DIPLOMA_LAW",
+        "OTHER"
+      ],
+      "applicable_institutions": [
+        "STATE_UNIVERSITIES",
+        "STATE_LAW_COLLEGES",
+        "OTHER_PARTICIPATING_INSTITUTIONS"
+      ],
+      "official_url": null,
+      "registration_required": null,
+      "centralised_counselling": null,
+      "choice_filling_required": null,
+      "seat_allocation": null,
+      "rounds": [],
+      "important_dates": [],
+      "fees": [],
+      "documents": [],
+      "verification_status": "pending",
+      "notes": [
+        "Maintain independent records for each state and admission authority.",
+        "Verify state domicile, reservation and qualifying examination conditions.",
+        "Do not infer a common national state-level counselling process."
+      ]
+    },
+    {
+      "system_id": "INSTITUTIONAL_LAW_ADMISSION",
+      "name": "Institutional Postgraduate Law Admission",
+      "entrance_examination": "INSTITUTIONAL_EXAM",
+      "authority": "UNIVERSITY_AUTHORITIES",
+      "applicable_courses": [
+        "LLM",
+        "LLM_SPECIALISATION",
+        "POSTGRADUATE_DIPLOMA_LAW",
+        "OTHER"
+      ],
+      "applicable_institutions": [
+        "CENTRAL_UNIVERSITIES",
+        "STATE_UNIVERSITIES",
+        "PRIVATE_UNIVERSITIES",
+        "DEEMED_UNIVERSITIES",
+        "OTHER_INSTITUTIONS"
+      ],
+      "official_url": null,
+      "registration_required": null,
+      "centralised_counselling": false,
+      "choice_filling_required": null,
+      "seat_allocation": null,
+      "rounds": [],
+      "important_dates": [],
+      "fees": [],
+      "documents": [],
+      "verification_status": "pending",
+      "notes": [
+        "University-specific admission rules must be maintained independently.",
+        "Admission may be entrance-based, merit-based or based on another officially notified process.",
+        "Verify course specialisation, campus, intake and admission authority."
+      ]
+    }
+  ],
+  "counselling_rounds": [],
+  "registration": {
+    "registration_required": null,
+    "registration_start_date": null,
+    "registration_end_date": null,
+    "correction_window_start": null,
+    "correction_window_end": null,
+    "registration_fee": null,
+    "fee_currency": "INR",
+    "payment_modes": [],
+    "official_instructions": [],
+    "verification_status": "pending"
+  },
+  "choice_filling": {
+    "applicable": null,
+    "choice_filling_start": null,
+    "choice_filling_end": null,
+    "choice_locking_deadline": null,
+    "choice_modification_allowed": null,
+    "maximum_choices": null,
+    "choice_order_matters": null,
+    "institution_preferences": [],
+    "programme_preferences": [],
+    "verification_status": "pending"
+  },
+  "seat_allocation": {
+    "allocation_method": null,
+    "merit_basis": [],
+    "category_consideration": null,
+    "reservation_policy": null,
+    "tie_breaking_rules": [],
+    "allotment_result_url": null,
+    "provisional_allotment": null,
+    "final_allotment": null,
+    "verification_status": "pending"
+  },
+  "fees": {
+    "counselling_fee": null,
+    "registration_fee": null,
+    "seat_acceptance_fee": null,
+    "admission_fee": null,
+    "refundable_deposit": null,
+    "non_refundable_fee": null,
+    "currency": "INR",
+    "fee_records": [],
+    "refund_policy": null,
+    "verification_status": "pending"
+  },
+  "document_verification": {
+    "verification_required": null,
+    "mode": null,
+    "documents": [
+      "LLB degree certificate or provisional certificate",
+      "LLB semester-wise mark sheets",
+      "Class 10 certificate or date-of-birth proof",
+      "Class 12 certificate and mark sheet",
+      "Graduation identity and enrolment documents where required",
+      "Entrance examination scorecard where applicable",
+      "Entrance examination admit card where required",
+      "Government-issued photo identity proof",
+      "Recent passport-size photographs",
+      "Category certificate where applicable",
+      "EWS certificate where applicable",
+      "PwD certificate where applicable",
+      "Domicile certificate where applicable",
+      "Migration certificate where required",
+      "Transfer certificate where required",
+      "Character certificate where required",
+      "Other documents specified in the official admission notice"
+    ],
+    "document_format_requirements": [],
+    "original_documents_required": null,
+    "verification_deadline": null,
+    "verification_status": "pending"
+  },
+  "reporting_and_admission": {
+    "physical_reporting_required": null,
+    "online_reporting_allowed": null,
+    "reporting_start_date": null,
+    "reporting_end_date": null,
+    "admission_confirmation_deadline": null,
+    "fee_payment_deadline": null,
+    "institution_reporting_instructions": [],
+    "non_reporting_consequences": null,
+    "verification_status": "pending"
+  },
+  "withdrawal_and_refund": {
+    "withdrawal_allowed": null,
+    "withdrawal_deadline": null,
+    "refund_policy": null,
+    "seat_cancellation_policy": null,
+    "deposit_forfeiture_conditions": [],
+    "official_policy_url": null,
+    "verification_status": "pending"
+  },
+  "counselling_record_schema": {
+    "required_fields": [
+      "counselling_id",
+      "academic_year",
+      "authority",
+      "course",
+      "institution_id",
+      "process_type",
+      "source",
+      "verification_status"
+    ],
+    "fields": {
+      "counselling_id": null,
+      "academic_year": "2026-27",
+      "authority": null,
+      "entrance_examination": null,
+      "course": null,
+      "specialisation": null,
+      "institution_id": null,
+      "institution_name": null,
+      "state": null,
+      "process_type": null,
+      "round": null,
+      "registration_start": null,
+      "registration_end": null,
+      "choice_filling_start": null,
+      "choice_filling_end": null,
+      "allotment_date": null,
+      "reporting_deadline": null,
+      "registration_fee": null,
+      "seat_acceptance_fee": null,
+      "source": {
+        "authority": null,
+        "title": null,
+        "url": null,
+        "publication_date": null,
+        "page_number": null,
+        "document_checksum": null
+      },
+      "verification_status": "pending",
+      "notes": []
+    }
+  },
+  "counselling_rules": {
+    "clat_and_ailet_processes_must_be_separate": true,
+    "examination_and_admission_authorities_must_be_distinguished": true,
+    "central_and_university_admission_processes_must_be_separate": true,
+    "state_processes_must_be_independent": true,
+    "course_and_specialisation_requirements_must_be_preserved": true,
+    "category_and_reservation_rules_must_be_source_verified": true,
+    "fees_must_be_source_verified": true,
+    "dates_must_be_source_verified": true,
+    "refund_policies_must_be_source_verified": true,
+    "unverified_records_publishable": false
+  },
+  "official_sources": [
+    {
+      "source_id": "SRC-CLAT",
+      "authority": "CNLU_CONSORTIUM",
+      "title": "Consortium of National Law Universities",
+      "url": "https://consortiumofnlus.ac.in",
+      "source_type": "entrance_and_admission"
+    },
+    {
+      "source_id": "SRC-NLU-DELHI",
+      "authority": "NLU_DELHI",
+      "title": "National Law University Delhi",
+      "url": "https://nationallawuniversitydelhi.in",
+      "source_type": "entrance_and_admission"
+    },
+    {
+      "source_id": "SRC-NLSIU",
+      "authority": "NLSIU",
+      "title": "National Law School of India University",
+      "url": "https://www.nls.ac.in",
+      "source_type": "institutional_admission"
+    },
+    {
+      "source_id": "SRC-NTA",
+      "authority": "NTA",
+      "title": "National Testing Agency",
+      "url": "https://nta.ac.in",
+      "source_type": "entrance_examination"
+    },
+    {
+      "source_id": "SRC-BCI",
+      "authority": "BCI",
+      "title": "Bar Council of India",
+      "url": "https://www.barcouncilofindia.org",
+      "source_type": "legal_education_regulatory"
+    },
+    {
+      "source_id": "SRC-UGC",
+      "authority": "UGC",
+      "title": "University Grants Commission",
+      "url": "https://www.ugc.gov.in",
+      "source_type": "higher_education_regulatory"
+    }
+  ],
+  "data_quality": {
+    "verification_status": "pending",
+    "last_verified_at": null,
+    "official_source_required": true,
+    "original_notification_required": true,
+    "institution_and_programme_verification_required": true,
+    "entrance_exam_mapping_verification_required": true,
+    "reservation_policy_verification_required": true,
+    "fee_verification_required": true,
+    "date_verification_required": true,
+    "refund_policy_verification_required": true,
+    "unverified_records_publishable": false,
+    "review_notes": [
+      "No unverified 2026-27 counselling dates, fees, seat counts or allotment details are pre-populated.",
+      "CLAT PG and AILET PG admission processes must not be combined.",
+      "CUET PG examination administration must be distinguished from university-level counselling and admission.",
+      "Not every NLU or university necessarily uses the same entrance examination or counselling process.",
+      "Course and specialisation availability must be verified institution-wise.",
+      "Reservation, domicile, eligibility and refund conditions must be taken from the applicable official prospectus or notification.",
+      "Institution-specific admission procedures must not be represented as a national centralised counselling process."
+    ]
+  },
+  "sources": [],
+  "integrity": {
+    "checksum_algorithm": "SHA-256",
+    "checksum": null,
+    "revision": 1,
+    "previous_revision": null
+  }
+}

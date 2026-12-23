@@ -1,0 +1,375 @@
+{
+  "$schema": "../../../../../schemas/engineering-pg-counselling.schema.json",
+  "version": "2.0.0",
+  "metadata": {
+    "dataset_id": "ENGINEERING-PG-COUNSELLING-2026-27",
+    "project": "MedOrbits Global",
+    "category": "engineering",
+    "level": "postgraduate",
+    "academic_year": "2026-27",
+    "status": "current_cycle",
+    "verification_status": "pending",
+    "last_updated": null,
+    "timezone": "Asia/Kolkata",
+    "language": "en",
+    "description": "Official-source-driven postgraduate engineering admission counselling data for MTech, ME, MS Engineering and related postgraduate programmes in India."
+  },
+  "supported_courses": [
+    "MTECH",
+    "ME",
+    "MS_ENGINEERING",
+    "INTEGRATED_MTECH",
+    "MTECH_RESEARCH",
+    "PG_DIPLOMA_ENGINEERING",
+    "OTHER"
+  ],
+  "entrance_examinations": [
+    "GATE",
+    "CEED",
+    "CUET_PG",
+    "TANCET",
+    "AP_PGECET",
+    "TS_PGECET",
+    "KARNATAKA_PGCET",
+    "WBUT_PGET",
+    "OJEE_PG",
+    "UNIVERSITY_ENTRANCE_EXAM",
+    "INSTITUTIONAL_EXAM",
+    "MERIT_BASED",
+    "OTHER"
+  ],
+  "counselling_types": [
+    "CENTRAL",
+    "NATIONAL",
+    "STATE",
+    "UNIVERSITY",
+    "INSTITUTIONAL",
+    "PRIVATE",
+    "MANAGEMENT",
+    "SPONSORED",
+    "PART_TIME",
+    "RESEARCH",
+    "DIRECT_ADMISSION",
+    "OTHER"
+  ],
+  "authorities": [
+    {
+      "authority_id": "COAP",
+      "name": "Common Offer Acceptance Portal",
+      "website": "https://coap.iisc.ac.in",
+      "role": "Offer acceptance platform for participating institutes. COAP is not itself a counselling or seat-allotment authority."
+    },
+    {
+      "authority_id": "CCMT",
+      "name": "Centralized Counselling for MTech, MArch and MPlan",
+      "website": "https://ccmt.admissions.nic.in",
+      "role": "Centralized admission counselling for participating institutions and programmes."
+    },
+    {
+      "authority_id": "GATE",
+      "name": "Graduate Aptitude Test in Engineering",
+      "website": "https://gate2026.iitg.ac.in",
+      "role": "Entrance examination information and score-related notices. GATE does not conduct all postgraduate engineering counselling."
+    },
+    {
+      "authority_id": "AICTE",
+      "name": "All India Council for Technical Education",
+      "website": "https://www.aicte-india.org",
+      "role": "Technical education regulatory information."
+    },
+    {
+      "authority_id": "STATE_AUTHORITIES",
+      "name": "State Postgraduate Engineering Admission Authorities",
+      "website": null,
+      "role": "State-level entrance examination and counselling processes."
+    },
+    {
+      "authority_id": "INSTITUTIONS",
+      "name": "Participating Universities and Institutions",
+      "website": null,
+      "role": "Institution-specific admissions, selection, interviews and offer procedures."
+    }
+  ],
+  "counselling_processes": [
+    {
+      "process_id": "CCMT",
+      "process_name": "CCMT Centralized Counselling",
+      "authority": "CCMT",
+      "applicable_courses": [
+        "MTECH",
+        "ME",
+        "OTHER"
+      ],
+      "entrance_examinations": [
+        "GATE"
+      ],
+      "participating_institutions": [],
+      "registration": {
+        "required": true,
+        "start_date": null,
+        "end_date": null,
+        "official_url": "https://ccmt.admissions.nic.in"
+      },
+      "choice_filling": {
+        "required": true,
+        "start_date": null,
+        "end_date": null
+      },
+      "seat_allotment": {
+        "rounds": [],
+        "allotment_dates": []
+      },
+      "document_verification": {
+        "required": true,
+        "mode": null,
+        "instructions_url": null
+      },
+      "fee_details": {
+        "registration_fee": null,
+        "seat_acceptance_fee": null,
+        "partial_admission_fee": null,
+        "currency": "INR",
+        "verification_status": "pending"
+      },
+      "source_urls": [
+        "https://ccmt.admissions.nic.in"
+      ],
+      "verification_status": "pending"
+    },
+    {
+      "process_id": "INSTITUTE_DIRECT",
+      "process_name": "Institute-Level Admission and Offer Process",
+      "authority": "INSTITUTIONS",
+      "applicable_courses": [
+        "MTECH",
+        "ME",
+        "MS_ENGINEERING",
+        "INTEGRATED_MTECH",
+        "MTECH_RESEARCH",
+        "PG_DIPLOMA_ENGINEERING",
+        "OTHER"
+      ],
+      "entrance_examinations": [
+        "GATE",
+        "CEED",
+        "CUET_PG",
+        "UNIVERSITY_ENTRANCE_EXAM",
+        "INSTITUTIONAL_EXAM",
+        "MERIT_BASED",
+        "OTHER"
+      ],
+      "participating_institutions": [],
+      "registration": {
+        "required": null,
+        "start_date": null,
+        "end_date": null,
+        "official_url": null
+      },
+      "choice_filling": {
+        "required": null,
+        "start_date": null,
+        "end_date": null
+      },
+      "seat_allotment": {
+        "rounds": [],
+        "allotment_dates": []
+      },
+      "document_verification": {
+        "required": null,
+        "mode": null,
+        "instructions_url": null
+      },
+      "fee_details": {
+        "registration_fee": null,
+        "admission_fee": null,
+        "currency": "INR",
+        "verification_status": "pending"
+      },
+      "source_urls": [],
+      "verification_status": "pending"
+    },
+    {
+      "process_id": "STATE_COUNSELLING",
+      "process_name": "State-Level Postgraduate Engineering Counselling",
+      "authority": "STATE_AUTHORITIES",
+      "applicable_courses": [
+        "MTECH",
+        "ME",
+        "OTHER"
+      ],
+      "entrance_examinations": [
+        "TANCET",
+        "AP_PGECET",
+        "TS_PGECET",
+        "KARNATAKA_PGCET",
+        "WBUT_PGET",
+        "OJEE_PG",
+        "UNIVERSITY_ENTRANCE_EXAM",
+        "OTHER"
+      ],
+      "participating_institutions": [],
+      "states": [],
+      "registration": {
+        "required": null,
+        "start_date": null,
+        "end_date": null,
+        "official_url": null
+      },
+      "choice_filling": {
+        "required": null,
+        "start_date": null,
+        "end_date": null
+      },
+      "seat_allotment": {
+        "rounds": [],
+        "allotment_dates": []
+      },
+      "document_verification": {
+        "required": null,
+        "mode": null,
+        "instructions_url": null
+      },
+      "fee_details": {
+        "registration_fee": null,
+        "currency": "INR",
+        "verification_status": "pending"
+      },
+      "source_urls": [],
+      "verification_status": "pending"
+    }
+  ],
+  "counselling_rounds": [],
+  "registration_requirements": {
+    "common_documents": [
+      "GATE or applicable entrance examination scorecard",
+      "Entrance examination admit card where required",
+      "Class 10 certificate or date-of-birth proof",
+      "Class 12 certificate and mark sheet",
+      "Bachelor degree certificate or provisional certificate",
+      "All available undergraduate semester mark sheets",
+      "Government-issued photo identity proof",
+      "Recent passport-size photographs",
+      "Transfer certificate where required",
+      "Migration certificate where required",
+      "Character certificate where required"
+    ],
+    "conditional_documents": [
+      "SC certificate",
+      "ST certificate",
+      "OBC-NCL certificate",
+      "EWS certificate",
+      "PwD certificate",
+      "Domicile or state residence certificate",
+      "Income certificate",
+      "Employer sponsorship certificate",
+      "No-objection certificate",
+      "Work experience certificate",
+      "Research proposal",
+      "International qualification equivalence documents",
+      "Foreign national eligibility documents"
+    ],
+    "document_rules": [
+      "Requirements vary by institution, counselling authority, course and admission category.",
+      "OBC-NCL and EWS certificates must meet the applicable authority's prescribed format and validity requirements.",
+      "Sponsored and part-time candidates may require additional employer documentation.",
+      "Final-year candidates must satisfy the applicable degree-completion deadline.",
+      "Original documents may be required during verification or reporting."
+    ]
+  },
+  "candidate_categories": [
+    "GENERAL",
+    "EWS",
+    "OBC_NCL",
+    "SC",
+    "ST",
+    "PWD",
+    "STATE_CATEGORY",
+    "INSTITUTIONAL_CATEGORY",
+    "SPONSORED",
+    "INTERNATIONAL",
+    "OTHER"
+  ],
+  "admission_modes": [
+    "GATE_BASED",
+    "NON_GATE_ENTRANCE",
+    "UNIVERSITY_ENTRANCE",
+    "INSTITUTIONAL_TEST",
+    "MERIT_BASED",
+    "INTERVIEW_BASED",
+    "SPONSORED_ADMISSION",
+    "PART_TIME_ADMISSION",
+    "RESEARCH_ADMISSION",
+    "OTHER"
+  ],
+  "candidate_workflow": [
+    {
+      "step": 1,
+      "name": "Check eligibility",
+      "description": "Verify programme-specific academic qualifications, entrance examination requirements and category conditions."
+    },
+    {
+      "step": 2,
+      "name": "Register",
+      "description": "Complete registration on the relevant centralized, state or institutional admission portal."
+    },
+    {
+      "step": 3,
+      "name": "Submit examination details",
+      "description": "Provide the applicable GATE or other entrance examination information."
+    },
+    {
+      "step": 4,
+      "name": "Fill programme choices",
+      "description": "Select eligible institutions, programmes, specializations and preferences where choice filling is applicable."
+    },
+    {
+      "step": 5,
+      "name": "Complete verification",
+      "description": "Submit required documents and complete the applicable verification procedure."
+    },
+    {
+      "step": 6,
+      "name": "Check allotment or offer",
+      "description": "Review official seat allotment results or institutional admission offers."
+    },
+    {
+      "step": 7,
+      "name": "Accept admission",
+      "description": "Complete acceptance, payment and reporting requirements within the authority's published deadlines."
+    }
+  ],
+  "important_distinctions": [
+    "GATE examination administration and postgraduate admission counselling are separate functions.",
+    "COAP is an offer-acceptance platform and should not be represented as a universal counselling authority.",
+    "CCMT covers participating institutions and programmes only.",
+    "IISc, IITs and other institutions may operate separate admission and selection processes.",
+    "State-level entrance examinations and counselling must be recorded independently.",
+    "GATE qualification does not guarantee admission or a seat allotment.",
+    "Non-GATE, sponsored, part-time and research admissions may follow institution-specific rules."
+  ],
+  "data_quality": {
+    "official_source_required": true,
+    "source_url_required": true,
+    "source_publication_date_required_when_available": true,
+    "counselling_schedule_verification_required": true,
+    "fee_verification_required": true,
+    "document_requirement_verification_required": true,
+    "institution_participation_verification_required": true,
+    "unverified_records_publishable": false,
+    "review_notes": [
+      "Do not assume that every institution participates in CCMT.",
+      "Do not use GATE examination dates as counselling dates.",
+      "Do not assume a common registration fee or admission procedure across institutions.",
+      "Verify each round and deadline against the relevant official admission authority.",
+      "Preserve revised schedules and corrigenda as separate source records.",
+      "Do not invent registration dates, counselling fees, seat allotments or admission deadlines."
+    ]
+  },
+  "sources": [],
+  "integrity": {
+    "checksum_algorithm": "SHA-256",
+    "checksum": null,
+    "revision": 1,
+    "previous_revision": null
+  }
+}

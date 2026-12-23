@@ -1,0 +1,385 @@
+{
+  "$schema": "../../../../../schemas/law-pg-important-dates.schema.json",
+  "version": "2.0.0",
+  "metadata": {
+    "dataset_id": "LAW-PG-IMPORTANT-DATES-2026-27",
+    "project": "MedOrbits Global",
+    "category": "law",
+    "level": "postgraduate",
+    "academic_year": "2026-27",
+    "status": "current_cycle",
+    "verification_status": "pending",
+    "last_updated": null,
+    "timezone": "Asia/Kolkata",
+    "language": "en",
+    "description": "Official examination, application, result, counselling, merit-list, admission and reporting schedules for postgraduate law programmes in India for the 2026-27 academic year."
+  },
+  "supported_courses": [
+    "LLM",
+    "LLM_SPECIALISATION",
+    "POSTGRADUATE_DIPLOMA_LAW",
+    "OTHER"
+  ],
+  "date_statuses": [
+    "announced",
+    "tentative",
+    "revised",
+    "postponed",
+    "cancelled",
+    "completed",
+    "unannounced",
+    "under_verification"
+  ],
+  "event_types": [
+    "INFORMATION_BULLETIN",
+    "APPLICATION_START",
+    "APPLICATION_DEADLINE",
+    "FEE_PAYMENT_DEADLINE",
+    "APPLICATION_CORRECTION",
+    "ADMIT_CARD",
+    "EXAMINATION",
+    "ANSWER_KEY",
+    "ANSWER_KEY_OBJECTION",
+    "RESULT",
+    "RANK_LIST",
+    "MERIT_LIST",
+    "COUNSELLING_REGISTRATION",
+    "DOCUMENT_VERIFICATION",
+    "CHOICE_FILLING",
+    "CHOICE_LOCKING",
+    "SEAT_ALLOTMENT",
+    "SEAT_ACCEPTANCE_FEE",
+    "ADMISSION_FEE_PAYMENT",
+    "REPORTING",
+    "WITHDRAWAL",
+    "ROUND_START",
+    "ROUND_END",
+    "WAITLIST",
+    "CLASSES_COMMENCEMENT",
+    "OTHER"
+  ],
+  "examination_calendars": [
+    {
+      "examination": "CLAT_PG",
+      "authority": "CNLU_CONSORTIUM",
+      "academic_year": "2026-27",
+      "applicable_courses": [
+        "LLM",
+        "LLM_SPECIALISATION"
+      ],
+      "official_portal": "https://consortiumofnlus.ac.in",
+      "events": [],
+      "notes": [
+        "Maintain the CLAT PG examination calendar separately from CLAT UG.",
+        "Record application, correction, admit card, examination, answer key, objection and result events independently.",
+        "Verify the relevant CLAT 2026 notification and academic-year mapping."
+      ],
+      "verification_status": "pending"
+    },
+    {
+      "examination": "AILET_PG",
+      "authority": "NLU_DELHI",
+      "academic_year": "2026-27",
+      "applicable_courses": [
+        "LLM",
+        "LLM_SPECIALISATION"
+      ],
+      "official_portal": "https://nationallawuniversitydelhi.in",
+      "events": [],
+      "notes": [
+        "Maintain AILET PG dates independently from CLAT PG.",
+        "Record application, examination, admit card, result and merit-list publication dates separately.",
+        "Verify the official AILET 2026 admission calendar."
+      ],
+      "verification_status": "pending"
+    },
+    {
+      "examination": "CUET_PG",
+      "authority": "NTA",
+      "academic_year": "2026-27",
+      "applicable_courses": [
+        "LLM",
+        "LLM_SPECIALISATION",
+        "POSTGRADUATE_DIPLOMA_LAW",
+        "OTHER"
+      ],
+      "official_portal": "https://exams.nta.ac.in",
+      "events": [],
+      "notes": [
+        "Record the relevant CUET PG paper and examination schedule.",
+        "Maintain application, correction, admit card, examination, answer key and result events separately.",
+        "University counselling and admission schedules must be recorded independently from the NTA examination calendar."
+      ],
+      "verification_status": "pending"
+    },
+    {
+      "examination": "UNIVERSITY_ENTRANCE_EXAM",
+      "authority": "UNIVERSITY_AUTHORITIES",
+      "academic_year": "2026-27",
+      "applicable_courses": [
+        "LLM",
+        "LLM_SPECIALISATION",
+        "POSTGRADUATE_DIPLOMA_LAW",
+        "OTHER"
+      ],
+      "official_portal": null,
+      "events": [],
+      "notes": [
+        "Maintain independent calendars for each university and programme.",
+        "Record entrance examination, result and merit-list dates separately.",
+        "Do not infer one university's schedule from another university."
+      ],
+      "verification_status": "pending"
+    },
+    {
+      "examination": "INSTITUTIONAL_EXAM",
+      "authority": "INSTITUTIONAL_ADMISSION_AUTHORITIES",
+      "academic_year": "2026-27",
+      "applicable_courses": [
+        "LLM",
+        "LLM_SPECIALISATION",
+        "POSTGRADUATE_DIPLOMA_LAW",
+        "OTHER"
+      ],
+      "official_portal": null,
+      "events": [],
+      "notes": [
+        "Record institution-specific application, entrance examination, result and admission events.",
+        "Verify campus, programme and specialisation before publishing dates."
+      ],
+      "verification_status": "pending"
+    }
+  ],
+  "counselling_calendars": [
+    {
+      "counselling": "CLAT_PG_ADMISSION",
+      "authority": "CNLU_CONSORTIUM",
+      "academic_year": "2026-27",
+      "applicable_courses": [
+        "LLM",
+        "LLM_SPECIALISATION"
+      ],
+      "official_portal": "https://consortiumofnlus.ac.in",
+      "events": [],
+      "notes": [
+        "Record registration, counselling fee payment, preference submission, allotment, admission confirmation and reporting separately.",
+        "Preserve each counselling round and its official deadline.",
+        "Verify participating university and programme-specific admission schedules."
+      ],
+      "verification_status": "pending"
+    },
+    {
+      "counselling": "AILET_PG_ADMISSION",
+      "authority": "NLU_DELHI",
+      "academic_year": "2026-27",
+      "applicable_courses": [
+        "LLM",
+        "LLM_SPECIALISATION"
+      ],
+      "official_portal": "https://nationallawuniversitydelhi.in",
+      "events": [],
+      "notes": [
+        "Maintain NLU Delhi admission and counselling dates separately from CLAT PG.",
+        "Record merit-list publication, admission fee payment and document verification deadlines independently."
+      ],
+      "verification_status": "pending"
+    },
+    {
+      "counselling": "CUET_PG_UNIVERSITY_ADMISSION",
+      "authority": "UNIVERSITY_AUTHORITIES",
+      "academic_year": "2026-27",
+      "applicable_courses": [
+        "LLM",
+        "LLM_SPECIALISATION",
+        "POSTGRADUATE_DIPLOMA_LAW",
+        "OTHER"
+      ],
+      "official_portal": "https://exams.nta.ac.in",
+      "events": [],
+      "notes": [
+        "NTA examination and result dates must be distinguished from university admission dates.",
+        "Maintain a separate calendar for each participating university.",
+        "Record university registration, merit lists, counselling, fee payment and reporting."
+      ],
+      "verification_status": "pending"
+    },
+    {
+      "counselling": "STATE_LAW_COUNSELLING",
+      "authority": "STATE_AUTHORITIES",
+      "academic_year": "2026-27",
+      "applicable_courses": [
+        "LLM",
+        "LLM_SPECIALISATION",
+        "POSTGRADUATE_DIPLOMA_LAW",
+        "OTHER"
+      ],
+      "official_portal": null,
+      "events": [],
+      "notes": [
+        "Maintain independent calendars for each state admission authority.",
+        "Record domicile verification, category verification, registration, merit lists and reporting separately.",
+        "Do not assume a common national state-counselling schedule."
+      ],
+      "verification_status": "pending"
+    },
+    {
+      "counselling": "INSTITUTIONAL_LAW_ADMISSION",
+      "authority": "UNIVERSITY_AUTHORITIES",
+      "academic_year": "2026-27",
+      "applicable_courses": [
+        "LLM",
+        "LLM_SPECIALISATION",
+        "POSTGRADUATE_DIPLOMA_LAW",
+        "OTHER"
+      ],
+      "official_portal": null,
+      "events": [],
+      "notes": [
+        "Maintain university-wise and programme-wise admission schedules.",
+        "Record application, entrance examination, merit list, counselling, fee payment and reporting deadlines separately.",
+        "Verify whether admission is entrance-based or merit-based."
+      ],
+      "verification_status": "pending"
+    }
+  ],
+  "event_record_schema": {
+    "required_fields": [
+      "event_id",
+      "academic_year",
+      "event_type",
+      "title",
+      "authority",
+      "status",
+      "source",
+      "verification_status"
+    ],
+    "fields": {
+      "event_id": null,
+      "academic_year": "2026-27",
+      "event_type": null,
+      "title": null,
+      "description": null,
+      "examination": null,
+      "counselling": null,
+      "authority": null,
+      "course": null,
+      "specialisation": null,
+      "institution_id": null,
+      "state": null,
+      "round": null,
+      "start_date": null,
+      "end_date": null,
+      "start_time": null,
+      "end_time": null,
+      "timezone": "Asia/Kolkata",
+      "date_status": "unannounced",
+      "status": "unannounced",
+      "original_date": null,
+      "revised_date": null,
+      "revision_reason": null,
+      "source": {
+        "authority": null,
+        "title": null,
+        "url": null,
+        "publication_date": null,
+        "page_number": null,
+        "document_checksum": null
+      },
+      "verification_status": "pending",
+      "last_verified_at": null,
+      "notes": []
+    }
+  },
+  "date_management_rules": {
+    "timezone": "Asia/Kolkata",
+    "date_format": "YYYY-MM-DD",
+    "datetime_format": "ISO-8601",
+    "preserve_original_announced_dates": true,
+    "preserve_revised_dates": true,
+    "record_revision_reason": true,
+    "distinguish_tentative_and_confirmed_dates": true,
+    "distinguish_examination_and_admission_dates": true,
+    "distinguish_application_and_fee_deadlines": true,
+    "distinguish_result_and_merit_list_publication": true,
+    "distinguish_allotment_and_reporting": true,
+    "maintain_separate_clat_and_ailet_calendars": true,
+    "maintain_separate_university_calendars": true,
+    "maintain_separate_state_calendars": true,
+    "official_notification_required_for_publication": true,
+    "unverified_dates_publishable": false
+  },
+  "official_sources": [
+    {
+      "source_id": "SRC-CLAT",
+      "authority": "CNLU_CONSORTIUM",
+      "title": "Consortium of National Law Universities",
+      "url": "https://consortiumofnlus.ac.in",
+      "source_type": "examination_and_admission"
+    },
+    {
+      "source_id": "SRC-NLU-DELHI",
+      "authority": "NLU_DELHI",
+      "title": "National Law University Delhi",
+      "url": "https://nationallawuniversitydelhi.in",
+      "source_type": "examination_and_admission"
+    },
+    {
+      "source_id": "SRC-NLSIU",
+      "authority": "NLSIU",
+      "title": "National Law School of India University",
+      "url": "https://www.nls.ac.in",
+      "source_type": "institutional_admission"
+    },
+    {
+      "source_id": "SRC-NTA",
+      "authority": "NTA",
+      "title": "National Testing Agency",
+      "url": "https://nta.ac.in",
+      "source_type": "examination"
+    },
+    {
+      "source_id": "SRC-BCI",
+      "authority": "BCI",
+      "title": "Bar Council of India",
+      "url": "https://www.barcouncilofindia.org",
+      "source_type": "legal_education_regulatory"
+    },
+    {
+      "source_id": "SRC-UGC",
+      "authority": "UGC",
+      "title": "University Grants Commission",
+      "url": "https://www.ugc.gov.in",
+      "source_type": "higher_education_regulatory"
+    }
+  ],
+  "data_quality": {
+    "verification_status": "pending",
+    "last_verified_at": null,
+    "official_source_required": true,
+    "original_notification_required": true,
+    "revised_schedule_tracking_required": true,
+    "examination_calendar_review_required": true,
+    "counselling_calendar_review_required": true,
+    "university_calendar_review_required": true,
+    "state_calendar_review_required": true,
+    "unannounced_dates_must_remain_null": true,
+    "unverified_records_publishable": false,
+    "review_notes": [
+      "No unverified 2026-27 dates are pre-populated.",
+      "CLAT PG and AILET PG must have separate examination and admission calendars.",
+      "NTA examination dates must not be represented as CUET PG university counselling dates.",
+      "University admission schedules may differ even when institutions accept the same entrance examination.",
+      "State and institutional admission schedules must be maintained independently.",
+      "Revised notifications supersede earlier schedules only for the affected events.",
+      "Preserve original dates and revision history for auditability.",
+      "Do not publish tentative dates as confirmed dates."
+    ]
+  },
+  "sources": [],
+  "integrity": {
+    "checksum_algorithm": "SHA-256",
+    "checksum": null,
+    "revision": 1,
+    "previous_revision": null
+  }
+}

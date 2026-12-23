@@ -1,0 +1,252 @@
+{
+  "$schema": "../../../../../schemas/law-pg-fee-seat-matrix.schema.json",
+  "version": "2.0.0",
+  "metadata": {
+    "dataset_id": "LAW-PG-FEE-SEAT-MATRIX-2026-27",
+    "project": "MedOrbits Global",
+    "category": "law",
+    "level": "postgraduate",
+    "academic_year": "2026-27",
+    "status": "current_cycle",
+    "verification_status": "pending",
+    "last_updated": null,
+    "currency": "INR",
+    "timezone": "Asia/Kolkata",
+    "description": "Financial structures associated with postgraduate law seat categories, institutional quotas, tuition fees, admission deposits, scholarships, concessions and refund conditions."
+  },
+  "supported_courses": [
+    "LLM",
+    "LLM_SPECIALISATION",
+    "POSTGRADUATE_DIPLOMA_LAW",
+    "OTHER"
+  ],
+  "seat_categories": [
+    "GENERAL",
+    "EWS",
+    "OBC_NCL",
+    "SC",
+    "ST",
+    "PWD",
+    "HOME_STATE",
+    "OTHER_STATE",
+    "ALL_INDIA_QUOTA",
+    "STATE_QUOTA",
+    "INSTITUTE_QUOTA",
+    "NRI_QUOTA",
+    "INTERNATIONAL",
+    "OTHER"
+  ],
+  "quota_types": [
+    "ALL_INDIA_QUOTA",
+    "STATE_QUOTA",
+    "HOME_STATE",
+    "OTHER_STATE",
+    "OPEN",
+    "INSTITUTE_QUOTA",
+    "NRI_QUOTA",
+    "INTERNATIONAL",
+    "OTHER"
+  ],
+  "financial_components": [
+    "APPLICATION_FEE",
+    "COUNSELLING_REGISTRATION_FEE",
+    "SEAT_ACCEPTANCE_FEE",
+    "SECURITY_DEPOSIT",
+    "ADMISSION_FEE",
+    "TUITION_FEE",
+    "DEVELOPMENT_FEE",
+    "UNIVERSITY_FEE",
+    "INSTITUTE_FEE",
+    "EXAMINATION_FEE",
+    "LIBRARY_FEE",
+    "HOSTEL_FEE",
+    "MESS_FEE",
+    "OTHER"
+  ],
+  "financial_seat_records": [],
+  "financial_record_schema": {
+    "record_id": null,
+    "academic_year": "2026-27",
+    "institution_id": null,
+    "institution_name": null,
+    "institution_type": null,
+    "institution_recognition_status": null,
+    "state": null,
+    "district": null,
+    "course": "LLM",
+    "specialisation": null,
+    "counselling_authority_id": null,
+    "counselling_authority_name": null,
+    "counselling_round": null,
+    "seat_category": null,
+    "quota": null,
+    "candidate_category": null,
+    "fee_structure": {
+      "application_fee": null,
+      "counselling_registration_fee": null,
+      "seat_acceptance_fee": null,
+      "security_deposit": null,
+      "admission_fee": null,
+      "tuition_fee": null,
+      "development_fee": null,
+      "university_fee": null,
+      "institute_fee": null,
+      "examination_fee": null,
+      "library_fee": null,
+      "hostel_fee": null,
+      "mess_fee": null,
+      "other_charges": [],
+      "total_payable_amount": null,
+      "currency": "INR",
+      "payment_frequency": null,
+      "academic_period": null
+    },
+    "financial_concessions": {
+      "eligible": null,
+      "concession_type": null,
+      "concession_percentage": null,
+      "maximum_concession_amount": null,
+      "income_limit": null,
+      "scholarship_available": null,
+      "fee_reimbursement_available": null,
+      "applicable_conditions": []
+    },
+    "refund_policy": {
+      "security_deposit_refundable": null,
+      "admission_fee_refundable": null,
+      "tuition_fee_refundable": null,
+      "refund_percentage": null,
+      "withdrawal_deadline": null,
+      "forfeiture_conditions": [],
+      "official_refund_policy_url": null
+    },
+    "payment_information": {
+      "payment_deadline": null,
+      "payment_method": [],
+      "official_payment_portal": null,
+      "installment_available": null,
+      "installment_conditions": []
+    },
+    "official_notification_id": null,
+    "official_source_url": null,
+    "document_url": null,
+    "document_checksum": null,
+    "checksum_algorithm": "SHA-256",
+    "effective_date": null,
+    "verification_status": "pending",
+    "verified_at": null,
+    "remarks": null
+  },
+  "financial_summary": {
+    "total_records": 0,
+    "verified_records": 0,
+    "pending_verification_records": 0,
+    "institutions_covered": 0,
+    "courses_covered": [],
+    "states_covered": [],
+    "last_calculated_at": null
+  },
+  "data_relationships": {
+    "education_seat_matrix": "data/education/law/pg/2026-27/seat-matrix.json",
+    "fee_counselling": "data/fees/law/pg/2026-27/counselling.json",
+    "fee_cutoffs": "data/fees/law/pg/2026-27/cutoffs.json",
+    "fee_eligibility": "data/fees/law/pg/2026-27/eligibility.json",
+    "fee_important_dates": "data/fees/law/pg/2026-27/important-dates.json",
+    "fee_official_notifications": "data/fees/law/pg/2026-27/official-notifications.json"
+  },
+  "seat_and_fee_separation_policy": {
+    "rules": [
+      "This dataset stores financial details associated with postgraduate law seats only.",
+      "Actual seat counts must be maintained in the corresponding education seat matrix.",
+      "Sanctioned intake, approved intake, counselling availability, allotted seats, accepted seats and vacancies must not be stored as financial values.",
+      "Fee differences between categories or quotas must be supported by official documentation.",
+      "Tuition fees, counselling payments, security deposits and institutional charges must be recorded separately.",
+      "Refundability must be verified against the applicable official academic-year policy.",
+      "Financial concessions must link to verified eligibility conditions.",
+      "The same fee component must not be counted twice in total payable amounts.",
+      "Each fee record must identify its institution, course, academic year and applicable category or quota.",
+      "CLAT PG and AILET PG examination application fees must remain separate from counselling and institutional charges."
+    ],
+    "excluded_fields": [
+      "Sanctioned seat count",
+      "Approved seat intake",
+      "Available counselling seats",
+      "Opening rank",
+      "Closing rank",
+      "Allotted seat count",
+      "Occupied seat count",
+      "Vacant seat count",
+      "Institutional admission cutoff"
+    ]
+  },
+  "official_source_registry": [
+    {
+      "source_id": "CLAT_CONSORTIUM",
+      "name": "Consortium of National Law Universities",
+      "url": "https://consortiumofnlus.ac.in",
+      "scope": "CLAT PG counselling payments, seat acceptance and applicable security deposit rules."
+    },
+    {
+      "source_id": "NLU_DELHI",
+      "name": "National Law University Delhi",
+      "url": "https://nationallawuniversitydelhi.in",
+      "scope": "AILET PG admission fees, institutional tuition and refund policies."
+    },
+    {
+      "source_id": "NLUJA_ASSAM",
+      "name": "National Law University and Judicial Academy, Assam",
+      "url": "https://nluassam.ac.in",
+      "scope": "LLM tuition fees, admission payments, hostel charges and applicable concessions."
+    },
+    {
+      "source_id": "UNIVERSITY_AUTHORITIES",
+      "name": "University Admission Authorities",
+      "url": null,
+      "scope": "University-specific postgraduate law fee structures and admission deposits."
+    },
+    {
+      "source_id": "STATE_AUTHORITIES",
+      "name": "State Law Admission Authorities",
+      "url": null,
+      "scope": "State-specific postgraduate law category and quota fee schedules."
+    },
+    {
+      "source_id": "INSTITUTIONAL_AUTHORITIES",
+      "name": "Institutional Admission Authorities",
+      "url": null,
+      "scope": "Institutional tuition fees, scholarships, deposits and refund policies."
+    }
+  ],
+  "verification_policy": {
+    "official_source_required": true,
+    "academic_year_match_required": true,
+    "institution_verification_required": true,
+    "course_verification_required": true,
+    "category_verification_required": true,
+    "quota_verification_required": true,
+    "fee_component_verification_required": true,
+    "refund_policy_verification_required": true,
+    "currency_verification_required": true,
+    "invented_fee_amounts_allowed": false,
+    "estimated_fee_amounts_publishable": false,
+    "unverified_records_publishable": false
+  },
+  "publication_policy": {
+    "default_visibility": "unpublished",
+    "manual_review_required": true,
+    "require_official_source": true,
+    "require_document_checksum": true,
+    "preserve_original_notifications": true,
+    "preserve_revision_history": true,
+    "allow_unverified_publication": false
+  },
+  "sources": [],
+  "revision_history": [],
+  "integrity": {
+    "algorithm": "SHA-256",
+    "checksum": null,
+    "revision": 1,
+    "previous_revision": null,
+    "last_verified_at": null
+  }
+}

@@ -1,0 +1,381 @@
+{
+  "$schema": "../../../../../schemas/management-ug-counselling.schema.json",
+  "version": "2.0.0",
+  "metadata": {
+    "dataset_id": "MANAGEMENT-UG-COUNSELLING-2026-27",
+    "project": "MedOrbits Global",
+    "category": "management",
+    "level": "undergraduate",
+    "academic_year": "2026-27",
+    "status": "current_cycle",
+    "verification_status": "pending",
+    "last_updated": null,
+    "timezone": "Asia/Kolkata",
+    "description": "Undergraduate management admission counselling, registration, entrance examination selection, merit lists, choice filling, seat allotment, document verification, fee payment and reporting."
+  },
+  "supported_courses": [
+    "BBA",
+    "BMS",
+    "BBM",
+    "BHM",
+    "BCA",
+    "INTEGRATED_MBA",
+    "INTEGRATED_MCA",
+    "OTHER"
+  ],
+  "entrance_examinations": [
+    "CUET_UG",
+    "IPMAT",
+    "JIPMAT",
+    "NPAT",
+    "SET",
+    "AIMA_UGAT",
+    "INSTITUTIONAL_EXAM",
+    "MERIT_BASED",
+    "OTHER"
+  ],
+  "counselling_systems": [
+    {
+      "id": "CUET_UG_ADMISSION",
+      "name": "CUET UG Participating University Admissions",
+      "authority": "NTA_AND_PARTICIPATING_UNIVERSITIES",
+      "scope": "CUET UG examination is conducted by NTA; participating universities independently administer their admission, merit, counselling and seat allocation processes.",
+      "courses": [
+        "BBA",
+        "BMS",
+        "BBM",
+        "BHM",
+        "BCA",
+        "OTHER"
+      ],
+      "examinations": [
+        "CUET_UG"
+      ],
+      "official_url": "https://exams.nta.nic.in/cuet-ug/",
+      "registration_required": null,
+      "choice_filling_required": null,
+      "verification_status": "pending"
+    },
+    {
+      "id": "IPMAT_ADMISSION",
+      "name": "IPMAT-Based Institutional Admission",
+      "authority": "INDIVIDUAL_INSTITUTIONS",
+      "scope": "Institution-specific integrated management programme selection, shortlisting, interviews and admission.",
+      "courses": [
+        "INTEGRATED_MBA"
+      ],
+      "examinations": [
+        "IPMAT"
+      ],
+      "official_url": null,
+      "registration_required": null,
+      "choice_filling_required": null,
+      "verification_status": "pending"
+    },
+    {
+      "id": "JIPMAT_ADMISSION",
+      "name": "JIPMAT-Based Institutional Admission",
+      "authority": "NTA_AND_PARTICIPATING_INSTITUTIONS",
+      "scope": "JIPMAT examination and participating institution-specific admission processes.",
+      "courses": [
+        "INTEGRATED_MBA"
+      ],
+      "examinations": [
+        "JIPMAT"
+      ],
+      "official_url": "https://exams.nta.nic.in/jipmat/",
+      "registration_required": null,
+      "choice_filling_required": null,
+      "verification_status": "pending"
+    },
+    {
+      "id": "STATE_COUNSELLING",
+      "name": "State-Level Undergraduate Management Admission",
+      "authority": "STATE_ADMISSION_AUTHORITIES",
+      "scope": "State-specific entrance examination, merit, reservation, counselling and admission processes.",
+      "courses": [
+        "BBA",
+        "BMS",
+        "BBM",
+        "BHM",
+        "BCA",
+        "OTHER"
+      ],
+      "examinations": [
+        "STATE_ENTRANCE_EXAM",
+        "INSTITUTIONAL_EXAM",
+        "MERIT_BASED",
+        "OTHER"
+      ],
+      "official_url": null,
+      "registration_required": null,
+      "choice_filling_required": null,
+      "verification_status": "pending"
+    },
+    {
+      "id": "INSTITUTIONAL_ADMISSION",
+      "name": "Institution-Level Undergraduate Management Admission",
+      "authority": "UNIVERSITY_AND_INSTITUTIONAL_AUTHORITIES",
+      "scope": "Institution-specific applications, entrance tests, merit lists, interviews, counselling and reporting.",
+      "courses": [
+        "BBA",
+        "BMS",
+        "BBM",
+        "BHM",
+        "BCA",
+        "INTEGRATED_MBA",
+        "INTEGRATED_MCA",
+        "OTHER"
+      ],
+      "examinations": [
+        "CUET_UG",
+        "IPMAT",
+        "JIPMAT",
+        "NPAT",
+        "SET",
+        "AIMA_UGAT",
+        "INSTITUTIONAL_EXAM",
+        "MERIT_BASED",
+        "OTHER"
+      ],
+      "official_url": null,
+      "registration_required": null,
+      "choice_filling_required": null,
+      "verification_status": "pending"
+    }
+  ],
+  "registration": {
+    "registration_required": null,
+    "registration_start_date": null,
+    "registration_end_date": null,
+    "registration_fee": {
+      "amount": null,
+      "currency": "INR",
+      "refundable": null,
+      "payment_modes": []
+    },
+    "registration_portal": null,
+    "documents_required": [],
+    "verification_status": "pending"
+  },
+  "selection_process": {
+    "processes": [
+      "ENTRANCE_EXAMINATION",
+      "APPLICATION_SCREENING",
+      "CLASS_10_PERFORMANCE",
+      "CLASS_12_PERFORMANCE",
+      "SUBJECT_REQUIREMENT_VERIFICATION",
+      "APTITUDE_TEST",
+      "PERSONAL_INTERVIEW",
+      "GROUP_DISCUSSION",
+      "MERIT_LIST",
+      "CHOICE_FILLING",
+      "DOCUMENT_VERIFICATION",
+      "SEAT_ALLOTMENT",
+      "SEAT_ACCEPTANCE"
+    ],
+    "weightage": [],
+    "institution_specific": true,
+    "verification_status": "pending"
+  },
+  "counselling_rounds": [],
+  "important_dates": {
+    "registration": {
+      "start_date": null,
+      "end_date": null
+    },
+    "application_correction": {
+      "start_date": null,
+      "end_date": null
+    },
+    "entrance_examination": {
+      "date": null
+    },
+    "result_declaration": {
+      "date": null
+    },
+    "merit_list": {
+      "date": null
+    },
+    "counselling_registration": {
+      "start_date": null,
+      "end_date": null
+    },
+    "choice_filling": {
+      "start_date": null,
+      "end_date": null
+    },
+    "seat_allotment": {
+      "date": null
+    },
+    "document_verification": {
+      "start_date": null,
+      "end_date": null
+    },
+    "fee_payment": {
+      "start_date": null,
+      "end_date": null
+    },
+    "reporting": {
+      "start_date": null,
+      "end_date": null
+    }
+  },
+  "choice_filling": {
+    "required": null,
+    "available_courses": [],
+    "available_institutions": [],
+    "preference_editing_allowed": null,
+    "locking_required": null,
+    "locking_deadline": null,
+    "verification_status": "pending"
+  },
+  "seat_allotment": {
+    "allotment_authority": null,
+    "allotment_method": null,
+    "choice_filling_required": null,
+    "upgrade_option_available": null,
+    "freeze_option_available": null,
+    "float_option_available": null,
+    "waitlist_available": null,
+    "allotments": [],
+    "verification_status": "pending"
+  },
+  "admission_confirmation": {
+    "acceptance_required": null,
+    "acceptance_deadline": null,
+    "admission_fee": {
+      "amount": null,
+      "currency": "INR",
+      "refundable": null
+    },
+    "tuition_fee": {
+      "amount": null,
+      "currency": "INR",
+      "payment_frequency": null
+    },
+    "reporting_mode": null,
+    "reporting_deadline": null,
+    "verification_status": "pending"
+  },
+  "refund_policy": {
+    "policy_available": null,
+    "refund_rules": [],
+    "withdrawal_deadline": null,
+    "official_policy_url": null,
+    "verification_status": "pending"
+  },
+  "documents": {
+    "academic": [
+      "CLASS_10_MARKSHEET",
+      "CLASS_10_CERTIFICATE",
+      "CLASS_12_MARKSHEET",
+      "CLASS_12_PASS_CERTIFICATE",
+      "TRANSFER_CERTIFICATE_IF_REQUIRED"
+    ],
+    "entrance_examination": [
+      "ENTRANCE_EXAM_SCORECARD",
+      "ENTRANCE_EXAM_ADMIT_CARD"
+    ],
+    "identity": [
+      "GOVERNMENT_PHOTO_ID",
+      "PASSPORT_SIZE_PHOTOGRAPHS"
+    ],
+    "category": [
+      "CATEGORY_CERTIFICATE_IF_APPLICABLE",
+      "EWS_CERTIFICATE_IF_APPLICABLE",
+      "PWD_CERTIFICATE_IF_APPLICABLE"
+    ],
+    "additional": [
+      "DOMICILE_CERTIFICATE_IF_REQUIRED",
+      "CHARACTER_CERTIFICATE_IF_REQUIRED",
+      "MIGRATION_CERTIFICATE_IF_REQUIRED",
+      "GAP_CERTIFICATE_IF_REQUIRED",
+      "BIRTH_DATE_PROOF_IF_REQUIRED"
+    ],
+    "institution_specific_documents": []
+  },
+  "candidate_categories": [
+    "GENERAL",
+    "EWS",
+    "OBC_NCL",
+    "SC",
+    "ST",
+    "PWD",
+    "STATE_CATEGORY",
+    "NRI",
+    "INTERNATIONAL",
+    "OTHER"
+  ],
+  "authorities": [
+    {
+      "id": "NTA",
+      "name": "National Testing Agency",
+      "url": "https://nta.ac.in",
+      "responsibility": "Conduct of applicable national entrance examinations such as CUET UG and JIPMAT."
+    },
+    {
+      "id": "IIM_INSTITUTIONS",
+      "name": "Indian Institutes of Management",
+      "url": "https://www.iima.ac.in",
+      "responsibility": "Institution-specific integrated management programme admission processes."
+    },
+    {
+      "id": "NMIMS",
+      "name": "Narsee Monjee Institute of Management Studies",
+      "url": "https://www.nmims.edu",
+      "responsibility": "Institution-specific undergraduate management admissions and NPAT-related processes."
+    },
+    {
+      "id": "SYMBIOSIS",
+      "name": "Symbiosis International University",
+      "url": "https://www.set-test.org",
+      "responsibility": "SET examination and applicable Symbiosis programme admission processes."
+    },
+    {
+      "id": "AIMA",
+      "name": "All India Management Association",
+      "url": "https://www.aima.in",
+      "responsibility": "UGAT examination and related admission information."
+    },
+    {
+      "id": "STATE_ADMISSION_AUTHORITIES",
+      "name": "State Admission Authorities",
+      "url": null,
+      "responsibility": "State-specific counselling, reservation and admission processes."
+    },
+    {
+      "id": "UNIVERSITY_AUTHORITIES",
+      "name": "University Admission Authorities",
+      "url": null,
+      "responsibility": "University-specific admission and counselling processes."
+    },
+    {
+      "id": "INSTITUTIONAL_AUTHORITIES",
+      "name": "Institutional Admission Authorities",
+      "url": null,
+      "responsibility": "Institution-specific admission, selection and reporting."
+    }
+  ],
+  "sources": [],
+  "data_quality": {
+    "official_source_required": true,
+    "source_verification_required": true,
+    "institution_specific_rules_required": true,
+    "examination_and_counselling_processes_separated": true,
+    "university_admission_authority_must_be_identified": true,
+    "dates_and_fees_must_be_verified": true,
+    "reservation_rules_must_be_verified": true,
+    "seat_allotment_rules_must_be_verified": true,
+    "unverified_data_publication_allowed": false,
+    "invented_dates_allowed": false,
+    "invented_fees_allowed": false,
+    "invented_seat_allotments_allowed": false
+  },
+  "integrity": {
+    "algorithm": "SHA-256",
+    "checksum": null,
+    "revision": 1,
+    "previous_revision": null
+  }
+}

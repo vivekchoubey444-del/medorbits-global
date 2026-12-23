@@ -1,0 +1,150 @@
+{
+  "$schema": "https://json.schemastore.org/package.json",
+  "name": "@medorbits/education-data",
+  "version": "3.2.2",
+  "private": true,
+  "license": "UNLICENSED",
+  "type": "module",
+  "description": "MedOrbits Global centralized education data registry for medical, engineering, law and management undergraduate and postgraduate admissions.",
+  "homepage": "https://medorbits.in",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/vivekchoubey366-dot/MedOrbits-global.git",
+    "directory": "data/education"
+  },
+  "engines": {
+    "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
+    "npm": ">=10.9.0"
+  },
+  "packageManager": "npm@10.9.0",
+  "sideEffects": false,
+  "main": "./current.json",
+  "exports": {
+    ".": "./current.json",
+    "./package": "./package.json",
+    "./registry": "./current.json",
+    "./current": "./current.json",
+    "./medical/ug/neet-ug": "./medical/ug/neet-ug/manifest.json",
+    "./medical/pg/neet-pg": "./medical/pg/neet-pg/manifest.json",
+    "./engineering/ug": "./engineering/ug/manifest.json",
+    "./engineering/pg": "./engineering/pg/manifest.json",
+    "./law/ug": "./law/ug/manifest.json",
+    "./law/pg": "./law/pg/manifest.json",
+    "./management/ug": "./management/ug/manifest.json",
+    "./management/pg": "./management/pg/manifest.json"
+  },
+  "files": [
+    "package.json",
+    "current.json",
+    "manifest.json",
+    "README.md",
+    "medical/",
+    "engineering/",
+    "law/",
+    "management/",
+    "schemas/"
+  ],
+  "medorbits": {
+    "module_id": "MO-EDUCATION-DATA",
+    "module_type": "education",
+    "registry_id": "MO-EDUCATION-CURRENT-REGISTRY-001",
+    "registry": "./current.json",
+    "manifest": "./manifest.json",
+    "data_format": "JSON",
+    "schema_standard": "JSON Schema Draft 2020-12",
+    "academic_years": {
+      "current": "2026-27",
+      "previous": "2025-26",
+      "supported": [
+        "2025-26",
+        "2026-27"
+      ],
+      "historical_data_immutable": true,
+      "prevent_cross_year_data_mixing": true
+    },
+    "categories": [
+      "medical",
+      "engineering",
+      "law",
+      "management"
+    ],
+    "levels": [
+      "ug",
+      "pg"
+    ],
+    "modules": [
+      "medical/ug/neet-ug",
+      "medical/pg/neet-pg",
+      "engineering/ug",
+      "engineering/pg",
+      "law/ug",
+      "law/pg",
+      "management/ug",
+      "management/pg"
+    ],
+    "standard_datasets": [
+      "counselling",
+      "cutoffs",
+      "eligibility",
+      "important-dates",
+      "official-notifications",
+      "seat-matrix"
+    ],
+    "governance": {
+      "policy_id": "MO-DATA-PACKAGE-001",
+      "require_official_sources": true,
+      "require_source_traceability": true,
+      "require_academic_year_consistency": true,
+      "require_historical_preservation": true,
+      "require_schema_validation": true,
+      "require_manifest_consistency": true,
+      "allow_unverified_publication": false,
+      "allow_fabricated_records": false,
+      "allow_fabricated_cutoffs": false,
+      "allow_fabricated_seat_counts": false,
+      "allow_fabricated_admission_dates": false
+    },
+    "data_separation": {
+      "education_data_root": "data/education",
+      "financial_data_root": "data/fees",
+      "financial_data_included": false,
+      "financial_data_policy": "All admission fees, tuition fees, counselling charges, deposits, refunds and financial assistance records must be maintained in the fee data module.",
+      "education_data_policy": "Examination, eligibility, cutoffs, counselling procedures, schedules, official notifications and seat matrices must be maintained in the education data module."
+    },
+    "validation": {
+      "strict_json": true,
+      "strict_schema_validation": true,
+      "registry_validation": true,
+      "manifest_validation": true,
+      "package_validation": true,
+      "module_reference_validation": true,
+      "academic_year_validation": true,
+      "dataset_validation": true,
+      "source_validation": true,
+      "integrity_validation": true,
+      "financial_data_separation_validation": true
+    }
+  },
+  "scripts": {
+    "check:runtime": "node -e \"const major=Number(process.versions.node.split('.')[0]);if(major<22)process.exit(1);console.log('Node.js runtime:',process.version)\"",
+    "check:package": "node -e \"JSON.parse(require('fs').readFileSync('data/education/package.json','utf8'))\"",
+    "check:registry": "python -m json.tool data/education/current.json",
+    "check:manifest": "python -m json.tool data/education/manifest.json",
+    "check:json": "npm run check:registry && npm run check:manifest",
+    "check:module-ids": "node --input-type=module -e \"import fs from 'node:fs';const r=JSON.parse(fs.readFileSync('data/education/current.json','utf8'));const ids=r.modules.map(m=>m.module_id);if(new Set(ids).size!==ids.length)throw Error('Duplicate module IDs');console.log('Unique module IDs:',ids.length)\"",
+    "check:module-references": "node --input-type=module -e \"import fs from 'node:fs';const r=JSON.parse(fs.readFileSync('data/education/current.json','utf8'));let errors=0;for(const m of r.modules){for(const f of [m.package,m.manifest]){if(!fs.existsSync(f)){console.error('MISSING:',f);errors++}}}if(errors)process.exitCode=1;else console.log('All module package and manifest references exist')\"",
+    "check:academic-years": "node --input-type=module -e \"import fs from 'node:fs';const r=JSON.parse(fs.readFileSync('data/education/current.json','utf8'));if(r.academic_years.current!=='2026-27'||r.academic_years.previous!=='2025-26')throw Error('Academic year mismatch');for(const m of r.modules){if(m.academic_years.current!==r.academic_years.current||m.academic_years.previous!==r.academic_years.previous)throw Error('Module academic year mismatch: '+m.module_id)}console.log('Academic year consistency verified')\"",
+    "validate:core": "npm run check:runtime && npm run check:package && npm run check:json",
+    "validate:registry": "npm run check:module-ids && npm run check:academic-years",
+    "validate:references": "npm run check:module-references",
+    "validate": "npm run validate:core && npm run validate:registry && npm run validate:references",
+    "test": "npm run validate",
+    "ci": "npm run validate"
+  },
+  "dependencies": {},
+  "devDependencies": {},
+  "publishConfig": {
+    "access": "restricted"
+  },
+  "last_updated": null
+}

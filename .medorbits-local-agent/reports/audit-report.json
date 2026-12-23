@@ -1,0 +1,281 @@
+{
+  "$schema": "./schemas/audit-report.schema.json",
+  "schema_version": "1.0.0",
+  "report_type": "security_audit",
+  "report_status": "not_generated",
+  "generated_at": null,
+
+  "reporting_period": {
+    "start_at": null,
+    "end_at": null,
+    "timezone": "UTC",
+    "duration_ms": null,
+    "period_type": "not_configured"
+  },
+
+  "source": {
+    "source_type": "structured_security_audit_log",
+    "source_file": "logs/audit.log.jsonl",
+    "source_available": false,
+    "source_status": "not_checked",
+    "source_completeness": "not_checked",
+    "source_size_bytes": null,
+    "source_modified_at": null,
+    "source_identity": null,
+    "rotation_detected": null,
+    "truncation_detected": null,
+    "processing_started_at": null,
+    "processing_completed_at": null
+  },
+
+  "record_processing": {
+    "status": "not_checked",
+    "records_scanned": null,
+    "records_validated": null,
+    "records_rejected": null,
+    "records_outside_period": null,
+    "records_aggregated": null,
+    "duplicate_records": null,
+    "malformed_records": null,
+    "unreadable_records": null,
+    "processing_duration_ms": null,
+    "errors": []
+  },
+
+  "summary": {
+    "total_security_events": null,
+    "authentication_events": null,
+    "authorization_events": null,
+    "access_granted": null,
+    "access_denied": null,
+    "authentication_successful": null,
+    "authentication_failed": null,
+    "policy_violations": null,
+    "configuration_changes": null,
+    "security_findings": null,
+    "integrity_events": null,
+    "suspicious_events": null,
+    "unknown_outcome_events": null,
+    "unique_event_types": null,
+    "unique_components": null
+  },
+
+  "authentication": {
+    "status": "not_checked",
+    "total_attempts": null,
+    "successful_attempts": null,
+    "failed_attempts": null,
+    "unknown_outcomes": null,
+    "failure_categories": [],
+    "events": []
+  },
+
+  "authorization": {
+    "status": "not_checked",
+    "total_decisions": null,
+    "granted": null,
+    "denied": null,
+    "unknown_outcomes": null,
+    "denial_categories": [],
+    "events": []
+  },
+
+  "access_control": {
+    "status": "not_checked",
+    "access_events": null,
+    "permitted_actions": null,
+    "denied_actions": null,
+    "privilege_escalation_events": null,
+    "unauthorized_access_events": null,
+    "policy_enforcement_status": "not_checked",
+    "findings": []
+  },
+
+  "configuration_security": {
+    "status": "not_checked",
+    "configuration_change_events": null,
+    "approved_changes": null,
+    "unapproved_changes": null,
+    "validation_failures": null,
+    "sensitive_configuration_exposure": null,
+    "findings": []
+  },
+
+  "policy_violations": {
+    "status": "not_checked",
+    "total": null,
+    "critical": null,
+    "high": null,
+    "medium": null,
+    "low": null,
+    "informational": null,
+    "items": []
+  },
+
+  "security_findings": {
+    "status": "not_assessed",
+    "total": null,
+    "critical": null,
+    "high": null,
+    "medium": null,
+    "low": null,
+    "informational": null,
+    "open": null,
+    "resolved": null,
+    "accepted_risk": null,
+    "unclassified": null,
+    "items": []
+  },
+
+  "integrity_verification": {
+    "status": "not_checked",
+    "verification_method": "not_configured",
+    "verification_started_at": null,
+    "verification_completed_at": null,
+    "records_verified": null,
+    "records_failed_verification": null,
+    "records_unverifiable": null,
+    "chain_verification": "not_checked",
+    "signature_verification": "not_checked",
+    "external_archive_verification": "not_checked",
+    "tamper_evidence_detected": null,
+    "integrity_findings": [],
+    "limitations": [
+      "Local append-only logging does not independently establish tamper resistance.",
+      "Integrity assurance requires an established verification mechanism."
+    ]
+  },
+
+  "security_controls": {
+    "status": "not_checked",
+    "controls": [
+      {
+        "control_id": "SEC-001",
+        "name": "Secret redaction",
+        "status": "not_checked",
+        "evidence_available": false,
+        "finding": null
+      },
+      {
+        "control_id": "SEC-002",
+        "name": "Authentication enforcement",
+        "status": "not_checked",
+        "evidence_available": false,
+        "finding": null
+      },
+      {
+        "control_id": "SEC-003",
+        "name": "Authorization enforcement",
+        "status": "not_checked",
+        "evidence_available": false,
+        "finding": null
+      },
+      {
+        "control_id": "SEC-004",
+        "name": "Runtime file permissions",
+        "status": "not_checked",
+        "evidence_available": false,
+        "finding": null
+      },
+      {
+        "control_id": "SEC-005",
+        "name": "Audit record integrity",
+        "status": "not_checked",
+        "evidence_available": false,
+        "finding": null
+      },
+      {
+        "control_id": "SEC-006",
+        "name": "Sensitive data minimization",
+        "status": "not_checked",
+        "evidence_available": false,
+        "finding": null
+      }
+    ],
+    "controls_total": 6,
+    "controls_passed": null,
+    "controls_failed": null,
+    "controls_not_checked": 6
+  },
+
+  "risk_assessment": {
+    "status": "not_assessed",
+    "overall_risk": "unknown",
+    "risk_score": null,
+    "scoring_method": "not_configured",
+    "critical_risks": null,
+    "high_risks": null,
+    "medium_risks": null,
+    "low_risks": null,
+    "unassessed_risks": null,
+    "findings": []
+  },
+
+  "incident_summary": {
+    "status": "not_assessed",
+    "total_incidents": null,
+    "open_incidents": null,
+    "resolved_incidents": null,
+    "unresolved_incidents": null,
+    "incidents_by_severity": {
+      "critical": null,
+      "high": null,
+      "medium": null,
+      "low": null,
+      "unknown": null
+    },
+    "items": []
+  },
+
+  "privacy": {
+    "status": "not_checked",
+    "redaction_applied": false,
+    "sensitive_data_detected": null,
+    "sensitive_fields_removed": null,
+    "credentials_exposed": null,
+    "personal_data_minimized": false,
+    "raw_request_bodies_included": false,
+    "raw_response_bodies_included": false,
+    "privacy_findings": []
+  },
+
+  "generation": {
+    "status": "not_generated",
+    "generator_name": "MedOrbits Local Agent",
+    "generator_version": null,
+    "generation_started_at": null,
+    "generation_completed_at": null,
+    "generation_duration_ms": null,
+    "schema_validation": "not_checked",
+    "atomic_write": "not_checked",
+    "output_permissions": "not_checked",
+    "output_size_bytes": null,
+    "warnings": [],
+    "errors": []
+  },
+
+  "findings": {
+    "status": "not_assessed",
+    "count": null,
+    "items": []
+  },
+
+  "recommendations": {
+    "status": "not_assessed",
+    "count": null,
+    "items": []
+  },
+
+  "final_result": {
+    "status": "not_checked",
+    "audit_completed": false,
+    "source_data_sufficient": false,
+    "source_processing_complete": false,
+    "integrity_verified": null,
+    "security_assessment_complete": false,
+    "security_controls_verified": false,
+    "overall_security_status": "unknown",
+    "audit_passed": null,
+    "limitations": []
+  }
+}

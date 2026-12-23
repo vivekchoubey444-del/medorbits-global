@@ -1,0 +1,242 @@
+{
+  "evidenceType": "container-security-scan-summary",
+  "schemaVersion": "1.0.0",
+  "project": {
+    "name": "MedOrbits Global",
+    "version": "3.2.3",
+    "repository": "https://github.com/vivekchoubey444-del/medorbits-global"
+  },
+  "build": {
+    "id": "BUILD-ID",
+    "commit": null,
+    "branch": null,
+    "runId": null,
+    "runAttempt": null,
+    "runUrl": null,
+    "createdAt": null,
+    "environment": null
+  },
+  "container": {
+    "image": null,
+    "tag": null,
+    "digest": null,
+    "registry": null,
+    "platform": null,
+    "architecture": null,
+    "baseImage": null,
+    "baseImageDigest": null,
+    "dockerfile": null,
+    "buildContext": null,
+    "buildTarget": null,
+    "createdAt": null,
+    "sizeBytes": null
+  },
+  "scan": {
+    "status": "NOT_RUN",
+    "scanner": null,
+    "scannerVersion": null,
+    "scanType": "container-image-vulnerability",
+    "scanStartedAt": null,
+    "scanCompletedAt": null,
+    "durationSeconds": null,
+    "exitCode": null,
+    "scanCommand": null,
+    "databaseUpdatedAt": null,
+    "databaseVersion": null,
+    "databaseAgeHours": null,
+    "scanScope": [
+      "operating-system-packages",
+      "application-dependencies",
+      "known-vulnerabilities",
+      "misconfigurations",
+      "secrets",
+      "license-findings"
+    ],
+    "excludedPaths": [],
+    "ignoredFindings": [],
+    "ignorePolicy": {
+      "enabled": false,
+      "policyFile": null,
+      "approvedExceptionsRequired": true,
+      "exceptions": []
+    }
+  },
+  "summary": {
+    "vulnerabilities": {
+      "critical": null,
+      "high": null,
+      "medium": null,
+      "low": null,
+      "unknown": null,
+      "total": null
+    },
+    "misconfigurations": {
+      "critical": null,
+      "high": null,
+      "medium": null,
+      "low": null,
+      "unknown": null,
+      "total": null
+    },
+    "secrets": {
+      "confirmed": null,
+      "potential": null,
+      "total": null
+    },
+    "licenses": {
+      "restricted": null,
+      "reviewRequired": null,
+      "unknown": null,
+      "total": null
+    }
+  },
+  "findings": {
+    "vulnerabilities": [],
+    "misconfigurations": [],
+    "secrets": [],
+    "licenses": []
+  },
+  "vulnerabilityAnalysis": {
+    "exploitableFindings": [],
+    "fixAvailable": [],
+    "noFixAvailable": [],
+    "falsePositiveCandidates": [],
+    "acceptedRisks": [],
+    "remediationRequired": [],
+    "affectedPackages": []
+  },
+  "securityConfiguration": {
+    "nonRootUser": {
+      "status": "NOT_VERIFIED",
+      "details": null
+    },
+    "readOnlyRootFilesystem": {
+      "status": "NOT_VERIFIED",
+      "details": null
+    },
+    "privilegedMode": {
+      "status": "NOT_VERIFIED",
+      "details": null
+    },
+    "capabilities": {
+      "status": "NOT_VERIFIED",
+      "details": null
+    },
+    "hostNamespaceSharing": {
+      "status": "NOT_VERIFIED",
+      "details": null
+    },
+    "healthcheck": {
+      "status": "NOT_VERIFIED",
+      "details": null
+    },
+    "sensitiveEnvironmentVariables": {
+      "status": "NOT_VERIFIED",
+      "details": null
+    },
+    "filePermissions": {
+      "status": "NOT_VERIFIED",
+      "details": null
+    },
+    "imageSigning": {
+      "status": "NOT_VERIFIED",
+      "details": null
+    },
+    "sbomAvailable": {
+      "status": "NOT_VERIFIED",
+      "details": null
+    }
+  },
+  "softwareBillOfMaterials": {
+    "generated": false,
+    "format": null,
+    "specificationVersion": null,
+    "generator": null,
+    "generatorVersion": null,
+    "componentCount": null,
+    "artifactPath": null,
+    "sha256": null
+  },
+  "imageProvenance": {
+    "attestationAvailable": false,
+    "attestationFormat": null,
+    "sourceRepository": null,
+    "sourceCommit": null,
+    "buildWorkflow": null,
+    "workflowRunId": null,
+    "builderIdentity": null,
+    "signatureAvailable": false,
+    "signatureFormat": null,
+    "signatureVerificationStatus": "NOT_VERIFIED",
+    "verifiedDigest": null
+  },
+  "remediation": {
+    "required": false,
+    "priority": null,
+    "owner": null,
+    "targetDate": null,
+    "actions": [],
+    "retestRequired": true,
+    "retestStatus": "NOT_RUN"
+  },
+  "qualityGate": {
+    "status": "NOT_EVALUATED",
+    "policy": {
+      "criticalVulnerabilitiesAllowed": false,
+      "highVulnerabilitiesAllowed": false,
+      "unresolvedSecretsAllowed": false,
+      "unapprovedExceptionsAllowed": false,
+      "unverifiedImageDigestAllowed": false,
+      "staleVulnerabilityDatabaseAllowed": false
+    },
+    "criteria": {
+      "scanCompleted": false,
+      "imageDigestRecorded": false,
+      "vulnerabilityScanPassed": false,
+      "misconfigurationScanPassed": false,
+      "secretScanPassed": false,
+      "sbomGenerated": false,
+      "provenanceVerified": false,
+      "remediationCompleted": false,
+      "approvedExceptionsDocumented": false
+    },
+    "failedCriteria": [],
+    "approvalRequired": true
+  },
+  "artifacts": {
+    "rawScanReport": null,
+    "jsonReport": null,
+    "sarifReport": null,
+    "sbomFile": null,
+    "provenanceFile": null,
+    "signatureFile": null,
+    "scannerLogs": null,
+    "sha256": null
+  },
+  "provenance": {
+    "workflow": null,
+    "workflowFile": null,
+    "workflowRunUrl": null,
+    "dockerfileSha256": null,
+    "imageDigest": null,
+    "scannerConfigurationSha256": null,
+    "scanPolicySha256": null
+  },
+  "verification": {
+    "status": "NOT_VERIFIED",
+    "verifiedBy": null,
+    "verifiedAt": null,
+    "verificationMethod": null,
+    "evidenceReferences": [],
+    "limitations": [
+      "This file is a template until populated from an actual container scan.",
+      "No container image, scanner, scan result, or vulnerability count is assumed.",
+      "A scan must reference an immutable image digest, not only a mutable tag.",
+      "Vulnerability results depend on scanner database freshness and package detection accuracy.",
+      "A clean vulnerability scan does not prove that a container is secure.",
+      "Secrets must never be copied into this report or its attachments.",
+      "Suppressed findings require documented justification and approval.",
+      "SBOM generation and image provenance verification must be evidenced separately."
+    ]
+  }
+}

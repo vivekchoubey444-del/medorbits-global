@@ -1,0 +1,298 @@
+{
+  "$schema": "../../../schemas/fee-manifest.schema.json",
+  "version": "3.2.2",
+  "manifest_id": "MO-FEES-MANAGEMENT-UG-MANIFEST-001",
+  "policy_id": "MO-FEES-MANAGEMENT-UG-MANIFEST-POLICY-001",
+  "project": "MedOrbits Global",
+  "domain": "https://medorbits.in",
+  "module": "fees",
+  "category": "management",
+  "level": "ug",
+  "title": "Undergraduate Management Fee Data Manifest",
+  "description": "Central manifest for undergraduate management programme financial data, including counselling charges, financial cutoffs, financial eligibility, payment deadlines, official fee notifications and quota-specific fee structures.",
+  "status": "active",
+  "data_root": "data/fees/management/ug",
+  "schema_root": "data/schemas",
+  "currency": "INR",
+  "timezone": "Asia/Kolkata",
+  "academic_years": [
+    {
+      "year": "2025-26",
+      "status": "historical",
+      "directory": "2025-26",
+      "datasets": [
+        {
+          "id": "counselling",
+          "file": "counselling.json",
+          "schema": "data/schemas/management-ug-fee-counselling.schema.json",
+          "required": true
+        },
+        {
+          "id": "cutoffs",
+          "file": "cutoffs.json",
+          "schema": "data/schemas/management-ug-fee-cutoffs.schema.json",
+          "required": true
+        },
+        {
+          "id": "eligibility",
+          "file": "eligibility.json",
+          "schema": "data/schemas/management-ug-fee-eligibility.schema.json",
+          "required": true
+        },
+        {
+          "id": "important-dates",
+          "file": "important-dates.json",
+          "schema": "data/schemas/management-ug-fee-important-dates.schema.json",
+          "required": true
+        },
+        {
+          "id": "official-notifications",
+          "file": "official-notifications.json",
+          "schema": "data/schemas/management-ug-fee-official-notifications.schema.json",
+          "required": true
+        },
+        {
+          "id": "seat-matrix",
+          "file": "seat-matrix.json",
+          "schema": "data/schemas/management-ug-fee-seat-matrix.schema.json",
+          "required": true
+        }
+      ]
+    },
+    {
+      "year": "2026-27",
+      "status": "current_cycle",
+      "directory": "2026-27",
+      "datasets": [
+        {
+          "id": "counselling",
+          "file": "counselling.json",
+          "schema": "data/schemas/management-ug-fee-counselling.schema.json",
+          "required": true
+        },
+        {
+          "id": "cutoffs",
+          "file": "cutoffs.json",
+          "schema": "data/schemas/management-ug-fee-cutoffs.schema.json",
+          "required": true
+        },
+        {
+          "id": "eligibility",
+          "file": "eligibility.json",
+          "schema": "data/schemas/management-ug-fee-eligibility.schema.json",
+          "required": true
+        },
+        {
+          "id": "important-dates",
+          "file": "important-dates.json",
+          "schema": "data/schemas/management-ug-fee-important-dates.schema.json",
+          "required": true
+        },
+        {
+          "id": "official-notifications",
+          "file": "official-notifications.json",
+          "schema": "data/schemas/management-ug-fee-official-notifications.schema.json",
+          "required": true
+        },
+        {
+          "id": "seat-matrix",
+          "file": "seat-matrix.json",
+          "schema": "data/schemas/management-ug-fee-seat-matrix.schema.json",
+          "required": true
+        }
+      ]
+    }
+  ],
+  "supported_programmes": [
+    "BBA",
+    "BMS",
+    "BBM",
+    "BHM",
+    "BCA",
+    "INTEGRATED_MBA",
+    "INTEGRATED_MCA",
+    "OTHER"
+  ],
+  "supported_examinations": [
+    "CUET_UG",
+    "IPMAT",
+    "JIPMAT",
+    "NPAT",
+    "SET",
+    "AIMA_UGAT",
+    "INSTITUTIONAL_EXAM",
+    "MERIT_BASED",
+    "OTHER"
+  ],
+  "supported_financial_categories": [
+    "GENERAL",
+    "SC",
+    "ST",
+    "OBC",
+    "EWS",
+    "PWD",
+    "MINORITY",
+    "STATE_QUOTA",
+    "ALL_INDIA_QUOTA",
+    "INSTITUTIONAL_QUOTA",
+    "MANAGEMENT_QUOTA",
+    "NRI",
+    "FOREIGN_NATIONAL",
+    "SPONSORED",
+    "INTERNATIONAL",
+    "OTHER"
+  ],
+  "dataset_definitions": {
+    "counselling": {
+      "purpose": "Records verified counselling registration charges, application processing charges, seat acceptance payments, admission deposits and applicable refund or forfeiture rules.",
+      "excludes": [
+        "Entrance examination application fees",
+        "Admission ranks",
+        "Actual seat allotment counts"
+      ]
+    },
+    "cutoffs": {
+      "purpose": "Records verified monetary eligibility thresholds, income limits and financial assistance thresholds.",
+      "excludes": [
+        "CUET UG scores",
+        "IPMAT scores",
+        "JIPMAT scores",
+        "NPAT scores",
+        "SET scores",
+        "UGAT scores",
+        "Admission ranks",
+        "Institutional admission cutoffs"
+      ]
+    },
+    "eligibility": {
+      "purpose": "Records financial eligibility for scholarships, tuition concessions, fee waivers, reimbursements and other assistance.",
+      "excludes": [
+        "Academic admission eligibility",
+        "Entrance examination eligibility",
+        "Programme admission requirements"
+      ]
+    },
+    "important-dates": {
+      "purpose": "Records verified financial deadlines for admission payments, deposits, scholarships, reimbursements and refunds.",
+      "excludes": [
+        "Entrance examination schedules",
+        "General examination registration dates",
+        "Unverified admission dates"
+      ]
+    },
+    "official-notifications": {
+      "purpose": "Maintains verified official financial notifications, fee schedules, scholarship notices, refund rules and institutional payment circulars.",
+      "requirements": [
+        "Official issuing authority",
+        "Academic year identification",
+        "Original document or official page",
+        "Source URL",
+        "Publication date where available",
+        "Document revision or identifier where available",
+        "SHA-256 document checksum where applicable",
+        "Verification status"
+      ]
+    },
+    "seat-matrix": {
+      "purpose": "Records financial structures associated with programme categories, institutional quotas and applicable admission classifications.",
+      "excludes": [
+        "Sanctioned seat intake",
+        "Approved seat intake",
+        "Available seats",
+        "Allotted seats",
+        "Occupied seats",
+        "Vacant seats",
+        "Opening ranks",
+        "Closing ranks"
+      ]
+    }
+  },
+  "data_relationships": {
+    "education_data_root": "data/education/management/ug",
+    "fee_data_root": "data/fees/management/ug",
+    "education_seat_matrix": "data/education/management/ug/2026-27/seat-matrix.json",
+    "fee_seat_matrix": "data/fees/management/ug/2026-27/seat-matrix.json",
+    "relationship_policy": [
+      "Academic eligibility must be maintained in education datasets.",
+      "Financial eligibility must be maintained in fee datasets.",
+      "Admission ranks and examination cutoffs must be maintained in education datasets.",
+      "Financial thresholds and income limits must be maintained in fee datasets.",
+      "Actual seat counts and allotment information must be maintained in education datasets.",
+      "Quota-specific fee structures must be maintained in fee datasets.",
+      "Entrance examination fees must remain distinct from counselling and institutional admission charges."
+    ]
+  },
+  "financial_governance": {
+    "official_source_required": true,
+    "institution_identification_required": true,
+    "programme_identification_required": true,
+    "academic_year_required": true,
+    "quota_verification_required": true,
+    "financial_amount_verification_required": true,
+    "refund_policy_verification_required": true,
+    "unverified_amounts_allowed": false,
+    "estimated_amounts_as_official_allowed": false,
+    "currency": "INR",
+    "supported_payment_frequencies": [
+      "ONE_TIME",
+      "PER_SEMESTER",
+      "PER_TRIMESTER",
+      "PER_YEAR",
+      "FULL_PROGRAMME",
+      "AS_APPLICABLE"
+    ],
+    "supported_refund_statuses": [
+      "REFUNDABLE",
+      "NON_REFUNDABLE",
+      "PARTIALLY_REFUNDABLE",
+      "CONDITIONALLY_REFUNDABLE",
+      "NOT_SPECIFIED"
+    ]
+  },
+  "source_policy": {
+    "preferred_sources": [
+      "Official university websites",
+      "Official business school websites",
+      "Official institutional admission portals",
+      "Official state counselling portals",
+      "Official government notifications",
+      "Official scholarship portals",
+      "Official fee schedules",
+      "Official admission prospectuses"
+    ],
+    "secondary_sources_allowed_for_verification": false,
+    "unverified_sources_publishable": false,
+    "source_revision_tracking": true,
+    "document_hash_algorithm": "SHA-256"
+  },
+  "validation": {
+    "required_datasets_per_year": 6,
+    "required_schema_files": 6,
+    "required_years": [
+      "2025-26",
+      "2026-27"
+    ],
+    "require_package_json": true,
+    "require_schema_validation": true,
+    "require_json_validation": true,
+    "require_official_source_for_published_records": true,
+    "require_financial_data_separation": true
+  },
+  "publication": {
+    "allow_empty_datasets": true,
+    "allow_pending_verification": true,
+    "publish_unverified_financial_amounts": false,
+    "publish_estimated_fees_as_official": false,
+    "publish_unverified_quota_claims": false,
+    "display_academic_and_financial_data_separately": true
+  },
+  "change_history": [],
+  "last_updated": null,
+  "maintainers": [
+    {
+      "name": "MedOrbits Global",
+      "role": "Data publisher",
+      "website": "https://medorbits.in"
+    }
+  ]
+}

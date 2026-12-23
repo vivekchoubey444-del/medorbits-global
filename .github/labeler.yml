@@ -4,7 +4,8 @@
 #
 # File           : /.github/labeler.yml
 # Policy         : MO-PR-LABEL-GOVERNANCE-001
-# Version        : 5.0.0
+# Version        : 6.0.0
+# Project        : MedOrbits Global
 # Status         : ACTIVE
 # Classification : Repository Governance / Automation / Safeguards
 # Schema         : actions/labeler v6
@@ -15,8 +16,9 @@
 #   - Identify security-sensitive and business-critical modifications.
 #   - Classify frontend, backend, Python and application modules.
 #   - Identify dependency, database, infrastructure and deployment changes.
+#   - Identify CodeQL, SAST, SARIF and security-policy modifications.
 #   - Identify documentation, testing and quality changes.
-#   - Support MedOrbits' expanded repository architecture.
+#   - Support the expanded MedOrbits repository architecture.
 #
 # SAFEGUARDS
 #   - Labels are additive.
@@ -25,10 +27,12 @@
 #   - No PR is approved or merged.
 #   - No branch protection is changed.
 #   - No repository permissions are granted.
+#   - No security finding is automatically suppressed.
+#   - Label classification does not replace security review.
 #
 # IMPLEMENTATION
-#   This configuration requires actions/labeler in a GitHub Actions workflow.
-#   Label names must exist in the repository or be created by the workflow.
+#   Requires actions/labeler@v6 in a GitHub Actions workflow.
+#   Label names must exist in the repository or be created separately.
 #
 # =============================================================================
 
@@ -115,6 +119,7 @@ python:
           - "python/**"
           - "scripts/python/**"
           - "**/*.py"
+          - "**/*.pyi"
           - "pyproject.toml"
           - "pytest.ini"
           - "tox.ini"
@@ -184,6 +189,19 @@ python-dependencies:
           - "uv.lock"
           - "**/uv.lock"
 
+dependency-security:
+  - changed-files:
+      - any-glob-to-any-file:
+          - ".github/dependabot.yml"
+          - ".github/dependabot.yaml"
+          - "**/package-lock.json"
+          - "**/pnpm-lock.yaml"
+          - "**/yarn.lock"
+          - "**/poetry.lock"
+          - "**/uv.lock"
+          - "**/Cargo.lock"
+          - "**/go.sum"
+
 # -----------------------------------------------------------------------------
 # 03. SECURITY AND PROTECTED AREAS
 # -----------------------------------------------------------------------------
@@ -242,8 +260,85 @@ authorization:
           - "**/*rbac*"
           - "**/*access-control*"
 
+cryptography:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "**/*crypto*"
+          - "**/*cryptograph*"
+          - "**/*encryption*"
+          - "**/*hash*"
+          - "**/*certificate*"
+          - "**/*tls*"
+          - "**/*ssl*"
+
+secrets-management:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "**/*secret*"
+          - "**/*credential*"
+          - "**/*token*"
+          - "**/*key-management*"
+          - "config/secrets/**"
+          - "security/secrets/**"
+          - ".env.example"
+          - "**/.env.example"
+
 # -----------------------------------------------------------------------------
-# 04. CI/CD AND GITHUB AUTOMATION
+# 04. CODEQL AND STATIC APPLICATION SECURITY TESTING
+# -----------------------------------------------------------------------------
+
+codeql:
+  - changed-files:
+      - any-glob-to-any-file:
+          - ".github/codeql/**"
+          - ".github/workflows/*codeql*.yml"
+          - ".github/workflows/*codeql*.yaml"
+          - ".github/workflows/*security*.yml"
+          - ".github/workflows/*security*.yaml"
+
+codeql-queries:
+  - changed-files:
+      - any-glob-to-any-file:
+          - ".github/codeql/queries/**"
+          - "**/*.ql"
+          - "**/*.qls"
+          - "**/qlpack.yml"
+
+codeql-policies:
+  - changed-files:
+      - any-glob-to-any-file:
+          - ".github/codeql/policies/**"
+          - ".github/codeql/codeql-config.yml"
+          - ".github/codeql/baselines/**"
+
+codeql-documentation:
+  - changed-files:
+      - any-glob-to-any-file:
+          - ".github/codeql/README.md"
+          - ".github/codeql/**/*.md"
+
+sarif:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "**/*.sarif"
+          - "**/*.sarif.json"
+          - ".github/codeql/policies/security-severity.yml"
+          - ".github/codeql/policies/paths-ignore.yml"
+
+static-analysis:
+  - changed-files:
+      - any-glob-to-any-file:
+          - ".github/codeql/**"
+          - ".github/workflows/*codeql*.yml"
+          - ".github/workflows/*codeql*.yaml"
+          - ".semgrep/**"
+          - ".semgrep.yml"
+          - ".bandit"
+          - "bandit.yaml"
+          - "bandit.yml"
+
+# -----------------------------------------------------------------------------
+# 05. CI/CD AND GITHUB AUTOMATION
 # -----------------------------------------------------------------------------
 
 ci-cd:
@@ -287,8 +382,15 @@ workflow-automation:
           - "automation/**"
           - "tools/automation/**"
 
+github-templates:
+  - changed-files:
+      - any-glob-to-any-file:
+          - ".github/ISSUE_TEMPLATE/**"
+          - ".github/PULL_REQUEST_TEMPLATE*"
+          - ".github/*.md"
+
 # -----------------------------------------------------------------------------
-# 05. INFRASTRUCTURE AND DEPLOYMENT
+# 06. INFRASTRUCTURE AND DEPLOYMENT
 # -----------------------------------------------------------------------------
 
 infrastructure:
@@ -338,8 +440,66 @@ deployment:
           - "railway.json"
           - "railway.toml"
 
+cloud-infrastructure:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "terraform/**"
+          - "pulumi/**"
+          - "cloudformation/**"
+          - "ansible/**"
+          - "kubernetes/**"
+          - "k8s/**"
+          - "helm/**"
+          - "platform/**"
+
 # -----------------------------------------------------------------------------
-# 06. TESTING AND QUALITY ASSURANCE
+# 07. DATABASE AND DATA LAYER
+# -----------------------------------------------------------------------------
+
+database:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "database/**"
+          - "db/**"
+          - "data-access/**"
+          - "repositories/**"
+          - "models/**"
+          - "migrations/**"
+          - "seeds/**"
+          - "prisma/**"
+          - "drizzle/**"
+          - "knexfile.*"
+          - "**/*.sql"
+
+database-migrations:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "migrations/**"
+          - "database/migrations/**"
+          - "db/migrations/**"
+          - "**/*migration*.sql"
+          - "**/*migration*.js"
+          - "**/*migration*.ts"
+
+database-schema:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "database/schema/**"
+          - "db/schema/**"
+          - "prisma/schema.prisma"
+          - "drizzle.config.*"
+          - "**/*.sql"
+
+database-seeds:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "seeds/**"
+          - "seeders/**"
+          - "database/seeds/**"
+          - "db/seeds/**"
+
+# -----------------------------------------------------------------------------
+# 08. TESTING AND QUALITY ASSURANCE
 # -----------------------------------------------------------------------------
 
 tests:
@@ -401,8 +561,18 @@ quality-assurance:
           - "tsconfig.json"
           - "**/tsconfig.json"
 
+code-quality:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "tools/validate-*.js"
+          - "scripts/validate-*.js"
+          - "scripts/quality/**"
+          - "quality/**"
+          - ".github/workflows/*quality*.yml"
+          - ".github/workflows/*quality*.yaml"
+
 # -----------------------------------------------------------------------------
-# 07. API AND INTEGRATION
+# 09. API AND INTEGRATION
 # -----------------------------------------------------------------------------
 
 api:
@@ -429,8 +599,17 @@ integrations:
           - "src/integrations/**"
           - "src/connectors/**"
 
+webhooks:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "webhooks/**"
+          - "src/webhooks/**"
+          - "api/webhooks/**"
+          - "routes/webhooks/**"
+          - "services/webhooks/**"
+
 # -----------------------------------------------------------------------------
-# 08. MEDORBITS APPLICATION MODULES
+# 10. MEDORBITS APPLICATION MODULES
 # -----------------------------------------------------------------------------
 
 admissions:
@@ -501,7 +680,7 @@ student-services:
           - "data/students/**"
 
 # -----------------------------------------------------------------------------
-# 09. CONFIGURATION AND DATA
+# 11. CONFIGURATION AND DATA
 # -----------------------------------------------------------------------------
 
 configuration:
@@ -555,8 +734,20 @@ assets:
           - "**/*.woff"
           - "**/*.woff2"
 
+internationalization:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "locales/**"
+          - "translations/**"
+          - "i18n/**"
+          - "languages/**"
+          - "**/i18n.js"
+          - "**/i18n.ts"
+          - "**/*.po"
+          - "**/*.pot"
+
 # -----------------------------------------------------------------------------
-# 10. PERFORMANCE AND ACCESSIBILITY
+# 12. PERFORMANCE AND ACCESSIBILITY
 # -----------------------------------------------------------------------------
 
 performance:
@@ -579,7 +770,7 @@ accessibility:
           - "**/*a11y*"
 
 # -----------------------------------------------------------------------------
-# 11. RELEASE AND VERSION MANAGEMENT
+# 13. RELEASE AND VERSION MANAGEMENT
 # -----------------------------------------------------------------------------
 
 release:
@@ -603,7 +794,7 @@ version-management:
           - ".release-please-manifest.json"
 
 # -----------------------------------------------------------------------------
-# 12. REPOSITORY TOOLING AND MAINTENANCE
+# 14. REPOSITORY TOOLING AND MAINTENANCE
 # -----------------------------------------------------------------------------
 
 repository-tools:
@@ -624,7 +815,7 @@ repository-reports:
           - "artifacts/reports/**"
 
 # -----------------------------------------------------------------------------
-# 13. HIGH-ATTENTION CHANGE CLASSIFICATION
+# 15. HIGH-ATTENTION CHANGE CLASSIFICATION
 # -----------------------------------------------------------------------------
 
 critical-area:
@@ -634,6 +825,7 @@ critical-area:
           - ".github/actions/**"
           - ".github/dependabot.yml"
           - ".github/labeler.yml"
+          - ".github/codeql/**"
           - "security/**"
           - "auth/**"
           - "authentication/**"
@@ -646,9 +838,54 @@ critical-area:
           - "deployment/**"
           - "src/config/**"
           - "config/security/**"
+          - "payments/**"
+          - "billing/**"
+
+# -----------------------------------------------------------------------------
+# 16. DOCUMENT MANAGEMENT AND FILE PROCESSING
+# -----------------------------------------------------------------------------
+
+document-processing:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "documents/**"
+          - "document-processing/**"
+          - "file-processing/**"
+          - "uploads/**"
+          - "storage/**"
+          - "services/documents/**"
+          - "src/services/documents/**"
+
+# -----------------------------------------------------------------------------
+# 17. OBSERVABILITY AND OPERATIONS
+# -----------------------------------------------------------------------------
+
+observability:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "monitoring/**"
+          - "observability/**"
+          - "logging/**"
+          - "telemetry/**"
+          - "metrics/**"
+          - "tracing/**"
+          - "health-checks/**"
+
+operations:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "operations/**"
+          - "ops/**"
+          - "runbooks/**"
+          - "incident-management/**"
+          - "disaster-recovery/**"
+          - "backup/**"
 
 # =============================================================================
 # END OF MEDORBITS AUTOMATED LABEL CLASSIFICATION POLICY
+#
 # POLICY  : MO-PR-LABEL-GOVERNANCE-001
-# VERSION : 5.0.0
+# VERSION : 6.0.0
+# SCHEMA  : actions/labeler v6
+#
 # =============================================================================

@@ -1,13 +1,15 @@
 # =============================================================================
 # MEDORBITS GLOBAL
 # File: .github/dependabot.yml
-# Version: 3.0.0
+# Version: 4.0.0
+# Project Version: 3.2.3
 #
 # ADVANCED DEPENDENCY GOVERNANCE ENGINE
 #
 # Policy: MO-DEPENDABOT-001
+# Schema: Dependabot configuration v2
 #
-# Capabilities:
+# CAPABILITIES
 #   - Multi-directory npm dependency management
 #   - Frontend and backend dependency updates
 #   - GitHub Actions maintenance
@@ -17,6 +19,18 @@
 #   - Dependency cooldown policies
 #   - Pull request management
 #   - Automated update scheduling
+#   - Supply-chain maintenance
+#
+# SAFEGUARDS
+#   - Major updates are isolated from patch/minor updates.
+#   - Security updates are not delayed by version-update cooldowns.
+#   - No automatic dependency merging is configured.
+#   - No dependency updates are silently ignored.
+#   - No private registry credentials are embedded.
+#
+# IMPORTANT
+#   Dependabot security updates must also be enabled in GitHub settings.
+#   Every configured directory must contain a supported manifest.
 #
 # =============================================================================
 
@@ -25,8 +39,9 @@ version: 2
 updates:
 
   # ---------------------------------------------------------------------------
-  # ROOT APPLICATION
+  # 01. ROOT APPLICATION
   # ---------------------------------------------------------------------------
+
   - package-ecosystem: npm
     directory: "/"
 
@@ -73,8 +88,9 @@ updates:
           - major
 
   # ---------------------------------------------------------------------------
-  # FRONTEND APPLICATION
+  # 02. FRONTEND APPLICATION
   # ---------------------------------------------------------------------------
+
   - package-ecosystem: npm
     directory: "/apps/web"
 
@@ -85,6 +101,7 @@ updates:
       timezone: Asia/Kolkata
 
     open-pull-requests-limit: 8
+    versioning-strategy: increase
 
     labels:
       - dependencies
@@ -113,8 +130,9 @@ updates:
           - major
 
   # ---------------------------------------------------------------------------
-  # SOURCE APPLICATION
+  # 03. SOURCE APPLICATION
   # ---------------------------------------------------------------------------
+
   - package-ecosystem: npm
     directory: "/src"
 
@@ -125,6 +143,7 @@ updates:
       timezone: Asia/Kolkata
 
     open-pull-requests-limit: 8
+    versioning-strategy: increase
 
     labels:
       - dependencies
@@ -153,8 +172,9 @@ updates:
           - major
 
   # ---------------------------------------------------------------------------
-  # GITHUB ACTIONS
+  # 04. GITHUB ACTIONS
   # ---------------------------------------------------------------------------
+
   - package-ecosystem: github-actions
     directory: "/"
 
@@ -182,9 +202,12 @@ updates:
           - "*"
 
   # ---------------------------------------------------------------------------
-  # PYTHON DEPENDENCIES
-  # Enable after confirming the actual Python manifest directory.
+  # 05. PYTHON DEPENDENCIES
+  #
+  # Enable only after confirming the actual manifest directory.
+  # Supported ecosystem: pip
   # ---------------------------------------------------------------------------
+
   # - package-ecosystem: pip
   #   directory: "/python"
   #
@@ -203,6 +226,13 @@ updates:
   #
   #   commit-message:
   #     prefix: "deps(python)"
+  #     include: scope
+  #
+  #   cooldown:
+  #     default-days: 7
+    #     semver-major-days: 30
+  #     semver-minor-days: 7
+  #     semver-patch-days: 3
   #
   #   groups:
   #     python-patch-minor:
@@ -215,14 +245,21 @@ updates:
   #         - major
 
   # ---------------------------------------------------------------------------
-  # DOCKER
+  # 06. DOCKER
+  #
   # Enable after confirming Dockerfile locations.
   # ---------------------------------------------------------------------------
+
   # - package-ecosystem: docker
   #   directory: "/"
   #
   #   schedule:
   #     interval: weekly
+  #     day: friday
+  #     time: "04:00"
+  #     timezone: Asia/Kolkata
+  #
+  #   open-pull-requests-limit: 5
   #
   #   labels:
   #     - dependencies
@@ -231,7 +268,20 @@ updates:
   #
   #   commit-message:
   #     prefix: "deps(docker)"
+  #     include: scope
+  #
+  #   groups:
+  #     docker-patch-minor:
+  #       update-types:
+  #         - patch
+  #         - minor
+  #
+  #     docker-major:
+  #       update-types:
+  #         - major
 
 # =============================================================================
 # END OF MEDORBITS DEPENDENCY GOVERNANCE
+# POLICY  : MO-DEPENDABOT-001
+# VERSION : 4.0.0
 # =============================================================================

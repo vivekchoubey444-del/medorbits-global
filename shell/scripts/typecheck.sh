@@ -2,23 +2,25 @@
 # =============================================================================
 # MEDORBITS GLOBAL | TYPESCRIPT TYPECHECK ENGINE
 # File: shell/scripts/typecheck.sh
-# Version: 1.0.0
-# Policy: MO-SHELL-TYPECHECK-001
+# Version: 2.0.0
+# Project: MedOrbits Global 4.1.0
+# Policy: MO-SHELL-TYPECHECK-002
 #
 # PURPOSE
 #   - Validate TypeScript application source code.
 #   - Verify the local TypeScript compiler.
-#   - Validate the root TypeScript configuration.
-#   - Integrate with existing npm typecheck scripts.
-#   - Support repository-level TypeScript validation.
+#   - Validate TypeScript project configuration.
+#   - Integrate with the root npm typecheck script.
+#   - Execute the repository TypeScript discovery checker.
 #   - Support custom TypeScript compiler arguments.
+#   - Support watch and formatted compiler output.
 #   - Provide predictable exit codes for CI/CD.
 #
 # RUNTIME
 #   - POSIX sh
-#   - Node.js >=22.19.0 (22.x), 24.x or >=26.0.0
+#   - Node.js ^22.19.0 || ^24.0.0 || >=26.0.0
 #   - npm >=10.9.0
-#   - TypeScript installed locally
+#   - Local TypeScript compiler
 #
 # USAGE
 #   sh shell/scripts/typecheck.sh
@@ -26,42 +28,69 @@
 #   sh shell/scripts/typecheck.sh --discover
 #   sh shell/scripts/typecheck.sh --watch
 #   sh shell/scripts/typecheck.sh --project tsconfig.app.json
-#   sh shell/scripts/typecheck.sh --help
+#   sh shell/scripts/typecheck.sh -- --strict
 #
 # SAFETY
 #   - No automatic dependency installation.
 #   - No source-code modifications.
-#   - No generated build output.
-#   - No environment secret disclosure.
 #   - No application execution.
+#   - No environment secret disclosure.
+#   - No eval or dynamically evaluated shell commands.
+#   - No generated build output requested by this utility.
+#
+# EXIT CODES
+#   0   Validation successful.
+#   1   TypeScript validation failed.
+#   2   Configuration or usage error.
+#   3   Repository or runtime validation failed.
+#   127 Required executable unavailable.
 # =============================================================================
 
 set -eu
 
-# =============================================================================
-# 01. CONSTANTS
-# =============================================================================
+# -----------------------------------------------------------------------------
+# 01. Constants and defaults
+# -----------------------------------------------------------------------------
 
 SCRIPT_NAME="typecheck.sh"
-SCRIPT_VERSION="1.0.0"
+SCRIPT_VERSION="2.0.0"
+PROJECT_VERSION="4.1.0"
+POLICY="MO-SHELL-TYPECHECK-002"
 
 PROJECT_ROOT=""
 SCRIPT_DIR=""
 
 CHECK_MODE="compile"
 CONFIG_FILE="tsconfig.json"
-CONFIG_EXPLICIT=false
 
-# =============================================================================
-# 02. OUTPUT
-# =============================================================================
+WATCH_MODE=false
+PRETTY_MODE=false
+CONFIG_EXPLICIT=false
+QUIET=false
+VERBOSE=false
+
+NODE_VERSION=""
+NPM_VERSION=""
+TYPESCRIPT_VERSION=""
+
+TYPESCRIPT_COMPILER=""
+CONFIG_PATH=""
+DISCOVERY_SCRIPT=""
+
+# -----------------------------------------------------------------------------
+# 02. Output
+# -----------------------------------------------------------------------------
 
 info() {
-  printf '[INFO] %s\n' "$*"
+  if [ "$QUIET" != true ]; then
+    printf '[INFO] %s\n' "$*"
+  fi
 }
 
 success() {
-  printf '[SUCCESS] %s\n' "$*"
+  if [ "$QUIET" != true ]; then
+    printf '[SUCCESS] %s\n' "$*"
+  fi
 }
 
 warning() {
@@ -73,37 +102,50 @@ error() {
 }
 
 section() {
-  printf '\n============================================================\n'
-  printf ' %s\n' "$*"
-  printf '============================================================\n'
+  if [ "$QUIET" != true ]; then
+    printf '\n============================================================\n'
+    printf ' %s\n' "$*"
+    printf '============================================================\n'
+  fi
 }
 
-# =============================================================================
-# 03. HELP
-# =============================================================================
+debug() {
+  if [ "$VERBOSE" = true ]; then
+    printf '[DEBUG] %s\n' "$*" >&2
+  fi
+}
+
+# -----------------------------------------------------------------------------
+# 03. Help
+# -----------------------------------------------------------------------------
 
 usage() {
-  cat <<'EOF'
-MedOrbits TypeScript Typecheck Engine
+  cat <<'HELP'
+MedOrbits Global - TypeScript Typecheck Engine
 
 Usage:
-  sh shell/scripts/typecheck.sh [options]
+  sh shell/scripts/typecheck.sh [options] [-- compiler-arguments]
 
-Options:
+Execution modes:
   --check
-      Validate TypeScript configuration and compiler availability.
+      Validate the TypeScript configuration and local compiler.
       Do not compile source files.
 
   --discover
-      Run the existing repository TypeScript validation engine:
+      Run the repository TypeScript validation engine:
       .github/scripts/check-typescript.mjs
 
+  Default
+      Run the root npm typecheck script.
+
+Project:
   --project FILE
       Specify a TypeScript project configuration.
       Example: --project tsconfig.app.json
 
+Compiler options:
   --watch
-      Run TypeScript in watch mode.
+      Enable TypeScript watch mode.
 
   --pretty
       Enable formatted TypeScript compiler output.
@@ -111,14 +153,21 @@ Options:
   --no-pretty
       Disable formatted TypeScript compiler output.
 
+General:
+  --quiet
+      Reduce informational output.
+
+  --verbose
+      Display additional diagnostic output.
+
   --help, -h
       Display this help.
 
   --version
       Display the script version.
 
-Additional TypeScript arguments:
-  Pass compiler arguments after --.
+Custom compiler arguments:
+  Arguments after -- are forwarded to the npm typecheck script.
 
 Examples:
   sh shell/scripts/typecheck.sh
@@ -128,19 +177,26 @@ Examples:
   sh shell/scripts/typecheck.sh --project tsconfig.node.json
   sh shell/scripts/typecheck.sh --watch
   sh shell/scripts/typecheck.sh -- --strict
+  sh shell/scripts/typecheck.sh --project tsconfig.app.json -- --noEmit
+
+Runtime:
+  Node.js: ^22.19.0 || ^24.0.0 || >=26.0.0
+  npm:     >=10.9.0
+  TypeScript: local project dependency
 
 Exit codes:
-  0  Validation successful.
-  1  TypeScript validation failed.
-  2  Configuration or usage error.
-  127 Required executable unavailable.
+  0    Validation successful.
+  1    TypeScript validation failed.
+  2    Configuration or usage error.
+  3    Repository or runtime validation failed.
+  127  Required executable unavailable.
 
-EOF
+HELP
 }
 
-# =============================================================================
-# 04. PROJECT ROOT RESOLUTION
-# =============================================================================
+# -----------------------------------------------------------------------------
+# 04. Project root resolution
+# -----------------------------------------------------------------------------
 
 resolve_project_root() {
   SCRIPT_DIR="$(
@@ -148,7 +204,7 @@ resolve_project_root() {
     pwd -P
   )" || {
     error "Unable to resolve script directory."
-    exit 2
+    return 3
   }
 
   PROJECT_ROOT="$(
@@ -156,44 +212,68 @@ resolve_project_root() {
     pwd -P
   )" || {
     error "Unable to resolve project root."
-    exit 2
+    return 3
   }
-
-  cd "$PROJECT_ROOT"
 
   if [ ! -f "$PROJECT_ROOT/package.json" ]; then
     error "Root package.json not found."
-    exit 2
+    return 3
   fi
+
+  if [ -L "$PROJECT_ROOT/package.json" ]; then
+    error "Root package.json must not be a symbolic link."
+    return 3
+  fi
+
+  cd "$PROJECT_ROOT" || {
+    error "Unable to enter project root."
+    return 3
+  }
 
   success "Project root: $PROJECT_ROOT"
+  return 0
 }
 
-# =============================================================================
-# 05. REQUIRED COMMANDS
-# =============================================================================
+# -----------------------------------------------------------------------------
+# 05. Required command validation
+# -----------------------------------------------------------------------------
 
 require_command() {
-  if ! command -v "$1" >/dev/null 2>&1; then
-    error "Required command not found: $1"
-    exit 127
+  command_name=$1
+
+  if ! command -v "$command_name" >/dev/null 2>&1; then
+    error "Required command not found: $command_name"
+    return 127
   fi
+
+  return 0
 }
 
-# =============================================================================
-# 06. RUNTIME VALIDATION
-# =============================================================================
+# -----------------------------------------------------------------------------
+# 06. Node.js version validation
+# -----------------------------------------------------------------------------
 
-check_runtime() {
-  section "Runtime Validation"
+check_node_version() {
+  section "Node.js Runtime Validation"
 
-  require_command node
-  require_command npm
+  require_command node || return $?
+
+  NODE_VERSION="$(node --version 2>/dev/null)" || {
+    error "Unable to determine Node.js version."
+    return 3
+  }
 
   if ! node -e '
-    const [major, minor] = process.versions.node
-      .split(".")
-      .map(Number);
+    const value = process.versions.node;
+    const match = value.match(/^(\d+)\.(\d+)\.(\d+)$/);
+
+    if (!match) {
+      console.error("Invalid Node.js version: " + value);
+      process.exit(1);
+    }
+
+    const major = Number(match[1]);
+    const minor = Number(match[2]);
 
     const supported =
       (major === 22 && minor >= 19) ||
@@ -201,207 +281,404 @@ check_runtime() {
       major >= 26;
 
     if (!supported) {
-      console.error(
-        "Unsupported Node.js: " + process.versions.node
-      );
+      console.error("Unsupported Node.js version: " + value);
       process.exit(1);
     }
   '; then
     error "Supported Node.js runtime required."
-    exit 2
+    error "Required: ^22.19.0 || ^24.0.0 || >=26.0.0"
+    return 3
   fi
 
-  NODE_VERSION="$(node --version)"
-  NPM_VERSION="$(npm --version)"
+  success "Node.js: $NODE_VERSION"
+  return 0
+}
+
+# -----------------------------------------------------------------------------
+# 07. npm version validation
+# -----------------------------------------------------------------------------
+
+check_npm_version() {
+  section "npm Runtime Validation"
+
+  require_command npm || return $?
+
+  NPM_VERSION="$(npm --version 2>/dev/null)" || {
+    error "Unable to determine npm version."
+    return 3
+  }
 
   if ! node -e '
-    const [major, minor] = process.argv[1]
-      .split(".")
-      .map(Number);
+    const value = process.argv[1];
+    const match = value.match(/^(\d+)\.(\d+)\.(\d+)(?:[-+].*)?$/);
 
-    if (
-      major < 10 ||
-      (major === 10 && minor < 9)
-    ) {
+    if (!match) {
+      console.error("Invalid npm version: " + value);
+      process.exit(1);
+    }
+
+    const major = Number(match[1]);
+    const minor = Number(match[2]);
+
+    if (major < 10 || (major === 10 && minor < 9)) {
+      console.error("npm >=10.9.0 required.");
       process.exit(1);
     }
   ' "$NPM_VERSION"; then
     error "npm >=10.9.0 required."
-    exit 2
+    return 3
   fi
 
-  success "Node.js: $NODE_VERSION"
   success "npm: $NPM_VERSION"
+  return 0
 }
 
-# =============================================================================
-# 07. PACKAGE MANIFEST VALIDATION
-# =============================================================================
+# -----------------------------------------------------------------------------
+# 08. Runtime validation
+# -----------------------------------------------------------------------------
+
+check_runtime() {
+  section "Runtime Validation"
+
+  check_node_version || return $?
+  check_npm_version || return $?
+
+  return 0
+}
+
+# -----------------------------------------------------------------------------
+# 09. Package manifest validation
+# -----------------------------------------------------------------------------
 
 check_manifest() {
   section "Package Manifest Validation"
 
-  if ! node --input-type=module - "$PROJECT_ROOT/package.json" <<'NODE'
+  node --input-type=module - "$PROJECT_ROOT/package.json" "$CHECK_MODE" <<'NODE'
 import fs from "node:fs";
 
 const file = process.argv[2];
+const mode = process.argv[3];
 
 try {
   const pkg = JSON.parse(fs.readFileSync(file, "utf8"));
 
-  if (!pkg.name) {
+  if (!pkg || typeof pkg !== "object" || Array.isArray(pkg)) {
+    throw new Error("package.json must contain a JSON object.");
+  }
+
+  if (typeof pkg.name !== "string" || !pkg.name.trim()) {
     throw new Error("Missing package name.");
   }
 
-  if (!pkg.scripts?.typecheck) {
-    throw new Error("Missing npm typecheck script.");
+  if (typeof pkg.version !== "string" || !pkg.version.trim()) {
+    throw new Error("Missing package version.");
   }
 
-  if (!pkg.scripts?.["check:typescript"]) {
-    throw new Error("Missing check:typescript script.");
+  if (mode === "compile") {
+    if (typeof pkg.scripts?.typecheck !== "string" ||
+        !pkg.scripts.typecheck.trim()) {
+      throw new Error("Missing npm script: typecheck");
+    }
   }
 
   console.log(`Package: ${pkg.name}`);
   console.log(`Version: ${pkg.version}`);
-  console.log(`Typecheck: ${pkg.scripts.typecheck}`);
-  console.log(`Repository checker: ${pkg.scripts["check:typescript"]}`);
+
+  if (mode === "compile") {
+    console.log(`Typecheck: ${pkg.scripts.typecheck}`);
+  }
+
+  if (mode === "discover") {
+    console.log("Repository discovery mode selected.");
+  }
 } catch (error) {
-  console.error(error.message);
+  console.error(`[ERROR] ${error.message}`);
   process.exit(1);
 }
 NODE
-  then
-    error "Package manifest validation failed."
-    exit 2
-  fi
-
-  success "Package scripts validated."
 }
 
-# =============================================================================
-# 08. TYPESCRIPT COMPILER VALIDATION
-# =============================================================================
+# -----------------------------------------------------------------------------
+# 10. Local TypeScript compiler validation
+# -----------------------------------------------------------------------------
 
 check_compiler() {
-  section "TypeScript Compiler"
+  section "TypeScript Compiler Validation"
 
   TYPESCRIPT_COMPILER="$PROJECT_ROOT/node_modules/typescript/bin/tsc"
 
-  if [ ! -f "$TYPESCRIPT_COMPILER" ]; then
-    error "Local TypeScript compiler not found."
+  if [ ! -f "$TYPESCRIPT_COMPILER" ] ||
+     [ ! -r "$TYPESCRIPT_COMPILER" ]; then
+    error "Local TypeScript compiler not found or unreadable."
+    error "Expected: $TYPESCRIPT_COMPILER"
     error "Install project dependencies using npm ci."
-    exit 127
+    return 127
   fi
 
   TYPESCRIPT_VERSION="$(
-    node "$TYPESCRIPT_COMPILER" --version
-  )"
+    node "$TYPESCRIPT_COMPILER" --version 2>/dev/null
+  )" || {
+    error "Unable to execute local TypeScript compiler."
+    return 1
+  }
+
+  case "$TYPESCRIPT_VERSION" in
+    Version\ *)
+      ;;
+    *)
+      error "Unexpected TypeScript version output."
+      return 1
+      ;;
+  esac
 
   success "Compiler: $TYPESCRIPT_VERSION"
+  return 0
 }
 
-# =============================================================================
-# 09. CONFIGURATION VALIDATION
-# =============================================================================
+# -----------------------------------------------------------------------------
+# 11. Configuration path validation
+# -----------------------------------------------------------------------------
 
-check_configuration() {
-  section "TypeScript Configuration"
+validate_config_name() {
+  case "$CONFIG_FILE" in
+    "")
+      error "TypeScript configuration filename cannot be empty."
+      return 2
+      ;;
+    /*)
+      error "Absolute TypeScript configuration paths are not allowed."
+      return 2
+      ;;
+    *'
+'*|*'
+'*)
+      error "Newlines are not allowed in configuration paths."
+      return 2
+      ;;
+  esac
 
-  CONFIG_PATH="$PROJECT_ROOT/$CONFIG_FILE"
+  case "/$CONFIG_FILE/" in
+    */../*)
+      error "Parent-directory traversal is not allowed."
+      return 2
+      ;;
+  esac
+
+  case "$CONFIG_FILE" in
+    ./*)
+      error "Use a project-relative path without a leading ./."
+      return 2
+      ;;
+  esac
+
+  case "$CONFIG_FILE" in
+    *.json)
+      ;;
+    *)
+      error "TypeScript configuration must use a .json filename."
+      return 2
+      ;;
+  esac
+
+  return 0
+}
+
+resolve_config_path() {
+  validate_config_name || return $?
+
+  config_directory=${CONFIG_FILE%/*}
+  config_basename=${CONFIG_FILE##*/}
+
+  if [ "$config_directory" = "$CONFIG_FILE" ]; then
+    config_directory="."
+  fi
+
+  resolved_directory="$(
+    CDPATH= cd -- "$PROJECT_ROOT/$config_directory" 2>/dev/null &&
+    pwd -P
+  )" || {
+    error "Configuration directory does not exist: $config_directory"
+    return 2
+  }
+
+  case "$resolved_directory" in
+    "$PROJECT_ROOT"|"$PROJECT_ROOT"/*)
+      ;;
+    *)
+      error "Configuration path resolves outside the project root."
+      return 2
+      ;;
+  esac
+
+  CONFIG_PATH="$resolved_directory/$config_basename"
+
+  if [ -L "$CONFIG_PATH" ]; then
+    error "TypeScript configuration cannot be a symbolic link."
+    return 2
+  fi
 
   if [ ! -f "$CONFIG_PATH" ]; then
     error "TypeScript configuration not found: $CONFIG_FILE"
-    exit 2
+    return 2
   fi
 
   if [ ! -r "$CONFIG_PATH" ]; then
     error "TypeScript configuration is not readable."
-    exit 2
+    return 2
   fi
 
   if [ ! -s "$CONFIG_PATH" ]; then
     error "TypeScript configuration is empty."
-    exit 2
+    return 2
   fi
 
-  info "Configuration: $CONFIG_FILE"
-
-  success "TypeScript configuration exists."
+  return 0
 }
 
-# =============================================================================
-# 10. DISCOVERY ENGINE
-# =============================================================================
+# -----------------------------------------------------------------------------
+# 12. Configuration validation
+# -----------------------------------------------------------------------------
+
+check_configuration() {
+  section "TypeScript Configuration Validation"
+
+  resolve_config_path || return $?
+
+  info "Configuration: $CONFIG_FILE"
+  success "TypeScript configuration exists and is readable."
+
+  return 0
+}
+
+# -----------------------------------------------------------------------------
+# 13. Discovery engine
+# -----------------------------------------------------------------------------
 
 run_discovery() {
   section "Repository TypeScript Validation"
 
   DISCOVERY_SCRIPT="$PROJECT_ROOT/.github/scripts/check-typescript.mjs"
 
-  if [ ! -f "$DISCOVERY_SCRIPT" ]; then
-    error "Repository TypeScript checker not found."
-    exit 2
+  if [ -L "$DISCOVERY_SCRIPT" ]; then
+    error "Repository TypeScript checker cannot be a symbolic link."
+    return 2
+  fi
+
+  if [ ! -f "$DISCOVERY_SCRIPT" ] ||
+     [ ! -r "$DISCOVERY_SCRIPT" ]; then
+    error "Repository TypeScript checker not found or unreadable."
+    error "Expected: $DISCOVERY_SCRIPT"
+    return 2
   fi
 
   info "Executing repository TypeScript validation."
 
-  node "$DISCOVERY_SCRIPT" "$@"
+  if node "$DISCOVERY_SCRIPT" "$@"; then
+    success "Repository TypeScript validation completed."
+    return 0
+  else
+    result=$?
+    error "Repository TypeScript validation failed (exit: $result)."
+    return "$result"
+  fi
 }
 
-# =============================================================================
-# 11. COMPILATION ENGINE
-# =============================================================================
+# -----------------------------------------------------------------------------
+# 14. Compiler execution
+# -----------------------------------------------------------------------------
 
 run_typecheck() {
   section "TypeScript Compilation"
 
-  info "Project: $CONFIG_FILE"
-  info "Compiler: TypeScript"
+  check_configuration || return $?
 
-  if [ "$CONFIG_EXPLICIT" = false ]; then
-    CONFIG_FILE="tsconfig.json"
-    check_configuration
+  info "Project: $CONFIG_FILE"
+  info "Compiler: $TYPESCRIPT_VERSION"
+
+  if [ "$WATCH_MODE" = true ]; then
+    info "Watch mode: enabled"
   fi
 
-  check_configuration
+  if [ "$PRETTY_MODE" = true ]; then
+    info "Pretty output: enabled"
+  else
+    info "Pretty output: disabled"
+  fi
 
-  set +e
+  if [ "$WATCH_MODE" = true ] && [ "$PRETTY_MODE" = true ]; then
+    if npm run typecheck -- \
+      --project "$CONFIG_PATH" \
+      --watch \
+      --pretty true \
+      "$@"; then
+      success "TypeScript watch process completed."
+      return 0
+    else
+      result=$?
+      error "TypeScript compilation failed (exit: $result)."
+      return "$result"
+    fi
+  fi
 
-  npm run typecheck -- \
+  if [ "$WATCH_MODE" = true ]; then
+    if npm run typecheck -- \
+      --project "$CONFIG_PATH" \
+      --watch \
+      --pretty false \
+      "$@"; then
+      success "TypeScript watch process completed."
+      return 0
+    else
+      result=$?
+      error "TypeScript compilation failed (exit: $result)."
+      return "$result"
+    fi
+  fi
+
+  if [ "$PRETTY_MODE" = true ]; then
+    if npm run typecheck -- \
+      --project "$CONFIG_PATH" \
+      --pretty true \
+      "$@"; then
+      success "TypeScript compilation completed successfully."
+      return 0
+    else
+      result=$?
+      error "TypeScript compilation failed (exit: $result)."
+      return "$result"
+    fi
+  fi
+
+  if npm run typecheck -- \
     --project "$CONFIG_PATH" \
     --pretty false \
-    "$@"
-
-  RESULT=$?
-
-  set -e
-
-  if [ "$RESULT" -ne 0 ]; then
-    error "TypeScript compilation failed (exit: $RESULT)."
-    exit "$RESULT"
+    "$@"; then
+    success "TypeScript compilation completed successfully."
+    return 0
+  else
+    result=$?
+    error "TypeScript compilation failed (exit: $result)."
+    return "$result"
   fi
-
-  success "TypeScript compilation completed successfully."
 }
 
-# =============================================================================
-# 12. CONFIGURATION-ONLY CHECK
-# =============================================================================
+# -----------------------------------------------------------------------------
+# 15. Configuration-only check
+# -----------------------------------------------------------------------------
 
 run_check_only() {
   section "TypeScript Environment Check"
 
-  check_configuration
-  check_compiler
+  check_configuration || return $?
+  check_compiler || return $?
 
   success "TypeScript environment is ready."
+  return 0
 }
 
-# =============================================================================
-# 13. ARGUMENT PARSING
-# =============================================================================
-
-EXTRA_ARGUMENTS=""
+# -----------------------------------------------------------------------------
+# 16. Argument parsing
+# -----------------------------------------------------------------------------
 
 while [ "$#" -gt 0 ]; do
   case "$1" in
@@ -421,23 +698,33 @@ while [ "$#" -gt 0 ]; do
         exit 2
       fi
 
-      CONFIG_FILE="$2"
+      CONFIG_FILE=$2
       CONFIG_EXPLICIT=true
       shift 2
       ;;
 
     --watch)
-      EXTRA_ARGUMENTS="$EXTRA_ARGUMENTS --watch"
+      WATCH_MODE=true
       shift
       ;;
 
     --pretty)
-      EXTRA_ARGUMENTS="$EXTRA_ARGUMENTS --pretty"
+      PRETTY_MODE=true
       shift
       ;;
 
     --no-pretty)
-      EXTRA_ARGUMENTS="$EXTRA_ARGUMENTS --pretty false"
+      PRETTY_MODE=false
+      shift
+      ;;
+
+    --quiet)
+      QUIET=true
+      shift
+      ;;
+
+    --verbose)
+      VERBOSE=true
       shift
       ;;
 
@@ -456,55 +743,80 @@ while [ "$#" -gt 0 ]; do
       break
       ;;
 
-    *)
+    -*)
       error "Unknown option: $1"
+      usage
+      exit 2
+      ;;
+
+    *)
+      error "Unexpected argument: $1"
       usage
       exit 2
       ;;
   esac
 done
 
-# =============================================================================
-# 14. MAIN
-# =============================================================================
+# -----------------------------------------------------------------------------
+# 17. Main
+# -----------------------------------------------------------------------------
 
 main() {
   section "MEDORBITS TYPESCRIPT TYPECHECK ENGINE"
 
+  info "Script: $SCRIPT_NAME"
   info "Version: $SCRIPT_VERSION"
+  info "Project version: $PROJECT_VERSION"
+  info "Policy: $POLICY"
 
-  resolve_project_root
-  check_runtime
-  check_manifest
+  resolve_project_root || return $?
+
+  check_runtime || return $?
+
+  check_manifest || {
+    error "Package manifest validation failed."
+    return 3
+  }
 
   case "$CHECK_MODE" in
     check)
-      run_check_only
+      run_check_only "$@"
       ;;
 
     discover)
-      check_compiler
+      check_compiler || return $?
       run_discovery "$@"
       ;;
 
     compile)
-      check_compiler
+      check_compiler || return $?
       run_typecheck "$@"
       ;;
 
     *)
-      error "Invalid execution mode."
-      exit 2
+      error "Invalid execution mode: $CHECK_MODE"
+      return 2
       ;;
   esac
-
-  section "TYPECHECK RESULT"
-
-  success "MedOrbits TypeScript validation completed."
 }
 
+# -----------------------------------------------------------------------------
+# 18. Execution
+# -----------------------------------------------------------------------------
+
 main "$@"
+RESULT=$?
+
+if [ "$RESULT" -eq 0 ]; then
+  section "TYPECHECK RESULT"
+  success "MedOrbits TypeScript validation completed."
+else
+  section "TYPECHECK RESULT"
+  error "MedOrbits TypeScript validation failed (exit: $RESULT)."
+fi
+
+exit "$RESULT"
 
 # =============================================================================
-# END OF FILE
+# END OF MEDORBITS TYPESCRIPT TYPECHECK ENGINE
 # =============================================================================

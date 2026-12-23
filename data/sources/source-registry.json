@@ -1,459 +1,398 @@
 {
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "metadata": {
-    "application": "MedOrbits Global",
-    "dataset": "source-registry",
-    "version": "1.0.0",
-    "policy_id": "MO-SOURCE-REGISTRY-001",
-    "classification": "Data Governance",
-    "status": "active",
-    "last_updated": null,
-    "timezone": "Asia/Kolkata",
-    "maintained_by": "MedOrbits Global Data Governance"
+  "$schema": "../schemas/source-registry.schema.json",
+  "version": "2.0.0",
+  "registry_id": "MO-GLOBAL-SOURCE-REGISTRY-001",
+  "policy_id": "MO-SOURCE-REGISTRY-POLICY-001",
+  "name": "MedOrbits Global Official Source Registry",
+  "description": "Central registry of source authorities, official websites, government portals, examination bodies, regulatory organizations, counselling authorities, universities and institutions used to verify MedOrbits Global datasets.",
+  "project": {
+    "name": "MedOrbits Global",
+    "domain": "https://medorbits.in",
+    "repository": "https://github.com/vivekchoubey366-dot/MedOrbits-global",
+    "project_version": "4.1.0",
+    "data_package_version": "3.2.2"
   },
-  "settings": {
-    "enabled": true,
-    "require_registered_sources": true,
-    "require_official_source_for_regulatory_claims": true,
-    "allow_secondary_sources": true,
-    "allow_user_submitted_sources": true,
-    "automatically_trust_new_sources": false,
-    "automatically_publish_source_data": false,
-    "require_source_review": true,
-    "require_source_url_validation": true,
-    "preserve_source_history": true,
-    "allow_unverified_source_publication": false
+  "metadata": {
+    "maintainer": "MedOrbits Global Data Governance",
+    "format": "JSON",
+    "encoding": "UTF-8",
+    "timezone": "Asia/Kolkata",
+    "last_updated": null,
+    "last_verified_at": null
+  },
+  "registry": {
+    "root": "data/sources",
+    "filename": "source-registry.json",
+    "status": "configured",
+    "allow_empty_registry": true,
+    "require_unique_source_ids": true,
+    "require_unique_authority_ids": true,
+    "require_official_source_identification": true,
+    "require_source_provenance": true,
+    "require_verification_history": true
+  },
+  "supported_domains": [
+    "education",
+    "admissions",
+    "fees",
+    "reference",
+    "archive"
+  ],
+  "academic_years": {
+    "current": "2026-27",
+    "previous": "2025-26",
+    "supported": [
+      "2025-26",
+      "2026-27"
+    ],
+    "format": "YYYY-YY"
   },
   "source_categories": [
     {
-      "id": "government",
-      "name": "Government Authority",
-      "description": "Central and state government departments and official portals."
-    },
-    {
-      "id": "regulatory",
-      "name": "Statutory Regulatory Authority",
-      "description": "Authorities responsible for regulating professional education and institutions."
-    },
-    {
-      "id": "examination",
+      "id": "EXAMINATION_AUTHORITY",
       "name": "Examination Authority",
-      "description": "Official examination bodies and examination portals."
+      "description": "Organizations responsible for conducting or administering entrance examinations."
     },
     {
-      "id": "counselling",
-      "name": "Counselling Authority",
-      "description": "Official national and state admission counselling authorities."
+      "id": "REGULATORY_AUTHORITY",
+      "name": "Regulatory Authority",
+      "description": "Government-established regulators responsible for academic, professional or institutional standards."
     },
     {
-      "id": "university",
-      "name": "University",
-      "description": "Recognised universities and official academic authorities."
+      "id": "CENTRAL_GOVERNMENT",
+      "name": "Central Government",
+      "description": "Central government ministries, departments and official portals."
     },
     {
-      "id": "institution",
-      "name": "Educational Institution",
-      "description": "Official college and institutional websites and publications."
+      "id": "STATE_GOVERNMENT",
+      "name": "State Government",
+      "description": "State government departments, directorates and official portals."
     },
     {
-      "id": "scholarship",
-      "name": "Scholarship Authority",
-      "description": "Official scholarship and financial assistance authorities."
+      "id": "CENTRAL_COUNSELLING_AUTHORITY",
+      "name": "Central Counselling Authority",
+      "description": "Authorities responsible for applicable national-level admission and counselling processes."
     },
     {
-      "id": "secondary",
-      "name": "Secondary Reference",
-      "description": "Supporting publications that are not primary official sources."
+      "id": "STATE_COUNSELLING_AUTHORITY",
+      "name": "State Counselling Authority",
+      "description": "State-level admission, counselling and seat-allocation authorities."
+    },
+    {
+      "id": "UNIVERSITY_OFFICIAL",
+      "name": "University Official",
+      "description": "Official university admission, academic, examination and notification sources."
+    },
+    {
+      "id": "INSTITUTION_OFFICIAL",
+      "name": "Institution Official",
+      "description": "Official institutional admission, fee, programme and academic sources."
+    },
+    {
+      "id": "GOVERNMENT_NOTIFICATION",
+      "name": "Government Notification",
+      "description": "Official gazette notifications, circulars, orders and published government documents."
+    },
+    {
+      "id": "SUPPLEMENTARY_REFERENCE",
+      "name": "Supplementary Reference",
+      "description": "Non-primary sources used for research support and cross-checking."
     }
   ],
-  "trust_levels": {
-    "A": {
-      "name": "Primary Official",
-      "description": "Government, statutory regulator, examination or counselling authority.",
-      "publication_eligible": true,
-      "manual_review_required": false
-    },
-    "B": {
-      "name": "Institutional Official",
-      "description": "Official university or educational institution publication.",
-      "publication_eligible": true,
-      "manual_review_required": true
-    },
-    "C": {
-      "name": "Secondary Reference",
-      "description": "Reputable supporting publication.",
-      "publication_eligible": false,
-      "manual_review_required": true
-    },
-    "D": {
-      "name": "Unverified",
-      "description": "Unconfirmed, user-submitted or incomplete source.",
-      "publication_eligible": false,
-      "manual_review_required": true
-    }
-  },
+  "authority_roles": [
+    "EXAMINATION_CONDUCTOR",
+    "REGULATOR",
+    "ADMISSION_AUTHORITY",
+    "COUNSELLING_AUTHORITY",
+    "SEAT_ALLOCATION_AUTHORITY",
+    "UNIVERSITY",
+    "COLLEGE",
+    "GOVERNMENT_DEPARTMENT",
+    "SCHOLARSHIP_AUTHORITY",
+    "FEE_AUTHORITY",
+    "DOCUMENT_ISSUER",
+    "SUPPLEMENTARY_PUBLISHER"
+  ],
   "source_statuses": [
+    "pending",
     "active",
-    "pending_review",
+    "temporarily_unavailable",
     "under_review",
-    "restricted",
-    "inactive",
     "suspended",
-    "archived"
+    "retired",
+    "rejected"
   ],
-  "registered_sources": [
-    {
-      "id": "SRC-GOV-001",
-      "name": "Ministry of Education",
-      "short_name": "MoE",
-      "category": "government",
-      "trust_level": "A",
-      "country": "IN",
-      "official_url": "https://www.education.gov.in/",
-      "domains": [
-        "education",
-        "scholarships"
-      ],
-      "status": "active",
-      "verification_status": "pending",
-      "last_verified": null,
-      "notes": "Central government education policies and official notifications."
-    },
-    {
-      "id": "SRC-NMC-001",
-      "name": "National Medical Commission",
-      "short_name": "NMC",
-      "category": "regulatory",
-      "trust_level": "A",
-      "country": "IN",
-      "official_url": "https://www.nmc.org.in/",
-      "domains": [
-        "medical-education",
-        "medical-colleges",
-        "medical-recognition",
-        "medical-regulations"
-      ],
-      "status": "active",
-      "verification_status": "pending",
-      "last_verified": null,
-      "notes": "Medical education regulations, recognised qualifications and institutional permissions."
-    },
-    {
-      "id": "SRC-NTA-001",
-      "name": "National Testing Agency",
-      "short_name": "NTA",
-      "category": "examination",
-      "trust_level": "A",
-      "country": "IN",
-      "official_url": "https://nta.ac.in/",
-      "domains": [
-        "entrance-examinations",
-        "examination-notifications",
-        "examination-results"
-      ],
-      "status": "active",
-      "verification_status": "pending",
-      "last_verified": null,
-      "notes": "Official examination notifications, information bulletins and results."
-    },
-    {
-      "id": "SRC-NEET-UG-001",
-      "name": "NEET UG Official Portal",
-      "short_name": "NEET UG",
-      "category": "examination",
-      "trust_level": "A",
-      "country": "IN",
-      "official_url": "https://neet.nta.nic.in/",
-      "domains": [
-        "neet-ug",
-        "medical-admissions",
-        "examination-information"
-      ],
-      "status": "active",
-      "verification_status": "pending",
-      "last_verified": null,
-      "notes": "NEET UG examination-specific notifications and information bulletins."
-    },
-    {
-      "id": "SRC-MCC-001",
-      "name": "Medical Counselling Committee",
-      "short_name": "MCC",
-      "category": "counselling",
-      "trust_level": "A",
-      "country": "IN",
-      "official_url": "https://mcc.nic.in/",
-      "domains": [
-        "all-india-counselling",
-        "medical-seat-matrix",
-        "allotment-results",
-        "counselling-fees"
-      ],
-      "status": "active",
-      "verification_status": "pending",
-      "last_verified": null,
-      "notes": "Official national medical counselling notices and allotment information."
-    },
-    {
-      "id": "SRC-WBMCC-001",
-      "name": "West Bengal Medical Counselling Committee",
-      "short_name": "WBMCC",
-      "category": "counselling",
-      "trust_level": "A",
-      "country": "IN",
-      "state": "West Bengal",
-      "official_url": "https://wbmcc.nic.in/",
-      "domains": [
-        "west-bengal-counselling",
-        "state-seat-matrix",
-        "medical-admissions",
-        "counselling-fees",
-        "allotment-results"
-      ],
-      "status": "active",
-      "verification_status": "pending",
-      "last_verified": null,
-      "notes": "West Bengal state counselling notices, seat matrices and admission procedures."
-    },
-    {
-      "id": "SRC-WBUHS-001",
-      "name": "West Bengal University of Health Sciences",
-      "short_name": "WBUHS",
-      "category": "university",
-      "trust_level": "B",
-      "country": "IN",
-      "state": "West Bengal",
-      "official_url": "https://wbuhs.ac.in/",
-      "domains": [
-        "university",
-        "affiliation",
-        "academic-calendar",
-        "examinations"
-      ],
-      "status": "active",
-      "verification_status": "pending",
-      "last_verified": null,
-      "notes": "University affiliation, academic and examination information."
-    },
-    {
-      "id": "SRC-NCISM-001",
-      "name": "National Commission for Indian System of Medicine",
-      "short_name": "NCISM",
-      "category": "regulatory",
-      "trust_level": "A",
-      "country": "IN",
-      "official_url": "https://ncismindia.org/",
-      "domains": [
-        "ayurveda",
-        "unani",
-        "siddha",
-        "ayush-education",
-        "institutional-permissions"
-      ],
-      "status": "active",
-      "verification_status": "pending",
-      "last_verified": null,
-      "notes": "Indian System of Medicine regulations and institutional permissions."
-    },
-    {
-      "id": "SRC-NCH-001",
-      "name": "National Commission for Homoeopathy",
-      "short_name": "NCH",
-      "category": "regulatory",
-      "trust_level": "A",
-      "country": "IN",
-      "official_url": "https://nch.org.in/",
-      "domains": [
-        "homoeopathy",
-        "homoeopathy-education",
-        "institutional-permissions"
-      ],
-      "status": "active",
-      "verification_status": "pending",
-      "last_verified": null,
-      "notes": "Homoeopathy education regulations and institutional permissions."
-    },
-    {
-      "id": "SRC-INC-001",
-      "name": "Indian Nursing Council",
-      "short_name": "INC",
-      "category": "regulatory",
-      "trust_level": "A",
-      "country": "IN",
-      "official_url": "https://indiannursingcouncil.org/",
-      "domains": [
-        "nursing",
-        "nursing-education",
-        "nursing-recognition"
-      ],
-      "status": "active",
-      "verification_status": "pending",
-      "last_verified": null,
-      "notes": "Nursing education regulations and institutional recognition."
-    },
-    {
-      "id": "SRC-PCI-001",
-      "name": "Pharmacy Council of India",
-      "short_name": "PCI",
-      "category": "regulatory",
-      "trust_level": "A",
-      "country": "IN",
-      "official_url": "https://pci.nic.in/",
-      "domains": [
-        "pharmacy",
-        "pharmacy-education",
-        "pharmacy-approvals"
-      ],
-      "status": "active",
-      "verification_status": "pending",
-      "last_verified": null,
-      "notes": "Pharmacy education regulations and approved institutions."
-    },
-    {
-      "id": "SRC-NBEMS-001",
-      "name": "National Board of Examinations in Medical Sciences",
-      "short_name": "NBEMS",
-      "category": "examination",
-      "trust_level": "A",
-      "country": "IN",
-      "official_url": "https://natboard.edu.in/",
-      "domains": [
-        "neet-pg",
-        "medical-postgraduate-examinations",
-        "examination-notifications"
-      ],
-      "status": "active",
-      "verification_status": "pending",
-      "last_verified": null,
-      "notes": "Official postgraduate medical examination information."
-    },
-    {
-      "id": "SRC-DCI-001",
-      "name": "Dental Council of India",
-      "short_name": "DCI",
-      "category": "regulatory",
-      "trust_level": "A",
-      "country": "IN",
-      "official_url": "https://dciindia.gov.in/",
-      "domains": [
-        "dental-education",
-        "dental-colleges",
-        "dental-regulations"
-      ],
-      "status": "pending_review",
-      "verification_status": "pending",
-      "last_verified": null,
-      "notes": "Confirm current regulatory authority and official source routing before relying on this legacy source entry."
-    }
+  "verification_statuses": [
+    "pending",
+    "verified",
+    "partially_verified",
+    "unverified",
+    "rejected",
+    "expired"
   ],
-  "source_relationships": {
-    "admissions": [
-      "SRC-NEET-UG-001",
-      "SRC-NTA-001",
-      "SRC-MCC-001",
-      "SRC-WBMCC-001"
+  "source_authorities": [],
+  "sources": [],
+  "source_record_schema": {
+    "source_id": "string",
+    "authority_id": "string",
+    "name": "string",
+    "category": "string",
+    "roles": [
+      "string"
     ],
-    "education": [
-      "SRC-NMC-001",
-      "SRC-NCISM-001",
-      "SRC-NCH-001",
-      "SRC-INC-001",
-      "SRC-PCI-001",
-      "SRC-WBUHS-001"
+    "official_website": "string|null",
+    "official_portal": "string|null",
+    "country": "string|null",
+    "jurisdiction": "string|null",
+    "supported_domains": [
+      "string"
     ],
-    "fees": [
-      "SRC-MCC-001",
-      "SRC-WBMCC-001",
-      "SRC-WBUHS-001"
+    "supported_academic_years": [
+      "string"
     ],
-    "examinations": [
-      "SRC-NTA-001",
-      "SRC-NEET-UG-001",
-      "SRC-NBEMS-001"
-    ]
+    "status": "string",
+    "verification_status": "string",
+    "verified_at": "string|null",
+    "verified_by": "string|null",
+    "last_checked_at": "string|null",
+    "provenance_reference": "string|null",
+    "notes": "string|null"
   },
-  "registration_schema": {
-    "required_fields": [
-      "id",
-      "name",
-      "category",
-      "trust_level",
-      "country",
-      "official_url",
-      "status",
-      "verification_status"
+  "authority_record_schema": {
+    "authority_id": "string",
+    "name": "string",
+    "category": "string",
+    "jurisdiction": "string|null",
+    "official_website": "string|null",
+    "official_contact_page": "string|null",
+    "country": "string|null",
+    "roles": [
+      "string"
     ],
-    "optional_fields": [
-      "short_name",
-      "state",
-      "domains",
-      "last_verified",
-      "notes",
-      "contact_url"
-    ]
+    "status": "string",
+    "verification_status": "string",
+    "verified_at": "string|null",
+    "notes": "string|null"
   },
-  "verification_policy": {
-    "verify_domain_ownership": true,
-    "verify_https": true,
-    "verify_official_identity": true,
-    "verify_source_relevance": true,
-    "check_redirects": true,
-    "check_source_accessibility": true,
-    "check_document_publication_date": true,
-    "review_changed_source_urls": true,
-    "require_manual_review_for_new_sources": true,
-    "require_manual_review_for_secondary_sources": true,
-    "verification_frequency": {
-      "government": "quarterly",
-      "regulatory": "quarterly",
-      "examination": "monthly_during_admission_cycle",
-      "counselling": "weekly_during_admission_cycle",
-      "university": "quarterly",
-      "institution": "quarterly",
-      "secondary": "monthly"
-    }
-  },
-  "publication_policy": {
-    "require_registered_source": true,
-    "require_source_claim_linkage": true,
-    "require_academic_year_for_admission_data": true,
-    "require_verification_date_for_critical_data": true,
-    "require_admin_approval": true,
-    "block_suspended_sources": true,
-    "block_inactive_sources": true,
-    "block_unverified_sources": true,
-    "allow_secondary_sources_as_supporting_evidence_only": true,
-    "allow_secondary_sources_to_override_official_sources": false
-  },
-  "audit": {
+  "authority_separation": {
     "enabled": true,
-    "record_source_creation": true,
-    "record_source_updates": true,
-    "record_status_changes": true,
-    "record_verification_events": true,
-    "record_url_changes": true,
-    "preserve_previous_values": true,
-    "records": [],
-    "change_log": []
+    "rules": [
+      {
+        "id": "MO-SOURCE-SEPARATION-001",
+        "rule": "Examination conducting authority must be distinguished from admission and counselling authorities."
+      },
+      {
+        "id": "MO-SOURCE-SEPARATION-002",
+        "rule": "Regulatory authorities must not automatically be classified as admission authorities."
+      },
+      {
+        "id": "MO-SOURCE-SEPARATION-003",
+        "rule": "Central counselling and state counselling authorities must be registered independently."
+      },
+      {
+        "id": "MO-SOURCE-SEPARATION-004",
+        "rule": "Institution-specific admission and fee sources must retain the issuing institution identity."
+      },
+      {
+        "id": "MO-SOURCE-SEPARATION-005",
+        "rule": "A source must only be assigned roles supported by official evidence."
+      }
+    ]
   },
-  "statistics": {
-    "total_sources": 13,
-    "active_sources": 12,
-    "pending_review_sources": 1,
-    "verified_sources": 0,
-    "unverified_sources": 13,
-    "suspended_sources": 0,
-    "archived_sources": 0
+  "domain_mapping": {
+    "education": {
+      "permitted_categories": [
+        "EXAMINATION_AUTHORITY",
+        "REGULATORY_AUTHORITY",
+        "CENTRAL_COUNSELLING_AUTHORITY",
+        "STATE_COUNSELLING_AUTHORITY",
+        "UNIVERSITY_OFFICIAL",
+        "INSTITUTION_OFFICIAL",
+        "GOVERNMENT_NOTIFICATION"
+      ],
+      "dataset_types": [
+        "counselling",
+        "cutoffs",
+        "eligibility",
+        "important-dates",
+        "official-notifications",
+        "seat-matrix"
+      ]
+    },
+    "admissions": {
+      "permitted_categories": [
+        "CENTRAL_COUNSELLING_AUTHORITY",
+        "STATE_COUNSELLING_AUTHORITY",
+        "UNIVERSITY_OFFICIAL",
+        "INSTITUTION_OFFICIAL",
+        "GOVERNMENT_NOTIFICATION"
+      ]
+    },
+    "fees": {
+      "permitted_categories": [
+        "CENTRAL_GOVERNMENT",
+        "STATE_GOVERNMENT",
+        "REGULATORY_AUTHORITY",
+        "CENTRAL_COUNSELLING_AUTHORITY",
+        "STATE_COUNSELLING_AUTHORITY",
+        "UNIVERSITY_OFFICIAL",
+        "INSTITUTION_OFFICIAL",
+        "GOVERNMENT_NOTIFICATION"
+      ],
+      "dataset_types": [
+        "counselling",
+        "cutoffs",
+        "eligibility",
+        "important-dates",
+        "official-notifications",
+        "seat-matrix"
+      ],
+      "financial_amounts_require_official_evidence": true
+    },
+    "reference": {
+      "permitted_categories": [
+        "REGULATORY_AUTHORITY",
+        "CENTRAL_GOVERNMENT",
+        "STATE_GOVERNMENT",
+        "UNIVERSITY_OFFICIAL",
+        "INSTITUTION_OFFICIAL"
+      ]
+    },
+    "archive": {
+      "permitted_categories": [
+        "EXAMINATION_AUTHORITY",
+        "REGULATORY_AUTHORITY",
+        "CENTRAL_GOVERNMENT",
+        "STATE_GOVERNMENT",
+        "CENTRAL_COUNSELLING_AUTHORITY",
+        "STATE_COUNSELLING_AUTHORITY",
+        "UNIVERSITY_OFFICIAL",
+        "INSTITUTION_OFFICIAL",
+        "GOVERNMENT_NOTIFICATION"
+      ]
+    }
+  },
+  "source_validation": {
+    "official_source_required": true,
+    "official_domain_verification_required": true,
+    "source_url_validation_required": true,
+    "https_required": true,
+    "retrieval_timestamp_required": true,
+    "verification_timestamp_required": true,
+    "source_category_validation_required": true,
+    "authority_role_validation_required": true,
+    "academic_year_validation_required": true,
+    "allow_unverified_primary_sources": false,
+    "allow_third_party_primary_sources": false,
+    "allow_fabricated_source_records": false
+  },
+  "source_reliability": {
+    "primary_source": {
+      "classification": "official",
+      "publication_allowed_after_verification": true
+    },
+    "secondary_source": {
+      "classification": "supplementary",
+      "publication_allowed_as_official_evidence": false
+    },
+    "unverified_source": {
+      "classification": "unverified",
+      "publication_allowed": false
+    },
+    "withdrawn_source": {
+      "classification": "withdrawn",
+      "publication_allowed": false
+    }
+  },
+  "provenance_integration": {
+    "registry": "data/sources/data-provenance.json",
+    "require_provenance_record": true,
+    "require_source_id_reference": true,
+    "require_dataset_id_reference": true,
+    "require_retrieval_timestamp": true,
+    "require_verification_status": true,
+    "require_original_source_reference": true
   },
   "integrity": {
-    "unique_source_ids": true,
-    "reject_duplicate_urls": false,
-    "reject_unknown_categories": true,
-    "reject_unknown_trust_levels": true,
-    "reject_unknown_statuses": true,
-    "require_https_for_official_sources": true,
-    "require_source_history": true,
-    "prevent_automatic_trust_escalation": true,
-    "prevent_automatic_publication": true,
-    "preserve_superseded_source_records": true
-  }
+    "algorithm": "SHA-256",
+    "checksum_registry": "data/sources/source-checksums.json",
+    "require_checksum_for_archived_documents": true,
+    "preserve_original_source_checksum": true,
+    "allow_checksum_substitution": false,
+    "last_verified_at": null,
+    "registry_checksum": null,
+    "status": "pending"
+  },
+  "change_management": {
+    "require_change_reason": true,
+    "require_actor_identifier": true,
+    "require_timestamp": true,
+    "preserve_previous_values": true,
+    "require_approval_for_authority_changes": true,
+    "prohibit_silent_source_replacement": true,
+    "history_file": "data/sources/source-registry-history.json",
+    "audit_file": "data/sources/source-registry-audit.json"
+  },
+  "security": {
+    "allow_dynamic_code_execution": false,
+    "allow_untrusted_source_instructions": false,
+    "allow_path_traversal": false,
+    "allow_database_credentials": false,
+    "allow_api_keys": false,
+    "allow_private_keys": false,
+    "allow_session_tokens": false,
+    "require_access_control": true,
+    "require_audit_logging": true
+  },
+  "privacy": {
+    "exclude_passwords": true,
+    "exclude_authentication_tokens": true,
+    "exclude_payment_credentials": true,
+    "exclude_private_student_documents": true,
+    "exclude_unnecessary_personal_data": true
+  },
+  "validation": {
+    "strict_mode": true,
+    "allow_empty_authorities": true,
+    "allow_empty_sources": true,
+    "allow_null_unknown_values": true,
+    "required_checks": [
+      "JSON_SYNTAX",
+      "JSON_SCHEMA",
+      "AUTHORITY_ID_UNIQUENESS",
+      "SOURCE_ID_UNIQUENESS",
+      "AUTHORITY_REFERENCE_VALIDATION",
+      "SOURCE_CATEGORY_VALIDATION",
+      "AUTHORITY_ROLE_VALIDATION",
+      "OFFICIAL_DOMAIN_VALIDATION",
+      "SOURCE_URL_VALIDATION",
+      "SOURCE_STATUS_VALIDATION",
+      "VERIFICATION_STATUS_VALIDATION",
+      "ACADEMIC_YEAR_VALIDATION",
+      "PROVENANCE_REFERENCE_VALIDATION",
+      "CHECKSUM_REFERENCE_VALIDATION",
+      "DUPLICATE_SOURCE_DETECTION",
+      "PRIVACY_VALIDATION",
+      "CHANGE_HISTORY_VALIDATION"
+    ],
+    "publish_on_validation_failure": false
+  },
+  "governance": {
+    "policy": "MO-SOURCE-REGISTRY-POLICY-001",
+    "maintain_official_authority_identity": true,
+    "maintain_source_traceability": true,
+    "preserve_historical_source_records": true,
+    "prohibit_fabricated_authorities": true,
+    "prohibit_fabricated_verification": true,
+    "require_primary_source_review": true,
+    "require_auditable_changes": true
+  },
+  "release": {
+    "release_tag": "source-registry-v2.0.0",
+    "release_date": null,
+    "commit": null,
+    "build_id": null,
+    "release_status": "configured"
+  },
+  "last_updated": null
 }

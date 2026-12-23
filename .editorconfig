@@ -1,8 +1,8 @@
 # ==============================================================================
-# MEDORBITS GLOBAL | ENTERPRISE EDITORCONFIG
+# MEDORBITS GLOBAL
 # File: /.editorconfig
-# Version: 5.1.0
-#
+# Version: 7.0.0
+# Project Version: 4.2.0
 # Policy: MO-EDITOR-001
 #
 # Standard: EditorConfig Core
@@ -17,6 +17,10 @@
 #   JavaScript / TypeScript: ESLint / Prettier
 #   Python: Ruff / mypy
 #   YAML: Prettier / yamllint
+#   JSON: Prettier / JSON Schema
+#   Shell: ShellCheck
+#   SQL: SQLFluff
+#   Terraform: terraform fmt
 #
 # PURPOSE
 #   - Consistent formatting across supported editors.
@@ -24,10 +28,13 @@
 #   - Cross-platform development compatibility.
 #   - Alignment with repository .gitattributes.
 #   - Support automated code generation and validation.
+#   - Preserve generated, binary and lockfile content.
+#   - Avoid conflicting rules between file categories.
 #
-# NOTE
+# POLICY
 #   EditorConfig controls editor behavior.
 #   It does not replace formatters, linters or CI validation.
+#   More specific sections override general sections.
 # ==============================================================================
 
 root = true
@@ -66,9 +73,18 @@ end_of_line = lf
 insert_final_newline = true
 trim_trailing_whitespace = true
 
+# JavaScript module and package configuration
+[{package.json,jsconfig.json,tsconfig.json,tsconfig.*.json}]
+charset = utf-8
+indent_style = space
+indent_size = 2
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+
 
 # ==============================================================================
-# 03. JSON / JSONC / WEB MANIFESTS
+# 03. JSON / JSONC / JSON5 / WEB MANIFESTS
 # ==============================================================================
 
 [*.{json,jsonc,json5,jsonl,ndjson,webmanifest}]
@@ -81,7 +97,7 @@ trim_trailing_whitespace = true
 
 
 # ==============================================================================
-# 04. EDITOR CONFIGURATION FILES
+# 04. EDITOR CONFIGURATION AND WORKSPACE FILES
 # ==============================================================================
 
 [*.{code-snippets,code-profile,code-workspace}]
@@ -98,12 +114,18 @@ end_of_line = lf
 insert_final_newline = true
 trim_trailing_whitespace = true
 
+[.idea/**]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+
 
 # ==============================================================================
 # 05. PYTHON
 # ==============================================================================
 
-[*.{py,pyi,pyw,pyx,pxd}]
+[*.{py,pyi,pyw,pyx,pxd,pxi}]
 charset = utf-8
 indent_style = space
 indent_size = 4
@@ -115,6 +137,22 @@ trim_trailing_whitespace = true
 charset = utf-8
 indent_style = space
 indent_size = 1
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+[{pyproject.toml,setup.cfg,tox.ini}]
+charset = utf-8
+indent_style = space
+indent_size = 4
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+[Pipfile]
+charset = utf-8
+indent_style = space
+indent_size = 4
 end_of_line = lf
 insert_final_newline = true
 trim_trailing_whitespace = true
@@ -161,6 +199,26 @@ end_of_line = lf
 insert_final_newline = true
 trim_trailing_whitespace = false
 
+[*.{mdc,txt}]
+charset = utf-8
+indent_style = space
+indent_size = 2
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+[LICENSE*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = false
+
+[CHANGELOG*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = false
+
 
 # ==============================================================================
 # 08. YAML / AUTOMATION / GITHUB ACTIONS
@@ -180,12 +238,20 @@ end_of_line = lf
 insert_final_newline = true
 trim_trailing_whitespace = true
 
+[.github/workflows/**]
+charset = utf-8
+indent_style = space
+indent_size = 2
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+
 
 # ==============================================================================
-# 09. XML / SVG
+# 09. XML / SVG / XSD
 # ==============================================================================
 
-[*.{xml,svg}]
+[*.{xml,svg,xsd,xsl,xslt}]
 charset = utf-8
 indent_style = space
 indent_size = 2
@@ -214,12 +280,44 @@ end_of_line = lf
 insert_final_newline = true
 trim_trailing_whitespace = true
 
+[*.{dbml,graphqls}]
+charset = utf-8
+indent_style = space
+indent_size = 2
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+[*.{sqlfluff,sqlfluffignore}]
+charset = utf-8
+indent_style = space
+indent_size = 2
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+
 
 # ==============================================================================
 # 11. SHELL SCRIPTS
 # ==============================================================================
 
 [*.{sh,bash,zsh,fish}]
+charset = utf-8
+indent_style = space
+indent_size = 2
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+[*.{command}]
+charset = utf-8
+indent_style = space
+indent_size = 2
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+[*.{bashrc,bash_profile,zshrc,zprofile}]
 charset = utf-8
 indent_style = space
 indent_size = 2
@@ -290,6 +388,14 @@ end_of_line = lf
 insert_final_newline = true
 trim_trailing_whitespace = true
 
+[*.{dockerfile,containerfile}]
+charset = utf-8
+indent_style = space
+indent_size = 2
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+
 
 # ==============================================================================
 # 15. ENVIRONMENT FILES
@@ -311,12 +417,29 @@ end_of_line = lf
 insert_final_newline = true
 trim_trailing_whitespace = true
 
+[*.env]
+charset = utf-8
+indent_style = space
+indent_size = 2
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+# Preserve whitespace in environment templates where meaningful
+[*.env.example]
+charset = utf-8
+indent_style = space
+indent_size = 2
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+
 
 # ==============================================================================
 # 16. GIT / REPOSITORY CONFIGURATION
 # ==============================================================================
 
-[{.gitattributes,.gitignore,.gitmodules,.gitmessage}]
+[{.gitattributes,.gitignore,.gitmodules,.gitmessage,.mailmap}]
 charset = utf-8
 indent_style = space
 indent_size = 2
@@ -361,6 +484,14 @@ end_of_line = lf
 insert_final_newline = true
 trim_trailing_whitespace = true
 
+[{.npmrc,.pypirc,.prettierrc,.eslintrc,.browserslistrc,.prettierignore,.eslintignore}]
+charset = utf-8
+indent_style = space
+indent_size = 2
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+
 [*.lock]
 charset = utf-8
 end_of_line = lf
@@ -376,6 +507,14 @@ trim_trailing_whitespace = false
 charset = utf-8
 indent_style = space
 indent_size = 4
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+[*.{lua,pl,pm,r,ex,exs,erl,hrl,hs,lhs,clj,cljs,cljc,groovy}]
+charset = utf-8
+indent_style = space
+indent_size = 2
 end_of_line = lf
 insert_final_newline = true
 trim_trailing_whitespace = true
@@ -398,7 +537,7 @@ trim_trailing_whitespace = true
 # 20. C / C++ / C#
 # ==============================================================================
 
-[*.{c,h,cc,cpp,hpp,cs}]
+[*.{c,h,cc,cpp,cxx,hpp,hxx,cs}]
 charset = utf-8
 indent_style = space
 indent_size = 4
@@ -448,6 +587,24 @@ end_of_line = lf
 insert_final_newline = true
 trim_trailing_whitespace = false
 
+[uv.lock]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = false
+
+[Cargo.lock]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = false
+
+[composer.lock]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = false
+
 
 # ==============================================================================
 # 23. GENERATED / MINIFIED FILES
@@ -465,6 +622,12 @@ end_of_line = lf
 insert_final_newline = false
 trim_trailing_whitespace = false
 
+[*.min.*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = false
+trim_trailing_whitespace = false
+
 [*.map]
 charset = unset
 end_of_line = unset
@@ -473,12 +636,24 @@ trim_trailing_whitespace = unset
 indent_style = unset
 indent_size = unset
 
+[*.generated.*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+[*.g.*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+
 
 # ==============================================================================
 # 24. BINARY FILES
 # ==============================================================================
 
-[*.{wasm,png,jpg,jpeg,gif,webp,ico,pdf,zip,gz,7z,woff,woff2,ttf,otf,eot,mp3,mp4,webm}]
+[*.{wasm,png,jpg,jpeg,gif,webp,ico,pdf,zip,gz,7z,woff,woff2,ttf,otf,eot,mp3,mp4,webm,avif,heic,heif}]
 charset = unset
 end_of_line = unset
 insert_final_newline = unset
@@ -488,5 +663,132 @@ indent_size = unset
 
 
 # ==============================================================================
-# 25. END OF MEDORBITS EDITORCONFIG
+# 25. PROTOCOL BUFFERS / API SCHEMAS
+# ==============================================================================
+
+[*.proto]
+charset = utf-8
+indent_style = space
+indent_size = 2
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+[*.{openapi,swagger}]
+charset = utf-8
+indent_style = space
+indent_size = 2
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+[*.{avsc,avdl}]
+charset = utf-8
+indent_style = space
+indent_size = 2
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+
+# ==============================================================================
+# 26. INFRASTRUCTURE AS CODE
+# ==============================================================================
+
+[*.tf]
+charset = utf-8
+indent_style = space
+indent_size = 2
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+[*.tfvars]
+charset = utf-8
+indent_style = space
+indent_size = 2
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+[*.hcl]
+charset = utf-8
+indent_style = space
+indent_size = 2
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+[*.{nix,dhall}]
+charset = utf-8
+indent_style = space
+indent_size = 2
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+
+# ==============================================================================
+# 27. SECURITY / POLICY / SCANNING CONFIGURATION
+# ==============================================================================
+
+[*.{rego,policy}]
+charset = utf-8
+indent_style = space
+indent_size = 2
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+[{CODEOWNERS,SECURITY.md,CONTRIBUTING.md}]
+charset = utf-8
+indent_style = space
+indent_size = 2
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = false
+
+
+# ==============================================================================
+# 28. FONT / DESIGN / LOCALIZATION DATA
+# ==============================================================================
+
+[*.{po,pot,properties}]
+charset = utf-8
+indent_style = space
+indent_size = 2
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+[*.{jsonld,arb}]
+charset = utf-8
+indent_style = space
+indent_size = 2
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+
+# ==============================================================================
+# 29. SPECIAL FILES
+# ==============================================================================
+
+[{.npmrc,.nvmrc,.node-version,.python-version,.tool-versions,.ruby-version,.go-version}]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+[{.DS_Store,Thumbs.db,desktop.ini}]
+charset = unset
+end_of_line = unset
+insert_final_newline = unset
+trim_trailing_whitespace = unset
+indent_style = unset
+indent_size = unset
+
+
+# ==============================================================================
+# 30. END OF MEDORBITS EDITORCONFIG
 # ==============================================================================

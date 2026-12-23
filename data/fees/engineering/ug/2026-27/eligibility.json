@@ -1,0 +1,227 @@
+{
+  "$schema": "../../../../../schemas/engineering-ug-fee-eligibility.schema.json",
+  "version": "2.0.0",
+  "metadata": {
+    "dataset_id": "ENGINEERING-UG-FEE-ELIGIBILITY-2026-27",
+    "project": "MedOrbits Global",
+    "category": "engineering",
+    "level": "undergraduate",
+    "academic_year": "2026-27",
+    "status": "current_cycle",
+    "verification_status": "pending",
+    "last_updated": null,
+    "currency": "INR",
+    "timezone": "Asia/Kolkata",
+    "description": "Financial eligibility criteria for undergraduate engineering scholarships, tuition fee waivers, fee reimbursements, concessions and need-based assistance."
+  },
+  "supported_courses": [
+    "BE",
+    "BTECH",
+    "INTEGRATED_BTECH",
+    "DUAL_DEGREE",
+    "BTECH_MTECH",
+    "OTHER"
+  ],
+  "financial_assistance_types": [
+    "CENTRAL_GOVERNMENT_SCHOLARSHIP",
+    "STATE_GOVERNMENT_SCHOLARSHIP",
+    "AICTE_SCHOLARSHIP",
+    "TUITION_FEE_WAIVER",
+    "FEE_REIMBURSEMENT",
+    "MERIT_CUM_MEANS",
+    "MINORITY_SCHOLARSHIP",
+    "INSTITUTIONAL_SCHOLARSHIP",
+    "NEED_BASED_FINANCIAL_AID",
+    "EDUCATION_GRANT",
+    "OTHER"
+  ],
+  "candidate_categories": [
+    "GENERAL",
+    "EWS",
+    "OBC_NCL",
+    "SC",
+    "ST",
+    "PWD",
+    "MINORITY",
+    "ECONOMICALLY_DISADVANTAGED",
+    "STATE_CATEGORY",
+    "OTHER"
+  ],
+  "eligibility_records": [],
+  "eligibility_record_schema": {
+    "eligibility_id": null,
+    "academic_year": "2026-27",
+    "scheme_id": null,
+    "scheme_name": null,
+    "scheme_provider": null,
+    "provider_type": null,
+    "assistance_type": null,
+    "course": "BTECH",
+    "specialisation": null,
+    "institution_id": null,
+    "institution_name": null,
+    "institution_type": null,
+    "state": null,
+    "candidate_category": null,
+    "applicable_quota": null,
+    "nationality_requirement": null,
+    "domicile_requirement": null,
+    "residency_requirement": null,
+    "family_income_criteria": {
+      "minimum": null,
+      "maximum": null,
+      "currency": "INR",
+      "income_period": "annual",
+      "income_certificate_required": null,
+      "issuing_authority": null
+    },
+    "academic_conditions": {
+      "minimum_previous_exam_percentage": null,
+      "minimum_cgpa": null,
+      "minimum_attendance_percentage": null,
+      "backlog_conditions": null,
+      "year_of_study": [],
+      "other_conditions": []
+    },
+    "financial_conditions": {
+      "maximum_assistance_amount": null,
+      "tuition_fee_waiver_percentage": null,
+      "reimbursement_ceiling": null,
+      "other_financial_limits": []
+    },
+    "disability_requirements": {
+      "applicable": null,
+      "minimum_disability_percentage": null,
+      "valid_certificate_required": null,
+      "issuing_authority": null
+    },
+    "gender_requirement": null,
+    "first_generation_student_requirement": null,
+    "additional_eligibility_conditions": [],
+    "exclusion_conditions": [],
+    "required_documents": [],
+    "application_portal": null,
+    "application_start_date": null,
+    "application_end_date": null,
+    "renewal_required": null,
+    "renewal_conditions": [],
+    "official_notification_id": null,
+    "official_source_url": null,
+    "document_url": null,
+    "document_checksum": null,
+    "checksum_algorithm": "SHA-256",
+    "effective_date": null,
+    "verification_status": "pending",
+    "verified_at": null,
+    "remarks": null
+  },
+  "document_categories": [
+    "IDENTITY_PROOF",
+    "NATIONALITY_PROOF",
+    "DOMICILE_CERTIFICATE",
+    "RESIDENCE_CERTIFICATE",
+    "INCOME_CERTIFICATE",
+    "CATEGORY_CERTIFICATE",
+    "EWS_CERTIFICATE",
+    "DISABILITY_CERTIFICATE",
+    "CLASS_10_MARKSHEET",
+    "CLASS_12_MARKSHEET",
+    "ADMISSION_LETTER",
+    "INSTITUTION_BONAFIDE_CERTIFICATE",
+    "FEE_RECEIPT",
+    "BANK_ACCOUNT_PROOF",
+    "BANK_PASSBOOK",
+    "PREVIOUS_YEAR_MARKSHEET",
+    "ATTENDANCE_CERTIFICATE",
+    "OTHER"
+  ],
+  "eligibility_policy": {
+    "rules": [
+      "Financial assistance eligibility must be determined from the applicable official scheme notification.",
+      "Admission to an engineering programme does not automatically establish eligibility for a scholarship or fee waiver.",
+      "Family income limits must identify the relevant income period and issuing authority.",
+      "Domicile and residency conditions must be recorded only when explicitly required by the scheme.",
+      "Category-specific concessions must be supported by valid official eligibility conditions.",
+      "Merit requirements, attendance conditions and renewal requirements must be recorded separately.",
+      "Disability-related eligibility must follow the applicable scheme notification and certificate requirements.",
+      "Institution type and course recognition requirements must be verified before publication.",
+      "Renewal eligibility must not be assumed to be identical to first-time application eligibility.",
+      "Overlapping scholarships and duplicate benefit restrictions must be recorded when specified by the scheme."
+    ],
+    "separation_from_academic_eligibility": {
+      "academic_admission_eligibility_location": "data/education/engineering/ug",
+      "financial_eligibility_location": "data/fees/engineering/ug",
+      "excluded_fields": [
+        "JEE Main qualifying percentile",
+        "JEE Advanced qualifying marks",
+        "Entrance examination rank",
+        "Class 12 admission eligibility thresholds",
+        "Branch-specific academic admission requirements"
+      ]
+    }
+  },
+  "official_source_registry": [
+    {
+      "id": "NATIONAL_SCHOLARSHIP_PORTAL",
+      "name": "National Scholarship Portal",
+      "url": "https://scholarships.gov.in",
+      "scope": "Central scholarship applications, eligibility requirements, income criteria and renewal rules."
+    },
+    {
+      "id": "AICTE",
+      "name": "All India Council for Technical Education",
+      "url": "https://www.aicte-india.org",
+      "scope": "Applicable technical education scholarship and tuition fee waiver schemes."
+    },
+    {
+      "id": "MINISTRY_OF_EDUCATION",
+      "name": "Ministry of Education",
+      "url": "https://www.education.gov.in",
+      "scope": "Central education assistance and scholarship notifications."
+    },
+    {
+      "id": "STATE_SCHOLARSHIP_AUTHORITIES",
+      "name": "State Scholarship Authorities",
+      "url": null,
+      "scope": "State-specific financial assistance, domicile requirements, income conditions and reimbursement rules."
+    },
+    {
+      "id": "INSTITUTIONAL_FINANCIAL_AID",
+      "name": "Institutional Financial Aid Authorities",
+      "url": null,
+      "scope": "Institution-specific scholarships, fee concessions and need-based assistance."
+    }
+  ],
+  "verification_policy": {
+    "official_source_required": true,
+    "academic_year_match_required": true,
+    "scheme_validity_required": true,
+    "course_applicability_verification_required": true,
+    "institution_recognition_verification_required": true,
+    "income_criteria_verification_required": true,
+    "category_verification_required": true,
+    "domicile_verification_required": true,
+    "document_requirements_verification_required": true,
+    "renewal_conditions_verification_required": true,
+    "invented_eligibility_rules_allowed": false,
+    "unverified_eligibility_publishable": false
+  },
+  "publication_policy": {
+    "default_visibility": "unpublished",
+    "manual_review_required": true,
+    "require_official_source": true,
+    "require_document_checksum": true,
+    "preserve_original_notifications": true,
+    "preserve_revision_history": true,
+    "allow_unverified_publication": false
+  },
+  "sources": [],
+  "revision_history": [],
+  "integrity": {
+    "algorithm": "SHA-256",
+    "checksum": null,
+    "revision": 1,
+    "previous_revision": null,
+    "last_verified_at": null
+  }
+}

@@ -1,0 +1,431 @@
+{
+  "$schema": "../../../../../schemas/neet-pg-important-dates.schema.json",
+  "version": "2.0.0",
+  "metadata": {
+    "dataset_id": "NEET-PG-IMPORTANT-DATES-2026-27",
+    "project": "MedOrbits Global",
+    "category": "medical",
+    "level": "postgraduate",
+    "entrance_examination": "NEET_PG",
+    "academic_year": "2026-2027",
+    "status": "current_cycle",
+    "verification_status": "pending",
+    "last_updated": null,
+    "timezone": "Asia/Kolkata",
+    "language": "en",
+    "description": "Official examination, application, result, counselling and admission schedules for NEET PG 2026-27."
+  },
+  "examination": {
+    "name": "NEET PG",
+    "code": "NEET_PG",
+    "conducting_authority": "NBEMS",
+    "academic_year": "2026-2027",
+    "examination_year": 2026,
+    "official_website": "https://natboard.edu.in",
+    "information_bulletin_url": null,
+    "application_portal_url": null,
+    "result_portal_url": null
+  },
+  "date_policy": {
+    "date_format": "YYYY-MM-DD",
+    "datetime_format": "YYYY-MM-DDTHH:mm:ss+05:30",
+    "timezone": "Asia/Kolkata",
+    "unannounced_dates_must_be_null": true,
+    "tentative_dates_must_be_labelled": true,
+    "revised_dates_must_preserve_previous_values": true,
+    "official_notice_required_for_confirmation": true
+  },
+  "important_dates": {
+    "notification_release": {
+      "date": null,
+      "status": "unverified",
+      "source_url": null
+    },
+    "information_bulletin_release": {
+      "date": null,
+      "status": "unverified",
+      "source_url": null
+    },
+    "application_start": {
+      "date": null,
+      "time": null,
+      "status": "unverified",
+      "source_url": null
+    },
+    "application_end": {
+      "date": null,
+      "time": null,
+      "status": "unverified",
+      "source_url": null
+    },
+    "application_correction_window_start": {
+      "date": null,
+      "time": null,
+      "status": "unverified",
+      "source_url": null
+    },
+    "application_correction_window_end": {
+      "date": null,
+      "time": null,
+      "status": "unverified",
+      "source_url": null
+    },
+    "admit_card_release": {
+      "date": null,
+      "time": null,
+      "status": "unverified",
+      "source_url": null
+    },
+    "examination_date": {
+      "date": null,
+      "start_time": null,
+      "end_time": null,
+      "status": "unverified",
+      "source_url": null
+    },
+    "answer_key_release": {
+      "date": null,
+      "status": "not_applicable_or_unannounced",
+      "source_url": null
+    },
+    "result_declaration": {
+      "date": null,
+      "status": "unverified",
+      "source_url": null
+    },
+    "scorecard_release": {
+      "date": null,
+      "status": "unverified",
+      "source_url": null
+    },
+    "rank_list_release": {
+      "date": null,
+      "status": "unverified",
+      "source_url": null
+    },
+    "cutoff_notification": {
+      "date": null,
+      "status": "unverified",
+      "source_url": null
+    }
+  },
+  "counselling_authorities": [
+    {
+      "id": "MCC",
+      "name": "Medical Counselling Committee",
+      "responsibility": "Applicable All India Quota and centrally administered counselling processes",
+      "website": "https://mcc.nic.in",
+      "schedule_url": null
+    },
+    {
+      "id": "STATE_DME",
+      "name": "State Medical Education and Counselling Authorities",
+      "responsibility": "State quota counselling and applicable state-level admission processes",
+      "website": null,
+      "schedule_url": null
+    },
+    {
+      "id": "NBEMS",
+      "name": "National Board of Examinations in Medical Sciences",
+      "responsibility": "NEET PG examination, application, admit card and result-related notices",
+      "website": "https://natboard.edu.in",
+      "schedule_url": null
+    }
+  ],
+  "counselling_calendar": {
+    "all_india_quota": {
+      "authority": "MCC",
+      "registration_start": null,
+      "registration_end": null,
+      "choice_filling_start": null,
+      "choice_filling_end": null,
+      "choice_locking_start": null,
+      "choice_locking_end": null,
+      "seat_allotment_result": null,
+      "reporting_start": null,
+      "reporting_end": null,
+      "status": "unverified",
+      "source_url": null
+    },
+    "deemed_university": {
+      "authority": "MCC",
+      "registration_start": null,
+      "registration_end": null,
+      "choice_filling_start": null,
+      "choice_filling_end": null,
+      "seat_allotment_result": null,
+      "reporting_start": null,
+      "reporting_end": null,
+      "status": "unverified",
+      "source_url": null
+    },
+    "central_institutions": {
+      "authority": "MCC",
+      "registration_start": null,
+      "registration_end": null,
+      "choice_filling_start": null,
+      "choice_filling_end": null,
+      "seat_allotment_result": null,
+      "reporting_start": null,
+      "reporting_end": null,
+      "status": "unverified",
+      "source_url": null
+    },
+    "state_quota": {
+      "authority": "STATE_DME",
+      "registration_start": null,
+      "registration_end": null,
+      "choice_filling_start": null,
+      "choice_filling_end": null,
+      "seat_allotment_result": null,
+      "reporting_start": null,
+      "reporting_end": null,
+      "status": "unverified",
+      "source_url": null,
+      "state_schedules": []
+    }
+  },
+  "counselling_rounds": [
+    {
+      "round_id": "ROUND_1",
+      "round_name": "Round 1",
+      "registration_start": null,
+      "registration_end": null,
+      "choice_filling_start": null,
+      "choice_filling_end": null,
+      "choice_locking_start": null,
+      "choice_locking_end": null,
+      "allotment_result": null,
+      "reporting_start": null,
+      "reporting_end": null,
+      "resignation_deadline": null,
+      "status": "unverified",
+      "source_url": null
+    },
+    {
+      "round_id": "ROUND_2",
+      "round_name": "Round 2",
+      "registration_start": null,
+      "registration_end": null,
+      "choice_filling_start": null,
+      "choice_filling_end": null,
+      "choice_locking_start": null,
+      "choice_locking_end": null,
+      "allotment_result": null,
+      "reporting_start": null,
+      "reporting_end": null,
+      "resignation_deadline": null,
+      "status": "unverified",
+      "source_url": null
+    },
+    {
+      "round_id": "ROUND_3",
+      "round_name": "Round 3",
+      "registration_start": null,
+      "registration_end": null,
+      "choice_filling_start": null,
+      "choice_filling_end": null,
+      "choice_locking_start": null,
+      "choice_locking_end": null,
+      "allotment_result": null,
+      "reporting_start": null,
+      "reporting_end": null,
+      "resignation_deadline": null,
+      "status": "unverified",
+      "source_url": null
+    },
+    {
+      "round_id": "STRAY_VACANCY",
+      "round_name": "Stray Vacancy Round",
+      "registration_start": null,
+      "registration_end": null,
+      "choice_filling_start": null,
+      "choice_filling_end": null,
+      "choice_locking_start": null,
+      "choice_locking_end": null,
+      "allotment_result": null,
+      "reporting_start": null,
+      "reporting_end": null,
+      "status": "unverified",
+      "source_url": null
+    }
+  ],
+  "additional_events": [
+    {
+      "event_id": "DOCUMENT_VERIFICATION",
+      "event_name": "Document Verification",
+      "start_date": null,
+      "end_date": null,
+      "authority": null,
+      "status": "unverified",
+      "source_url": null
+    },
+    {
+      "event_id": "SECURITY_DEPOSIT",
+      "event_name": "Security Deposit Payment",
+      "start_date": null,
+      "end_date": null,
+      "authority": null,
+      "status": "unverified",
+      "source_url": null
+    },
+    {
+      "event_id": "UPGRADATION",
+      "event_name": "Seat Upgradation",
+      "start_date": null,
+      "end_date": null,
+      "authority": null,
+      "status": "unverified",
+      "source_url": null
+    },
+    {
+      "event_id": "INSTITUTE_REPORTING",
+      "event_name": "Institute Reporting and Admission Completion",
+      "start_date": null,
+      "end_date": null,
+      "authority": null,
+      "status": "unverified",
+      "source_url": null
+    },
+    {
+      "event_id": "EXTENSION_OR_CORRIGENDUM",
+      "event_name": "Schedule Extension or Corrigendum",
+      "start_date": null,
+      "end_date": null,
+      "authority": null,
+      "status": "unverified",
+      "source_url": null
+    }
+  ],
+  "calendar_records": [],
+  "date_record_schema": {
+    "required_fields": [
+      "event_id",
+      "event_name",
+      "authority",
+      "status",
+      "source"
+    ],
+    "fields": {
+      "event_id": null,
+      "event_name": null,
+      "academic_year": "2026-2027",
+      "event_category": null,
+      "authority": null,
+      "start_date": null,
+      "end_date": null,
+      "start_time": null,
+      "end_time": null,
+      "timezone": "Asia/Kolkata",
+      "date_type": "official",
+      "status": "unverified",
+      "source": {
+        "title": null,
+        "url": null,
+        "publication_date": null,
+        "notice_number": null,
+        "page_number": null
+      },
+      "previous_date": null,
+      "revision_reason": null,
+      "notes": []
+    }
+  },
+  "event_categories": [
+    "OFFICIAL_NOTIFICATION",
+    "INFORMATION_BULLETIN",
+    "APPLICATION",
+    "CORRECTION_WINDOW",
+    "ADMIT_CARD",
+    "EXAMINATION",
+    "ANSWER_KEY",
+    "RESULT",
+    "SCORECARD",
+    "RANK_LIST",
+    "CUTOFF",
+    "COUNSELLING_REGISTRATION",
+    "CHOICE_FILLING",
+    "CHOICE_LOCKING",
+    "SEAT_ALLOTMENT",
+    "DOCUMENT_VERIFICATION",
+    "REPORTING",
+    "RESIGNATION",
+    "UPGRADATION",
+    "STRAY_VACANCY",
+    "ADMISSION_COMPLETION",
+    "EXTENSION",
+    "CORRIGENDUM",
+    "OTHER"
+  ],
+  "status_values": [
+    "unverified",
+    "tentative",
+    "announced",
+    "open",
+    "closed",
+    "completed",
+    "postponed",
+    "revised",
+    "cancelled",
+    "not_applicable_or_unannounced"
+  ],
+  "date_types": [
+    "official",
+    "tentative",
+    "revised",
+    "estimated"
+  ],
+  "official_sources": [
+    {
+      "authority": "NBEMS",
+      "website": "https://natboard.edu.in",
+      "source_type": "Examination notifications and information bulletins"
+    },
+    {
+      "authority": "MCC",
+      "website": "https://mcc.nic.in",
+      "source_type": "National counselling schedules and seat allotment notices"
+    },
+    {
+      "authority": "NMC",
+      "website": "https://www.nmc.org.in",
+      "source_type": "Medical education regulations and admission-related notices"
+    },
+    {
+      "authority": "STATE_COUNSELLING_AUTHORITIES",
+      "website": null,
+      "source_type": "State quota counselling schedules and admission notices"
+    }
+  ],
+  "publication_rules": {
+    "official_source_required": true,
+    "source_url_required": true,
+    "publication_date_required_where_available": true,
+    "revised_dates_must_be_auditable": true,
+    "tentative_dates_must_be_visibly_labelled": true,
+    "unverified_dates_must_not_be_displayed_as_confirmed": true,
+    "examination_and_counselling_schedules_must_be_separate": true,
+    "state_schedules_must_not_be_assumed_from_mcc": true,
+    "historical_dates_must_not_be_reused_as_current_dates": true
+  },
+  "data_quality": {
+    "verification_status": "pending",
+    "last_verified_at": null,
+    "review_required": true,
+    "review_notes": [
+      "Populate dates only after checking the official NEET PG 2026 NBEMS bulletin and notices.",
+      "Keep examination administration and counselling administration separate.",
+      "MCC schedules and state counselling schedules must be maintained independently.",
+      "Record each extension, postponement and corrigendum as a traceable revision.",
+      "Do not copy previous-year dates into the 2026-27 calendar.",
+      "A date marked null is unknown or unverified, not an indication that the event will not occur."
+    ]
+  },
+  "sources": [],
+  "integrity": {
+    "checksum_algorithm": "SHA-256",
+    "checksum": null,
+    "revision": 1,
+    "previous_revision": null
+  }
+}

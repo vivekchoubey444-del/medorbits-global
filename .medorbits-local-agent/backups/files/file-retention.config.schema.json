@@ -1,0 +1,642 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://medorbits.in/schemas/local-agent/backups/files/file-retention.config.schema.json",
+  "title": "MedOrbits File Retention Configuration",
+  "description": "Draft 2020-12 schema for the MedOrbits Local Agent file retention policy. Defines retention classes, lifecycle controls, legal holds, minimum verified backup copies, deletion safeguards, audit requirements and activation gates.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "$schema",
+    "schema_version",
+    "config_version",
+    "policy",
+    "policy_version",
+    "application",
+    "project",
+    "description",
+    "status",
+    "enabled",
+    "mode",
+    "execution_policy",
+    "paths",
+    "retention_defaults",
+    "retention_classes",
+    "classification",
+    "lifecycle",
+    "expiration",
+    "cleanup",
+    "archival",
+    "legal_hold",
+    "minimum_copy_policy",
+    "storage_management",
+    "integrity_requirements",
+    "security",
+    "authorization",
+    "audit",
+    "failure_handling",
+    "reporting",
+    "concurrency",
+    "maintenance",
+    "activation_requirements",
+    "metadata"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "const": "./file-retention.config.schema.json"
+    },
+    "schema_version": {
+      "type": "string",
+      "const": "3.0.0"
+    },
+    "config_version": {
+      "type": "string",
+      "const": "3.0.0"
+    },
+    "policy": {
+      "type": "string",
+      "const": "MO-FILE-RETENTION-001"
+    },
+    "policy_version": {
+      "type": "string",
+      "const": "3.0.0"
+    },
+    "application": {
+      "type": "string",
+      "const": "MedOrbits Local Agent"
+    },
+    "project": {
+      "$ref": "#/$defs/project"
+    },
+    "description": {
+      "type": "string",
+      "minLength": 20
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "pending_activation",
+        "active",
+        "disabled",
+        "suspended",
+        "deprecated"
+      ]
+    },
+    "enabled": {
+      "type": "boolean",
+      "const": false
+    },
+    "mode": {
+      "type": "string",
+      "const": "manual"
+    },
+    "execution_policy": {
+      "$ref": "#/$defs/policySection"
+    },
+    "paths": {
+      "$ref": "#/$defs/paths"
+    },
+    "retention_defaults": {
+      "$ref": "#/$defs/retentionDefaults"
+    },
+    "retention_classes": {
+      "$ref": "#/$defs/retentionClasses"
+    },
+    "classification": {
+      "$ref": "#/$defs/policySection"
+    },
+    "lifecycle": {
+      "$ref": "#/$defs/policySection"
+    },
+    "expiration": {
+      "$ref": "#/$defs/disabledOperation"
+    },
+    "cleanup": {
+      "$ref": "#/$defs/disabledOperation"
+    },
+    "archival": {
+      "$ref": "#/$defs/archival"
+    },
+    "legal_hold": {
+      "$ref": "#/$defs/legalHold"
+    },
+    "minimum_copy_policy": {
+      "$ref": "#/$defs/minimumCopyPolicy"
+    },
+    "storage_management": {
+      "$ref": "#/$defs/policySection"
+    },
+    "integrity_requirements": {
+      "$ref": "#/$defs/integrityRequirements"
+    },
+    "security": {
+      "$ref": "#/$defs/policySection"
+    },
+    "authorization": {
+      "$ref": "#/$defs/policySection"
+    },
+    "audit": {
+      "$ref": "#/$defs/policySection"
+    },
+    "failure_handling": {
+      "$ref": "#/$defs/policySection"
+    },
+    "reporting": {
+      "$ref": "#/$defs/policySection"
+    },
+    "concurrency": {
+      "$ref": "#/$defs/policySection"
+    },
+    "maintenance": {
+      "$ref": "#/$defs/policySection"
+    },
+    "activation_requirements": {
+      "$ref": "#/$defs/activationRequirements"
+    },
+    "metadata": {
+      "$ref": "#/$defs/metadata"
+    }
+  },
+  "$defs": {
+    "project": {
+      "type": "object",
+      "required": [
+        "id",
+        "name",
+        "version",
+        "repository"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "const": "medorbits"
+        },
+        "name": {
+          "type": "string",
+          "const": "MedOrbits Global"
+        },
+        "version": {
+          "type": "string",
+          "const": "4.2.0"
+        },
+        "repository": {
+          "type": "string",
+          "format": "uri",
+          "const": "https://github.com/vivekchoubey444-del/medorbits-global.git"
+        }
+      },
+      "additionalProperties": false
+    },
+    "policySection": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": true
+    },
+    "paths": {
+      "type": "object",
+      "minProperties": 1,
+      "properties": {
+        "allowed_roots": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/nonEmptyString"
+          },
+          "uniqueItems": true
+        },
+        "protected_roots": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/nonEmptyString"
+          },
+          "uniqueItems": true
+        },
+        "quarantine_root": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "archive_roots": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/nonEmptyString"
+          },
+          "uniqueItems": true
+        }
+      },
+      "additionalProperties": true
+    },
+    "retentionDefaults": {
+      "type": "object",
+      "required": [
+        "default_retention_days",
+        "minimum_retention_days",
+        "maximum_retention_days"
+      ],
+      "properties": {
+        "default_retention_days": {
+          "type": "integer",
+          "const": 90
+        },
+        "minimum_retention_days": {
+          "type": "integer",
+          "const": 7
+        },
+        "maximum_retention_days": {
+          "type": "integer",
+          "const": 3650
+        }
+      },
+      "additionalProperties": true
+    },
+    "retentionClass": {
+      "type": "object",
+      "required": [
+        "enabled",
+        "retention_days",
+        "minimum_copies",
+        "maximum_copies",
+        "description",
+        "require_verified_backup",
+        "require_manifest",
+        "allow_automatic_deletion",
+        "require_expiration_review"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "const": true
+        },
+        "retention_days": {
+          "type": "integer",
+          "minimum": 7,
+          "maximum": 3650
+        },
+        "minimum_copies": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "maximum_copies": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1
+        },
+        "require_verified_backup": {
+          "type": "boolean",
+          "const": true
+        },
+        "require_manifest": {
+          "type": "boolean",
+          "const": true
+        },
+        "allow_automatic_deletion": {
+          "type": "boolean",
+          "const": false
+        },
+        "require_expiration_review": {
+          "type": "boolean",
+          "const": true
+        },
+        "preserve_last_known_good": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "retentionClasses": {
+      "type": "object",
+      "required": [
+        "manual",
+        "configuration",
+        "source_code",
+        "documentation",
+        "database_schema",
+        "deployment",
+        "security_configuration",
+        "static_assets",
+        "project_metadata",
+        "recovery"
+      ],
+      "properties": {
+        "manual": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/retentionClass"
+            },
+            {
+              "properties": {
+                "retention_days": {
+                  "const": 90
+                }
+              }
+            }
+          ]
+        },
+        "configuration": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/retentionClass"
+            },
+            {
+              "properties": {
+                "retention_days": {
+                  "const": 180
+                }
+              }
+            }
+          ]
+        },
+        "source_code": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/retentionClass"
+            },
+            {
+              "properties": {
+                "retention_days": {
+                  "const": 365
+                }
+              }
+            }
+          ]
+        },
+        "documentation": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/retentionClass"
+            },
+            {
+              "properties": {
+                "retention_days": {
+                  "const": 365
+                }
+              }
+            }
+          ]
+        },
+        "database_schema": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/retentionClass"
+            },
+            {
+              "properties": {
+                "retention_days": {
+                  "const": 365
+                }
+              }
+            }
+          ]
+        },
+        "deployment": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/retentionClass"
+            },
+            {
+              "properties": {
+                "retention_days": {
+                  "const": 180
+                }
+              }
+            }
+          ]
+        },
+        "security_configuration": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/retentionClass"
+            },
+            {
+              "properties": {
+                "retention_days": {
+                  "const": 365
+                }
+              }
+            }
+          ]
+        },
+        "static_assets": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/retentionClass"
+            },
+            {
+              "properties": {
+                "retention_days": {
+                  "const": 180
+                }
+              }
+            }
+          ]
+        },
+        "project_metadata": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/retentionClass"
+            },
+            {
+              "properties": {
+                "retention_days": {
+                  "const": 365
+                }
+              }
+            }
+          ]
+        },
+        "recovery": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/retentionClass"
+            },
+            {
+              "properties": {
+                "retention_days": {
+                  "const": 730
+                },
+                "preserve_last_known_good": {
+                  "type": "boolean",
+                  "const": true
+                }
+              },
+              "required": [
+                "preserve_last_known_good"
+              ]
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "disabledOperation": {
+      "type": "object",
+      "required": [
+        "enabled"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "const": false
+        }
+      },
+      "additionalProperties": true
+    },
+    "archival": {
+      "type": "object",
+      "required": [
+        "enabled",
+        "allowed_archive_roots"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "const": false
+        },
+        "allowed_archive_roots": {
+          "type": "array",
+          "maxItems": 0
+        }
+      },
+      "additionalProperties": true
+    },
+    "legalHold": {
+      "type": "object",
+      "required": [
+        "enabled"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "const": true
+        }
+      },
+      "additionalProperties": true
+    },
+    "minimumCopyPolicy": {
+      "type": "object",
+      "required": [
+        "enabled"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "const": true
+        }
+      },
+      "additionalProperties": true
+    },
+    "integrityRequirements": {
+      "type": "object",
+      "minProperties": 1,
+      "properties": {
+        "checksum_algorithm": {
+          "type": "string",
+          "const": "sha256"
+        },
+        "require_checksum": {
+          "type": "boolean",
+          "const": true
+        },
+        "require_manifest": {
+          "type": "boolean",
+          "const": true
+        },
+        "require_inventory": {
+          "type": "boolean",
+          "const": true
+        }
+      },
+      "additionalProperties": true
+    },
+    "activationRequirements": {
+      "type": "object",
+      "required": [
+        "activation_approved"
+      ],
+      "properties": {
+        "activation_approved": {
+          "type": "boolean",
+          "const": false
+        },
+        "activation_approved_by": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "activation_approved_at": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        }
+      },
+      "additionalProperties": true
+    },
+    "metadata": {
+      "type": "object",
+      "required": [
+        "created_at",
+        "updated_at",
+        "tags",
+        "notes"
+      ],
+      "properties": {
+        "record_id": {
+          "type": "string",
+          "const": "MO-FILE-RETENTION-CONFIG-001"
+        },
+        "owner": {
+          "type": "string",
+          "minLength": 1
+        },
+        "maintainer": {
+          "type": "string",
+          "minLength": 1
+        },
+        "classification": {
+          "type": "string",
+          "const": "internal"
+        },
+        "environment": {
+          "type": "string",
+          "const": "local"
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updated_at": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/nonEmptyString"
+          },
+          "uniqueItems": true
+        },
+        "notes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": true
+    },
+    "nonEmptyString": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    }
+  }
+}

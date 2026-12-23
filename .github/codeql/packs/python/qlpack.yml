@@ -1,47 +1,121 @@
 # =============================================================================
-# MEDORBITS GLOBAL | PYTHON CODEQL SECURITY QUERY PACK
+# MEDORBITS GLOBAL | PYTHON CODEQL QUERY PACK
 # File: .github/codeql/packs/python/qlpack.yml
-# Version: 2.0.0
+# Version: 1.0.0
 #
 # Policy: MO-CODEQL-PYTHON-001
 #
 # PURPOSE
-#   Define the centralized Python CodeQL security query pack for
-#   MedOrbits backend services, APIs, integrations and data-processing
-#   components.
+#   Centralized Python CodeQL security query pack.
 #
-# ANALYSIS COVERAGE
-#   - Python security vulnerabilities
-#   - Command and SQL injection
-#   - Authentication and authorization weaknesses
+# SECURITY COVERAGE
+#   - Command injection
+#   - SQL injection
+#   - Code injection
+#   - Path traversal
 #   - Insecure deserialization
-#   - Sensitive information exposure
-#   - Filesystem and path traversal risks
-#   - Unsafe command execution
-#   - Application security weaknesses
+#   - Server-side request forgery
+#   - Cross-site scripting
+#   - Authentication and authorization weaknesses
+#   - Cryptographic weaknesses
+#   - Unsafe file handling
+#   - Insecure configuration
 #
 # RUNTIME
 #   CodeQL Python extractor
+#
+# DEFAULT SUITE
+#   suites/security.qls
+#
+# STATUS
+#   NOT_VERIFIED
 # =============================================================================
 
-name: medorbits/python-security-queries
+# -----------------------------------------------------------------------------
+# 1. PACK IDENTITY
+# -----------------------------------------------------------------------------
 
-version: 2.0.0
+name: medorbits/python-security
+
+version: 1.0.0
 
 description: >
-  MedOrbits Global centralized Python security query pack.
-  Provides standard and custom CodeQL security analysis for backend
-  services, APIs, authentication, authorization, input validation,
-  integrations, data processing and application security.
+  MedOrbits Global Python security analysis query pack.
+  Provides centralized security query suites and integrates
+  GitHub-maintained Python security queries with custom
+  application security queries.
 
+# -----------------------------------------------------------------------------
+# 2. PACK TYPE
+# -----------------------------------------------------------------------------
+
+# Executable query pack containing security query suites.
 library: false
 
-dependencies:
-  codeql/python-all: "*"
-  codeql/python-queries: "*"
+# -----------------------------------------------------------------------------
+# 3. LANGUAGE EXTRACTOR
+# -----------------------------------------------------------------------------
 
+extractor: python
+
+# -----------------------------------------------------------------------------
+# 4. CODEQL DEPENDENCIES
+# -----------------------------------------------------------------------------
+
+dependencies:
+  # Standard Python CodeQL libraries.
+  codeql/python-all: "^6.0.0"
+
+  # GitHub-maintained Python security queries.
+  codeql/python-queries: "^1.0.0"
+
+# -----------------------------------------------------------------------------
+# 5. QUERY SUITE REGISTRATION
+# -----------------------------------------------------------------------------
+
+# Directory containing MedOrbits Python query suites.
+suites: suites
+
+# Default suite for Python security analysis.
 defaultSuiteFile: suites/security.qls
 
+# -----------------------------------------------------------------------------
+# 6. QUERY COMPILER POLICY
+# -----------------------------------------------------------------------------
+
+# Emit warnings for implicit this references where supported.
+warnOnImplicitThis: true
+
+# -----------------------------------------------------------------------------
+# 7. CUSTOM QUERY INTEGRATION
+# -----------------------------------------------------------------------------
+
+# The security suite references the independent custom pack:
+#
+#   medorbits/custom-python-security
+#
+# Expected location:
+#
+#   .github/codeql/queries/customs/python/
+#
+# The custom pack must declare its own qlpack.yml and dependency
+# on a compatible codeql/python-all library.
+#
+# Do not reference this central pack as its own custom dependency.
+
+# -----------------------------------------------------------------------------
+# 8. DEPENDENCY MANAGEMENT
+# -----------------------------------------------------------------------------
+
+# Generate and maintain the lockfile using:
+#
+#   codeql pack install .github/codeql/packs/python
+#
+# Do not manually fabricate codeql-pack.lock.yml.
+#
+# Review dependency upgrades and compile the security suite
+# before approving changes.
+
 # =============================================================================
-# END OF CONFIGURATION
+# END OF PYTHON CODEQL PACK
 # =============================================================================

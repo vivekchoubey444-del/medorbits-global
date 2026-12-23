@@ -1,0 +1,290 @@
+{
+  "evidenceType": "consolidated-security-summary",
+  "schemaVersion": "1.0.0",
+  "project": {
+    "name": "MedOrbits Global",
+    "version": "3.2.3",
+    "repository": "https://github.com/vivekchoubey444-del/medorbits-global"
+  },
+  "build": {
+    "id": "BUILD-ID",
+    "commit": null,
+    "branch": null,
+    "runId": null,
+    "runAttempt": null,
+    "runUrl": null,
+    "createdAt": null,
+    "environment": null
+  },
+  "assessment": {
+    "status": "NOT_RUN",
+    "assessmentType": "build-security-assessment",
+    "startedAt": null,
+    "completedAt": null,
+    "durationSeconds": null,
+    "assessor": null,
+    "reviewer": null,
+    "assessmentMethod": null,
+    "scope": [
+      "application-source-code",
+      "dependencies",
+      "repository-secrets",
+      "container-image",
+      "build-pipeline",
+      "configuration",
+      "authentication",
+      "authorization",
+      "data-protection",
+      "api-security"
+    ]
+  },
+  "runtime": {
+    "nodeVersion": null,
+    "npmVersion": null,
+    "operatingSystem": null,
+    "architecture": null,
+    "deploymentPlatform": null,
+    "containerRuntime": null
+  },
+  "securityPosture": {
+    "overallStatus": "NOT_EVALUATED",
+    "riskLevel": "UNKNOWN",
+    "confidence": "NOT_ASSESSED",
+    "criticalFindings": null,
+    "highFindings": null,
+    "mediumFindings": null,
+    "lowFindings": null,
+    "informationalFindings": null,
+    "totalFindings": null,
+    "acceptedRisks": null,
+    "unresolvedFindings": null,
+    "remediatedFindings": null,
+    "falsePositiveCandidates": null
+  },
+  "securityDomains": {
+    "sourceCodeSecurity": {
+      "status": "NOT_VERIFIED",
+      "critical": null,
+      "high": null,
+      "medium": null,
+      "low": null,
+      "findings": [],
+      "evidenceFile": null
+    },
+    "dependencySecurity": {
+      "status": "NOT_VERIFIED",
+      "critical": null,
+      "high": null,
+      "medium": null,
+      "low": null,
+      "findings": [],
+      "evidenceFile": "dependency-audit.json"
+    },
+    "secretSecurity": {
+      "status": "NOT_VERIFIED",
+      "confirmedSecrets": null,
+      "potentialSecrets": null,
+      "unresolvedSecrets": null,
+      "findings": [],
+      "evidenceFile": "secret-scan-summary.json"
+    },
+    "containerSecurity": {
+      "status": "NOT_VERIFIED",
+      "critical": null,
+      "high": null,
+      "medium": null,
+      "low": null,
+      "imageDigest": null,
+      "findings": [],
+      "evidenceFile": "container-scan-summary.json"
+    },
+    "authenticationSecurity": {
+      "status": "NOT_VERIFIED",
+      "findings": [],
+      "evidenceFile": null
+    },
+    "authorizationSecurity": {
+      "status": "NOT_VERIFIED",
+      "findings": [],
+      "evidenceFile": null
+    },
+    "apiSecurity": {
+      "status": "NOT_VERIFIED",
+      "findings": [],
+      "evidenceFile": null
+    },
+    "databaseSecurity": {
+      "status": "NOT_VERIFIED",
+      "findings": [],
+      "evidenceFile": null
+    },
+    "documentAndFileSecurity": {
+      "status": "NOT_VERIFIED",
+      "findings": [],
+      "evidenceFile": null
+    },
+    "paymentSecurity": {
+      "status": "NOT_VERIFIED",
+      "findings": [],
+      "evidenceFile": null
+    },
+    "privacyAndDataProtection": {
+      "status": "NOT_VERIFIED",
+      "findings": [],
+      "evidenceFile": null
+    },
+    "ciCdSecurity": {
+      "status": "NOT_VERIFIED",
+      "findings": [],
+      "evidenceFile": null
+    },
+    "infrastructureSecurity": {
+      "status": "NOT_VERIFIED",
+      "findings": [],
+      "evidenceFile": null
+    },
+    "loggingAndMonitoring": {
+      "status": "NOT_VERIFIED",
+      "findings": [],
+      "evidenceFile": null
+    }
+  },
+  "scanResults": {
+    "dependencyAudit": {
+      "status": "NOT_RUN",
+      "scanner": "npm audit",
+      "report": "dependency-audit.json",
+      "exitCode": null,
+      "completedAt": null
+    },
+    "secretScan": {
+      "status": "NOT_RUN",
+      "scanner": null,
+      "report": "secret-scan-summary.json",
+      "exitCode": null,
+      "completedAt": null
+    },
+    "containerScan": {
+      "status": "NOT_RUN",
+      "scanner": null,
+      "report": "container-scan-summary.json",
+      "exitCode": null,
+      "completedAt": null
+    },
+    "staticAnalysis": {
+      "status": "NOT_RUN",
+      "scanner": null,
+      "report": null,
+      "exitCode": null,
+      "completedAt": null
+    },
+    "dynamicAnalysis": {
+      "status": "NOT_RUN",
+      "scanner": null,
+      "report": null,
+      "exitCode": null,
+      "completedAt": null
+    }
+  },
+  "findings": [],
+  "riskRegister": [],
+  "remediation": {
+    "status": "NOT_EVALUATED",
+    "required": false,
+    "totalActions": null,
+    "completedActions": null,
+    "pendingActions": null,
+    "overdueActions": null,
+    "actions": [],
+    "retestRequired": true,
+    "retestStatus": "NOT_RUN"
+  },
+  "exceptions": {
+    "total": null,
+    "approved": [],
+    "pendingApproval": [],
+    "rejected": [],
+    "expired": [],
+    "approvalRequired": true,
+    "policy": "All security exceptions must have documented justification, accountable ownership, compensating controls, and an expiry or review date."
+  },
+  "incidentResponse": {
+    "incidentDetected": null,
+    "incidentReference": null,
+    "securityTeamNotified": null,
+    "containmentRequired": null,
+    "containmentCompleted": null,
+    "recoveryRequired": null,
+    "recoveryCompleted": null,
+    "postIncidentReviewRequired": null,
+    "postIncidentReviewCompleted": null
+  },
+  "complianceAndGovernance": {
+    "policyReviewCompleted": null,
+    "accessReviewCompleted": null,
+    "dataProtectionReviewCompleted": null,
+    "thirdPartyRiskReviewCompleted": null,
+    "securityTrainingVerified": null,
+    "regulatoryAssessmentCompleted": null,
+    "certificationClaimed": false,
+    "certificationDetails": null
+  },
+  "qualityGate": {
+    "status": "NOT_EVALUATED",
+    "releaseDecision": "PENDING",
+    "criteria": {
+      "requiredSecurityScansCompleted": false,
+      "noUnresolvedCriticalFindings": false,
+      "noUnresolvedHighFindings": false,
+      "noConfirmedExposedSecrets": false,
+      "containerDigestVerified": false,
+      "dependencyAuditReviewed": false,
+      "securityExceptionsApproved": false,
+      "remediationVerified": false,
+      "securityEvidenceComplete": false,
+      "reviewerApprovalReceived": false
+    },
+    "failedCriteria": [],
+    "blockingFindings": [],
+    "approvalRequired": true
+  },
+  "artifacts": {
+    "dependencyAudit": "dependency-audit.json",
+    "secretScan": "secret-scan-summary.json",
+    "containerScan": "container-scan-summary.json",
+    "staticAnalysisReport": null,
+    "dynamicAnalysisReport": null,
+    "sbom": null,
+    "provenanceAttestation": null,
+    "securityLogs": [],
+    "remediationEvidence": [],
+    "sha256": null
+  },
+  "provenance": {
+    "workflow": null,
+    "workflowFile": null,
+    "workflowRunUrl": null,
+    "sourceCommit": null,
+    "packageLockSha256": null,
+    "securityConfigurationSha256": null,
+    "assessmentPolicySha256": null
+  },
+  "verification": {
+    "status": "NOT_VERIFIED",
+    "verifiedBy": null,
+    "verifiedAt": null,
+    "verificationMethod": null,
+    "evidenceReferences": [],
+    "limitations": [
+      "This file is a consolidated reporting template, not a completed security assessment.",
+      "All security-domain statuses must be populated from actual assessment evidence.",
+      "Do not calculate aggregate findings by adding overlapping scanner findings without deduplication.",
+      "Severity classifications must retain their originating scanner and scoring methodology.",
+      "Critical and high-risk findings require documented disposition before production approval.",
+      "Security exceptions must not silently override mandatory release policies.",
+      "No compliance certification or regulatory approval is implied by this report.",
+      "Raw credentials, private keys, access tokens, and sensitive personal information must never be included.",
+      "A successful automated scan does not replace manual security review or penetration testing."
+    ]
+  }
+}

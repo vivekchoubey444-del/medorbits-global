@@ -1,0 +1,671 @@
+# =============================================================================
+# MEDORBITS LOCAL AGENT
+# CONFIGURATION BACKUP TEMPLATES DIRECTORY MARKER
+# =============================================================================
+#
+# File:
+#   .medorbits-local-agent/backups/configurations/templates/.gitkeep
+#
+# Document Version:
+#   5.0.0
+#
+# Policy ID:
+#   MO-LOCAL-AGENT-CONFIGURATION-TEMPLATE-001
+#
+# Project:
+#   MedOrbits Global
+#
+# Project Version:
+#   4.2.0
+#
+# Template Schema:
+#   configuration-backup-template.schema.json
+#
+# Template Schema Version:
+#   4.0.0
+#
+# Template:
+#   configuration-backup.template.json
+#
+# Template Version:
+#   4.0.0
+#
+# Standard:
+#   JSON Schema Draft 2020-12
+#
+# Classification:
+#   Internal Operational Documentation
+#
+# Purpose:
+#   Preserve the reusable configuration backup template directory and
+#   document its mandatory governance and security requirements.
+#
+# IMPORTANT:
+#   This marker is not an operational backup configuration.
+#   It does not execute, authorize or verify backup operations.
+#
+# =============================================================================
+
+
+# 01. DIRECTORY PURPOSE
+#
+# This directory stores reusable configuration backup templates for
+# MedOrbits Global and the MedOrbits Local Agent.
+#
+# Templates define approved backup requirements, including:
+#
+#   - Configuration identification.
+#   - Source paths.
+#   - Inclusion and exclusion patterns.
+#   - Secret exclusion and redaction.
+#   - Backup classification.
+#   - Backup artifact format.
+#   - Storage requirements.
+#   - Encryption requirements.
+#   - Checksum requirements.
+#   - Verification requirements.
+#   - Retention requirements.
+#   - Recovery requirements.
+#   - Ownership and approval.
+#
+# Templates are definitions, not completed backup records.
+
+
+# 02. EXPECTED DIRECTORY STRUCTURE
+#
+# templates/
+#   README.md
+#   .gitkeep
+#   configuration-backup.template.json
+#   configuration-backup-template.schema.json
+#
+# README.md:
+#   Defines template governance and operational requirements.
+#
+# configuration-backup.template.json:
+#   Provides a reusable non-operational template.
+#
+# configuration-backup-template.schema.json:
+#   Defines the JSON Schema Draft 2020-12 validation contract.
+#
+# .gitkeep:
+#   Preserves this directory and documents its governance.
+
+
+# 03. VERSION ALIGNMENT
+#
+# Directory marker:
+#   5.0.0
+#
+# README:
+#   4.0.0
+#
+# Template schema:
+#   4.0.0
+#
+# Template:
+#   4.0.0
+#
+# Project:
+#   4.2.0
+#
+# Changes to the template contract must be reflected in the schema,
+# template and documentation where applicable.
+
+
+# 04. TEMPLATE IDENTITY
+#
+# Every template must define:
+#
+#   - template_id.
+#   - template_version.
+#   - schema_version.
+#   - template_type.
+#   - status.
+#   - project identity.
+#   - configuration definition.
+#   - backup definition.
+#   - integrity requirements.
+#   - security requirements.
+#   - verification requirements.
+#   - retention requirements.
+#   - recovery requirements.
+#   - ownership information.
+#   - metadata.
+#
+# Template IDs must be unique and stable.
+#
+# Template versions must use semantic versioning:
+#
+#   MAJOR.MINOR.PATCH
+#
+# Never reuse a template ID for an unrelated configuration backup policy.
+
+
+# 05. TEMPLATE LIFECYCLE
+#
+# Supported statuses:
+#
+#   draft
+#   approved
+#   deprecated
+#   archived
+#
+# Draft:
+#   Awaiting review and approval.
+#
+# Approved:
+#   Reviewed and authorized for operational use.
+#
+# Deprecated:
+#   No longer recommended for new operations.
+#
+# Archived:
+#   Retained for historical traceability.
+#
+# Draft, deprecated and archived templates must not be treated as
+# automatically authorized operational definitions.
+
+
+# 06. CONFIGURATION CLASSIFICATION
+#
+# Supported categories:
+#
+#   application
+#   agent
+#   database
+#   security
+#   environment
+#   deployment
+#   logging
+#   monitoring
+#   network
+#   backup
+#   retention
+#   validation
+#   integration
+#   automation
+#   other
+#
+# Each template must explicitly identify the configuration category,
+# source paths, format and classification.
+
+
+# 07. SOURCE PATH SAFETY
+#
+# Configuration paths must be relative to an approved source root.
+#
+# Prohibited:
+#
+#   - Unapproved absolute paths.
+#   - Path traversal.
+#   - Unrestricted filesystem access.
+#   - Unsafe symbolic-link traversal.
+#   - Paths outside the approved project root.
+#
+# Runtime implementations must resolve and validate actual filesystem
+# targets before reading configuration data.
+#
+# JSON Schema path validation is supplementary only.
+
+
+# 08. INCLUSION AND EXCLUSION POLICY
+#
+# Templates must define explicit inclusion and exclusion patterns.
+#
+# Typical permitted configuration formats:
+#
+#   JSON
+#   JSONC
+#   YAML
+#   TOML
+#   INI
+#   XML
+#   Properties
+#   Redacted environment templates
+#
+# Mandatory exclusions include:
+#
+#   - Private keys.
+#   - Credentials.
+#   - Password files.
+#   - Secret files.
+#   - Access tokens.
+#   - Temporary files.
+#   - Runtime logs.
+#   - Cache files.
+#   - Dependency directories.
+#   - Existing backup payloads.
+#   - Unnecessary uploaded user documents.
+#
+# Mandatory security exclusions must not be overridden by broad
+# inclusion patterns.
+
+
+# 09. SECRET EXCLUSION
+#
+# CRITICAL SECURITY POLICY:
+#
+# Raw secrets must never be included in reusable templates.
+#
+# Prohibited values:
+#
+#   - Passwords.
+#   - API keys.
+#   - Access tokens.
+#   - Refresh tokens.
+#   - Session secrets.
+#   - Database credentials.
+#   - Private keys.
+#   - TLS private keys.
+#   - Encryption keys.
+#   - Recovery codes.
+#   - Unredacted sensitive environment variables.
+#
+# Mandatory template requirements:
+#
+#   secrets_allowed: false
+#   secret_scan_required: true
+#   private_key_exclusion: true
+#   credential_exclusion: true
+#
+# Redaction must occur before a configuration representation is
+# accepted for backup.
+#
+# Secret-manager references may identify a secret location but must
+# never contain the secret value.
+
+
+# 10. ENVIRONMENT FILE HANDLING
+#
+# Environment files require special protection.
+#
+# Raw .env files must not be copied into ordinary configuration backups.
+#
+# Approved alternatives:
+#
+#   - Redacted configuration representation.
+#   - Safe .env.example file.
+#   - Approved non-secret environment metadata.
+#   - Securely managed secret references.
+#
+# The runtime must enforce exclusion of secret values even when the
+# source configuration path references an environment file.
+#
+# File extension alone does not establish that a file is safe.
+
+
+# 11. BACKUP DEFINITION
+#
+# Supported backup types:
+#
+#   full
+#   incremental
+#   differential
+#   snapshot
+#   export
+#   manual
+#   other
+#
+# Every template must define:
+#
+#   - Backup type.
+#   - Backup classification.
+#   - Artifact format.
+#   - Filename pattern.
+#   - Storage type.
+#   - Backup scope.
+#   - Inventory requirement.
+#   - Overwrite policy.
+#   - Automatic execution policy.
+#
+# Every operational backup must receive a unique backup ID.
+
+
+# 12. INVENTORY REQUIREMENTS
+#
+# Backup inventory is mandatory.
+#
+# Inventory should identify:
+#
+#   - Included files.
+#   - Included directories.
+#   - Excluded files.
+#   - Excluded directories.
+#   - Exclusion reasons.
+#   - File counts.
+#   - Directory counts.
+#   - Artifact size.
+#   - Configuration identifiers.
+#
+# Incomplete inventory must prevent acceptance as a fully verified
+# configuration backup.
+
+
+# 13. OVERWRITE PROTECTION
+#
+# Overwrite is prohibited by default.
+#
+# Template requirement:
+#
+#   overwrite_allowed: false
+#
+# Backup artifact filenames must be unique.
+#
+# Existing artifacts must not be replaced silently.
+#
+# Any exceptional replacement requires a separate approved procedure
+# and must preserve audit traceability.
+
+
+# 14. ENCRYPTION REQUIREMENTS
+#
+# Encryption must follow the approved security policy.
+#
+# Supported algorithm identifiers may include:
+#
+#   AES-256-GCM
+#   AES-128-GCM
+#   ChaCha20-Poly1305
+#   Other explicitly approved authenticated encryption.
+#
+# Requirements:
+#
+#   - Approved key-management system.
+#   - Non-secret key references.
+#   - Authenticated encryption.
+#   - Authentication verification.
+#   - Restricted storage access.
+#   - Security review.
+#
+# Raw encryption keys must never be stored in templates.
+#
+# Plaintext fallback must remain disabled.
+#
+# Encryption failure must not silently downgrade protection.
+
+
+# 15. INTEGRITY REQUIREMENTS
+#
+# Approved checksum algorithms:
+#
+#   SHA-256
+#   SHA-384
+#   SHA-512
+#
+# Checksum requirements:
+#
+#   - Generate checksum after artifact creation.
+#   - Independently verify checksum.
+#   - Verify before restoration.
+#   - Fail on mismatch.
+#   - Record integrity evidence.
+#
+# A template does not contain an actual backup checksum.
+
+
+# 16. VERIFICATION REQUIREMENTS
+#
+# Templates must require:
+#
+#   - Schema validation.
+#   - Inventory validation.
+#   - Integrity validation.
+#   - Security validation.
+#   - Path-safety validation.
+#   - Compatibility validation.
+#
+# Additional checks should include:
+#
+#   - Artifact existence.
+#   - Artifact readability.
+#   - Manifest validity.
+#   - Checksum validity.
+#   - Encryption validity.
+#   - Authentication validity.
+#   - Secret-scan success.
+#   - Restore-test success when required.
+#
+# A backup must not be considered verified merely because a command
+# returned a successful exit code.
+
+
+# 17. RETENTION REQUIREMENTS
+#
+# Each template must reference an explicit retention policy.
+#
+# Retention metadata should define:
+#
+#   - Retention policy ID.
+#   - Retention duration.
+#   - Archival threshold.
+#   - Review interval.
+#   - Deletion grace period.
+#   - Legal-hold support.
+#   - Deletion authorization requirement.
+#
+# Automatic deletion must remain disabled.
+#
+# Expiration alone does not authorize deletion.
+#
+# Legal holds must override ordinary retention expiry.
+
+
+# 18. RECOVERY AND RESTORATION
+#
+# Restoration requires:
+#
+#   - Explicit authorization.
+#   - Pre-restore verification.
+#   - Compatibility validation.
+#   - Encryption authentication.
+#   - Target-environment validation.
+#   - Rollback plan.
+#
+# Restore testing is separate from ordinary backup verification.
+#
+# Never overwrite existing configuration during restoration without
+# an approved recovery procedure and authorization.
+
+
+# 19. OWNERSHIP AND APPROVAL
+#
+# Templates must define:
+#
+#   - Configuration backup owner.
+#   - Maintainer.
+#   - Responsible team.
+#   - Security reviewer where applicable.
+#   - Approval requirement.
+#   - Approval reference.
+#   - Approver.
+#   - Approval timestamp.
+#
+# Unresolved placeholders must not be accepted in an approved
+# operational template.
+#
+# Approval must be attributable to an authorized person or service.
+
+
+# 20. PLACEHOLDER POLICY
+#
+# Use uppercase double-brace placeholders.
+#
+# Examples:
+#
+#   {{CONFIGURATION_BACKUP_OWNER}}
+#   {{CONFIGURATION_BACKUP_MAINTAINER}}
+#   {{RESPONSIBLE_TEAM}}
+#   {{SECURITY_REVIEWER}}
+#   {{SECRET_MANAGER_REFERENCE}}
+#   {{ENCRYPTION_KEY_REFERENCE}}
+#   {{SECURE_BACKUP_STORAGE_REFERENCE}}
+#   {{TIMESTAMP}}
+#   {{BACKUP_ID}}
+#
+# Placeholders must not contain real credentials.
+#
+# Placeholder substitution must be followed by validation.
+
+
+# 21. TEMPLATE INSTANTIATION
+#
+# Before operational use:
+#
+#   1. Load the approved template.
+#   2. Verify its lifecycle status.
+#   3. Validate against the template schema.
+#   4. Replace required placeholders.
+#   5. Resolve approved source paths.
+#   6. Apply secret exclusions and redaction.
+#   7. Validate backup scope.
+#   8. Confirm secure storage.
+#   9. Confirm encryption and key availability.
+#  10. Confirm retention requirements.
+#  11. Confirm authorization.
+#  12. Generate unique backup identity.
+#  13. Produce a separate operational manifest.
+#
+# The resulting operational manifest must be validated against its
+# own manifest schema, not this template schema.
+
+
+# 22. SCHEMA VALIDATION
+#
+# Applicable schema:
+#
+#   configuration-backup-template.schema.json
+#
+# Schema version:
+#
+#   4.0.0
+#
+# Standard:
+#
+#   JSON Schema Draft 2020-12
+#
+# The template must be validated before approval and instantiation.
+#
+# Runtime checks must additionally enforce:
+#
+#   - Actual path containment.
+#   - Secret exclusion.
+#   - Encryption operation.
+#   - Checksum correctness.
+#   - Authorization.
+#   - Storage permissions.
+#   - Backup inventory.
+#
+# Schema validity does not prove operational safety.
+
+
+# 23. GIT POLICY
+#
+# Git may track:
+#
+#   - README.md
+#   - .gitkeep
+#   - configuration-backup.template.json
+#   - configuration-backup-template.schema.json
+#
+# Git must not track:
+#
+#   - Actual backup archives.
+#   - Secret-bearing configuration snapshots.
+#   - Encryption keys.
+#   - Credentials.
+#   - Confidential operational evidence.
+#   - Generated private backup records.
+#
+# Templates must contain safe placeholders and non-secret metadata only.
+
+
+# 24. FAILURE HANDLING
+#
+# Reject template approval or instantiation when:
+#
+#   - Required fields are missing.
+#   - Schema validation fails.
+#   - Placeholders are invalid.
+#   - Secret inclusion is permitted.
+#   - Source paths are unsafe.
+#   - Encryption policy is inconsistent.
+#   - Overwrite is enabled.
+#   - Automatic deletion is enabled.
+#   - Mandatory verification controls are disabled.
+#   - Retention requirements are invalid.
+#   - Required approval is absent.
+#
+# Failure messages must not disclose secrets.
+
+
+# 25. VERSION AND CHANGE CONTROL
+#
+# Material template changes require:
+#
+#   - Version review.
+#   - Schema compatibility review.
+#   - Security review.
+#   - Retention-policy review.
+#   - Documentation update.
+#   - Approval where required.
+#
+# Do not silently change an approved template.
+#
+# Preserve historical template versions referenced by operational
+# backup manifests.
+
+
+# 26. COMPLIANCE CHECKLIST
+#
+# [ ] Directory structure is correct.
+# [ ] Template file exists.
+# [ ] Template schema exists.
+# [ ] Template JSON is valid.
+# [ ] Schema validation succeeds.
+# [ ] Template identity is unique.
+# [ ] Project identity is correct.
+# [ ] Source paths are approved.
+# [ ] Include patterns are reviewed.
+# [ ] Exclude patterns are reviewed.
+# [ ] Secrets are prohibited.
+# [ ] Secret scanning is required.
+# [ ] Inventory is mandatory.
+# [ ] Overwrite is disabled.
+# [ ] Encryption requirements are defined.
+# [ ] Checksums are mandatory.
+# [ ] Verification requirements are defined.
+# [ ] Retention is explicit.
+# [ ] Legal holds are supported.
+# [ ] Deletion requires authorization.
+# [ ] Recovery controls are defined.
+# [ ] Ownership is assigned.
+# [ ] Approval is recorded.
+# [ ] Runtime controls are implemented.
+
+
+# 27. IMPLEMENTATION BOUNDARY
+#
+# This marker is documentation only.
+#
+# It does not:
+#
+#   - Execute backups.
+#   - Read configuration files.
+#   - Redact secrets.
+#   - Scan configuration content.
+#   - Encrypt artifacts.
+#   - Calculate checksums.
+#   - Validate JSON Schema.
+#   - Enforce filesystem permissions.
+#   - Authorize restoration.
+#   - Schedule retention.
+#   - Delete backup artifacts.
+#
+# All operational behavior must be implemented and tested by the
+# relevant MedOrbits Local Agent services.
+
+
+# =============================================================================
+# END OF CONFIGURATION BACKUP TEMPLATES DIRECTORY MARKER
+# =============================================================================

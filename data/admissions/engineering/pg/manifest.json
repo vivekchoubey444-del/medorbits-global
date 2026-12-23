@@ -1,0 +1,317 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "manifest_version": "3.2.2",
+  "manifest_id": "MO-ENGINEERING-PG-MANIFEST-001",
+  "policy_id": "MO-ENGINEERING-PG-MANIFEST-POLICY-001",
+  "project": {
+    "name": "MedOrbits Global",
+    "domain": "https://medorbits.in",
+    "category": "engineering",
+    "level": "postgraduate",
+    "description": "Centralized registry for postgraduate engineering admission datasets, including counselling, entrance examinations, eligibility, cutoffs, important dates, official notifications and seat matrices."
+  },
+  "dataset_root": "data/admissions/engineering/pg/",
+  "schema_root": "data/schemas/",
+  "metadata": {
+    "version": "3.2.2",
+    "license": "UNLICENSED",
+    "maintainer": "MedOrbits Global",
+    "created_at": null,
+    "last_updated": null,
+    "timezone": "Asia/Kolkata",
+    "language": "en",
+    "supported_languages": [
+      "en",
+      "hi",
+      "bn",
+      "as",
+      "ne",
+      "mr",
+      "gu",
+      "pa",
+      "ur",
+      "or"
+    ]
+  },
+  "academic_years": [
+    {
+      "id": "2025-26",
+      "label": "2025-2026",
+      "status": "historical",
+      "directory": "2025-26/",
+      "datasets": [
+        {
+          "id": "counselling",
+          "file": "counselling.json",
+          "schema": "data/schemas/engineering-pg-counselling.schema.json",
+          "required": true
+        },
+        {
+          "id": "cutoffs",
+          "file": "cutoffs.json",
+          "schema": "data/schemas/engineering-pg-cutoffs.schema.json",
+          "required": true
+        },
+        {
+          "id": "eligibility",
+          "file": "eligibility.json",
+          "schema": "data/schemas/engineering-pg-eligibility.schema.json",
+          "required": true
+        },
+        {
+          "id": "important-dates",
+          "file": "important-dates.json",
+          "schema": "data/schemas/engineering-pg-important-dates.schema.json",
+          "required": true
+        },
+        {
+          "id": "official-notifications",
+          "file": "official-notifications.json",
+          "schema": "data/schemas/engineering-pg-official-notifications.schema.json",
+          "required": true
+        },
+        {
+          "id": "seat-matrix",
+          "file": "seat-matrix.json",
+          "schema": "data/schemas/engineering-pg-seat-matrix.schema.json",
+          "required": true
+        }
+      ]
+    },
+    {
+      "id": "2026-27",
+      "label": "2026-2027",
+      "status": "current_cycle",
+      "directory": "2026-27/",
+      "datasets": [
+        {
+          "id": "counselling",
+          "file": "counselling.json",
+          "schema": "data/schemas/engineering-pg-counselling.schema.json",
+          "required": true
+        },
+        {
+          "id": "cutoffs",
+          "file": "cutoffs.json",
+          "schema": "data/schemas/engineering-pg-cutoffs.schema.json",
+          "required": true
+        },
+        {
+          "id": "eligibility",
+          "file": "eligibility.json",
+          "schema": "data/schemas/engineering-pg-eligibility.schema.json",
+          "required": true
+        },
+        {
+          "id": "important-dates",
+          "file": "important-dates.json",
+          "schema": "data/schemas/engineering-pg-important-dates.schema.json",
+          "required": true
+        },
+        {
+          "id": "official-notifications",
+          "file": "official-notifications.json",
+          "schema": "data/schemas/engineering-pg-official-notifications.schema.json",
+          "required": true
+        },
+        {
+          "id": "seat-matrix",
+          "file": "seat-matrix.json",
+          "schema": "data/schemas/engineering-pg-seat-matrix.schema.json",
+          "required": true
+        }
+      ]
+    }
+  ],
+  "supported_courses": [
+    "MTECH",
+    "ME",
+    "MS_ENGINEERING",
+    "INTEGRATED_MTECH",
+    "MTECH_RESEARCH",
+    "PG_DIPLOMA_ENGINEERING",
+    "OTHER"
+  ],
+  "entrance_examinations": [
+    "GATE",
+    "CEED",
+    "CUET_PG",
+    "TANCET",
+    "AP_PGECET",
+    "TS_PGECET",
+    "KARNATAKA_PGCET",
+    "WBUT_PGET",
+    "OJEE_PG",
+    "UNIVERSITY_ENTRANCE_EXAM",
+    "INSTITUTIONAL_EXAM",
+    "MERIT_BASED",
+    "OTHER"
+  ],
+  "counselling_systems": [
+    "CENTRAL",
+    "NATIONAL",
+    "STATE",
+    "UNIVERSITY",
+    "INSTITUTIONAL",
+    "PRIVATE_INSTITUTION",
+    "SPONSORED_ADMISSION",
+    "PART_TIME_ADMISSION"
+  ],
+  "institution_types": [
+    "IIT",
+    "NIT",
+    "IIIT",
+    "GFTI",
+    "CENTRAL_UNIVERSITY",
+    "STATE_UNIVERSITY",
+    "DEEMED_UNIVERSITY",
+    "PRIVATE_UNIVERSITY",
+    "AUTONOMOUS_INSTITUTION",
+    "OTHER"
+  ],
+  "process_separation": {
+    "gate_and_non_gate_admissions": true,
+    "central_and_state_counselling": true,
+    "state_and_institutional_admissions": true,
+    "regular_and_sponsored_admissions": true,
+    "full_time_and_part_time_programmes": true,
+    "qualifying_and_admission_cutoffs": true,
+    "sanctioned_intake_and_counselling_availability": true
+  },
+  "dataset_registry": {
+    "counselling": {
+      "description": "Counselling authorities, registration, choice filling, seat allotment, document verification and admission procedures.",
+      "file_pattern": "{academic_year}/counselling.json"
+    },
+    "cutoffs": {
+      "description": "Entrance examination qualifying thresholds and institution, programme, specialization, category, quota and round-specific admission cutoffs.",
+      "file_pattern": "{academic_year}/cutoffs.json"
+    },
+    "eligibility": {
+      "description": "Qualifying degree requirements, academic performance, subject compatibility, entrance examination requirements, reservation and institution-specific conditions.",
+      "file_pattern": "{academic_year}/eligibility.json"
+    },
+    "important-dates": {
+      "description": "Verified application, examination, result, counselling, allotment, reporting and admission schedules.",
+      "file_pattern": "{academic_year}/important-dates.json"
+    },
+    "official-notifications": {
+      "description": "Official examination notices, information bulletins, admission announcements, corrigenda, revised schedules and institutional circulars.",
+      "file_pattern": "{academic_year}/official-notifications.json"
+    },
+    "seat-matrix": {
+      "description": "Institution-wise and specialization-wise approved intake, counselling availability, category allocation, allotments, occupancy and vacancies.",
+      "file_pattern": "{academic_year}/seat-matrix.json"
+    }
+  },
+  "authoritative_sources": [
+    {
+      "id": "GATE",
+      "name": "Graduate Aptitude Test in Engineering",
+      "website": "https://gate2026.iisc.ac.in"
+    },
+    {
+      "id": "NTA",
+      "name": "National Testing Agency",
+      "website": "https://nta.ac.in"
+    },
+    {
+      "id": "CEED",
+      "name": "Common Entrance Examination for Design",
+      "website": "https://www.ceed.iitb.ac.in"
+    },
+    {
+      "id": "AICTE",
+      "name": "All India Council for Technical Education",
+      "website": "https://www.aicte-india.org"
+    },
+    {
+      "id": "STATE_AUTHORITIES",
+      "name": "State postgraduate engineering entrance and counselling authorities",
+      "website": null
+    },
+    {
+      "id": "UNIVERSITIES",
+      "name": "Recognized universities and postgraduate admission authorities",
+      "website": null
+    },
+    {
+      "id": "INSTITUTIONS",
+      "name": "Engineering institutions and autonomous admission authorities",
+      "website": null
+    }
+  ],
+  "governance": {
+    "official_source_required": true,
+    "source_url_required_for_published_facts": true,
+    "source_publication_date_required_when_available": true,
+    "institution_specific_verification_required": true,
+    "course_and_specialization_specific_eligibility_required": true,
+    "entrance_exam_scale_must_be_explicit": true,
+    "cutoff_type_must_be_explicit": true,
+    "quota_and_category_must_be_preserved": true,
+    "historical_data_must_be_preserved": true,
+    "notification_revision_history_must_be_preserved": true,
+    "seat_counting_must_prevent_duplicates": true,
+    "unverified_values_must_not_be_presented_as_facts": true,
+    "fabricated_data_prohibited": true
+  },
+  "validation": {
+    "json_syntax": true,
+    "json_schema": true,
+    "dataset_identity": true,
+    "academic_year_consistency": true,
+    "course_code_validation": true,
+    "entrance_exam_validation": true,
+    "source_verification": true,
+    "date_format_validation": true,
+    "cutoff_scale_validation": true,
+    "eligibility_consistency": true,
+    "seat_count_consistency": true,
+    "duplicate_record_detection": true,
+    "notification_revision_validation": true,
+    "integrity_hash_validation": true
+  },
+  "publication": {
+    "default_status": "draft",
+    "allowed_statuses": [
+      "draft",
+      "under_review",
+      "verified",
+      "published",
+      "archived",
+      "withdrawn"
+    ],
+    "require_verified_sources": true,
+    "require_schema_validation": true,
+    "require_integrity_check": true,
+    "retain_previous_revisions": true
+  },
+  "security": {
+    "confidential_data_prohibited": true,
+    "personal_identifiers_prohibited": true,
+    "credentials_prohibited": true,
+    "external_content_requires_validation": true,
+    "source_urls_must_use_https_when_supported": true
+  },
+  "integrity": {
+    "algorithm": "SHA-256",
+    "checksum_required_for_release": true,
+    "manifest_checksum": null,
+    "dataset_checksums": {},
+    "last_integrity_check": null
+  },
+  "api": {
+    "enabled": false,
+    "base_path": "/api/v1/admissions/engineering/pg",
+    "endpoints": [
+      "/academic-years",
+      "/counselling",
+      "/cutoffs",
+      "/eligibility",
+      "/important-dates",
+      "/official-notifications",
+      "/seat-matrix"
+    ]
+  }
+}

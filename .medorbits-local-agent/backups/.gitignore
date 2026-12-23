@@ -1,98 +1,648 @@
 # =============================================================================
-# MEDORBITS LOCAL AGENT
+# MEDORBITS GLOBAL | LOCAL AGENT BACKUP GIT SECURITY POLICY
 # Directory: .medorbits-local-agent/backups/
 # File: .gitignore
-# Purpose: Protect local backup and recovery artifacts.
+# Version: 3.0.0
+# Policy: MO-BACKUP-GIT-001
+# Standard: Git ignore semantics
+#
+# PURPOSE
+#   Prevent backup payloads, recovery data, credentials, generated metadata,
+#   operational records and sensitive artifacts from entering version control.
+#
+# SECURITY MODEL
+#   1. Default deny: all backup directory contents are ignored.
+#   2. Explicit allowlist: only approved policy documents, schemas,
+#      configuration templates and directory markers are trackable.
+#   3. Generated artifacts remain outside Git.
+#   4. Secret and credential exclusions take precedence over ordinary
+#      allowlist rules.
+#   5. No backup or recovery operation is authorized by this file.
+#
+# IMPORTANT
+#   .gitignore does not remove files already tracked by Git.
+#   It is not a secret scanner, access-control system or encryption mechanism.
 # =============================================================================
 
-# ---------------------------------------------------------------------------
-# Backup archives
-# ---------------------------------------------------------------------------
+
+# =============================================================================
+# 01. UNIVERSAL BACKUP PAYLOAD DENYLIST
+# =============================================================================
+
+# Deny all files and directories by default.
+*
+
+# Permit traversal into directories so explicit child allowlists can work.
+!*/
+
+
+# =============================================================================
+# 02. ARCHIVES AND BACKUP CONTAINERS
+# =============================================================================
 
 *.zip
+*.zipx
 *.tar
 *.tar.gz
 *.tgz
 *.gz
+*.gzip
 *.7z
 *.rar
+*.bz2
+*.xz
+*.zst
+*.lz
+*.lz4
+*.br
+*.cab
+*.iso
+*.img
+*.dmg
+*.vhd
+*.vhdx
+*.vmdk
+*.qcow
+*.qcow2
+
 *.bak
 *.backup
+*.backup.*
 *.old
 *.orig
-*.tmp
-*.temp
+*.save
+*.copy
+*.archive
+*.archived
+*.export
+*.exported
 
-# ---------------------------------------------------------------------------
-# Database backups and exports
-# ---------------------------------------------------------------------------
+
+# =============================================================================
+# 03. DATABASE BACKUPS AND DATA EXPORTS
+# =============================================================================
 
 *.sql
 *.sql.gz
+*.sql.xz
 *.dump
+*.dump.gz
 *.db
+*.db3
 *.sqlite
 *.sqlite3
+*.sqlite-shm
+*.sqlite-wal
+*.db-shm
+*.db-wal
 *.bson
-*.archive
+*.bson.gz
+*.rdb
+*.aof
+*.ibd
+*.ibdata
+*.myd
+*.myi
+*.frm
+*.parquet
+*.orc
+*.avro
+*.ndjson
 *.jsonl
+*.csv.gz
+*.tsv.gz
 
-# ---------------------------------------------------------------------------
-# Application and configuration backups
-# ---------------------------------------------------------------------------
+# Database engine backup directories.
+mysql-backup/
+postgres-backup/
+postgresql-backup/
+mongodb-backup/
+redis-backup/
+database-backup/
+database-exports/
+db-exports/
 
+
+# =============================================================================
+# 04. SECRETS, CREDENTIALS AND PRIVATE KEY MATERIAL
+# =============================================================================
+
+.env
+.env.*
 *.env
 *.env.*
+
+# Common environment templates are not automatically exempted.
+# Explicitly allow only reviewed, safe examples elsewhere if required.
+
 *.pem
 *.key
+*.key.*
 *.p12
 *.pfx
+*.p7b
+*.p7c
+*.p7s
+*.jks
+*.keystore
+*.truststore
 *.crt
 *.cer
+*.der
+*.csr
+*.asc
+*.gpg
+*.pgp
+*.kdb
+*.mobileprovision
 
-# ---------------------------------------------------------------------------
-# Agent-generated backup metadata
-# ---------------------------------------------------------------------------
+# Cloud and infrastructure credentials.
+credentials
+credentials.*
+*credentials*
+*credential*
+*service-account*
+*service_account*
+*serviceaccount*
+*access-key*
+*access_key*
+*secret-key*
+*secret_key*
+*private-key*
+*private_key*
+*signing-key*
+*signing_key*
+*encryption-key*
+*encryption_key*
+*master-key*
+*master_key*
+
+# Secret-related filenames.
+*password*
+*passwd*
+*token*
+*secret*
+*apikey*
+*api-key*
+*api_key*
+*auth-token*
+*auth_token*
+*session-secret*
+*session_secret*
+
+# Common provider credential files.
+.aws/
+.azure/
+.gcloud/
+.kube/
+.ssh/
+.netrc
+.npmrc
+.pypirc
+.boto
+.htpasswd
+.htaccess
+
+# Terraform and infrastructure state.
+*.tfstate
+*.tfstate.*
+*.tfplan
+*.tfvars
+*.tfvars.json
+
+
+# =============================================================================
+# 05. GENERATED BACKUP METADATA AND VERIFICATION OUTPUT
+# =============================================================================
 
 *.manifest
+*.manifest.*
 *.checksum
+*.checksums
+*.sha1
+*.sha224
 *.sha256
+*.sha384
 *.sha512
+*.sha3
+*.md5
+*.digest
+*.signature
+*.sig
+*.attestation
+*.attest
+*.verification
+*.verification-result
+*.verification-results
+*.inventory
+*.inventory.json
 *.metadata
+*.metadata.json
 *.lock
+*.pid
 
-# ---------------------------------------------------------------------------
-# Temporary recovery and staging files
-# ---------------------------------------------------------------------------
+# Generated reports and runtime records.
+*.report.generated.*
+*.runtime.json
+*.runtime.log
+*.operation.json
+*.operation-record.json
+*.audit.jsonl
+*.events.jsonl
+*.history.generated.*
+*.metrics.json
+*.telemetry.json
 
+
+# =============================================================================
+# 06. TEMPORARY, PARTIAL AND FAILED OPERATIONS
+# =============================================================================
+
+*.tmp
+*.temp
+*.temporary
 *.partial
 *.incomplete
 *.pending
+*.staged
+*.staging
+*.working
+*.work
+*.swp
+*.swo
+*.bak.tmp
 *.restore
+*.restored
 *.recovery
 *.snapshot
 *.checkpoint
+*.rollback
+*.failed
+*.retry
 
-# ---------------------------------------------------------------------------
-# Editor and operating-system artifacts
-# ---------------------------------------------------------------------------
+# Runtime work directories.
+staging/
+temporary/
+quarantine/
+failed/
+trash/
+rollback/
+work/
+workspace/
+scratch/
+cache/
+caches/
+runtime/
+sessions/
+locks/
+tmp/
+temp/
 
-.DS_Store
-Thumbs.db
-desktop.ini
-*.swp
-*.swo
-*~
-
-# ---------------------------------------------------------------------------
-# Protect all backup contents by default
-# ---------------------------------------------------------------------------
-
-*
-
-# Preserve this ignore file itself
-!.gitignore
 
 # =============================================================================
-# END
+# 07. EDITOR, OS AND FILESYSTEM ARTIFACTS
+# =============================================================================
+
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+Thumbs.db
+Thumbs.db:encryptable
+desktop.ini
+$RECYCLE.BIN/
+.Spotlight-V100/
+.Trashes/
+.fseventsd/
+.SystemVolumeInformation/
+
+*.swp
+*.swo
+*.swn
+*~
+*.orig
+*.rej
+
+
+# =============================================================================
+# 08. LOGS, DIAGNOSTICS AND CRASH DATA
+# =============================================================================
+
+*.log
+*.log.*
+*.trace
+*.stackdump
+*.core
+core
+core.*
+*.dmp
+*.dump.log
+*.crash
+*.crashlog
+*.diagnostic
+*.diagnostics
+*.prof
+*.profile
+*.heapprofile
+*.cpuprofile
+
+logs/
+diagnostics/
+crash-reports/
+crash-dumps/
+
+
+# =============================================================================
+# 09. PRESERVE BACKUP GOVERNANCE ROOT DOCUMENTATION
+# =============================================================================
+
+!.gitignore
+!README.md
+
+
+# =============================================================================
+# 10. PRESERVE EMPTY DIRECTORY MARKERS
+# =============================================================================
+
+!.gitkeep
+
+
+# =============================================================================
+# 11. CONFIGURATION BACKUP DIRECTORY
+# =============================================================================
+
+!/configurations/
+ /configurations/*
+!/configurations/.gitkeep
+!/configurations/README.md
+
+!/configurations/templates/
+ /configurations/templates/*
+!/configurations/templates/.gitkeep
+
+!/configurations/schemas/
+ /configurations/schemas/*
+!/configurations/schemas/.gitkeep
+
+!/configurations/history/
+ /configurations/history/*
+!/configurations/history/.gitkeep
+
+# Generated configuration history and runtime snapshots remain excluded.
+ /configurations/history/**
+
+
+# =============================================================================
+# 12. TEMPORARY BACKUP DIRECTORY
+# =============================================================================
+
+!/temporary/
+ /temporary/*
+!/temporary/.gitkeep
+!/temporary/README.md
+
+# Preserve only directory markers in temporary working areas.
+!/temporary/staging/
+ /temporary/staging/*
+!/temporary/staging/.gitkeep
+
+!/temporary/recovery/
+ /temporary/recovery/*
+!/temporary/recovery/.gitkeep
+
+
+# =============================================================================
+# 13. RECOVERY DIRECTORY
+# =============================================================================
+
+!/recovery/
+ /recovery/*
+!/recovery/.gitkeep
+!/recovery/README.md
+
+!/recovery/verified/
+ /recovery/verified/*
+!/recovery/verified/.gitkeep
+
+!/recovery/manifests/
+ /recovery/manifests/*
+!/recovery/manifests/.gitkeep
+
+!/recovery/history/
+ /recovery/history/*
+!/recovery/history/.gitkeep
+
+# Actual recovery payloads and generated records must never be committed.
+ /recovery/verified/**
+ /recovery/manifests/**
+ /recovery/history/**
+
+
+# =============================================================================
+# 14. PROJECT BACKUP DIRECTORY
+# =============================================================================
+
+!/projects/
+ /projects/*
+!/projects/.gitkeep
+!/projects/README.md
+
+# MedOrbits project.
+!/projects/medorbits/
+ /projects/medorbits/*
+!/projects/medorbits/.gitkeep
+
+!/projects/medorbits/verified/
+ /projects/medorbits/verified/*
+!/projects/medorbits/verified/.gitkeep
+
+!/projects/medorbits/manifests/
+ /projects/medorbits/manifests/*
+!/projects/medorbits/manifests/.gitkeep
+
+!/projects/medorbits/history/
+ /projects/medorbits/history/*
+!/projects/medorbits/history/.gitkeep
+
+# Career Setu project.
+!/projects/career-setu/
+ /projects/career-setu/*
+!/projects/career-setu/.gitkeep
+
+!/projects/career-setu/verified/
+ /projects/career-setu/verified/*
+!/projects/career-setu/verified/.gitkeep
+
+!/projects/career-setu/manifests/
+ /projects/career-setu/manifests/*
+!/projects/career-setu/manifests/.gitkeep
+
+!/projects/career-setu/history/
+ /projects/career-setu/history/*
+!/projects/career-setu/history/.gitkeep
+
+# Shared project backup area.
+!/projects/shared/
+ /projects/shared/*
+!/projects/shared/.gitkeep
+
+!/projects/shared/verified/
+ /projects/shared/verified/*
+!/projects/shared/verified/.gitkeep
+
+!/projects/shared/manifests/
+ /projects/shared/manifests/*
+!/projects/shared/manifests/.gitkeep
+
+# Project backup payloads remain excluded.
+ /projects/**/verified/**
+ /projects/**/manifests/**
+ /projects/**/history/**
+
+
+# =============================================================================
+# 15. MANIFEST POLICY FILES
+# =============================================================================
+
+!/manifests/
+ /manifests/*
+!/manifests/.gitkeep
+!/manifests/README.md
+
+!/manifests/manifest.schema.json
+!/manifests/backup-manifest.template.json
+!/manifests/configuration-manifest.template.json
+!/manifests/project-manifest.template.json
+!/manifests/recovery-manifest.template.json
+!/manifests/shared-manifest.template.json
+!/manifests/manifest-validation-rules.json
+
+# Runtime-generated manifests and signed evidence are not allowlisted.
+
+
+# =============================================================================
+# 16. FILE BACKUP POLICY FILES
+# =============================================================================
+
+!/files/
+ /files/*
+!/files/.gitkeep
+!/files/README.md
+
+# Backup configuration and policy.
+!/files/file-backup-rules.json
+!/files/file-backup.config.json
+!/files/file-exclusion-rules.json
+!/files/file-integrity.config.json
+!/files/file-permissions.config.json
+!/files/file-restoration.config.json
+!/files/file-retention.config.json
+!/files/file-verification.config.json
+
+# Inventory and manifest schemas/templates.
+!/files/file-inventory.schema.json
+!/files/file-manifest.schema.json
+!/files/file-manifest.template.json
+
+# Companion configuration schemas.
+!/files/file-backup-rules.schema.json
+!/files/file-backup.config.schema.json
+!/files/file-exclusion-rules.schema.json
+!/files/file-integrity.config.schema.json
+!/files/file-permissions.config.schema.json
+!/files/file-restoration.config.schema.json
+!/files/file-retention.config.schema.json
+!/files/file-verification.config.schema.json
+
+# Explicitly preserve reviewed policy documentation.
+!/files/README.md
+
+
+# =============================================================================
+# 17. GLOBAL SECURITY DENY OVERRIDES
+# =============================================================================
+
+# These exclusions are repeated after allowlists intentionally.
+# Git ignore order means later matching rules can override earlier rules.
+
+# Never allow secret-bearing filenames to be re-included.
+**/.env
+**/.env.*
+**/*.pem
+**/*.key
+**/*.p12
+**/*.pfx
+**/*credentials*
+**/*credential*
+**/*password*
+**/*secret*
+**/*token*
+**/*private-key*
+**/*private_key*
+**/*encryption-key*
+**/*encryption_key*
+**/*signing-key*
+**/*signing_key*
+
+# Never allow generated payload formats to be re-included.
+**/*.zip
+**/*.tar
+**/*.tar.gz
+**/*.tgz
+**/*.7z
+**/*.rar
+**/*.sql
+**/*.sql.gz
+**/*.dump
+**/*.sqlite
+**/*.sqlite3
+**/*.db
+**/*.bson
+
+# Never allow runtime temporary artifacts to be re-included.
+**/*.partial
+**/*.incomplete
+**/*.pending
+**/*.tmp
+**/*.temp
+**/*.lock
+**/*.pid
+**/*.log
+
+# Never allow operational payload directories to be re-included.
+**/staging/**
+**/temporary/**
+**/quarantine/**
+**/failed/**
+**/trash/**
+**/rollback/**
+**/runtime/**
+**/sessions/**
+**/cache/**
+
+
+# =============================================================================
+# 18. FINAL TRACKING POLICY
+# =============================================================================
+
+# Permitted tracked content:
+#   - Reviewed backup policy JSON files.
+#   - Reviewed JSON Schema documents.
+#   - Non-secret templates.
+#   - README documentation.
+#   - .gitignore and .gitkeep markers.
+#
+# Forbidden tracked content:
+#   - Actual backup archives and payloads.
+#   - Database exports and snapshots.
+#   - Private keys, tokens, credentials and secrets.
+#   - Generated manifests, inventories and checksums.
+#   - Runtime verification and attestation records.
+#   - Recovery payloads and staging data.
+#
+# This policy does not remove previously tracked files.
+# Existing tracked sensitive files must be handled separately.
+#
+# =============================================================================
+# END OF FILE
 # =============================================================================

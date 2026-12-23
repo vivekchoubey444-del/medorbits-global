@@ -1,0 +1,917 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://medorbits.in/schemas/permissions.schema.json",
+  "title": "MedOrbits Global Permissions Schema",
+  "description": "Central reusable schema for permission definitions, access control, identity verification, authentication, authorization, role-based access control, resource ownership and privileged operations across MedOrbits Global.",
+  "schema_version": "3.0.0",
+  "schema_policy_version": "6.0.0",
+
+  "type": "object",
+  "additionalProperties": false,
+
+  "required": [
+    "schema_version",
+    "metadata",
+    "policy",
+    "defaults",
+    "permissions",
+    "principals",
+    "roles",
+    "authorization",
+    "ownership",
+    "privileged_operations",
+    "security",
+    "audit",
+    "integrity"
+  ],
+
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "3.0.0"
+    },
+
+    "metadata": {
+      "$ref": "#/$defs/metadata"
+    },
+
+    "policy": {
+      "$ref": "#/$defs/policy"
+    },
+
+    "defaults": {
+      "$ref": "#/$defs/defaults"
+    },
+
+    "permissions": {
+      "type": "object",
+      "description": "Named permission definitions.",
+      "propertyNames": {
+        "pattern": "^[a-z][a-z0-9_.-]*$"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/permission_definition"
+      }
+    },
+
+    "principals": {
+      "$ref": "#/$defs/principals"
+    },
+
+    "roles": {
+      "$ref": "#/$defs/roles"
+    },
+
+    "authorization": {
+      "$ref": "#/$defs/authorization"
+    },
+
+    "ownership": {
+      "$ref": "#/$defs/ownership"
+    },
+
+    "privileged_operations": {
+      "$ref": "#/$defs/privileged_operations"
+    },
+
+    "security": {
+      "$ref": "#/$defs/security"
+    },
+
+    "audit": {
+      "$ref": "#/$defs/audit"
+    },
+
+    "integrity": {
+      "$ref": "#/$defs/integrity"
+    },
+
+    "state": {
+      "$ref": "#/$defs/state"
+    },
+
+    "timing": {
+      "$ref": "#/$defs/timing"
+    },
+
+    "extensions": {
+      "type": "object",
+      "description": "Application-specific extensions that do not alter core permission semantics.",
+      "additionalProperties": true
+    }
+  },
+
+  "$defs": {
+    "metadata": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "project",
+        "classification"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "description": {
+          "type": "string"
+        },
+        "project": {
+          "type": "string",
+          "const": "MedOrbits Global"
+        },
+        "project_version": {
+          "$ref": "#/$defs/version"
+        },
+        "component": {
+          "type": "string"
+        },
+        "file": {
+          "type": "string",
+          "minLength": 1
+        },
+        "classification": {
+          "enum": [
+            "public",
+            "internal",
+            "confidential",
+            "security-sensitive",
+            "security-sensitive-operational-policy"
+          ]
+        },
+        "template": {
+          "type": "boolean"
+        },
+        "runtime_observed": {
+          "type": "boolean"
+        }
+      }
+    },
+
+    "version": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+    },
+
+    "nullable_string": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+
+    "nullable_integer": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0
+    },
+
+    "timestamp": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time"
+    },
+
+    "policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "policy_id",
+        "enabled",
+        "status",
+        "default_decision",
+        "fail_closed"
+      ],
+      "properties": {
+        "policy_id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9._-]*$"
+        },
+        "policy_version": {
+          "$ref": "#/$defs/version"
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "status": {
+          "enum": [
+            "not_activated",
+            "pending",
+            "active",
+            "disabled",
+            "suspended",
+            "failed",
+            "revoked"
+          ]
+        },
+        "default_decision": {
+          "enum": [
+            "allow",
+            "deny"
+          ],
+          "const": "deny"
+        },
+        "fail_closed": {
+          "type": "boolean",
+          "const": true
+        },
+        "enforcement_implemented": {
+          "type": "boolean"
+        },
+        "validation_status": {
+          "enum": [
+            "not_validated",
+            "valid",
+            "invalid",
+            "validation_failed"
+          ]
+        },
+        "last_validated_at": {
+          "$ref": "#/$defs/timestamp"
+        },
+        "last_activated_at": {
+          "$ref": "#/$defs/timestamp"
+        },
+        "last_updated_at": {
+          "$ref": "#/$defs/timestamp"
+        },
+        "validation_errors": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/error"
+          }
+        }
+      }
+    },
+
+    "defaults": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "read",
+        "write",
+        "create",
+        "update",
+        "delete",
+        "execute",
+        "administer"
+      ],
+      "properties": {
+        "read": {
+          "type": "boolean",
+          "const": false
+        },
+        "write": {
+          "type": "boolean",
+          "const": false
+        },
+        "create": {
+          "type": "boolean",
+          "const": false
+        },
+        "update": {
+          "type": "boolean",
+          "const": false
+        },
+        "delete": {
+          "type": "boolean",
+          "const": false
+        },
+        "execute": {
+          "type": "boolean",
+          "const": false
+        },
+        "administer": {
+          "type": "boolean",
+          "const": false
+        }
+      }
+    },
+
+    "permission_definition": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "description",
+        "enabled",
+        "resource",
+        "actions",
+        "requires_authorization"
+      ],
+      "properties": {
+        "description": {
+          "type": "string",
+          "minLength": 1
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "resource": {
+          "type": "string",
+          "minLength": 1
+        },
+        "actions": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/action"
+          }
+        },
+        "requires_authentication": {
+          "type": "boolean",
+          "default": true
+        },
+        "requires_authorization": {
+          "type": "boolean"
+        },
+        "requires_owner_identity": {
+          "type": "boolean"
+        },
+        "requires_explicit_approval": {
+          "type": "boolean"
+        },
+        "scope": {
+          "enum": [
+            "global",
+            "project",
+            "component",
+            "resource",
+            "instance",
+            "session"
+          ]
+        },
+        "conditions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+
+    "action": {
+      "type": "string",
+      "enum": [
+        "read",
+        "write",
+        "create",
+        "update",
+        "delete",
+        "execute",
+        "inspect",
+        "connect",
+        "listen",
+        "bind",
+        "accept",
+        "send",
+        "receive",
+        "modify",
+        "close",
+        "cleanup",
+        "approve",
+        "administer"
+      ]
+    },
+
+    "principals": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "verification_required",
+        "unknown_principal_action"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "verification_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "registry_status": {
+          "enum": [
+            "not_initialized",
+            "pending",
+            "initialized",
+            "verified",
+            "failed"
+          ]
+        },
+        "allowed_principals": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "denied_principals": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "unknown_principal_action": {
+          "const": "deny"
+        },
+        "automatic_enrollment_allowed": {
+          "type": "boolean",
+          "const": false
+        },
+        "last_verified_at": {
+          "$ref": "#/$defs/timestamp"
+        }
+      }
+    },
+
+    "roles": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "role_model",
+        "definitions",
+        "role_assignment_required",
+        "automatic_role_assignment_allowed"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "role_model": {
+          "const": "least_privilege"
+        },
+        "definitions": {
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": {
+            "pattern": "^[a-z][a-z0-9_-]*$"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/role_definition"
+          }
+        },
+        "role_assignment_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "automatic_role_assignment_allowed": {
+          "type": "boolean",
+          "const": false
+        },
+        "automatic_privilege_escalation_allowed": {
+          "type": "boolean",
+          "const": false
+        }
+      }
+    },
+
+    "role_definition": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "description",
+        "permissions",
+        "enabled"
+      ],
+      "properties": {
+        "description": {
+          "type": "string"
+        },
+        "permissions": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_.-]*$"
+          }
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "scope": {
+          "enum": [
+            "global",
+            "project",
+            "component",
+            "resource",
+            "instance"
+          ]
+        }
+      }
+    },
+
+    "authorization": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "model",
+        "least_privilege_required",
+        "operation_allowlist_required",
+        "authorization_failure_action"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "model": {
+          "const": "deny_by_default"
+        },
+        "least_privilege_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "operation_allowlist_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "authorization_failure_action": {
+          "const": "deny"
+        },
+        "implicit_permissions_allowed": {
+          "type": "boolean",
+          "const": false
+        },
+        "dynamic_policy_changes_allowed": {
+          "type": "boolean",
+          "const": false
+        },
+        "resource_scope_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "last_authorization_at": {
+          "$ref": "#/$defs/timestamp"
+        },
+        "last_denial_at": {
+          "$ref": "#/$defs/timestamp"
+        }
+      }
+    },
+
+    "ownership": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "verification_required",
+        "ownership_verified",
+        "ownership_mismatch_action",
+        "foreign_resource_modification_allowed",
+        "foreign_resource_deletion_allowed"
+      ],
+      "properties": {
+        "verification_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "ownership_verified": {
+          "type": "boolean"
+        },
+        "owner_id": {
+          "$ref": "#/$defs/nullable_string"
+        },
+        "owner_instance_id": {
+          "$ref": "#/$defs/nullable_string"
+        },
+        "owner_process_id": {
+          "$ref": "#/$defs/nullable_integer"
+        },
+        "resource_id": {
+          "$ref": "#/$defs/nullable_string"
+        },
+        "ownership_mismatch_action": {
+          "const": "deny"
+        },
+        "foreign_resource_access_allowed": {
+          "type": "boolean",
+          "const": false
+        },
+        "foreign_resource_modification_allowed": {
+          "type": "boolean",
+          "const": false
+        },
+        "foreign_resource_deletion_allowed": {
+          "type": "boolean",
+          "const": false
+        },
+        "automatic_ownership_transfer_allowed": {
+          "type": "boolean",
+          "const": false
+        }
+      }
+    },
+
+    "privileged_operations": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "explicit_approval_required",
+        "privileged_identity_required",
+        "audit_event_required"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "explicit_approval_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "privileged_identity_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "audit_event_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "automatic_privilege_escalation_allowed": {
+          "type": "boolean",
+          "const": false
+        },
+        "automatic_process_termination_allowed": {
+          "type": "boolean",
+          "const": false
+        },
+        "automatic_resource_deletion_allowed": {
+          "type": "boolean",
+          "const": false
+        },
+        "separation_of_duties_required": {
+          "type": "boolean"
+        }
+      }
+    },
+
+    "security": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "default_deny",
+        "least_privilege_required",
+        "authentication_required_when_enabled",
+        "authorization_required_when_enabled",
+        "identity_verification_required",
+        "fail_closed"
+      ],
+      "properties": {
+        "default_deny": {
+          "type": "boolean",
+          "const": true
+        },
+        "least_privilege_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "authentication_required_when_enabled": {
+          "type": "boolean",
+          "const": true
+        },
+        "authorization_required_when_enabled": {
+          "type": "boolean",
+          "const": true
+        },
+        "identity_verification_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "ownership_verification_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "plaintext_credentials_allowed": {
+          "type": "boolean",
+          "const": false
+        },
+        "sensitive_data_logging": {
+          "type": "boolean",
+          "const": false
+        },
+        "unverified_resource_cleanup_allowed": {
+          "type": "boolean",
+          "const": false
+        },
+        "automatic_privilege_escalation_allowed": {
+          "type": "boolean",
+          "const": false
+        },
+        "fail_closed": {
+          "type": "boolean",
+          "const": true
+        }
+      }
+    },
+
+    "audit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "record_denied_authorization",
+        "record_identity_failures",
+        "record_privileged_operations",
+        "sensitive_data_logging"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "event_log": {
+          "type": "string"
+        },
+        "record_successful_authorization": {
+          "type": "boolean"
+        },
+        "record_denied_authorization": {
+          "type": "boolean",
+          "const": true
+        },
+        "record_identity_failures": {
+          "type": "boolean",
+          "const": true
+        },
+        "record_ownership_failures": {
+          "type": "boolean"
+        },
+        "record_permission_changes": {
+          "type": "boolean"
+        },
+        "record_privileged_operations": {
+          "type": "boolean",
+          "const": true
+        },
+        "sensitive_data_logging": {
+          "type": "boolean",
+          "const": false
+        },
+        "append_only_required": {
+          "type": "boolean"
+        },
+        "tamper_detection_required": {
+          "type": "boolean"
+        },
+        "events_recorded": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "last_event_at": {
+          "$ref": "#/$defs/timestamp"
+        }
+      }
+    },
+
+    "integrity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "algorithm",
+        "verified",
+        "verification_status"
+      ],
+      "properties": {
+        "algorithm": {
+          "enum": [
+            "sha256",
+            "sha384",
+            "sha512"
+          ]
+        },
+        "checksum": {
+          "$ref": "#/$defs/nullable_string"
+        },
+        "verified": {
+          "type": "boolean"
+        },
+        "verified_at": {
+          "$ref": "#/$defs/timestamp"
+        },
+        "verification_status": {
+          "enum": [
+            "not_checked",
+            "verified",
+            "failed",
+            "invalid"
+          ]
+        },
+        "signature_required": {
+          "type": "boolean"
+        },
+        "signature_verified": {
+          "type": "boolean"
+        }
+      }
+    },
+
+    "state": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "enum": [
+            "not_activated",
+            "pending",
+            "active",
+            "disabled",
+            "suspended",
+            "failed",
+            "revoked"
+          ]
+        },
+        "runtime_observed": {
+          "type": "boolean"
+        },
+        "enforcement_observed": {
+          "type": "boolean"
+        },
+        "last_error": {
+          "$ref": "#/$defs/nullable_string"
+        },
+        "error_code": {
+          "$ref": "#/$defs/nullable_string"
+        },
+        "error_at": {
+          "$ref": "#/$defs/timestamp"
+        }
+      }
+    },
+
+    "timing": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "created_at": {
+          "$ref": "#/$defs/timestamp"
+        },
+        "updated_at": {
+          "$ref": "#/$defs/timestamp"
+        },
+        "last_policy_validation_at": {
+          "$ref": "#/$defs/timestamp"
+        },
+        "last_successful_authorization_at": {
+          "$ref": "#/$defs/timestamp"
+        },
+        "last_denied_authorization_at": {
+          "$ref": "#/$defs/timestamp"
+        },
+        "total_policy_evaluations": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "successful_policy_evaluations": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "denied_policy_evaluations": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "failed_policy_evaluations": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+
+    "error": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "code",
+        "message"
+      ],
+      "properties": {
+        "code": {
+          "type": "string",
+          "minLength": 1
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1
+        },
+        "path": {
+          "type": "string"
+        },
+        "severity": {
+          "enum": [
+            "info",
+            "warning",
+            "error",
+            "critical"
+          ]
+        }
+      }
+    }
+  }
+}

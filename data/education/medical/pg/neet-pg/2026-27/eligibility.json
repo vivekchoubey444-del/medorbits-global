@@ -1,0 +1,433 @@
+{
+  "$schema": "../../../../../schemas/neet-pg-eligibility.schema.json",
+  "version": "2.0.0",
+  "metadata": {
+    "dataset_id": "NEET-PG-ELIGIBILITY-2026-27",
+    "project": "MedOrbits Global",
+    "category": "medical",
+    "level": "postgraduate",
+    "entrance_examination": "NEET_PG",
+    "academic_year": "2026-2027",
+    "status": "current_cycle",
+    "verification_status": "pending",
+    "last_updated": null,
+    "timezone": "Asia/Kolkata",
+    "language": "en",
+    "description": "NEET PG 2026-27 eligibility requirements, including recognized MBBS qualifications, internship completion, medical registration, qualifying examination requirements, category-specific criteria and counselling eligibility."
+  },
+  "supported_courses": [
+    "MD",
+    "MS",
+    "PG_DIPLOMA",
+    "DNB",
+    "OTHER"
+  ],
+  "qualifying_qualifications": [
+    "MBBS",
+    "RECOGNIZED_EQUIVALENT_MEDICAL_QUALIFICATION",
+    "OTHER"
+  ],
+  "eligibility_overview": {
+    "recognized_medical_qualification_required": true,
+    "mbbs_or_equivalent_required": null,
+    "internship_completion_required": null,
+    "medical_registration_required": null,
+    "neet_pg_qualification_required": true,
+    "minimum_age": null,
+    "maximum_age": null,
+    "minimum_marks": null,
+    "institution_specific_conditions_apply": true,
+    "description": "Candidates must satisfy the applicable NBEMS examination eligibility conditions and the relevant counselling and admission requirements. Final criteria must be verified against the official 2026-27 information bulletin and counselling notices."
+  },
+  "academic_qualification": {
+    "required_degree": "MBBS or recognized equivalent qualification",
+    "recognized_institution_required": true,
+    "recognized_medical_university_required": true,
+    "foreign_medical_qualification_allowed": null,
+    "equivalence_or_recognition_required": null,
+    "degree_completion_deadline": null,
+    "provisional_degree_allowed": null,
+    "source_urls": []
+  },
+  "internship_requirements": {
+    "compulsory_rotating_medical_internship_required": true,
+    "completion_required": null,
+    "completion_deadline": null,
+    "provisional_internship_certificate_allowed": null,
+    "internship_extension_allowed": null,
+    "internship_from_recognized_institution_required": true,
+    "foreign_internship_rules": null,
+    "source_urls": []
+  },
+  "medical_registration": {
+    "registration_required": null,
+    "registration_type": [
+      "PERMANENT",
+      "PROVISIONAL",
+      "OTHER"
+    ],
+    "registration_authorities": [
+      "NATIONAL_MEDICAL_COMMISSION",
+      "STATE_MEDICAL_COUNCIL",
+      "OTHER"
+    ],
+    "registration_deadline": null,
+    "valid_registration_required": null,
+    "source_urls": []
+  },
+  "entrance_examination_requirements": {
+    "examination": "NEET_PG",
+    "conducting_authority": "NBEMS",
+    "qualification_required": true,
+    "minimum_qualifying_percentile": null,
+    "minimum_qualifying_marks": null,
+    "category_wise_cutoffs": [],
+    "scorecard_required": true,
+    "valid_score_required": true,
+    "exam_year": "2026",
+    "source_urls": []
+  },
+  "category_wise_eligibility": [
+    {
+      "category": "GENERAL",
+      "minimum_qualifying_percentile": null,
+      "minimum_qualifying_marks": null,
+      "reservation_applicability": null,
+      "certificate_required": false,
+      "source_urls": []
+    },
+    {
+      "category": "EWS",
+      "minimum_qualifying_percentile": null,
+      "minimum_qualifying_marks": null,
+      "reservation_applicability": null,
+      "certificate_required": null,
+      "source_urls": []
+    },
+    {
+      "category": "OBC",
+      "minimum_qualifying_percentile": null,
+      "minimum_qualifying_marks": null,
+      "reservation_applicability": null,
+      "certificate_required": null,
+      "source_urls": []
+    },
+    {
+      "category": "OBC_NCL",
+      "minimum_qualifying_percentile": null,
+      "minimum_qualifying_marks": null,
+      "reservation_applicability": null,
+      "certificate_required": null,
+      "source_urls": []
+    },
+    {
+      "category": "SC",
+      "minimum_qualifying_percentile": null,
+      "minimum_qualifying_marks": null,
+      "reservation_applicability": null,
+      "certificate_required": null,
+      "source_urls": []
+    },
+    {
+      "category": "ST",
+      "minimum_qualifying_percentile": null,
+      "minimum_qualifying_marks": null,
+      "reservation_applicability": null,
+      "certificate_required": null,
+      "source_urls": []
+    },
+    {
+      "category": "PWD",
+      "minimum_qualifying_percentile": null,
+      "minimum_qualifying_marks": null,
+      "reservation_applicability": null,
+      "certificate_required": null,
+      "source_urls": []
+    },
+    {
+      "category": "OTHER",
+      "minimum_qualifying_percentile": null,
+      "minimum_qualifying_marks": null,
+      "reservation_applicability": null,
+      "certificate_required": null,
+      "source_urls": []
+    }
+  ],
+  "course_wise_eligibility": [
+    {
+      "course": "MD",
+      "full_name": "Doctor of Medicine",
+      "qualifying_degree": "MBBS or recognized equivalent qualification",
+      "internship_required": true,
+      "medical_registration_required": null,
+      "neet_pg_required": true,
+      "additional_requirements": [],
+      "institution_specific_rules": true,
+      "source_urls": []
+    },
+    {
+      "course": "MS",
+      "full_name": "Master of Surgery",
+      "qualifying_degree": "MBBS or recognized equivalent qualification",
+      "internship_required": true,
+      "medical_registration_required": null,
+      "neet_pg_required": true,
+      "additional_requirements": [],
+      "institution_specific_rules": true,
+      "source_urls": []
+    },
+    {
+      "course": "PG_DIPLOMA",
+      "full_name": "Postgraduate Medical Diploma",
+      "qualifying_degree": "MBBS or recognized equivalent qualification",
+      "internship_required": true,
+      "medical_registration_required": null,
+      "neet_pg_required": true,
+      "additional_requirements": [],
+      "institution_specific_rules": true,
+      "source_urls": []
+    },
+    {
+      "course": "DNB",
+      "full_name": "Diplomate of National Board",
+      "qualifying_degree": "MBBS or recognized equivalent qualification",
+      "internship_required": true,
+      "medical_registration_required": null,
+      "neet_pg_required": true,
+      "additional_requirements": [],
+      "institution_specific_rules": true,
+      "source_urls": []
+    },
+    {
+      "course": "OTHER",
+      "full_name": "Other Postgraduate Medical Programme",
+      "qualifying_degree": null,
+      "internship_required": null,
+      "medical_registration_required": null,
+      "neet_pg_required": null,
+      "additional_requirements": [],
+      "institution_specific_rules": true,
+      "source_urls": []
+    }
+  ],
+  "foreign_medical_graduates": {
+    "eligible": null,
+    "recognized_qualification_required": true,
+    "screening_test_requirement": null,
+    "registration_requirement": null,
+    "internship_requirement": null,
+    "additional_documentation": [],
+    "applicable_regulations": [],
+    "source_urls": []
+  },
+  "reservation_and_relaxation": {
+    "categories": [
+      "GENERAL",
+      "EWS",
+      "OBC",
+      "OBC_NCL",
+      "SC",
+      "ST",
+      "PWD",
+      "STATE_CATEGORY",
+      "OTHER"
+    ],
+    "reservation_rules": [],
+    "qualifying_percentile_relaxation": [],
+    "certificate_validity_rules": [],
+    "central_reservation_rules": [],
+    "state_reservation_rules": [],
+    "institution_specific_rules": [],
+    "source_urls": []
+  },
+  "state_quota_eligibility": {
+    "domicile_requirement": null,
+    "state_residence_requirement": null,
+    "mbbs_from_state_requirement": null,
+    "state_registration_requirement": null,
+    "state_merit_list_requirement": null,
+    "applicable_states": [],
+    "state_specific_rules": [],
+    "source_urls": []
+  },
+  "candidate_types": [
+    {
+      "type": "INDIAN_MEDICAL_GRADUATE",
+      "eligibility_conditions": [],
+      "source_urls": []
+    },
+    {
+      "type": "FOREIGN_MEDICAL_GRADUATE",
+      "eligibility_conditions": [],
+      "source_urls": []
+    },
+    {
+      "type": "FINAL_YEAR_OR_INTERNSHIP_PENDING",
+      "eligibility_conditions": [],
+      "completion_deadline": null,
+      "source_urls": []
+    }
+  ],
+  "required_documents": [
+    {
+      "document": "MBBS degree certificate",
+      "applicability": "As specified by NBEMS and counselling authority"
+    },
+    {
+      "document": "MBBS provisional certificate",
+      "applicability": "Where accepted by the relevant authority"
+    },
+    {
+      "document": "MBBS professional examination mark sheets",
+      "applicability": "As specified by the counselling authority"
+    },
+    {
+      "document": "Internship completion certificate",
+      "applicability": "As required under applicable admission rules"
+    },
+    {
+      "document": "Permanent or provisional medical registration certificate",
+      "applicability": "As required by the applicable authority"
+    },
+    {
+      "document": "NEET PG admit card",
+      "applicability": "For examination and counselling verification"
+    },
+    {
+      "document": "NEET PG scorecard",
+      "applicability": "For counselling and admission"
+    },
+    {
+      "document": "Class 10 certificate",
+      "applicability": "For identity and date-of-birth verification where required"
+    },
+    {
+      "document": "Photo identity proof",
+      "applicability": "As specified by the authority"
+    },
+    {
+      "document": "Category certificate",
+      "applicability": "For candidates claiming applicable reservation"
+    },
+    {
+      "document": "EWS certificate",
+      "applicability": "For candidates claiming EWS reservation"
+    },
+    {
+      "document": "OBC-NCL certificate",
+      "applicability": "For candidates claiming OBC-NCL reservation"
+    },
+    {
+      "document": "SC certificate",
+      "applicability": "For candidates claiming SC reservation"
+    },
+    {
+      "document": "ST certificate",
+      "applicability": "For candidates claiming ST reservation"
+    },
+    {
+      "document": "PwD certificate",
+      "applicability": "For candidates claiming applicable disability reservation"
+    },
+    {
+      "document": "Domicile certificate",
+      "applicability": "Where required for state quota counselling"
+    },
+    {
+      "document": "Foreign medical qualification recognition documents",
+      "applicability": "For applicable foreign medical graduates"
+    }
+  ],
+  "eligibility_record_schema": {
+    "required_fields": [
+      "record_id",
+      "academic_year",
+      "candidate_type",
+      "qualifying_degree",
+      "internship_requirement",
+      "entrance_examination",
+      "source",
+      "verification_status"
+    ],
+    "fields": {
+      "record_id": null,
+      "academic_year": "2026-2027",
+      "candidate_type": null,
+      "qualifying_degree": null,
+      "institution": null,
+      "internship_completion_date": null,
+      "medical_registration_type": null,
+      "entrance_examination": "NEET_PG",
+      "qualifying_percentile": null,
+      "qualifying_marks": null,
+      "category": null,
+      "state_quota_eligibility": null,
+      "effective_from": null,
+      "effective_until": null,
+      "source": {
+        "authority": null,
+        "title": null,
+        "url": null,
+        "publication_date": null,
+        "page_number": null
+      },
+      "verification_status": "pending",
+      "notes": []
+    }
+  },
+  "eligibility_validation": {
+    "recognized_qualification_required": true,
+    "internship_deadline_verification_required": true,
+    "medical_registration_verification_required": true,
+    "neet_pg_qualification_required": true,
+    "category_cutoff_verification_required": true,
+    "foreign_qualification_verification_required": true,
+    "state_quota_rules_must_be_separate": true,
+    "course_specific_rules_must_be_preserved": true,
+    "unverified_requirements_must_not_be_published_as_facts": true
+  },
+  "official_authorities": [
+    {
+      "id": "NBEMS",
+      "name": "National Board of Examinations in Medical Sciences",
+      "website": "https://natboard.edu.in"
+    },
+    {
+      "id": "NMC",
+      "name": "National Medical Commission",
+      "website": "https://www.nmc.org.in"
+    },
+    {
+      "id": "MCC",
+      "name": "Medical Counselling Committee",
+      "website": "https://mcc.nic.in"
+    }
+  ],
+  "sources": [],
+  "data_quality": {
+    "official_source_required": true,
+    "nbems_bulletin_verification_required": true,
+    "nmc_regulation_verification_required": true,
+    "mcc_counselling_rule_verification_required": true,
+    "state_authority_verification_required": true,
+    "source_url_required": true,
+    "verification_before_publication": true,
+    "unverified_records_publishable": false,
+    "last_verified_at": null,
+    "review_notes": [
+      "Use the official NEET PG 2026 information bulletin for examination eligibility.",
+      "Use the applicable counselling bulletin for admission and document requirements.",
+      "Internship completion deadlines must not be inferred from previous academic years.",
+      "Medical registration requirements must be checked against applicable NMC and counselling rules.",
+      "Foreign medical graduate eligibility requires separate regulatory verification.",
+      "State quota eligibility must be recorded separately from All India Quota eligibility.",
+      "Do not invent qualifying percentiles, marks, internship deadlines or registration conditions."
+    ]
+  },
+  "integrity": {
+    "checksum_algorithm": "SHA-256",
+    "checksum": null,
+    "revision": 1,
+    "previous_revision": null
+  }
+}

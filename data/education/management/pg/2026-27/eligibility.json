@@ -1,0 +1,562 @@
+{
+  "$schema": "../../../../../schemas/management-pg-eligibility.schema.json",
+  "version": "2.0.0",
+  "metadata": {
+    "dataset_id": "MANAGEMENT-PG-ELIGIBILITY-2026-27",
+    "project": "MedOrbits Global",
+    "category": "management",
+    "level": "postgraduate",
+    "academic_year": "2026-27",
+    "status": "current_cycle",
+    "verification_status": "pending",
+    "last_updated": null,
+    "timezone": "Asia/Kolkata",
+    "description": "Course-wise, entrance examination-wise, institution-specific and category-specific eligibility requirements for postgraduate management admissions."
+  },
+  "supported_courses": [
+    "MBA",
+    "PGDM",
+    "MMS",
+    "EXECUTIVE_MBA",
+    "MCA",
+    "MA",
+    "MSC",
+    "MCOM",
+    "PG_DIPLOMA",
+    "OTHER"
+  ],
+  "entrance_examinations": [
+    "CAT",
+    "MAT",
+    "CMAT",
+    "XAT",
+    "GMAT",
+    "ATMA",
+    "NMAT",
+    "SNAP",
+    "CUET_PG",
+    "INSTITUTIONAL_EXAM",
+    "MERIT_BASED",
+    "OTHER"
+  ],
+  "general_eligibility": {
+    "minimum_qualification": "A recognised bachelor's degree or an equivalent qualification, subject to the specific programme and institution's admission rules.",
+    "minimum_percentage": null,
+    "minimum_cgpa": null,
+    "minimum_cgpa_scale": null,
+    "final_year_candidates_allowed": null,
+    "result_awaited_candidates_allowed": null,
+    "degree_recognition_required": true,
+    "entrance_examination_required": null,
+    "work_experience_required": null,
+    "age_limit": null,
+    "nationality_requirements": [],
+    "institution_specific_rules_apply": true,
+    "verification_status": "pending"
+  },
+  "course_eligibility": [
+    {
+      "course": "MBA",
+      "qualifying_degree": [
+        "BACHELORS_DEGREE",
+        "EQUIVALENT_RECOGNISED_QUALIFICATION"
+      ],
+      "eligible_disciplines": [
+        "ANY_DISCIPLINE",
+        "AS_SPECIFIED_BY_INSTITUTION"
+      ],
+      "minimum_percentage": null,
+      "minimum_cgpa": null,
+      "entrance_examinations": [
+        "CAT",
+        "MAT",
+        "CMAT",
+        "XAT",
+        "GMAT",
+        "ATMA",
+        "NMAT",
+        "SNAP",
+        "CUET_PG",
+        "INSTITUTIONAL_EXAM",
+        "MERIT_BASED",
+        "OTHER"
+      ],
+      "final_year_candidates_allowed": null,
+      "work_experience_required": null,
+      "additional_requirements": [],
+      "verification_status": "pending"
+    },
+    {
+      "course": "PGDM",
+      "qualifying_degree": [
+        "BACHELORS_DEGREE",
+        "EQUIVALENT_RECOGNISED_QUALIFICATION"
+      ],
+      "eligible_disciplines": [
+        "ANY_DISCIPLINE",
+        "AS_SPECIFIED_BY_INSTITUTION"
+      ],
+      "minimum_percentage": null,
+      "minimum_cgpa": null,
+      "entrance_examinations": [
+        "CAT",
+        "MAT",
+        "CMAT",
+        "XAT",
+        "GMAT",
+        "ATMA",
+        "NMAT",
+        "SNAP",
+        "INSTITUTIONAL_EXAM",
+        "MERIT_BASED",
+        "OTHER"
+      ],
+      "final_year_candidates_allowed": null,
+      "work_experience_required": null,
+      "additional_requirements": [
+        "Verify programme approval and recognition applicable to the institution and programme."
+      ],
+      "verification_status": "pending"
+    },
+    {
+      "course": "MMS",
+      "qualifying_degree": [
+        "BACHELORS_DEGREE",
+        "EQUIVALENT_RECOGNISED_QUALIFICATION"
+      ],
+      "eligible_disciplines": [
+        "ANY_DISCIPLINE",
+        "AS_SPECIFIED_BY_INSTITUTION"
+      ],
+      "minimum_percentage": null,
+      "minimum_cgpa": null,
+      "entrance_examinations": [
+        "CAT",
+        "CMAT",
+        "MAH_MBA_MMS_CET",
+        "INSTITUTIONAL_EXAM",
+        "OTHER"
+      ],
+      "final_year_candidates_allowed": null,
+      "work_experience_required": null,
+      "additional_requirements": [
+        "State counselling and candidature requirements must be verified separately."
+      ],
+      "verification_status": "pending"
+    },
+    {
+      "course": "EXECUTIVE_MBA",
+      "qualifying_degree": [
+        "BACHELORS_DEGREE",
+        "EQUIVALENT_RECOGNISED_QUALIFICATION"
+      ],
+      "eligible_disciplines": [
+        "AS_SPECIFIED_BY_INSTITUTION"
+      ],
+      "minimum_percentage": null,
+      "minimum_cgpa": null,
+      "entrance_examinations": [
+        "CAT",
+        "GMAT",
+        "XAT",
+        "INSTITUTIONAL_EXAM",
+        "MERIT_BASED",
+        "OTHER"
+      ],
+      "final_year_candidates_allowed": null,
+      "work_experience_required": null,
+      "additional_requirements": [
+        "Professional experience requirements vary by programme and institution.",
+        "Verify whether the programme is full-time, part-time, modular or designed for working professionals."
+      ],
+      "verification_status": "pending"
+    },
+    {
+      "course": "MCA",
+      "qualifying_degree": [
+        "BACHELORS_DEGREE",
+        "EQUIVALENT_RECOGNISED_QUALIFICATION"
+      ],
+      "eligible_disciplines": [
+        "AS_SPECIFIED_BY_INSTITUTION"
+      ],
+      "minimum_percentage": null,
+      "minimum_cgpa": null,
+      "mathematics_requirement": null,
+      "entrance_examinations": [
+        "CUET_PG",
+        "INSTITUTIONAL_EXAM",
+        "STATE_ENTRANCE_EXAM",
+        "MERIT_BASED",
+        "OTHER"
+      ],
+      "final_year_candidates_allowed": null,
+      "work_experience_required": null,
+      "additional_requirements": [
+        "Mathematics or equivalent subject requirements must be checked against the applicable programme and institution rules."
+      ],
+      "verification_status": "pending"
+    },
+    {
+      "course": "MA",
+      "qualifying_degree": [
+        "BACHELORS_DEGREE",
+        "EQUIVALENT_RECOGNISED_QUALIFICATION"
+      ],
+      "eligible_disciplines": [
+        "RELEVANT_DISCIPLINE",
+        "AS_SPECIFIED_BY_INSTITUTION"
+      ],
+      "minimum_percentage": null,
+      "minimum_cgpa": null,
+      "entrance_examinations": [
+        "CUET_PG",
+        "INSTITUTIONAL_EXAM",
+        "MERIT_BASED",
+        "OTHER"
+      ],
+      "final_year_candidates_allowed": null,
+      "additional_requirements": [],
+      "verification_status": "pending"
+    },
+    {
+      "course": "MSC",
+      "qualifying_degree": [
+        "BACHELORS_DEGREE",
+        "EQUIVALENT_RECOGNISED_QUALIFICATION"
+      ],
+      "eligible_disciplines": [
+        "RELEVANT_SCIENCE_DISCIPLINE",
+        "AS_SPECIFIED_BY_INSTITUTION"
+      ],
+      "minimum_percentage": null,
+      "minimum_cgpa": null,
+      "entrance_examinations": [
+        "CUET_PG",
+        "INSTITUTIONAL_EXAM",
+        "MERIT_BASED",
+        "OTHER"
+      ],
+      "final_year_candidates_allowed": null,
+      "additional_requirements": [],
+      "verification_status": "pending"
+    },
+    {
+      "course": "MCOM",
+      "qualifying_degree": [
+        "BACHELORS_DEGREE",
+        "EQUIVALENT_RECOGNISED_QUALIFICATION"
+      ],
+      "eligible_disciplines": [
+        "COMMERCE",
+        "ACCOUNTING",
+        "FINANCE",
+        "RELATED_DISCIPLINE",
+        "AS_SPECIFIED_BY_INSTITUTION"
+      ],
+      "minimum_percentage": null,
+      "minimum_cgpa": null,
+      "entrance_examinations": [
+        "CUET_PG",
+        "INSTITUTIONAL_EXAM",
+        "MERIT_BASED",
+        "OTHER"
+      ],
+      "final_year_candidates_allowed": null,
+      "additional_requirements": [],
+      "verification_status": "pending"
+    },
+    {
+      "course": "PG_DIPLOMA",
+      "qualifying_degree": [
+        "AS_SPECIFIED_BY_INSTITUTION"
+      ],
+      "eligible_disciplines": [
+        "AS_SPECIFIED_BY_INSTITUTION"
+      ],
+      "minimum_percentage": null,
+      "minimum_cgpa": null,
+      "entrance_examinations": [
+        "CAT",
+        "MAT",
+        "CMAT",
+        "XAT",
+        "GMAT",
+        "CUET_PG",
+        "INSTITUTIONAL_EXAM",
+        "MERIT_BASED",
+        "OTHER"
+      ],
+      "final_year_candidates_allowed": null,
+      "additional_requirements": [],
+      "verification_status": "pending"
+    },
+    {
+      "course": "OTHER",
+      "qualifying_degree": [
+        "AS_SPECIFIED_BY_INSTITUTION"
+      ],
+      "eligible_disciplines": [
+        "AS_SPECIFIED_BY_INSTITUTION"
+      ],
+      "minimum_percentage": null,
+      "minimum_cgpa": null,
+      "entrance_examinations": [
+        "INSTITUTIONAL_EXAM",
+        "MERIT_BASED",
+        "OTHER"
+      ],
+      "final_year_candidates_allowed": null,
+      "additional_requirements": [],
+      "verification_status": "pending"
+    }
+  ],
+  "category_relaxations": [
+    {
+      "category": "GENERAL",
+      "minimum_percentage_relaxation": null,
+      "minimum_cgpa_relaxation": null,
+      "applicable_rules": [],
+      "verification_status": "pending"
+    },
+    {
+      "category": "EWS",
+      "minimum_percentage_relaxation": null,
+      "minimum_cgpa_relaxation": null,
+      "applicable_rules": [],
+      "verification_status": "pending"
+    },
+    {
+      "category": "OBC_NCL",
+      "minimum_percentage_relaxation": null,
+      "minimum_cgpa_relaxation": null,
+      "applicable_rules": [],
+      "verification_status": "pending"
+    },
+    {
+      "category": "SC",
+      "minimum_percentage_relaxation": null,
+      "minimum_cgpa_relaxation": null,
+      "applicable_rules": [],
+      "verification_status": "pending"
+    },
+    {
+      "category": "ST",
+      "minimum_percentage_relaxation": null,
+      "minimum_cgpa_relaxation": null,
+      "applicable_rules": [],
+      "verification_status": "pending"
+    },
+    {
+      "category": "PWD",
+      "minimum_percentage_relaxation": null,
+      "minimum_cgpa_relaxation": null,
+      "applicable_rules": [],
+      "verification_status": "pending"
+    },
+    {
+      "category": "OTHER",
+      "minimum_percentage_relaxation": null,
+      "minimum_cgpa_relaxation": null,
+      "applicable_rules": [],
+      "verification_status": "pending"
+    }
+  ],
+  "candidate_types": [
+    {
+      "type": "FINAL_YEAR_STUDENT",
+      "eligibility": null,
+      "conditions": []
+    },
+    {
+      "type": "RESULT_AWAITED",
+      "eligibility": null,
+      "conditions": []
+    },
+    {
+      "type": "WORKING_PROFESSIONAL",
+      "eligibility": null,
+      "conditions": []
+    },
+    {
+      "type": "INTERNATIONAL_CANDIDATE",
+      "eligibility": null,
+      "conditions": []
+    },
+    {
+      "type": "NRI_CANDIDATE",
+      "eligibility": null,
+      "conditions": []
+    },
+    {
+      "type": "FOREIGN_DEGREE_HOLDER",
+      "eligibility": null,
+      "conditions": []
+    }
+  ],
+  "degree_recognition": {
+    "recognised_university_required": true,
+    "equivalent_qualification_allowed": null,
+    "foreign_degree_equivalence_required": null,
+    "equivalence_authority": null,
+    "professional_qualification_accepted": null,
+    "verification_status": "pending"
+  },
+  "entrance_exam_requirements": {
+    "exam_score_validity": null,
+    "multiple_exam_scores_accepted": null,
+    "minimum_score": null,
+    "minimum_percentile": null,
+    "sectional_cutoffs_required": null,
+    "score_normalisation_applicable": null,
+    "institution_specific_rules": true,
+    "verification_status": "pending"
+  },
+  "work_experience": {
+    "required_for_all_courses": false,
+    "required_for_executive_programmes": null,
+    "minimum_duration_months": null,
+    "accepted_experience_types": [
+      "FULL_TIME",
+      "PROFESSIONAL",
+      "AS_SPECIFIED_BY_INSTITUTION"
+    ],
+    "proof_documents": [
+      "EXPERIENCE_CERTIFICATE_IF_REQUIRED",
+      "EMPLOYMENT_LETTER_IF_REQUIRED",
+      "SALARY_SLIPS_IF_REQUIRED"
+    ],
+    "verification_status": "pending"
+  },
+  "domicile_and_reservation": {
+    "state_domicile_required": null,
+    "state_quota_applicable": null,
+    "reservation_applicable": null,
+    "category_certificate_required": null,
+    "ews_certificate_required": null,
+    "pwd_certificate_required": null,
+    "institution_specific_rules": true,
+    "verification_status": "pending"
+  },
+  "documents_required": {
+    "academic": [
+      "CLASS_10_MARKSHEET",
+      "CLASS_12_MARKSHEET",
+      "GRADUATION_MARKSHEETS",
+      "GRADUATION_DEGREE_OR_PROVISIONAL_CERTIFICATE"
+    ],
+    "entrance_examination": [
+      "ENTRANCE_EXAM_SCORECARD",
+      "ENTRANCE_EXAM_ADMIT_CARD"
+    ],
+    "identity": [
+      "GOVERNMENT_PHOTO_ID",
+      "PASSPORT_SIZE_PHOTOGRAPHS"
+    ],
+    "category": [
+      "CATEGORY_CERTIFICATE_IF_APPLICABLE",
+      "EWS_CERTIFICATE_IF_APPLICABLE",
+      "PWD_CERTIFICATE_IF_APPLICABLE"
+    ],
+    "additional": [
+      "DOMICILE_CERTIFICATE_IF_REQUIRED",
+      "WORK_EXPERIENCE_CERTIFICATE_IF_REQUIRED",
+      "MIGRATION_CERTIFICATE_IF_REQUIRED",
+      "TRANSFER_CERTIFICATE_IF_REQUIRED",
+      "CHARACTER_CERTIFICATE_IF_REQUIRED",
+      "GAP_CERTIFICATE_IF_REQUIRED",
+      "FOREIGN_DEGREE_EQUIVALENCE_DOCUMENT_IF_REQUIRED"
+    ]
+  },
+  "eligibility_record_schema": {
+    "record_id": null,
+    "academic_year": "2026-27",
+    "institution_id": null,
+    "institution_name": null,
+    "institution_type": null,
+    "course": null,
+    "specialisation": null,
+    "entrance_examination": null,
+    "qualifying_degree": null,
+    "eligible_disciplines": [],
+    "minimum_percentage": null,
+    "minimum_cgpa": null,
+    "cgpa_scale": null,
+    "category": null,
+    "age_limit": null,
+    "work_experience_months": null,
+    "final_year_candidates_allowed": null,
+    "result_awaited_candidates_allowed": null,
+    "domicile_requirement": null,
+    "additional_conditions": [],
+    "source_id": null,
+    "source_url": null,
+    "verification_status": "pending",
+    "remarks": null
+  },
+  "official_source_registry": [
+    {
+      "id": "AICTE",
+      "name": "All India Council for Technical Education",
+      "url": "https://www.aicte-india.org",
+      "scope": "Applicable technical and management programme approval information."
+    },
+    {
+      "id": "UGC",
+      "name": "University Grants Commission",
+      "url": "https://www.ugc.gov.in",
+      "scope": "University recognition and applicable academic regulations."
+    },
+    {
+      "id": "CAT",
+      "name": "Common Admission Test",
+      "url": "https://www.iimcat.ac.in",
+      "scope": "CAT examination and participating IIM admission requirements."
+    },
+    {
+      "id": "NTA",
+      "name": "National Testing Agency",
+      "url": "https://nta.ac.in",
+      "scope": "Applicable national entrance examinations."
+    },
+    {
+      "id": "STATE_AUTHORITIES",
+      "name": "State Admission Authorities",
+      "url": null,
+      "scope": "State-specific eligibility, domicile and reservation rules."
+    },
+    {
+      "id": "UNIVERSITY_AUTHORITIES",
+      "name": "University Admission Authorities",
+      "url": null,
+      "scope": "Programme-specific qualifying degree, subject and admission requirements."
+    },
+    {
+      "id": "INSTITUTIONAL_AUTHORITIES",
+      "name": "Institutional Admission Authorities",
+      "url": null,
+      "scope": "Institution-specific eligibility and selection criteria."
+    }
+  ],
+  "sources": [],
+  "data_quality": {
+    "official_source_required": true,
+    "source_verification_required": true,
+    "course_specific_eligibility_required": true,
+    "institution_specific_rules_required": true,
+    "category_relaxations_must_be_verified": true,
+    "entrance_exam_requirements_must_be_verified": true,
+    "foreign_degree_rules_must_be_verified": true,
+    "unverified_eligibility_publication_allowed": false,
+    "invented_percentage_requirements_allowed": false,
+    "invented_cgpa_requirements_allowed": false,
+    "invented_age_limits_allowed": false,
+    "universal_work_experience_requirement_allowed": false
+  },
+  "integrity": {
+    "algorithm": "SHA-256",
+    "checksum": null,
+    "revision": 1,
+    "previous_revision": null
+  }
+}

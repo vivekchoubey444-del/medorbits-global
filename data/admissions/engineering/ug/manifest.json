@@ -1,0 +1,307 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "manifest_version": "3.2.2",
+  "manifest_id": "MO-ENGINEERING-UG-MANIFEST-001",
+  "policy_id": "MO-ENGINEERING-UG-MANIFEST-POLICY-001",
+  "project": {
+    "name": "MedOrbits Global",
+    "domain": "https://medorbits.in",
+    "category": "engineering",
+    "level": "undergraduate",
+    "description": "Centralized registry for undergraduate engineering admission datasets, counselling processes, entrance examinations, eligibility criteria, cutoffs, important dates, official notifications and seat matrices."
+  },
+  "dataset_root": "data/admissions/engineering/ug/",
+  "schema_root": "data/schemas/",
+  "metadata": {
+    "version": "3.2.2",
+    "license": "UNLICENSED",
+    "maintainer": "MedOrbits Global",
+    "created_at": null,
+    "last_updated": null,
+    "timezone": "Asia/Kolkata",
+    "language": "en",
+    "supported_languages": [
+      "en",
+      "hi",
+      "bn",
+      "as",
+      "ne",
+      "mr",
+      "gu",
+      "pa",
+      "ur",
+      "or"
+    ]
+  },
+  "academic_years": [
+    {
+      "id": "2025-26",
+      "label": "2025-2026",
+      "status": "historical",
+      "directory": "2025-26/",
+      "datasets": [
+        {
+          "id": "counselling",
+          "file": "counselling.json",
+          "schema": "data/schemas/engineering-ug-counselling.schema.json",
+          "required": true
+        },
+        {
+          "id": "cutoffs",
+          "file": "cutoffs.json",
+          "schema": "data/schemas/engineering-ug-cutoffs.schema.json",
+          "required": true
+        },
+        {
+          "id": "eligibility",
+          "file": "eligibility.json",
+          "schema": "data/schemas/engineering-ug-eligibility.schema.json",
+          "required": true
+        },
+        {
+          "id": "important-dates",
+          "file": "important-dates.json",
+          "schema": "data/schemas/engineering-ug-important-dates.schema.json",
+          "required": true
+        },
+        {
+          "id": "official-notifications",
+          "file": "official-notifications.json",
+          "schema": "data/schemas/engineering-ug-official-notifications.schema.json",
+          "required": true
+        },
+        {
+          "id": "seat-matrix",
+          "file": "seat-matrix.json",
+          "schema": "data/schemas/engineering-ug-seat-matrix.schema.json",
+          "required": true
+        }
+      ]
+    },
+    {
+      "id": "2026-27",
+      "label": "2026-2027",
+      "status": "current_cycle",
+      "directory": "2026-27/",
+      "datasets": [
+        {
+          "id": "counselling",
+          "file": "counselling.json",
+          "schema": "data/schemas/engineering-ug-counselling.schema.json",
+          "required": true
+        },
+        {
+          "id": "cutoffs",
+          "file": "cutoffs.json",
+          "schema": "data/schemas/engineering-ug-cutoffs.schema.json",
+          "required": true
+        },
+        {
+          "id": "eligibility",
+          "file": "eligibility.json",
+          "schema": "data/schemas/engineering-ug-eligibility.schema.json",
+          "required": true
+        },
+        {
+          "id": "important-dates",
+          "file": "important-dates.json",
+          "schema": "data/schemas/engineering-ug-important-dates.schema.json",
+          "required": true
+        },
+        {
+          "id": "official-notifications",
+          "file": "official-notifications.json",
+          "schema": "data/schemas/engineering-ug-official-notifications.schema.json",
+          "required": true
+        },
+        {
+          "id": "seat-matrix",
+          "file": "seat-matrix.json",
+          "schema": "data/schemas/engineering-ug-seat-matrix.schema.json",
+          "required": true
+        }
+      ]
+    }
+  ],
+  "supported_courses": [
+    "BE",
+    "BTECH",
+    "INTEGRATED_BTECH",
+    "DUAL_DEGREE",
+    "BTECH_MTECH",
+    "OTHER"
+  ],
+  "entrance_examinations": [
+    "JEE_MAIN",
+    "JEE_ADVANCED",
+    "BITSAT",
+    "VITEEE",
+    "SRMJEEE",
+    "MET",
+    "COMEDK_UGET",
+    "MHT_CET",
+    "KCET",
+    "WBJEE",
+    "AP_EAPCET",
+    "TS_EAPCET",
+    "KEAM",
+    "OJEE",
+    "ASSAM_CEE",
+    "UNIVERSITY_ENTRANCE_EXAM",
+    "INSTITUTIONAL_EXAM",
+    "MERIT_BASED",
+    "OTHER"
+  ],
+  "counselling_authorities": [
+    "JOINT_SEAT_ALLOCATION_AUTHORITY",
+    "CENTRAL_SEAT_ALLOCATION_BOARD",
+    "NATIONAL_TESTING_AGENCY",
+    "JOINT_ADMISSION_BOARD",
+    "STATE_COUNSELLING_AUTHORITY",
+    "STATE_CET_CELL",
+    "UNIVERSITY",
+    "INSTITUTION",
+    "OTHER"
+  ],
+  "process_separation": {
+    "jee_main_and_jee_advanced": true,
+    "josaa_and_csab": true,
+    "central_and_state_counselling": true,
+    "state_and_institutional_counselling": true,
+    "course_and_branch_specific_eligibility": true,
+    "quota_and_category_specific_cutoffs": true
+  },
+  "dataset_registry": {
+    "counselling": {
+      "description": "Counselling authorities, registration, choice filling, seat allotment, reporting and admission procedures.",
+      "file_pattern": "{academic_year}/counselling.json"
+    },
+    "cutoffs": {
+      "description": "Entrance examination qualifying thresholds and institution, branch, category, quota and round-specific admission cutoffs.",
+      "file_pattern": "{academic_year}/cutoffs.json"
+    },
+    "eligibility": {
+      "description": "Course-specific academic qualifications, subject requirements, entrance examination conditions and institution-specific admission rules.",
+      "file_pattern": "{academic_year}/eligibility.json"
+    },
+    "important-dates": {
+      "description": "Verified application, examination, result, counselling, allotment and reporting schedules.",
+      "file_pattern": "{academic_year}/important-dates.json"
+    },
+    "official-notifications": {
+      "description": "Official admission notices, information bulletins, corrigenda, revised schedules and counselling announcements.",
+      "file_pattern": "{academic_year}/official-notifications.json"
+    },
+    "seat-matrix": {
+      "description": "Approved intake, counselling availability, category and quota allocation, allotment, occupancy and vacancy records.",
+      "file_pattern": "{academic_year}/seat-matrix.json"
+    }
+  },
+  "authoritative_sources": [
+    {
+      "id": "NTA",
+      "name": "National Testing Agency",
+      "website": "https://nta.ac.in"
+    },
+    {
+      "id": "JOSAA",
+      "name": "Joint Seat Allocation Authority",
+      "website": "https://josaa.nic.in"
+    },
+    {
+      "id": "CSAB",
+      "name": "Central Seat Allocation Board",
+      "website": "https://csab.nic.in"
+    },
+    {
+      "id": "JAB",
+      "name": "Joint Admission Board",
+      "website": "https://jeeadv.ac.in"
+    },
+    {
+      "id": "AICTE",
+      "name": "All India Council for Technical Education",
+      "website": "https://www.aicte-india.org"
+    },
+    {
+      "id": "STATE_AUTHORITIES",
+      "name": "State examination and counselling authorities",
+      "website": null
+    },
+    {
+      "id": "INSTITUTIONS",
+      "name": "Recognized universities and engineering institutions",
+      "website": null
+    }
+  ],
+  "governance": {
+    "official_source_required": true,
+    "source_url_required_for_published_facts": true,
+    "source_publication_date_required_when_available": true,
+    "verification_required_before_publication": true,
+    "institution_specific_rules_must_be_preserved": true,
+    "historical_data_must_be_preserved": true,
+    "corrections_must_be_auditable": true,
+    "unverified_values_must_not_be_presented_as_facts": true,
+    "fabricated_data_prohibited": true,
+    "duplicate_seat_counting_prohibited": true,
+    "cutoff_scale_must_be_explicit": true,
+    "academic_year_must_be_explicit": true
+  },
+  "validation": {
+    "json_syntax": true,
+    "json_schema": true,
+    "dataset_identity": true,
+    "academic_year_consistency": true,
+    "course_code_validation": true,
+    "entrance_exam_validation": true,
+    "source_verification": true,
+    "date_format_validation": true,
+    "cutoff_scale_validation": true,
+    "seat_count_consistency": true,
+    "duplicate_record_detection": true,
+    "integrity_hash_validation": true
+  },
+  "publication": {
+    "default_status": "draft",
+    "allowed_statuses": [
+      "draft",
+      "under_review",
+      "verified",
+      "published",
+      "archived",
+      "withdrawn"
+    ],
+    "require_verified_sources": true,
+    "require_schema_validation": true,
+    "require_integrity_check": true,
+    "retain_previous_revisions": true
+  },
+  "security": {
+    "confidential_data_prohibited": true,
+    "personal_identifiers_prohibited": true,
+    "credentials_prohibited": true,
+    "external_content_requires_validation": true,
+    "source_urls_must_use_https_when_supported": true
+  },
+  "integrity": {
+    "algorithm": "SHA-256",
+    "checksum_required_for_release": true,
+    "manifest_checksum": null,
+    "dataset_checksums": {},
+    "last_integrity_check": null
+  },
+  "api": {
+    "enabled": false,
+    "base_path": "/api/v1/admissions/engineering/ug",
+    "endpoints": [
+      "/academic-years",
+      "/counselling",
+      "/cutoffs",
+      "/eligibility",
+      "/important-dates",
+      "/official-notifications",
+      "/seat-matrix"
+    ]
+  }
+}

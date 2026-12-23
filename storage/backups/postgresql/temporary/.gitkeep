@@ -1,0 +1,31 @@
+# MEDORBITS GLOBAL
+# PostgreSQL Temporary Backup Storage
+
+Policy: MO-POSTGRESQL-TEMP-001
+Version: 1.0.0
+Classification: Internal
+
+PURPOSE
+Reserved for temporary PostgreSQL backup and recovery artifacts.
+
+GOVERNANCE
+- Store only temporary operational files.
+- Restrict access to authorized backup services.
+- Use unique filenames to prevent collisions.
+- Remove temporary artifacts after successful processing.
+- Never delete files required by an active recovery operation.
+- Apply automatic cleanup and storage monitoring.
+
+SECURITY
+- Never store credentials or private keys.
+- Protect temporary data from unauthorized access.
+- Encrypt sensitive temporary artifacts.
+- Prevent temporary files from entering production restoration workflows without validation.
+
+GIT POLICY
+- Never commit temporary backup artifacts.
+- Track this directory marker only.
+- Exclude operational temporary files through repository ignore rules.
+
+IMPLEMENTATION
+Temporary file creation, validation, cleanup, and lifecycle management are responsibilities of the PostgreSQL backup service.

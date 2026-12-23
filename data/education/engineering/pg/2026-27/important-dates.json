@@ -1,0 +1,420 @@
+{
+  "$schema": "../../../../../schemas/engineering-pg-important-dates.schema.json",
+  "version": "2.0.0",
+  "metadata": {
+    "dataset_id": "ENGINEERING-PG-IMPORTANT-DATES-2026-27",
+    "project": "MedOrbits Global",
+    "category": "engineering",
+    "level": "postgraduate",
+    "academic_year": "2026-27",
+    "status": "current_cycle",
+    "verification_status": "pending",
+    "last_updated": null,
+    "timezone": "Asia/Kolkata",
+    "language": "en",
+    "description": "Official-source-driven examination, application, result, counselling, admission and reporting dates for postgraduate engineering programmes in India for the 2026-27 academic year."
+  },
+  "supported_courses": [
+    "MTECH",
+    "ME",
+    "MS_ENGINEERING",
+    "INTEGRATED_MTECH",
+    "MTECH_RESEARCH",
+    "PG_DIPLOMA_ENGINEERING",
+    "OTHER"
+  ],
+  "entrance_examinations": [
+    "GATE",
+    "CEED",
+    "CUET_PG",
+    "TANCET",
+    "AP_PGECET",
+    "TS_PGECET",
+    "KARNATAKA_PGCET",
+    "WBUT_PGET",
+    "OJEE_PG",
+    "UNIVERSITY_ENTRANCE_EXAM",
+    "INSTITUTIONAL_EXAM",
+    "MERIT_BASED",
+    "OTHER"
+  ],
+  "date_categories": [
+    "NOTIFICATION",
+    "APPLICATION_START",
+    "APPLICATION_DEADLINE",
+    "APPLICATION_CORRECTION",
+    "LATE_APPLICATION",
+    "ADMIT_CARD",
+    "EXAM_CITY_INTIMATION",
+    "EXAMINATION",
+    "ANSWER_KEY",
+    "ANSWER_KEY_OBJECTION",
+    "RESULT",
+    "SCORECARD",
+    "RANK_LIST",
+    "COUNSELLING_REGISTRATION",
+    "DOCUMENT_VERIFICATION",
+    "CHOICE_FILLING_START",
+    "CHOICE_FILLING_DEADLINE",
+    "CHOICE_LOCKING",
+    "MOCK_ALLOTMENT",
+    "SEAT_ALLOTMENT",
+    "SEAT_ACCEPTANCE",
+    "FEE_PAYMENT",
+    "REPORTING",
+    "WAITLIST",
+    "SPOT_ADMISSION",
+    "ADMISSION_DEADLINE",
+    "CLASS_COMMENCEMENT",
+    "OTHER"
+  ],
+  "examination_calendars": [
+    {
+      "calendar_id": "GATE_2026",
+      "examination": "GATE",
+      "examination_name": "Graduate Aptitude Test in Engineering",
+      "organising_authority": "GATE_ORGANISING_INSTITUTE",
+      "academic_year": "2026-27",
+      "examination_year": 2026,
+      "official_website": "https://gate2026.iitg.ac.in",
+      "events": [],
+      "verification_status": "pending",
+      "notes": [
+        "GATE examination dates and GATE score validity must be distinguished from postgraduate admission and counselling dates.",
+        "Individual institutions may publish separate admission schedules."
+      ]
+    },
+    {
+      "calendar_id": "CEED_2026",
+      "examination": "CEED",
+      "examination_name": "Common Entrance Examination for Design",
+      "organising_authority": "CEED_ORGANISING_INSTITUTE",
+      "academic_year": "2026-27",
+      "examination_year": 2026,
+      "official_website": null,
+      "events": [],
+      "verification_status": "pending",
+      "notes": [
+        "Include only programmes that officially accept CEED scores for the relevant postgraduate engineering or design-related admission."
+      ]
+    },
+    {
+      "calendar_id": "CUET_PG_2026",
+      "examination": "CUET_PG",
+      "examination_name": "Common University Entrance Test for Postgraduate Programmes",
+      "organising_authority": "NTA",
+      "academic_year": "2026-27",
+      "examination_year": 2026,
+      "official_website": "https://exams.nta.ac.in/CUET-PG/",
+      "events": [],
+      "verification_status": "pending",
+      "notes": [
+        "Programme-specific eligibility and admission schedules must be checked with participating universities."
+      ]
+    },
+    {
+      "calendar_id": "TANCET_2026",
+      "examination": "TANCET",
+      "examination_name": "Tamil Nadu Common Entrance Test",
+      "organising_authority": "STATE_AUTHORITY",
+      "academic_year": "2026-27",
+      "examination_year": 2026,
+      "official_website": null,
+      "events": [],
+      "verification_status": "pending"
+    },
+    {
+      "calendar_id": "AP_PGECET_2026",
+      "examination": "AP_PGECET",
+      "examination_name": "Andhra Pradesh Post Graduate Engineering Common Entrance Test",
+      "organising_authority": "STATE_AUTHORITY",
+      "academic_year": "2026-27",
+      "examination_year": 2026,
+      "official_website": null,
+      "events": [],
+      "verification_status": "pending"
+    },
+    {
+      "calendar_id": "TS_PGECET_2026",
+      "examination": "TS_PGECET",
+      "examination_name": "Telangana State Post Graduate Engineering Common Entrance Test",
+      "organising_authority": "STATE_AUTHORITY",
+      "academic_year": "2026-27",
+      "examination_year": 2026,
+      "official_website": null,
+      "events": [],
+      "verification_status": "pending"
+    },
+    {
+      "calendar_id": "KARNATAKA_PGCET_2026",
+      "examination": "KARNATAKA_PGCET",
+      "examination_name": "Karnataka Post Graduate Common Entrance Test",
+      "organising_authority": "STATE_AUTHORITY",
+      "academic_year": "2026-27",
+      "examination_year": 2026,
+      "official_website": null,
+      "events": [],
+      "verification_status": "pending"
+    },
+    {
+      "calendar_id": "WBUT_PGET_2026",
+      "examination": "WBUT_PGET",
+      "examination_name": "West Bengal University of Technology Postgraduate Entrance Test",
+      "organising_authority": "STATE_OR_UNIVERSITY_AUTHORITY",
+      "academic_year": "2026-27",
+      "examination_year": 2026,
+      "official_website": null,
+      "events": [],
+      "verification_status": "pending"
+    },
+    {
+      "calendar_id": "OJEE_PG_2026",
+      "examination": "OJEE_PG",
+      "examination_name": "Odisha Joint Entrance Examination Postgraduate",
+      "organising_authority": "OJEE",
+      "academic_year": "2026-27",
+      "examination_year": 2026,
+      "official_website": "https://ojee.nic.in",
+      "events": [],
+      "verification_status": "pending"
+    }
+  ],
+  "counselling_calendars": [
+    {
+      "calendar_id": "CCMT_2026",
+      "authority": "CCMT",
+      "name": "Centralized Counselling for MTech Admissions",
+      "official_website": "https://ccmt.admissions.nic.in",
+      "applicable_courses": [
+        "MTECH",
+        "ME",
+        "OTHER"
+      ],
+      "events": [],
+      "verification_status": "pending",
+      "notes": [
+        "CCMT dates apply only to participating institutions and programmes.",
+        "Keep registration, choice filling, allotment, fee payment and reporting events separate."
+      ]
+    },
+    {
+      "calendar_id": "COAP_2026",
+      "authority": "COAP",
+      "name": "Common Offer Acceptance Portal",
+      "official_website": "https://coap.iisc.ac.in",
+      "applicable_courses": [
+        "MTECH",
+        "ME",
+        "MS_ENGINEERING",
+        "MTECH_RESEARCH",
+        "OTHER"
+      ],
+      "events": [],
+      "verification_status": "pending",
+      "notes": [
+        "COAP is an offer-acceptance platform, not a universal counselling or seat-allotment authority.",
+        "Participating institutions may publish their own admission and interview schedules."
+      ]
+    },
+    {
+      "calendar_id": "STATE_COUNSELLING_2026",
+      "authority": "STATE_AUTHORITIES",
+      "name": "State Postgraduate Engineering Counselling",
+      "official_website": null,
+      "applicable_courses": [
+        "MTECH",
+        "ME",
+        "OTHER"
+      ],
+      "states": [],
+      "events": [],
+      "verification_status": "pending",
+      "notes": [
+        "Maintain separate calendars for each state and counselling authority.",
+        "Do not assume that state entrance examination dates are the same as counselling dates."
+      ]
+    },
+    {
+      "calendar_id": "INSTITUTIONAL_ADMISSIONS_2026",
+      "authority": "INSTITUTIONS",
+      "name": "Institution-Level Postgraduate Engineering Admissions",
+      "official_website": null,
+      "applicable_courses": [
+        "MTECH",
+        "ME",
+        "MS_ENGINEERING",
+        "INTEGRATED_MTECH",
+        "MTECH_RESEARCH",
+        "PG_DIPLOMA_ENGINEERING",
+        "OTHER"
+      ],
+      "events": [],
+      "verification_status": "pending",
+      "notes": [
+        "Institutional application, interview, selection and reporting dates must be stored independently.",
+        "Different departments within an institution may publish different schedules."
+      ]
+    }
+  ],
+  "important_events": [],
+  "date_record_schema": {
+    "required_fields": [
+      "event_id",
+      "academic_year",
+      "event_name",
+      "event_category",
+      "authority",
+      "event_date",
+      "source",
+      "verification_status"
+    ],
+    "fields": {
+      "event_id": null,
+      "academic_year": "2026-27",
+      "examination": null,
+      "examination_year": 2026,
+      "course": null,
+      "specialization": null,
+      "institution_id": null,
+      "institution_name": null,
+      "authority": null,
+      "counselling_authority": null,
+      "calendar_id": null,
+      "event_name": null,
+      "event_category": null,
+      "event_date": null,
+      "start_datetime": null,
+      "end_datetime": null,
+      "start_time": null,
+      "end_time": null,
+      "timezone": "Asia/Kolkata",
+      "date_status": "unannounced",
+      "date_type": "official",
+      "registration_required": null,
+      "application_url": null,
+      "official_notice_url": null,
+      "publication_date": null,
+      "revision_number": 1,
+      "source": {
+        "authority": null,
+        "title": null,
+        "url": null,
+        "publication_date": null,
+        "page_number": null,
+        "document_checksum": null
+      },
+      "verification_status": "pending",
+      "notes": []
+    }
+  },
+  "date_status_types": [
+    "unannounced",
+    "tentative",
+    "announced",
+    "revised",
+    "extended",
+    "postponed",
+    "completed",
+    "cancelled"
+  ],
+  "date_management_rules": {
+    "official_source_required": true,
+    "preserve_original_announced_dates": true,
+    "preserve_revised_dates": true,
+    "record_extension_notices": true,
+    "record_postponement_notices": true,
+    "record_cancellation_notices": true,
+    "use_24_hour_time": true,
+    "timezone": "Asia/Kolkata",
+    "date_format": "YYYY-MM-DD",
+    "datetime_format": "ISO-8601",
+    "distinguish_exam_dates_from_counselling_dates": true,
+    "distinguish_registration_deadline_from_payment_deadline": true,
+    "distinguish_choice_filling_from_choice_locking": true,
+    "distinguish_offer_acceptance_from_seat_allotment": true,
+    "maintain_authority_specific_calendars": true
+  },
+  "notification_linkage": {
+    "related_dataset": "official-notifications.json",
+    "link_by": [
+      "event_id",
+      "notification_id",
+      "authority",
+      "academic_year"
+    ],
+    "preserve_corrigendum_relationships": true,
+    "preserve_schedule_revision_history": true
+  },
+  "official_sources": [
+    {
+      "source_id": "SRC-GATE-2026",
+      "authority": "GATE_ORGANISING_INSTITUTE",
+      "title": "GATE 2026 Official Portal",
+      "url": "https://gate2026.iitg.ac.in",
+      "source_type": "examination_calendar"
+    },
+    {
+      "source_id": "SRC-CCMT",
+      "authority": "CCMT",
+      "title": "CCMT Admissions Portal",
+      "url": "https://ccmt.admissions.nic.in",
+      "source_type": "central_counselling_calendar"
+    },
+    {
+      "source_id": "SRC-COAP",
+      "authority": "COAP",
+      "title": "Common Offer Acceptance Portal",
+      "url": "https://coap.iisc.ac.in",
+      "source_type": "offer_acceptance_calendar"
+    },
+    {
+      "source_id": "SRC-NTA",
+      "authority": "NTA",
+      "title": "National Testing Agency",
+      "url": "https://nta.ac.in",
+      "source_type": "examination_calendar"
+    },
+    {
+      "source_id": "SRC-OJEE",
+      "authority": "OJEE",
+      "title": "Odisha Joint Entrance Examination",
+      "url": "https://ojee.nic.in",
+      "source_type": "state_examination_and_admission_calendar"
+    },
+    {
+      "source_id": "SRC-AICTE",
+      "authority": "AICTE",
+      "title": "All India Council for Technical Education",
+      "url": "https://www.aicte-india.org",
+      "source_type": "regulatory_information"
+    }
+  ],
+  "data_quality": {
+    "verification_status": "pending",
+    "last_verified_at": null,
+    "official_source_required": true,
+    "publication_date_required_when_available": true,
+    "revised_schedule_tracking_required": true,
+    "timezone_validation_required": true,
+    "academic_year_validation_required": true,
+    "authority_validation_required": true,
+    "unverified_dates_publishable": false,
+    "review_notes": [
+      "No unverified examination or counselling dates are included.",
+      "GATE examination dates must not be substituted for admission application or counselling dates.",
+      "CCMT and COAP schedules must be maintained separately.",
+      "IIT, IISc, state and other institutional admission schedules may differ.",
+      "All dates must be checked against the relevant official 2026-27 notice.",
+      "Store revised schedules without overwriting the original announced dates.",
+      "Do not infer future deadlines from previous academic years.",
+      "Do not mark an event completed without confirming its actual status."
+    ]
+  },
+  "sources": [],
+  "integrity": {
+    "checksum_algorithm": "SHA-256",
+    "checksum": null,
+    "revision": 1,
+    "previous_revision": null
+  }
+}

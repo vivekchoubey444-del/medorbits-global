@@ -2,28 +2,30 @@
   "MedOrbits HTML5 Document": {
     "prefix": "mo-html",
     "body": [
-      "<!DOCTYPE html>",
-      "<html lang=\"${1:en}\">",
+      "<!doctype html>",
+      "<html lang=\"${1:en}\" dir=\"${2:ltr}\">",
       "<head>",
       "  <meta charset=\"UTF-8\">",
-      "  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">",
+      "  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\">",
       "  <meta name=\"theme-color\" content=\"#54202f\">",
-      "  <meta name=\"description\" content=\"${2:MedOrbits medical education and admission guidance}\">",
-      "  <meta name=\"robots\" content=\"index, follow\">",
-      "  <title>${3:MedOrbits | Medical Education}</title>",
-      "  <link rel=\"canonical\" href=\"${4:https://medorbits.in/}\">",
-      "  <link rel=\"stylesheet\" href=\"${5:/assets/css/style.css}\">",
+      "  <meta name=\"color-scheme\" content=\"light\">",
+      "  <meta name=\"description\" content=\"${3:MedOrbits medical education and admission guidance}\">",
+      "  <meta name=\"robots\" content=\"index, follow, max-image-preview:large\">",
+      "  <title>${4:MedOrbits | Medical Education}</title>",
+      "  <link rel=\"canonical\" href=\"${5:https://medorbits.in/}\">",
+      "  <link rel=\"icon\" href=\"/assets/images/favicon.ico\">",
+      "  <link rel=\"stylesheet\" href=\"${6:/assets/css/style.css}\">",
       "</head>",
       "<body>",
       "  <a class=\"skip-link\" href=\"#main-content\">Skip to main content</a>",
-      "  <header>",
+      "  <header id=\"site-header\">",
       "    $0",
       "  </header>",
-      "  <main id=\"main-content\">",
+      "  <main id=\"main-content\" tabindex=\"-1\">",
       "  </main>",
-      "  <footer>",
+      "  <footer id=\"site-footer\">",
       "  </footer>",
-      "  <script type=\"module\" src=\"${6:/assets/js/main.js}\"></script>",
+      "  <script type=\"module\" src=\"${7:/assets/js/main.js}\"></script>",
       "</body>",
       "</html>"
     ],
@@ -33,17 +35,19 @@
     "prefix": "mo-seo",
     "body": [
       "<meta name=\"description\" content=\"${1:Page description}\">",
-      "<meta name=\"keywords\" content=\"${2:medical education, NEET UG, MBBS admission}\">",
       "<meta name=\"author\" content=\"MedOrbits\">",
       "<meta name=\"robots\" content=\"index, follow, max-image-preview:large\">",
       "<meta property=\"og:type\" content=\"website\">",
-      "<meta property=\"og:title\" content=\"${3:MedOrbits}\">",
-      "<meta property=\"og:description\" content=\"${4:Medical education and admission guidance}\">",
-      "<meta property=\"og:url\" content=\"${5:https://medorbits.in/}\">",
-      "<meta property=\"og:image\" content=\"${6:https://medorbits.in/assets/images/og-image.jpg}\">",
+      "<meta property=\"og:site_name\" content=\"MedOrbits\">",
+      "<meta property=\"og:title\" content=\"${2:MedOrbits}\">",
+      "<meta property=\"og:description\" content=\"${3:Medical education and admission guidance}\">",
+      "<meta property=\"og:url\" content=\"${4:https://medorbits.in/}\">",
+      "<meta property=\"og:image\" content=\"${5:https://medorbits.in/assets/images/og-image.jpg}\">",
+      "<meta property=\"og:image:alt\" content=\"${6:MedOrbits medical education guidance}\">",
       "<meta name=\"twitter:card\" content=\"summary_large_image\">",
-      "<meta name=\"twitter:title\" content=\"${3:MedOrbits}\">",
-      "<meta name=\"twitter:description\" content=\"${4:Medical education and admission guidance}\">"
+      "<meta name=\"twitter:title\" content=\"${2:MedOrbits}\">",
+      "<meta name=\"twitter:description\" content=\"${3:Medical education and admission guidance}\">",
+      "<meta name=\"twitter:image\" content=\"${5:https://medorbits.in/assets/images/og-image.jpg}\">"
     ],
     "description": "SEO and social sharing metadata"
   },
@@ -56,7 +60,7 @@
       "      <img src=\"${1:/assets/images/logo.svg}\" alt=\"MedOrbits\" width=\"160\" height=\"48\">",
       "    </a>",
       "    <button class=\"mo-menu-toggle\" type=\"button\" aria-expanded=\"false\" aria-controls=\"primary-navigation\">",
-      "      <span class=\"sr-only\">Toggle navigation</span>",
+      "      <span class=\"mo-sr-only\">Toggle navigation</span>",
       "      <span aria-hidden=\"true\">☰</span>",
       "    </button>",
       "    <ul id=\"primary-navigation\" class=\"mo-nav-list\">",
@@ -69,7 +73,7 @@
       "  </nav>",
       "</header>"
     ],
-    "description": "Accessible responsive navigation"
+    "description": "Accessible responsive navigation structure"
   },
   "MedOrbits Hero Section": {
     "prefix": "mo-hero",
@@ -81,7 +85,7 @@
       "    <p>${3:Discover courses, colleges and admission opportunities with MedOrbits.}</p>",
       "    <div class=\"mo-hero-actions\">",
       "      <a class=\"mo-button\" href=\"${4:/courses.html}\">${5:Explore Courses}</a>",
-      "      <a class=\"mo-button mo-button-secondary\" href=\"${6:/contact.html}\">Get Guidance</a>",
+      "      <a class=\"mo-button-secondary\" href=\"${6:/contact.html}\">Get Guidance</a>",
       "    </div>",
       "  </div>",
       "</section>"
@@ -114,12 +118,13 @@
       "    width=\"640\"",
       "    height=\"400\"",
       "    loading=\"lazy\"",
+      "    decoding=\"async\"",
       "  >",
       "  <div class=\"mo-card-content\">",
       "    <p class=\"mo-eyebrow\">${3:MEDICAL COLLEGE}</p>",
       "    <h3>${4:College Name}</h3>",
       "    <p>${5:College description and location}</p>",
-      "    <a href=\"${6:/colleges/college-details.html}\" aria-label=\"View details of ${4:College Name}\">View College Details</a>",
+      "    <a href=\"${6:/colleges/college-details.html}\">View College Details<span class=\"mo-sr-only\">: ${4:College Name}</span></a>",
       "  </div>",
       "</article>"
     ],
@@ -136,22 +141,22 @@
       "    <div><dt>Duration</dt><dd>${4:5.5 years including internship}</dd></div>",
       "    <div><dt>Eligibility</dt><dd>${5:As per applicable regulations}</dd></div>",
       "  </dl>",
-      "  <a href=\"${6:/courses/mbbs.html}\">Explore Course</a>",
+      "  <a href=\"${6:/courses/mbbs.html}\">Explore Course<span class=\"mo-sr-only\">: ${2:MBBS}</span></a>",
       "</article>"
     ],
     "description": "Course information card"
   },
-  "MedOrbits NEET Admission Notice": {
+  "MedOrbits Admission Notice": {
     "prefix": "mo-notice",
     "body": [
       "<aside class=\"mo-notice\" role=\"note\" aria-labelledby=\"notice-title\">",
       "  <h3 id=\"notice-title\">${1:Important Admission Notice}</h3>",
       "  <p>${2:Admission information and official instructions.}</p>",
       "  <p><strong>Source:</strong> <a href=\"${3:https://neet.nta.nic.in/}\" target=\"_blank\" rel=\"noopener noreferrer\">Official notification</a></p>",
-      "  <p><small>Last verified: ${4:YYYY-MM-DD}</small></p>",
+      "  <p><small>Last verified: <time datetime=\"${4:2026-01-01}\">${5:YYYY-MM-DD}</time></small></p>",
       "</aside>"
     ],
-    "description": "Admission notification with source attribution"
+    "description": "Admission notification with source attribution and verification date"
   },
   "MedOrbits Admission Form": {
     "prefix": "mo-admission-form",
@@ -161,15 +166,15 @@
       "    <legend>Student Information</legend>",
       "    <div class=\"mo-form-group\">",
       "      <label for=\"student-name\">Full Name</label>",
-      "      <input id=\"student-name\" name=\"fullName\" type=\"text\" autocomplete=\"name\" required>",
+      "      <input id=\"student-name\" name=\"fullName\" type=\"text\" autocomplete=\"name\" minlength=\"2\" maxlength=\"120\" required>",
       "    </div>",
       "    <div class=\"mo-form-group\">",
       "      <label for=\"student-email\">Email Address</label>",
-      "      <input id=\"student-email\" name=\"email\" type=\"email\" autocomplete=\"email\" required>",
+      "      <input id=\"student-email\" name=\"email\" type=\"email\" autocomplete=\"email\" maxlength=\"254\" required>",
       "    </div>",
       "    <div class=\"mo-form-group\">",
       "      <label for=\"student-phone\">Mobile Number</label>",
-      "      <input id=\"student-phone\" name=\"phone\" type=\"tel\" autocomplete=\"tel\" required>",
+      "      <input id=\"student-phone\" name=\"phone\" type=\"tel\" autocomplete=\"tel\" inputmode=\"tel\" required>",
       "    </div>",
       "    <div class=\"mo-form-group\">",
       "      <label for=\"course\">Preferred Course</label>",
@@ -182,10 +187,10 @@
       "      </select>",
       "    </div>",
       "  </fieldset>",
-      "  <button type=\"submit\">Submit Application</button>",
+      "  <button class=\"mo-button\" type=\"submit\">Submit Application</button>",
       "</form>"
     ],
-    "description": "Accessible medical admission application form"
+    "description": "Accessible student admission form"
   },
   "MedOrbits Search Form": {
     "prefix": "mo-search",
@@ -193,8 +198,8 @@
       "<form class=\"mo-search-form\" action=\"/search.html\" method=\"get\" role=\"search\">",
       "  <label for=\"site-search\">Search MedOrbits</label>",
       "  <div class=\"mo-search-control\">",
-      "    <input id=\"site-search\" type=\"search\" name=\"q\" placeholder=\"Search courses, colleges and admissions...\">",
-      "    <button type=\"submit\">Search</button>",
+      "    <input id=\"site-search\" type=\"search\" name=\"q\" maxlength=\"200\" placeholder=\"Search courses, colleges and admissions...\">",
+      "    <button class=\"mo-button\" type=\"submit\">Search</button>",
       "  </div>",
       "</form>"
     ],
@@ -251,7 +256,7 @@
     ],
     "description": "Accessible website footer"
   },
-  "MedOrbits JSON-LD Organization": {
+  "MedOrbits Organization Structured Data": {
     "prefix": "mo-schema-org",
     "body": [
       "<script type=\"application/ld+json\">",
@@ -287,7 +292,7 @@
       "}",
       "</script>"
     ],
-    "description": "FAQ structured data template; use only for visible FAQ content"
+    "description": "FAQ structured data for matching visible FAQ content"
   },
   "MedOrbits Language Selector": {
     "prefix": "mo-language",
@@ -308,18 +313,18 @@
   "MedOrbits Accessible Dialog": {
     "prefix": "mo-dialog",
     "body": [
-      "<dialog class=\"mo-dialog\" aria-labelledby=\"dialog-title\">",
+      "<dialog class=\"mo-dialog\" aria-labelledby=\"dialog-title\" aria-describedby=\"dialog-description\">",
       "  <div class=\"mo-dialog-content\">",
       "    <h2 id=\"dialog-title\">${1:Confirmation}</h2>",
-      "    <p>${2:Are you sure you want to continue?}</p>",
+      "    <p id=\"dialog-description\">${2:Are you sure you want to continue?}</p>",
       "    <form method=\"dialog\">",
-      "      <button type=\"submit\" value=\"cancel\">Cancel</button>",
-      "      <button type=\"submit\" value=\"confirm\">Confirm</button>",
+      "      <button class=\"mo-button-secondary\" type=\"submit\" value=\"cancel\">Cancel</button>",
+      "      <button class=\"mo-button\" type=\"submit\" value=\"confirm\">Confirm</button>",
       "    </form>",
       "  </div>",
       "</dialog>"
     ],
-    "description": "Native accessible HTML dialog"
+    "description": "Native HTML dialog with accessible labeling"
   },
   "MedOrbits Document Upload": {
     "prefix": "mo-upload",
@@ -330,11 +335,11 @@
       "    id=\"document-upload\"",
       "    type=\"file\"",
       "    name=\"documents\"",
-      "    accept=\"application/pdf\"",
+      "    accept=\"application/pdf,.pdf\"",
       "    multiple",
       "    required",
       "  >",
-      "  <small>Maximum file size and document requirements are specified in the application instructions.</small>",
+      "  <small id=\"document-upload-help\">Upload PDF documents according to the application instructions.</small>",
       "</div>"
     ],
     "description": "PDF document upload control"
@@ -367,11 +372,112 @@
   "MedOrbits Loading State": {
     "prefix": "mo-loading",
     "body": [
-      "<div class=\"mo-loading\" role=\"status\" aria-live=\"polite\">",
+      "<div class=\"mo-loading\" role=\"status\" aria-live=\"polite\" aria-atomic=\"true\">",
       "  <span class=\"mo-loading-indicator\" aria-hidden=\"true\"></span>",
       "  <span>${1:Loading information...}</span>",
       "</div>"
     ],
     "description": "Accessible loading indicator"
+  },
+  "MedOrbits Pagination": {
+    "prefix": "mo-pagination",
+    "body": [
+      "<nav class=\"mo-pagination\" aria-label=\"Pagination\">",
+      "  <a href=\"${1:?page=1}\" rel=\"prev\">Previous</a>",
+      "  <a href=\"${2:?page=2}\" aria-current=\"page\">${3:2}</a>",
+      "  <a href=\"${4:?page=3}\">${5:3}</a>",
+      "  <a href=\"${6:?page=3}\" rel=\"next\">Next</a>",
+      "</nav>"
+    ],
+    "description": "Accessible pagination navigation"
+  },
+  "MedOrbits Contact Information": {
+    "prefix": "mo-contact",
+    "body": [
+      "<address class=\"mo-contact-details\">",
+      "  <p>Email: <a href=\"mailto:${1:contact@medorbits.in}\">${1:contact@medorbits.in}</a></p>",
+      "  <p>Phone: <a href=\"tel:${2:+910000000000}\">${3:+91 00000 00000}</a></p>",
+      "  <p>Address: ${4:Business address}</p>",
+      "</address>"
+    ],
+    "description": "Semantic contact information"
+  },
+  "MedOrbits External Link": {
+    "prefix": "mo-external-link",
+    "body": [
+      "<a href=\"${1:https://example.com}\" target=\"_blank\" rel=\"noopener noreferrer\">",
+      "  ${2:Open external resource}",
+      "  <span class=\"mo-sr-only\"> (opens in a new tab)</span>",
+      "</a>"
+    ],
+    "description": "Safer external link with screen-reader context"
+  },
+  "MedOrbits Error Message": {
+    "prefix": "mo-error",
+    "body": [
+      "<div class=\"mo-alert\" data-status=\"danger\" role=\"alert\">",
+      "  <strong>${1:Something went wrong}</strong>",
+      "  <p>${2:Please review the information and try again.}</p>",
+      "</div>"
+    ],
+    "description": "Accessible error alert"
+  },
+  "MedOrbits Success Message": {
+    "prefix": "mo-success",
+    "body": [
+      "<div class=\"mo-alert\" data-status=\"success\" role=\"status\" aria-live=\"polite\">",
+      "  <strong>${1:Success}</strong>",
+      "  <p>${2:Your request has been processed successfully.}</p>",
+      "</div>"
+    ],
+    "description": "Accessible success notification"
+  },
+  "MedOrbits No Results": {
+    "prefix": "mo-empty",
+    "body": [
+      "<section class=\"mo-empty-state\" aria-labelledby=\"empty-title\">",
+      "  <h2 id=\"empty-title\">${1:No results found}</h2>",
+      "  <p>${2:Try changing your search or filters.}</p>",
+      "  <a class=\"mo-button-secondary\" href=\"${3:/}\">Return to Home</a>",
+      "</section>"
+    ],
+    "description": "Empty state component"
+  },
+  "MedOrbits 404 Page": {
+    "prefix": "mo-404",
+    "body": [
+      "<main class=\"mo-error-page\" id=\"main-content\">",
+      "  <p class=\"mo-eyebrow\">ERROR 404</p>",
+      "  <h1>Page Not Found</h1>",
+      "  <p>${1:The page you are looking for may have moved or no longer exists.}</p>",
+      "  <a class=\"mo-button\" href=\"/\">Return to Home</a>",
+      "</main>"
+    ],
+    "description": "Semantic 404 error page content"
+  },
+  "MedOrbits Responsive Picture": {
+    "prefix": "mo-picture",
+    "body": [
+      "<picture>",
+      "  <source media=\"(max-width: 600px)\" srcset=\"${1:/assets/images/image-mobile.webp}\" type=\"image/webp\">",
+      "  <source srcset=\"${2:/assets/images/image-desktop.webp}\" type=\"image/webp\">",
+      "  <img src=\"${3:/assets/images/image-fallback.jpg}\" alt=\"${4:Descriptive image text}\" width=\"${5:1200}\" height=\"${6:675}\" loading=\"lazy\" decoding=\"async\">",
+      "</picture>"
+    ],
+    "description": "Responsive image with modern format fallback"
+  },
+  "MedOrbits External Script": {
+    "prefix": "mo-script",
+    "body": [
+      "<script src=\"${1:/assets/js/module.js}\" defer></script>"
+    ],
+    "description": "Deferred external JavaScript"
+  },
+  "MedOrbits Preload Font": {
+    "prefix": "mo-preload-font",
+    "body": [
+      "<link rel=\"preload\" href=\"${1:/assets/fonts/font.woff2}\" as=\"font\" type=\"font/woff2\" crossorigin>"
+    ],
+    "description": "Preload a critical local font"
   }
 }

@@ -1,0 +1,370 @@
+{
+  "$schema": "../../../../../schemas/engineering-pg-cutoffs.schema.json",
+  "version": "2.0.0",
+  "metadata": {
+    "dataset_id": "ENGINEERING-PG-CUTOFFS-2026-27",
+    "project": "MedOrbits Global",
+    "category": "engineering",
+    "level": "postgraduate",
+    "academic_year": "2026-27",
+    "status": "current_cycle",
+    "verification_status": "pending",
+    "last_updated": null,
+    "timezone": "Asia/Kolkata",
+    "language": "en",
+    "description": "Official-source-driven postgraduate engineering entrance examination qualifying thresholds, institution admission cutoffs, programme closing ranks and specialization-wise cutoff records for the 2026-27 academic year."
+  },
+  "supported_courses": [
+    "MTECH",
+    "ME",
+    "MS_ENGINEERING",
+    "INTEGRATED_MTECH",
+    "MTECH_RESEARCH",
+    "PG_DIPLOMA_ENGINEERING",
+    "OTHER"
+  ],
+  "entrance_examinations": [
+    "GATE",
+    "CEED",
+    "CUET_PG",
+    "TANCET",
+    "AP_PGECET",
+    "TS_PGECET",
+    "KARNATAKA_PGCET",
+    "WBUT_PGET",
+    "OJEE_PG",
+    "UNIVERSITY_ENTRANCE_EXAM",
+    "INSTITUTIONAL_EXAM",
+    "MERIT_BASED",
+    "OTHER"
+  ],
+  "cutoff_types": [
+    "QUALIFYING_MARKS",
+    "GATE_QUALIFYING_MARKS",
+    "GATE_SCORE",
+    "RAW_MARKS",
+    "NORMALIZED_SCORE",
+    "PERCENTAGE",
+    "PERCENTILE",
+    "RANK",
+    "OPENING_RANK",
+    "CLOSING_RANK",
+    "INSTITUTION_ADMISSION_CUTOFF",
+    "PROGRAMME_ADMISSION_CUTOFF",
+    "SPECIALIZATION_CUTOFF",
+    "CATEGORY_CUTOFF",
+    "ROUND_WISE_CUTOFF",
+    "INTERVIEW_SHORTLIST_CUTOFF",
+    "OTHER"
+  ],
+  "candidate_categories": [
+    "GENERAL",
+    "EWS",
+    "OBC_NCL",
+    "SC",
+    "ST",
+    "PWD",
+    "STATE_CATEGORY",
+    "INSTITUTIONAL_CATEGORY",
+    "SPONSORED",
+    "INTERNATIONAL",
+    "OTHER"
+  ],
+  "quota_types": [
+    "ALL_INDIA",
+    "HOME_STATE",
+    "OTHER_STATE",
+    "STATE_QUOTA",
+    "INSTITUTIONAL",
+    "GENERAL",
+    "EWS",
+    "OBC_NCL",
+    "SC",
+    "ST",
+    "PWD",
+    "SPONSORED",
+    "PART_TIME",
+    "INTERNATIONAL",
+    "OTHER"
+  ],
+  "supported_specializations": [
+    "COMPUTER_SCIENCE_AND_ENGINEERING",
+    "INFORMATION_TECHNOLOGY",
+    "ARTIFICIAL_INTELLIGENCE",
+    "MACHINE_LEARNING",
+    "DATA_SCIENCE",
+    "CYBER_SECURITY",
+    "ELECTRONICS_AND_COMMUNICATION",
+    "VLSI_DESIGN",
+    "ELECTRICAL_ENGINEERING",
+    "POWER_SYSTEMS",
+    "CONTROL_SYSTEMS",
+    "MECHANICAL_ENGINEERING",
+    "THERMAL_ENGINEERING",
+    "MANUFACTURING_ENGINEERING",
+    "CIVIL_ENGINEERING",
+    "STRUCTURAL_ENGINEERING",
+    "GEOTECHNICAL_ENGINEERING",
+    "TRANSPORTATION_ENGINEERING",
+    "ENVIRONMENTAL_ENGINEERING",
+    "CHEMICAL_ENGINEERING",
+    "BIOENGINEERING",
+    "BIOTECHNOLOGY",
+    "AEROSPACE_ENGINEERING",
+    "INSTRUMENTATION_ENGINEERING",
+    "MATERIALS_ENGINEERING",
+    "INDUSTRIAL_ENGINEERING",
+    "OTHER"
+  ],
+  "examination_cutoffs": {
+    "GATE": {
+      "description": "GATE examination qualifying marks and score information.",
+      "cutoff_authority": "GATE_ORGANISING_INSTITUTE",
+      "cutoff_units": [
+        "MARKS",
+        "SCORE"
+      ],
+      "paper_wise_cutoffs": [],
+      "category_wise_cutoffs": [],
+      "source_urls": [
+        "https://gate2026.iitg.ac.in"
+      ],
+      "verification_status": "pending",
+      "notes": [
+        "GATE qualifying marks are examination qualification thresholds, not institution admission cutoffs.",
+        "GATE scores and raw marks must be stored separately.",
+        "Paper-specific qualifying thresholds must not be combined."
+      ]
+    },
+    "CEED": {
+      "description": "CEED examination cutoff and admission shortlisting information where applicable.",
+      "cutoff_authority": "CEED_ORGANISING_INSTITUTE",
+      "cutoff_units": [
+        "MARKS",
+        "SCORE",
+        "RANK",
+        "PERCENTILE"
+      ],
+      "cutoff_records": [],
+      "source_urls": [],
+      "verification_status": "pending"
+    },
+    "CUET_PG": {
+      "description": "CUET PG examination score and programme-specific admission thresholds.",
+      "cutoff_authority": "NTA",
+      "cutoff_units": [
+        "MARKS",
+        "PERCENTILE",
+        "RANK"
+      ],
+      "cutoff_records": [],
+      "source_urls": [
+        "https://exams.nta.ac.in/CUET-PG/"
+      ],
+      "verification_status": "pending"
+    },
+    "STATE_ENTRANCE_EXAMINATIONS": {
+      "description": "State-level postgraduate engineering entrance examination cutoffs.",
+      "cutoff_authority": "STATE_AUTHORITIES",
+      "cutoff_units": [
+        "MARKS",
+        "PERCENTILE",
+        "RANK"
+      ],
+      "cutoff_records": [],
+      "source_urls": [],
+      "verification_status": "pending"
+    },
+    "INSTITUTIONAL_EXAMINATIONS": {
+      "description": "University and institution-specific entrance examination cutoffs.",
+      "cutoff_authority": "INSTITUTIONS",
+      "cutoff_units": [
+        "MARKS",
+        "SCORE",
+        "PERCENTILE",
+        "RANK"
+      ],
+      "cutoff_records": [],
+      "source_urls": [],
+      "verification_status": "pending"
+    }
+  },
+  "cutoff_records": [],
+  "institution_wise_cutoffs": [],
+  "specialization_wise_cutoffs": [],
+  "category_wise_cutoffs": [],
+  "round_wise_cutoffs": [],
+  "cutoff_record_schema": {
+    "required_fields": [
+      "cutoff_id",
+      "academic_year",
+      "institution_id",
+      "course",
+      "specialization",
+      "entrance_examination",
+      "cutoff_type",
+      "cutoff_value",
+      "cutoff_unit",
+      "source",
+      "verification_status"
+    ],
+    "fields": {
+      "cutoff_id": null,
+      "academic_year": "2026-27",
+      "institution_id": null,
+      "institution_name": null,
+      "institution_type": null,
+      "state": null,
+      "course": null,
+      "specialization": null,
+      "department": null,
+      "entrance_examination": null,
+      "examination_paper": null,
+      "examination_year": 2026,
+      "cutoff_type": null,
+      "cutoff_value": null,
+      "cutoff_unit": null,
+      "candidate_category": null,
+      "quota": null,
+      "gender_category": null,
+      "admission_mode": null,
+      "counselling_authority": null,
+      "counselling_round": null,
+      "opening_rank": null,
+      "closing_rank": null,
+      "qualifying_marks": null,
+      "normalized_score": null,
+      "percentile": null,
+      "minimum_percentage": null,
+      "maximum_score": null,
+      "shortlisting_status": null,
+      "publication_date": null,
+      "source": {
+        "authority": null,
+        "title": null,
+        "url": null,
+        "publication_date": null,
+        "page_number": null,
+        "document_checksum": null
+      },
+      "verification_status": "pending",
+      "notes": []
+    }
+  },
+  "cutoff_interpretation": {
+    "qualifying_cutoff": {
+      "description": "Minimum examination performance required to qualify an entrance examination.",
+      "is_admission_guarantee": false,
+      "authority": "EXAMINATION_AUTHORITY"
+    },
+    "admission_cutoff": {
+      "description": "Institution, programme, specialization, category and round-specific threshold observed during admission selection or allotment.",
+      "is_admission_guarantee": false,
+      "authority": "ADMISSION_AUTHORITY"
+    },
+    "opening_rank": {
+      "description": "Best rank at which a seat or admission offer was recorded under a defined counselling context."
+    },
+    "closing_rank": {
+      "description": "Last rank at which a seat or admission offer was recorded under a defined counselling context."
+    },
+    "gate_score": {
+      "description": "GATE score must be distinguished from raw examination marks and qualifying marks."
+    },
+    "percentile": {
+      "description": "Percentile must not be treated as percentage or raw marks."
+    }
+  },
+  "comparison_rules": {
+    "comparison_dimensions": [
+      "academic_year",
+      "entrance_examination",
+      "examination_paper",
+      "institution",
+      "course",
+      "specialization",
+      "candidate_category",
+      "quota",
+      "counselling_round",
+      "cutoff_type",
+      "cutoff_unit"
+    ],
+    "allow_cross_year_comparison": false,
+    "allow_cross_exam_comparison": false,
+    "allow_cross_specialization_comparison": false,
+    "allow_cross_category_comparison": false,
+    "allow_cross_quota_comparison": false,
+    "allow_cross_round_comparison": false,
+    "allow_mixed_cutoff_units": false,
+    "allow_qualifying_vs_admission_comparison": false,
+    "require_source_attribution": true
+  },
+  "official_sources": [
+    {
+      "source_id": "SRC-GATE-2026",
+      "authority": "GATE_ORGANISING_INSTITUTE",
+      "title": "GATE 2026 Official Portal",
+      "url": "https://gate2026.iitg.ac.in",
+      "source_type": "official_examination_source"
+    },
+    {
+      "source_id": "SRC-CCMT",
+      "authority": "CCMT",
+      "title": "CCMT Admissions Portal",
+      "url": "https://ccmt.admissions.nic.in",
+      "source_type": "official_admission_cutoff_source"
+    },
+    {
+      "source_id": "SRC-COAP",
+      "authority": "COAP",
+      "title": "Common Offer Acceptance Portal",
+      "url": "https://coap.iisc.ac.in",
+      "source_type": "official_offer_acceptance_source"
+    },
+    {
+      "source_id": "SRC-NTA",
+      "authority": "NTA",
+      "title": "National Testing Agency",
+      "url": "https://nta.ac.in",
+      "source_type": "official_examination_source"
+    },
+    {
+      "source_id": "SRC-AICTE",
+      "authority": "AICTE",
+      "title": "All India Council for Technical Education",
+      "url": "https://www.aicte-india.org",
+      "source_type": "official_regulatory_source"
+    }
+  ],
+  "data_quality": {
+    "historical_data": false,
+    "verification_status": "pending",
+    "last_verified_at": null,
+    "official_source_required": true,
+    "source_document_required": true,
+    "cutoff_unit_validation_required": true,
+    "examination_paper_validation_required": true,
+    "institution_and_specialization_verification_required": true,
+    "category_and_quota_verification_required": true,
+    "round_wise_verification_required": true,
+    "unverified_records_publishable": false,
+    "review_notes": [
+      "No unverified numerical cutoff values are included.",
+      "GATE qualifying marks must be sourced from the official examination authority.",
+      "CCMT closing ranks must be tied to the applicable programme, institution, category, quota and round.",
+      "COAP offers must not be treated as a universal seat-allotment ranking system.",
+      "IIT and IISc admission processes may differ from CCMT participating-institution processes.",
+      "State and institutional cutoffs must be attributed to their respective admission authorities.",
+      "Do not infer 2026-27 cutoffs from previous admission cycles.",
+      "Do not mix GATE marks, GATE score, percentile and rank.",
+      "Do not publish a cutoff without its official source and verification status."
+    ]
+  },
+  "sources": [],
+  "integrity": {
+    "checksum_algorithm": "SHA-256",
+    "checksum": null,
+    "revision": 1,
+    "previous_revision": null
+  }
+}

@@ -1,11 +1,11 @@
 {
   "$schema": "./agent.config.schema.json",
-  "schema_version": "1.0.0",
-  "config_version": "1.0.0",
+  "schema_version": "2.0.0",
+  "config_version": "2.0.0",
   "application": {
     "name": "medorbits-local-agent",
     "display_name": "MedOrbits Local Agent",
-    "version": "1.0.0",
+    "version": "2.0.0",
     "description": "Local automation, diagnostics, monitoring and operational support agent for MedOrbits Global.",
     "environment": "development",
     "mode": "local",
@@ -27,6 +27,14 @@
       "max_restarts": 3,
       "restart_window_ms": 300000,
       "restart_delay_ms": 5000
+    },
+    "process_identity": {
+      "generate_instance_id": true,
+      "record_hostname": true,
+      "record_process_id": true,
+      "exclusive_lock_required": true,
+      "verify_lock_ownership": true,
+      "stale_lock_recovery": "manual"
     }
   },
   "paths": {
@@ -37,7 +45,9 @@
     "cache": ".medorbits-local-agent/cache",
     "state": ".medorbits-local-agent/state",
     "backups": ".medorbits-local-agent/backups",
-    "temp": ".medorbits-local-agent/temp"
+    "temp": ".medorbits-local-agent/temp",
+    "runtime": ".medorbits-local-agent/runtime",
+    "log_archive": ".medorbits-local-agent/logs/archive"
   },
   "logging": {
     "enabled": true,
@@ -45,6 +55,16 @@
     "encoding": "utf-8",
     "timestamp_timezone": "UTC",
     "minimum_level": "INFO",
+    "structured_fields": {
+      "timestamp": true,
+      "level": true,
+      "event": true,
+      "component": true,
+      "service": true,
+      "version": true,
+      "instance_id": true,
+      "pid": true
+    },
     "console": {
       "enabled": true,
       "minimum_level": "INFO",
@@ -70,19 +90,36 @@
         "enabled": true,
         "filename": "audit.log.jsonl",
         "level": "INFO"
+      },
+      "security": {
+        "enabled": true,
+        "filename": "security.log.jsonl",
+        "level": "INFO"
+      },
+      "runtime": {
+        "enabled": true,
+        "filename": "runtime.log.jsonl",
+        "level": "INFO"
       }
     },
     "rotation": {
       "enabled": true,
       "max_file_size_bytes": 10485760,
       "max_files": 10,
-      "compress_rotated_files": true
+      "compress_rotated_files": true,
+      "archive_directory": ".medorbits-local-agent/logs/archive",
+      "atomic_rotation": true,
+      "preserve_active_file": true
     },
     "retention": {
       "startup_days": 14,
       "error_days": 30,
       "activity_days": 14,
-      "audit_days": 90
+      "audit_days": 90,
+      "security_days": 90,
+      "runtime_days": 14,
+      "archive_days": 90,
+      "automatic_cleanup": false
     },
     "redaction": {
       "enabled": true,
@@ -97,14 +134,32 @@
         "authorization",
         "cookie",
         "private_key",
-        "client_secret"
+        "client_secret",
+        "credential",
+        "session_token",
+        "database_url",
+        "connection_string",
+        "otp",
+        "card_number",
+        "cvv"
       ],
       "redact_patterns": [
         "Bearer tokens",
         "private key material",
-        "credential strings"
+        "credential strings",
+        "connection credentials",
+        "sensitive URL query parameters"
       ],
-      "replacement": "[REDACTED]"
+      "replacement": "[REDACTED]",
+      "redact_nested_objects": true,
+      "redact_arrays": true,
+      "never_log_environment_values": true
+    },
+    "failure_handling": {
+      "on_write_error": "stderr",
+      "on_rotation_error": "continue_with_warning",
+      "prevent_recursive_logging": true,
+      "never_log_secret_values": true
     }
   },
   "reports": {
@@ -114,8 +169,8 @@
     "output_directory": ".medorbits-local-agent/reports",
     "atomic_write": true,
     "validate_before_write": true,
-    "generate_on_startup": true,
-    "generate_on_shutdown": true,
+    "generate_on_startup": false,
+    "generate_on_shutdown": false,
     "report_types": {
       "startup": true,
       "activity": true,
@@ -132,7 +187,14 @@
     "redaction": {
       "enabled": true,
       "include_stack_traces": false,
-      "include_sensitive_metadata": false
+      "include_sensitive_metadata": false,
+      "include_environment_values": false,
+      "include_request_payloads": false
+    },
+    "integrity": {
+      "enabled": true,
+      "algorithm": "sha256",
+      "verify_after_write": true
     }
   },
   "security": {
@@ -144,19 +206,25 @@
       "source": "environment",
       "allow_plaintext_secrets": false,
       "allow_secrets_in_logs": false,
-      "allow_secrets_in_reports": false
+      "allow_secrets_in_reports": false,
+      "allow_secrets_in_state": false,
+      "allow_secrets_in_cache": false
     },
     "filesystem": {
       "restrict_to_agent_root": true,
       "reject_path_traversal": true,
       "reject_symbolic_link_escape": true,
-      "restrict_sensitive_file_access": true
+      "reject_unexpected_file_types": true,
+      "restrict_sensitive_file_access": true,
+      "file_mode": "0600",
+      "directory_mode": "0700"
     },
     "network": {
       "allow_insecure_http": false,
       "verify_tls_certificates": true,
       "allow_private_network_access": false,
-      "allow_arbitrary_outbound_hosts": false
+      "allow_arbitrary_outbound_hosts": false,
+      "bind_localhost_only": true
     },
     "audit": {
       "enabled": true,
@@ -164,7 +232,14 @@
       "log_authorization": true,
       "log_configuration_changes": true,
       "log_file_access": true,
-      "require_event_timestamp": true
+      "require_event_timestamp": true,
+      "append_only": true,
+      "redact_sensitive_fields": true
+    },
+    "integrity": {
+      "verify_configuration_hash": false,
+      "verify_runtime_files": true,
+      "algorithm": "sha256"
     }
   },
   "health": {
@@ -180,8 +255,11 @@
       "logging": true,
       "configuration": true,
       "dependencies": true,
-      "network": true,
-      "services": true
+      "network": false,
+      "services": true,
+      "lock_ownership": true,
+      "pid_consistency": true,
+      "cache": true
     },
     "thresholds": {
       "memory_warning_percent": 80,
@@ -192,6 +270,11 @@
       "cpu_critical_percent": 95,
       "event_loop_warning_ms": 100,
       "event_loop_critical_ms": 500
+    },
+    "failure_handling": {
+      "critical_check_failure": "mark_unhealthy",
+      "warning_check_failure": "record_warning",
+      "restart_on_health_failure": false
     }
   },
   "diagnostics": {
@@ -200,11 +283,13 @@
     "collect_system_information": true,
     "collect_dependency_information": true,
     "collect_filesystem_information": true,
-    "collect_network_information": true,
+    "collect_network_information": false,
     "collect_process_metrics": true,
     "include_environment_values": false,
     "include_secret_values": false,
-    "report_filename": "diagnostics-report.json"
+    "report_filename": "diagnostics-report.json",
+    "maximum_report_size_bytes": 5242880,
+    "redact_sensitive_paths": true
   },
   "activity": {
     "enabled": true,
@@ -214,7 +299,9 @@
     "track_service_operations": true,
     "track_execution_duration": true,
     "include_request_bodies": false,
-    "include_response_bodies": false
+    "include_response_bodies": false,
+    "include_file_contents": false,
+    "maximum_event_size_bytes": 16384
   },
   "error_handling": {
     "enabled": true,
@@ -226,7 +313,9 @@
     "maximum_retry_delay_ms": 10000,
     "retry_backoff_multiplier": 2,
     "retry_only_transient_errors": true,
-    "report_filename": "error-report.json"
+    "report_filename": "error-report.json",
+    "fail_fast_on_configuration_error": true,
+    "preserve_original_error_code": true
   },
   "tasks": {
     "enabled": true,
@@ -234,21 +323,38 @@
     "default_timeout_ms": 300000,
     "allow_background_tasks": false,
     "persist_task_state": true,
-    "stop_on_shutdown": true
+    "stop_on_shutdown": true,
+    "require_task_authorization": true,
+    "maximum_queue_size": 100,
+    "reject_duplicate_task_ids": true,
+    "task_retry": {
+      "enabled": false,
+      "max_attempts": 2,
+      "retry_only_transient_errors": true
+    }
   },
   "cache": {
     "enabled": true,
+    "config_file": ".medorbits-local-agent/cache/cache.config.json",
     "directory": ".medorbits-local-agent/cache",
     "max_size_bytes": 104857600,
     "default_ttl_seconds": 3600,
-    "cleanup_interval_ms": 3600000
+    "cleanup_interval_ms": 3600000,
+    "fail_open": true,
+    "never_store_secrets": true,
+    "cache_failure_must_not_block_agent": true
   },
   "state": {
     "enabled": true,
     "directory": ".medorbits-local-agent/state",
     "persist_session": true,
     "atomic_write": true,
-    "backup_before_update": true
+    "backup_before_update": true,
+    "validate_before_read": true,
+    "validate_before_write": true,
+    "restrict_permissions": true,
+    "encrypt_sensitive_state": false,
+    "allow_secret_storage": false
   },
   "backup": {
     "enabled": false,
@@ -259,10 +365,15 @@
     "include_logs": false,
     "include_reports": false,
     "include_cache": false,
-    "include_secrets": false
+    "include_secrets": false,
+    "require_explicit_authorization": true,
+    "verify_after_creation": true,
+    "integrity_algorithm": "sha256"
   },
   "network": {
     "enabled": false,
+    "bind_host": "127.0.0.1",
+    "port": 4317,
     "connect_timeout_ms": 10000,
     "request_timeout_ms": 30000,
     "max_retries": 2,
@@ -271,6 +382,16 @@
     "proxy": {
       "enabled": false,
       "url_env": "HTTPS_PROXY"
+    },
+    "cors": {
+      "enabled": false,
+      "allowed_origins": [],
+      "allow_credentials": false
+    },
+    "rate_limit": {
+      "enabled": true,
+      "window_ms": 60000,
+      "max_requests": 120
     }
   },
   "integrations": {
@@ -282,13 +403,17 @@
       },
       "allow_repository_writes": false,
       "allow_direct_push_to_main": false,
-      "require_explicit_authorization": true
+      "require_explicit_authorization": true,
+      "allow_branch_creation": false,
+      "allow_pull_request_creation": false
     },
     "medorbits_api": {
       "enabled": false,
       "base_url_env": "MEDORBITS_API_BASE_URL",
       "api_key_env": "MEDORBITS_API_KEY",
-      "require_tls": true
+      "require_tls": true,
+      "allow_write_requests": false,
+      "require_explicit_authorization": true
     }
   },
   "automation": {
@@ -299,7 +424,10 @@
     "allow_file_deletion": false,
     "allow_git_commit": false,
     "allow_git_push": false,
-    "allow_deployment": false
+    "allow_deployment": false,
+    "allow_process_execution": false,
+    "allow_package_installation": false,
+    "allow_configuration_changes": false
   },
   "shutdown": {
     "enabled": true,
@@ -308,17 +436,23 @@
     "persist_state": true,
     "close_connections": true,
     "wait_for_active_tasks": true,
-    "timeout_ms": 30000
+    "timeout_ms": 30000,
+    "release_runtime_lock": true,
+    "remove_pid_file_after_ownership_check": true,
+    "cancel_background_operations": true
   },
   "observability": {
     "metrics": {
       "enabled": true,
       "exporter": "none",
-      "interval_ms": 60000
+      "interval_ms": 60000,
+      "include_sensitive_labels": false
     },
     "tracing": {
       "enabled": false,
-      "sampling_rate": 0.1
+      "sampling_rate": 0.1,
+      "capture_request_bodies": false,
+      "capture_response_bodies": false
     },
     "alerts": {
       "enabled": false,
@@ -329,12 +463,15 @@
     "experimental_features": false,
     "remote_control": false,
     "self_update": false,
-    "automatic_deployment": false
+    "automatic_deployment": false,
+    "distributed_execution": false,
+    "automatic_lock_recovery": false,
+    "automatic_backup_cleanup": false
   },
   "metadata": {
     "owner": "MedOrbits Global",
     "maintained_by": "MedOrbits Engineering",
     "classification": "internal",
-    "last_reviewed": "2026-12-15"
+    "last_reviewed": "2026-12-21"
   }
 }

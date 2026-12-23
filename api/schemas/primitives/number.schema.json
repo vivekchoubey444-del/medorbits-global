@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://medorbits.in/schemas/primitives/number.schema.json",
+  "title": "MedOrbits Number",
+  "description": "Reusable numeric data type for MedOrbits API requests, responses, application records, educational information, admission data, financial records and shared data contracts.",
+  "oneOf": [
+    {
+      "title": "Integer",
+      "type": "integer"
+    },
+    {
+      "title": "Decimal",
+      "type": "number"
+    }
+  ],
+  "examples": [
+    0,
+    1,
+    10,
+    99.5,
+    100.25,
+    -10
+  ],
+  "x-medorbits": {
+    "schemaVersion": "1.0.0",
+    "category": "primitive",
+    "dataType": "number",
+    "supportedTypes": [
+      "integer",
+      "number"
+    ],
+    "nullable": false,
+    "coercion": "disabled",
+    "nonFiniteValues": "rejected",
+    "precisionPolicy": {
+      "generalNumbers": "Defined by the consuming schema.",
+      "financialValues": "Use an approved decimal or integer minor-unit representation.",
+      "floatingPoint": "Avoid floating-point arithmetic for financial calculations."
+    },
+    "constraints": {
+      "minimum": "Defined by the consuming schema.",
+      "maximum": "Defined by the consuming schema.",
+      "multipleOf": "Defined by the consuming schema."
+    },
+    "owner": "Backend Engineering",
+    "status": "draft"
+  }
+}

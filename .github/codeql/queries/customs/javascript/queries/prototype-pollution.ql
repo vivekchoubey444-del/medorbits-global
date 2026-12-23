@@ -1,86 +1,85 @@
 /**
  * ============================================================================
  * MEDORBITS GLOBAL | CODEQL JAVASCRIPT PROTOTYPE POLLUTION DETECTION
- * File: /.github/codeql/queries/customs/javascript/queries/prototype-pollution.ql
- * Version: 2.0.0
+ * ============================================================================
+ * File: .github/codeql/queries/customs/javascript/queries/prototype-pollution.ql
+ * Version: 2.1.0
+ * Project version: 3.2.3
+ * Policy: MO-CODEQL-JAVASCRIPT-001
  *
  * Query: medorbits/javascript-prototype-pollution
  * Language: JavaScript / TypeScript
- * Kind: problem
+ * Kind: path-problem
  * Severity: error
- * Precision: medium
+ * Security severity: 6.1
+ * Precision: high
  *
  * PURPOSE
- *   Detect potentially unsafe writes to JavaScript object properties that
- *   may enable prototype pollution.
+ *   Detect untrusted objects flowing into potentially vulnerable deep-merge
+ *   operations that may modify JavaScript object prototypes.
  *
- * DETECTION TARGETS
- *   - __proto__ property writes.
- *   - constructor and prototype property writes.
- *   - Computed property writes using prototype-sensitive keys.
- *   - Dynamic property writes that may require manual security review.
+ * DETECTION
+ *   Uses the standard CodeQL prototype-pollution taint-tracking model.
+ *
+ * SECURITY COVERAGE
+ *   - User-controlled objects reaching vulnerable deep-extend operations.
+ *   - Prototype-polluting merge patterns modeled by CodeQL.
+ *   - Relevant sources, sinks and sanitizers supported by the library.
  *
  * LIMITATIONS
- *   - A dangerous property name does not alone prove exploitable pollution.
- *   - This query does not establish whether a dynamic key is attacker-controlled.
- *   - Full source-to-sink analysis requires data-flow modeling.
+ *   - Does not independently detect every prototype-polluting assignment.
+ *   - Custom merge utilities may require additional modeling.
+ *   - Computed-property assignment vulnerabilities require separate analysis.
  *
- * SECURITY
- *   - Reject dangerous property names in untrusted input.
- *   - Use Object.create(null) for dictionary-like objects where appropriate.
- *   - Avoid unsafe recursive merge and object assignment utilities.
- *   - Validate object keys against explicit allowlists.
+ * SECURITY REQUIREMENTS
+ *   - Reject dangerous property names such as __proto__ and constructor.
+ *   - Avoid unsafe recursive object merging.
+ *   - Prefer Map for untrusted keys.
+ *   - Consider Object.create(null) for dictionary objects.
+ *   - Keep dependencies patched.
  * ============================================================================
  */
 
 /**
- * @id medorbits/javascript-prototype-pollution
- * @kind problem
+ * @name Prototype-polluting merge call
+ * @description User-controlled objects flowing into vulnerable deep-merge
+ *              operations may allow modification of object prototypes.
+ * @kind path-problem
  * @problem.severity error
- * @precision medium
+ * @security-severity 6.1
+ * @precision high
+ * @id medorbits/javascript-prototype-pollution
  * @tags security
+ *       external/cwe/cwe-078
+ *       external/cwe/cwe-079
+ *       external/cwe/cwe-094
+ *       external/cwe/cwe-400
+ *       external/cwe/cwe-471
+ *       external/cwe/cwe-915
  */
 
 import javascript
+import semmle.javascript.security.dataflow.PrototypePollutionQuery
 
 /**
- * Identifies statically known prototype-sensitive property names.
+ * Standard CodeQL prototype-pollution path graph.
  */
-predicate isDangerousPropertyName(string name) {
-  name = "__proto__"
-  or name = "prototype"
-  or name = "constructor"
-}
+import PrototypePollutionFlow::PathGraph
 
 /**
- * Identifies direct writes to prototype-sensitive properties.
+ * Report untrusted objects reaching vulnerable deep-merge operations.
  */
-predicate isDangerousPropertyWrite(PropWrite write) {
-  isDangerousPropertyName(write.getPropertyName())
-}
-
-/**
- * Identifies writes through computed property expressions whose
- * property name is statically represented as a dangerous string.
- */
-predicate isComputedDangerousPropertyWrite(PropWrite write) {
-  exists(StringLiteral key |
-    write.getPropertyNameExpr() = key and
-    isDangerousPropertyName(key.getValue())
-  )
-}
-
-/**
- * Identifies direct writes to prototype-sensitive properties.
- */
-predicate isPrototypeManipulationWrite(PropWrite write) {
-  isDangerousPropertyWrite(write)
-  or isComputedDangerousPropertyWrite(write)
-}
-
-from PropWrite write
-where isPrototypeManipulationWrite(write)
-select write,
-  "This property write targets a prototype-sensitive key. Validate the "
-  + "property name and reject prototype-manipulation keys from untrusted "
-  + "input. Confirm whether the operation can modify an object's prototype."
+from
+  PrototypePollutionFlow::PathNode source,
+  PrototypePollutionFlow::PathNode sink
+where
+  PrototypePollutionFlow::flowPath(source, sink)
+select
+  sink.getNode(),
+  source,
+  sink,
+  "Potential prototype pollution: an untrusted object reaches a "
+  + "vulnerable deep-merge operation. Use a safe merge implementation "
+  + "and reject dangerous property names such as __proto__ and constructor.",
+  source.getNode(),
+  "user-controlled object"

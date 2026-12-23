@@ -1,455 +1,489 @@
 {
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "manifestId": "MO-DATA-MANIFEST-001",
-  "manifestVersion": "1.0.0",
-  "manifestType": "data_registry",
-  "name": "medorbits-data",
+  "$schema": "./schemas/manifest.schema.json",
   "version": "3.2.2",
-  "description": "MedOrbits Global centralized educational, medical admission, counselling, institutional, financial, reference and historical data registry.",
-  "package": {
-    "name": "medorbits-data",
-    "version": "3.2.2",
-    "private": true,
-    "license": "MIT",
-    "engines": {
-      "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
-      "npm": ">=10.9.0"
-    },
-    "packageManager": "npm",
-    "packageManagerVersion": "10.9.0",
-    "description": "MedOrbits Global centralized educational, medical admission, counselling, institutional, financial, reference and historical data registry.",
-    "type": "module"
+  "manifest_id": "MO-GLOBAL-DATA-MANIFEST-001",
+  "policy_id": "MO-DATA-PACKAGE-001",
+  "project": "MedOrbits Global",
+  "domain": "https://medorbits.in",
+  "name": "MedOrbits Centralized Data Registry",
+  "description": "Central manifest governing MedOrbits Global educational, medical admission, counselling, institutional, financial, reference, source and historical datasets.",
+  "status": "active",
+  "data_format": "JSON",
+  "schema_standard": "JSON Schema Draft 2020-12",
+  "database": {
+    "canonical": "PostgreSQL",
+    "data_file_format": "JSON",
+    "database_credentials_in_data_files": false
   },
-  "platform": {
-    "name": "MedOrbits Global",
-    "website": "https://medorbits.in/",
-    "owner": "MedOrbits Global",
-    "maintainer": "MedOrbits Global Engineering",
-    "classification": "internal_data_registry",
-    "defaultLanguage": "en",
-    "supportedLanguages": [
-      "en",
-      "hi",
-      "bn",
-      "as",
-      "ne",
-      "mr",
-      "gu",
-      "pa",
-      "ur",
-      "or",
-      "ps",
-      "fa",
-      "fr",
-      "de",
-      "es",
-      "zh",
-      "ar",
-      "ru",
-      "ka",
-      "kk",
-      "uz",
-      "ky"
+  "academic_year": {
+    "current": "2026-27",
+    "previous": "2025-26",
+    "timezone": "Asia/Kolkata",
+    "supported_years": [
+      {
+        "year": "2026-27",
+        "status": "current_cycle",
+        "is_current": true,
+        "directory": "2026-27"
+      },
+      {
+        "year": "2025-26",
+        "status": "historical",
+        "is_current": false,
+        "directory": "2025-26"
+      }
     ],
-    "defaultTimezone": "Asia/Kolkata",
-    "defaultCurrency": "INR"
+    "preserve_historical_records": true,
+    "allow_cross_year_overwrite": false
   },
   "registry": {
-    "root": "/data/",
-    "manifest": "/data/manifest.json",
-    "format": "json",
-    "encoding": "UTF-8",
-    "schemaStandard": "JSON Schema Draft 2020-12",
-    "schemaRegistry": "/data/schemas/manifest.json",
-    "referenceRegistry": "/data/reference/",
-    "sourceRegistry": "/data/sources/",
-    "archiveRegistry": "/data/archive/",
-    "academicYearFormat": "YYYY-YYYY",
-    "directoryAcademicYearFormat": "YYYY-YY",
-    "historicalDataPolicy": "immutable_with_versioned_revisions"
+    "root": "data",
+    "manifest": "data/manifest.json",
+    "package": "data/package.json",
+    "schema_registry": "data/schemas/manifest.json",
+    "current_registries": {
+      "education": "data/education/current.json",
+      "admissions": "data/admissions/current.json",
+      "fees": "data/fees/current.json"
+    },
+    "directories": {
+      "schemas": "data/schemas",
+      "reference": "data/reference",
+      "sources": "data/sources",
+      "education": "data/education",
+      "admissions": "data/admissions",
+      "fees": "data/fees",
+      "archive": "data/archive",
+      "scripts": "data/scripts"
+    }
   },
-  "directoryRegistry": [
+  "modules": [
     {
-      "directoryId": "data-schemas",
-      "path": "/data/schemas/",
-      "name": "JSON Schema Registry",
-      "description": "Shared and domain-specific JSON Schema definitions.",
-      "category": "schemas",
-      "manifest": "manifest.json",
+      "id": "education",
+      "name": "Education Data Registry",
+      "description": "Academic programme information, eligibility, examinations, cutoffs, counselling, important dates, official notifications and seat matrices.",
+      "root": "data/education",
+      "current_registry": "data/education/current.json",
       "required": true,
-      "status": "registered"
+      "status": "active"
     },
     {
-      "directoryId": "data-reference",
-      "path": "/data/reference/",
-      "name": "Reference Data",
-      "description": "Centralized status codes, regulatory authorities, document types, reservation categories and other reference vocabularies.",
-      "category": "reference",
+      "id": "admissions",
+      "name": "Admissions Data Registry",
+      "description": "Admission processes, application information, institutional admission routes, admission requirements and related records.",
+      "root": "data/admissions",
+      "current_registry": "data/admissions/current.json",
       "required": true,
-      "status": "registered"
+      "status": "active"
     },
     {
-      "directoryId": "data-sources",
-      "path": "/data/sources/",
-      "name": "Source and Provenance Registry",
-      "description": "Official source registry, verification status, provenance and update history.",
-      "category": "sources",
+      "id": "fees",
+      "name": "Financial Data Registry",
+      "description": "Counselling fees, financial cutoffs, financial eligibility, payment deadlines, official financial notifications and financial seat-category structures.",
+      "root": "data/fees",
+      "current_registry": "data/fees/current.json",
       "required": true,
-      "status": "registered"
+      "status": "active"
     },
     {
-      "directoryId": "data-education",
-      "path": "/data/education/",
-      "name": "Education Datasets",
-      "description": "Education levels, courses, academic structures and medical education datasets.",
-      "category": "education",
+      "id": "reference",
+      "name": "Reference Data Registry",
+      "description": "Reusable controlled vocabularies, identifiers, classifications, geographic references and shared data dictionaries.",
+      "root": "data/reference",
       "required": true,
-      "status": "registered"
+      "status": "active"
     },
     {
-      "directoryId": "data-admissions",
-      "path": "/data/admissions/",
-      "name": "Admission Datasets",
-      "description": "Current and historical admission information.",
-      "category": "admissions",
+      "id": "sources",
+      "name": "Source Registry",
+      "description": "Official source references, source metadata, document identifiers, provenance and verification records.",
+      "root": "data/sources",
       "required": true,
-      "status": "registered"
+      "status": "active"
     },
     {
-      "directoryId": "data-fees",
-      "path": "/data/fees/",
-      "name": "Fee Datasets",
-      "description": "Institutional fees, counselling charges, scholarships and financial information.",
-      "category": "finance",
-      "required": true,
-      "status": "registered"
-    },
-    {
-      "directoryId": "data-archive",
-      "path": "/data/archive/",
+      "id": "archive",
       "name": "Historical Data Archive",
-      "description": "Versioned historical datasets, archive indexes and integrity records.",
-      "category": "archive",
+      "description": "Preserved historical datasets, superseded records, previous academic-year information and archival references.",
+      "root": "data/archive",
       "required": true,
-      "status": "registered"
-    },
-    {
-      "directoryId": "data-education-medical-ug",
-      "path": "/data/education/medical/ug/",
-      "name": "Undergraduate Medical Education",
-      "description": "NEET UG and other undergraduate medical admission datasets.",
-      "category": "medical_education",
-      "required": true,
-      "status": "registered"
+      "status": "active"
     }
   ],
-  "datasets": [
-    {
-      "datasetId": "MO-ADMISSIONS-CURRENT",
-      "name": "Current Admissions",
-      "path": "/data/admissions/current.json",
-      "category": "admissions",
-      "academicYear": "2026-2027",
-      "version": "1.0.0",
-      "required": true,
-      "status": "registered"
-    },
-    {
-      "datasetId": "MO-EDUCATION-CURRENT",
-      "name": "Current Education Registry",
-      "path": "/data/education/current.json",
-      "category": "education",
-      "version": "1.0.0",
-      "required": true,
-      "status": "registered"
-    },
-    {
-      "datasetId": "MO-FEES-CURRENT",
-      "name": "Current Fee Registry",
-      "path": "/data/fees/current.json",
-      "category": "finance",
-      "academicYear": "2026-2027",
-      "version": "1.0.0",
-      "required": true,
-      "status": "registered"
-    },
-    {
-      "datasetId": "MO-NEET-UG-MANIFEST",
-      "name": "NEET UG Dataset Registry",
-      "path": "/data/education/medical/ug/neet-ug/manifest.json",
-      "category": "medical_education",
-      "academicYearCoverage": [
-        "2024-2025"
-      ],
-      "version": "1.0.0",
-      "required": true,
-      "status": "registered"
-    }
+  "supported_categories": [
+    "medical",
+    "engineering",
+    "law",
+    "management"
   ],
-  "historicalDatasets": [
-    {
-      "academicYear": "2024-2025",
-      "directory": "/data/education/medical/ug/neet-ug/2024-25/",
-      "examination": "NEET_UG",
-      "manifest": "/data/education/medical/ug/neet-ug/manifest.json",
-      "datasets": [
-        {
-          "datasetId": "MO-NEET-UG-2024-25-COUNSELLING",
-          "file": "counselling.json",
-          "category": "counselling",
-          "version": "1.0.0",
-          "status": "draft"
-        },
-        {
-          "datasetId": "MO-NEET-UG-2024-25-CUTOFFS",
-          "file": "cutoffs.json",
-          "category": "cutoffs",
-          "version": "1.0.0",
-          "status": "draft"
-        },
-        {
-          "datasetId": "MO-NEET-UG-2024-25-ELIGIBILITY",
-          "file": "eligibility.json",
-          "category": "eligibility",
-          "version": "1.0.0",
-          "status": "draft"
-        },
-        {
-          "datasetId": "MO-NEET-UG-2024-25-SEAT-MATRIX",
-          "file": "seat-matrix.json",
-          "category": "seat_matrix",
-          "version": "1.0.0",
-          "status": "draft"
-        }
-      ],
-      "plannedDatasets": [
-        "rounds.json",
-        "participating-institutions.json",
-        "results.json",
-        "statistics.json",
-        "documents.json",
-        "reservations.json",
-        "sources.json"
-      ],
-      "verificationStatus": "pending",
-      "publicationStatus": "unpublished"
-    }
+  "supported_levels": [
+    "ug",
+    "pg"
   ],
-  "sharedReferences": {
-    "statusCodes": "/data/reference/status-codes.json",
-    "documentTypes": "/data/reference/document-types.json",
-    "qualificationLevels": "/data/reference/qualification-levels.json",
-    "regulatoryAuthorities": "/data/reference/regulatory-authorities.json",
-    "accreditationBodies": "/data/reference/accreditation-bodies.json",
-    "admissionCategories": "/data/reference/admission-categories.json",
-    "reservationCategories": "/data/reference/reservation-categories.json",
-    "sourceRegistry": "/data/sources/source-registry.json",
-    "dataProvenance": "/data/sources/data-provenance.json",
-    "verificationStatus": "/data/sources/verification-status.json",
-    "updateHistory": "/data/sources/update-history.json",
-    "archiveIndex": "/data/archive/manifest/archive-index.json",
-    "archiveIntegrity": "/data/archive/manifest/archive-integrity.json"
-  },
-  "schemaPolicy": {
-    "standard": "JSON Schema Draft 2020-12",
-    "schemaRoot": "/data/schemas/",
-    "sharedSchema": "/data/schemas/common.schema.json",
-    "manifestSchema": "/data/schemas/manifest.schema.json",
-    "referenceResolution": "local_only",
-    "remoteReferencesAllowed": false,
-    "strictReferenceResolution": true,
-    "validateAllRegisteredDatasets": true,
-    "requireSchemaForStructuredDatasets": true,
-    "allowUnregisteredSchemas": false
-  },
-  "academicYearPolicy": {
-    "requireAcademicYear": true,
-    "format": "YYYY-YYYY",
-    "directoryFormat": "YYYY-YY",
-    "isolateAcademicYears": true,
-    "preserveHistoricalRecords": true,
-    "allowCrossYearReferences": true,
-    "allowCrossYearOverwrite": false,
-    "revisionPolicy": "append_revision",
-    "requireExaminationYear": true
-  },
-  "governance": {
-    "policyId": "MO-DATA-GOVERNANCE-001",
-    "version": "1.0.0",
-    "principles": [
-      "Official-source-first",
-      "Data provenance",
-      "Academic-year isolation",
-      "Historical record preservation",
-      "Institution identity consistency",
-      "Schema-driven validation",
-      "Controlled publication",
-      "Auditable revisions",
-      "Privacy by design"
+  "supported_academic_years": [
+    "2025-26",
+    "2026-27"
+  ],
+  "dataset_types": {
+    "education": [
+      "counselling",
+      "cutoffs",
+      "eligibility",
+      "important-dates",
+      "official-notifications",
+      "seat-matrix"
     ],
-    "verificationStates": [
-      "not_verified",
+    "fees": [
+      "counselling",
+      "cutoffs",
+      "eligibility",
+      "important-dates",
+      "official-notifications",
+      "seat-matrix"
+    ]
+  },
+  "fee_registry": {
+    "current": "data/fees/current.json",
+    "root": "data/fees",
+    "currency": "INR",
+    "timezone": "Asia/Kolkata",
+    "categories": [
+      {
+        "id": "medical",
+        "name": "Medical",
+        "levels": [
+          {
+            "id": "pg",
+            "root": "data/fees/medical/pg/neet-pg",
+            "programmes": [
+              "neet-pg"
+            ],
+            "manifest": "data/fees/medical/pg/neet-pg/manifest.json",
+            "package": "data/fees/medical/pg/neet-pg/package.json",
+            "academic_years": [
+              "2025-26",
+              "2026-27"
+            ],
+            "datasets": [
+              "counselling",
+              "cutoffs",
+              "eligibility",
+              "seat-matrix"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "engineering",
+        "name": "Engineering",
+        "levels": [
+          {
+            "id": "ug",
+            "root": "data/fees/engineering/ug",
+            "programmes": [
+              "engineering"
+            ],
+            "manifest": "data/fees/engineering/ug/manifest.json",
+            "package": "data/fees/engineering/ug/package.json",
+            "academic_years": [
+              "2025-26",
+              "2026-27"
+            ],
+            "datasets": [
+              "counselling",
+              "cutoffs",
+              "eligibility",
+              "important-dates",
+              "official-notifications",
+              "seat-matrix"
+            ]
+          },
+          {
+            "id": "pg",
+            "root": "data/fees/engineering/pg",
+            "programmes": [
+              "engineering"
+            ],
+            "manifest": "data/fees/engineering/pg/manifest.json",
+            "package": "data/fees/engineering/pg/package.json",
+            "academic_years": [
+              "2025-26",
+              "2026-27"
+            ],
+            "datasets": [
+              "counselling",
+              "cutoffs",
+              "eligibility",
+              "important-dates",
+              "official-notifications",
+              "seat-matrix"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "law",
+        "name": "Law",
+        "levels": [
+          {
+            "id": "ug",
+            "root": "data/fees/law/ug",
+            "programmes": [
+              "law"
+            ],
+            "manifest": "data/fees/law/ug/manifest.json",
+            "package": "data/fees/law/ug/package.json",
+            "academic_years": [
+              "2025-26",
+              "2026-27"
+            ],
+            "datasets": [
+              "counselling",
+              "cutoffs",
+              "eligibility",
+              "important-dates",
+              "official-notifications",
+              "seat-matrix"
+            ]
+          },
+          {
+            "id": "pg",
+            "root": "data/fees/law/pg",
+            "programmes": [
+              "law"
+            ],
+            "manifest": "data/fees/law/pg/manifest.json",
+            "package": "data/fees/law/pg/package.json",
+            "academic_years": [
+              "2025-26",
+              "2026-27"
+            ],
+            "datasets": [
+              "counselling",
+              "cutoffs",
+              "eligibility",
+              "important-dates",
+              "official-notifications",
+              "seat-matrix"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "management",
+        "name": "Management",
+        "levels": [
+          {
+            "id": "ug",
+            "root": "data/fees/management/ug",
+            "programmes": [
+              "management"
+            ],
+            "manifest": "data/fees/management/ug/manifest.json",
+            "package": "data/fees/management/ug/package.json",
+            "academic_years": [
+              "2025-26",
+              "2026-27"
+            ],
+            "datasets": [
+              "counselling",
+              "cutoffs",
+              "eligibility",
+              "important-dates",
+              "official-notifications",
+              "seat-matrix"
+            ]
+          },
+          {
+            "id": "pg",
+            "root": "data/fees/management/pg",
+            "programmes": [
+              "management"
+            ],
+            "manifest": "data/fees/management/pg/manifest.json",
+            "package": "data/fees/management/pg/package.json",
+            "academic_years": [
+              "2025-26",
+              "2026-27"
+            ],
+            "datasets": [
+              "counselling",
+              "cutoffs",
+              "eligibility",
+              "important-dates",
+              "official-notifications",
+              "seat-matrix"
+            ]
+          }
+        ]
+      }
+    ],
+    "governance": {
+      "require_official_financial_sources": true,
+      "require_institution_identification": true,
+      "require_programme_identification": true,
+      "require_academic_year_identification": true,
+      "require_fee_verification": true,
+      "require_quota_verification": true,
+      "require_refund_policy_verification": true,
+      "prohibit_invented_fee_amounts": true,
+      "prohibit_estimated_amounts_as_official": true,
+      "prohibit_invented_seat_counts": true,
+      "separate_education_and_fee_data": true,
+      "separate_examination_and_admission_fees": true
+    }
+  },
+  "data_relationships": {
+    "education_root": "data/education",
+    "admissions_root": "data/admissions",
+    "fees_root": "data/fees",
+    "reference_root": "data/reference",
+    "sources_root": "data/sources",
+    "archive_root": "data/archive",
+    "rules": [
+      "Academic admission eligibility must be stored in education datasets.",
+      "Financial assistance eligibility must be stored in fee datasets.",
+      "Academic examination cutoffs and admission ranks must be stored in education datasets.",
+      "Income limits and financial thresholds must be stored in fee datasets.",
+      "Actual sanctioned, approved, allotted, occupied and vacant seat counts must be stored in education datasets.",
+      "Quota-specific financial structures must be stored in fee datasets.",
+      "Academic counselling schedules must be stored in education datasets.",
+      "Counselling payment deadlines and charges must be stored in fee datasets.",
+      "Academic admission notifications must be stored in education datasets.",
+      "Official financial notifications must be stored in fee datasets.",
+      "Entrance examination application fees must remain separate from institutional admission and counselling charges.",
+      "Historical records must retain their original academic-year identity."
+    ]
+  },
+  "source_governance": {
+    "official_sources_required": true,
+    "accepted_source_types": [
+      "OFFICIAL_GOVERNMENT_WEBSITE",
+      "OFFICIAL_AUTHORITY_WEBSITE",
+      "OFFICIAL_INSTITUTION_WEBSITE",
+      "OFFICIAL_ADMISSION_PORTAL",
+      "OFFICIAL_COUNSELLING_PORTAL",
+      "OFFICIAL_PROSPECTUS",
+      "OFFICIAL_PDF_NOTIFICATION",
+      "OFFICIAL_CIRCULAR",
+      "OFFICIAL_FEE_SCHEDULE",
+      "OFFICIAL_POLICY_DOCUMENT"
+    ],
+    "source_metadata": [
+      "source_id",
+      "source_url",
+      "issuing_authority",
+      "document_title",
+      "academic_year",
+      "publication_date",
+      "retrieved_at",
+      "verification_status",
+      "document_hash"
+    ],
+    "document_hash_algorithm": "SHA-256",
+    "secondary_sources_as_official": false,
+    "unverified_sources_publishable_as_official": false,
+    "source_revision_tracking": true
+  },
+  "verification_policy": {
+    "supported_statuses": [
       "pending",
-      "under_review",
       "partially_verified",
       "verified",
-      "approved",
-      "rejected",
-      "conflicting",
-      "expired",
+      "revised",
+      "withdrawn",
       "superseded",
-      "withdrawn"
+      "historical"
     ],
-    "publicationPolicy": {
-      "requireOfficialSource": true,
-      "requireSourceUrl": true,
-      "requireVerification": true,
-      "requireReviewerApproval": true,
-      "allowUnverifiedPublication": false,
-      "allowFabricatedData": false,
-      "allowUnsupportedPredictions": false
-    }
+    "require_verification_before_publication": true,
+    "require_source_traceability": true,
+    "require_academic_year_consistency": true,
+    "allow_empty_unverified_datasets": true,
+    "allow_pending_verification": true,
+    "allow_unverified_financial_amounts": false,
+    "allow_estimated_values_as_official": false
   },
-  "validation": {
-    "strictMode": true,
-    "failOnInvalidJson": true,
-    "failOnInvalidSchema": true,
-    "failOnMissingRequiredDataset": true,
-    "failOnDuplicateDatasetId": true,
-    "failOnDuplicateFilePath": true,
-    "failOnUnresolvedReference": true,
-    "failOnMissingDependency": true,
-    "failOnDependencyCycle": true,
-    "failOnInvalidAcademicYear": true,
-    "failOnInvalidStatusCode": true,
-    "failOnInvalidSourceReference": true,
-    "failOnUnverifiedPublication": true,
-    "checks": [
-      "json_syntax",
-      "schema_validation",
-      "manifest_integrity",
-      "dataset_registration",
-      "dataset_dependencies",
-      "reference_resolution",
-      "source_registry_consistency",
-      "institution_registry_consistency",
-      "academic_year_consistency",
-      "status_registry_consistency",
-      "duplicate_record_detection",
-      "historical_data_consistency"
-    ],
-    "warnings": [
-      "missing_optional_dataset",
-      "planned_dataset_not_created",
-      "missing_optional_metadata",
-      "checksum_not_generated"
-    ]
+  "historical_data_policy": {
+    "preserve_historical_records": true,
+    "allow_cross_year_overwrite": false,
+    "preserve_superseded_notifications": true,
+    "preserve_withdrawn_notifications": true,
+    "preserve_source_revisions": true,
+    "require_original_academic_year": true,
+    "historical_records_are_immutable": true
+  },
+  "change_management": {
+    "require_change_audit": true,
+    "require_change_reason": true,
+    "require_previous_value_preservation": true,
+    "require_updated_source_when_applicable": true,
+    "silent_overwrite_allowed": false,
+    "automatic_production_publication_allowed": false,
+    "change_history_required": true
   },
   "security": {
-    "allowRemoteSchemaResolution": false,
-    "allowDynamicCodeExecution": false,
-    "allowUntrustedSchemaRegistration": false,
-    "allowUnverifiedExternalData": false,
-    "allowPublicPersonalCandidateData": false,
-    "requirePrivateDocumentStorage": true,
-    "requireAccessControl": true,
-    "requireChangeAudit": true,
-    "requireSourceValidation": true
+    "allow_remote_schema_resolution": false,
+    "allow_dynamic_code_execution": false,
+    "allow_untrusted_schema_registration": false,
+    "allow_public_personal_data": false,
+    "require_private_document_storage": true,
+    "database_credentials_in_data_files": false,
+    "require_credential_separation": true,
+    "require_checksum_verification": true
   },
-  "privacy": {
-    "policyId": "MO-DATA-PRIVACY-001",
-    "personalDataProtection": true,
-    "sensitiveDocumentsPubliclyAccessible": false,
-    "candidatePersonalRecordsPubliclyAccessible": false,
-    "publicDatasetExclusions": [
-      "identity_documents",
-      "personal_contact_information",
-      "medical_records",
-      "financial_documents",
-      "authentication_credentials",
-      "private_candidate_records"
+  "validation": {
+    "schema_registry": "data/schemas/manifest.json",
+    "scripts_root": "data/scripts",
+    "required_checks": [
+      "check:runtime",
+      "check:json",
+      "check:schemas",
+      "check:manifest",
+      "check:references",
+      "check:datasets",
+      "check:academic-years",
+      "check:integrity",
+      "check:financial-data",
+      "check:data-separation",
+      "check:format"
     ],
-    "requireDataMinimization": true,
-    "requirePurposeLimitation": true
+    "strict_json": true,
+    "strict_schema_references": true,
+    "validate_manifest": true,
+    "validate_dataset_dependencies": true,
+    "validate_academic_year": true,
+    "validate_source_references": true,
+    "validate_institution_references": true,
+    "validate_status_codes": true,
+    "validate_checksums": true,
+    "validate_financial_data": true,
+    "validate_education_fee_separation": true,
+    "fail_on_missing_required_files": true,
+    "fail_on_duplicate_dataset_ids": true,
+    "fail_on_unresolved_references": true,
+    "fail_on_invalid_academic_year": true,
+    "fail_on_unverified_published_amounts": true
   },
-  "integrity": {
-    "algorithm": "SHA-256",
-    "checksumStatus": "not_generated",
-    "checksums": {},
-    "signature": {
-      "enabled": false,
-      "algorithm": null,
-      "keyId": null,
-      "signatureValue": null,
-      "status": "pending_key_management"
-    },
-    "rules": [
-      "Generate checksums from actual file contents.",
-      "Never invent or manually estimate checksum values.",
-      "Update integrity metadata following approved dataset revisions.",
-      "Verify archive integrity before restoration."
-    ]
+  "publication_policy": {
+    "require_schema_validation": true,
+    "require_json_validation": true,
+    "require_source_verification": true,
+    "require_manifest_validation": true,
+    "require_integrity_validation": true,
+    "allow_empty_datasets": true,
+    "publish_unverified_financial_amounts": false,
+    "publish_unverified_admission_cutoffs": false,
+    "publish_unverified_seat_counts": false,
+    "automatic_production_publication": false
   },
-  "versioning": {
-    "manifestVersion": "1.0.0",
-    "packageVersion": "3.2.2",
-    "scheme": "semantic_versioning",
-    "breakingChanges": "major",
-    "compatibleAdditions": "minor",
-    "bugFixes": "patch",
-    "datasetVersionsIndependent": true,
-    "preservePreviousVersions": true,
-    "allowSilentHistoricalReplacement": false
-  },
-  "automation": {
-    "ciValidationRequired": true,
-    "pullRequestReviewRequired": true,
-    "automaticProductionPublication": false,
-    "automaticHistoricalOverwrite": false,
-    "automaticChecksumGeneration": true,
-    "automaticSchemaValidation": true,
-    "automaticDependencyValidation": true,
-    "automaticReferenceValidation": true
-  },
-  "release": {
-    "status": "draft",
-    "environment": "development",
-    "productionReady": false,
-    "approvalRequired": true,
-    "releaseHistory": []
-  },
-  "metadata": {
-    "createdBy": "medorbits-data-team",
-    "updatedBy": null,
-    "createdAt": null,
-    "updatedAt": null,
-    "documentation": "https://medorbits.in/",
-    "tags": [
-      "MedOrbits",
-      "Data Registry",
-      "Education",
-      "Medical Admissions",
-      "NEET UG",
-      "Counselling",
-      "Historical Data",
-      "JSON Schema",
-      "Data Governance"
-    ],
-    "notes": [
-      "This manifest is the central index for the MedOrbits data directory.",
-      "Domain-specific manifests must remain subordinate to this central registry.",
-      "Academic-year datasets must be isolated into separate directories.",
-      "Only verified and approved records may be publicly published.",
-      "Dataset registration does not prove that a file exists or that its contents are verified.",
-      "Planned datasets must be created and validated before they are treated as available.",
-      "All changes must be traceable through version control and data update history."
-    ]
-  },
-  "private": true,
-  "license": "MIT",
-  "engines": {
-    "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
-    "npm": ">=10.9.0"
-  },
-  "packageManager": "npm@10.9.0"
+  "maintainers": [
+    {
+      "id": "MEDORBITS_GLOBAL",
+      "name": "MedOrbits Global",
+      "role": "Central data publisher",
+      "website": "https://medorbits.in"
+    }
+  ],
+  "change_history": [],
+  "last_updated": null
 }

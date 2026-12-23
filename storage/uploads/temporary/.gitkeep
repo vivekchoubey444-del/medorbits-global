@@ -1,0 +1,73 @@
+===============================================================================
+MEDORBITS GLOBAL | PRIVATE TEMPORARY UPLOAD STORAGE
+===============================================================================
+
+DIRECTORY       : /storage/uploads/temporary/
+POLICY ID       : MO-STORAGE-TEMPORARY-001
+VERSION         : 1.0.0
+CLASSIFICATION  : RESTRICTED / CONFIDENTIAL
+STORAGE MODEL   : PRIVATE TEMPORARY FILESYSTEM
+ACCESS          : AUTHORIZED BACKEND SERVICES ONLY
+GIT POLICY      : TRACK DIRECTORY PLACEHOLDER ONLY
+
+PURPOSE
+------------------------------------------------------------------------------
+Provides isolated temporary storage for files during upload, validation,
+malware scanning, processing, encryption and secure transfer to permanent
+MedOrbits document storage.
+
+SECURITY REQUIREMENTS
+------------------------------------------------------------------------------
+- Keep storage outside the public web root.
+- Prohibit public access and directory listing.
+- Restrict access to authorized backend services.
+- Apply directory permissions of 0700 and file permissions of 0600.
+- Generate random temporary filenames.
+- Never trust client-provided filenames or file paths.
+- Enforce upload size and request limits.
+- Validate file signatures and allowed formats.
+- Scan files for malware before permanent storage.
+- Prevent execution of uploaded content.
+- Isolate temporary files from permanent document storage.
+- Prevent path traversal and symbolic-link attacks.
+- Never expose temporary storage paths through APIs.
+
+PROCESSING LIFECYCLE
+------------------------------------------------------------------------------
+1. Receive authenticated upload request.
+2. Validate user permissions and upload limits.
+3. Create a randomly named temporary file.
+4. Validate file extension, MIME type and signature.
+5. Calculate file checksum.
+6. Perform malware scanning.
+7. Encrypt and transfer validated files to permanent storage.
+8. Verify successful permanent storage.
+9. Remove temporary files securely according to policy.
+10. Record processing and cleanup audit events.
+
+CLEANUP AND RETENTION
+------------------------------------------------------------------------------
+- Temporary files must have a configured expiration period.
+- Expired files must be removed by an authorized cleanup service.
+- Failed uploads must not remain indefinitely.
+- Quarantined security evidence must follow a separate incident policy.
+- Cleanup operations must be logged and monitored.
+- Never remove files subject to an active legal hold.
+
+GIT AND DATA PROTECTION
+------------------------------------------------------------------------------
+- This file preserves the directory in Git.
+- Never commit uploaded files or temporary processing data.
+- Never store credentials, encryption keys or personal information here.
+- Exclude runtime files and temporary upload contents.
+- Track only approved source files and placeholders.
+
+OPERATIONAL NOTICE
+------------------------------------------------------------------------------
+This placeholder does not enforce filesystem permissions, malware scanning,
+encryption, cleanup or access control. These controls must be implemented
+by the MedOrbits backend and infrastructure.
+
+===============================================================================
+MEDORBITS GLOBAL | END OF TEMPORARY STORAGE PLACEHOLDER
+===============================================================================

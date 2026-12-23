@@ -1,0 +1,30 @@
+# MEDORBITS GLOBAL
+# PostgreSQL Backup Dump Storage
+
+Policy: MO-POSTGRESQL-DUMP-001
+Version: 2.0.0
+Classification: Internal
+
+PURPOSE
+Maintain this directory for finalized PostgreSQL backup dump artifacts.
+
+GOVERNANCE
+- Store only validated, finalized backup artifacts.
+- Use unique identifiers and UTC-based filenames.
+- Generate SHA-256 checksums for every backup.
+- Store checksum records in ../checksums/.
+- Encrypt backups and restrict filesystem access.
+- Apply approved retention and secure deletion policies.
+- Verify backup integrity before restoration.
+
+GIT POLICY
+- Never commit production database dumps.
+- Keep this directory structure marker under version control.
+- Exclude operational backup artifacts through repository ignore rules.
+
+SECURITY
+- Never store credentials, tokens, or private keys here.
+- Restrict backup access to authorized services and personnel.
+
+IMPLEMENTATION
+Backup creation, integrity verification, encryption, retention, and restoration are responsibilities of the PostgreSQL backup service.

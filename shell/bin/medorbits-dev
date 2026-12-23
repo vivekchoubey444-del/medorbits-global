@@ -2,19 +2,205 @@
 # =============================================================================
 # MEDORBITS GLOBAL
 # File: shell/bin/medorbits-dev
-# Version: 3.0.8
-# Purpose: Local development and validation launcher.
+# Version: 4.0.0
+# Project version: 4.1.0
+#
+# Purpose:
+#   Local development and validation launcher.
+#
+# Runtime:
+#   Bash >=4.0
+#
+# Policy:
+#   - Resolve paths relative to this launcher.
+#   - Preserve argument boundaries.
+#   - Default NODE_ENV to development.
+#   - Do not install dependencies implicitly.
+#   - Delegate application operations to shell scripts.
+#   - Return the delegated script's exit status.
 # =============================================================================
 
 set -Eeuo pipefail
 
-BIN_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-SHELL_DIR="$(cd -- "$BIN_DIR/.." && pwd)"
-PROJECT_ROOT="$(cd -- "$SHELL_DIR/.." && pwd)"
+# -----------------------------------------------------------------------------
+# 01. CONSTANTS AND PATHS
+# -----------------------------------------------------------------------------
+
+readonly CLI_NAME="medorbits-dev"
+readonly CLI_VERSION="4.0.0"
+readonly DEFAULT_PROJECT_VERSION="4.1.0"
+
+readonly BIN_DIR="$(
+  cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &&
+  pwd -P
+)"
+
+readonly SHELL_DIR="$(
+  cd -- "$BIN_DIR/.." &&
+  pwd -P
+)"
+
+readonly PROJECT_ROOT="$(
+  cd -- "$SHELL_DIR/.." &&
+  pwd -P
+)"
+
+readonly SCRIPT_DIR="$SHELL_DIR/scripts"
+
+# -----------------------------------------------------------------------------
+# 02. ENVIRONMENT
+# -----------------------------------------------------------------------------
 
 export MEDORBITS_PROJECT_ROOT="$PROJECT_ROOT"
 export MEDORBITS_SHELL_ROOT="$SHELL_DIR"
+export MEDORBITS_BIN_DIR="$BIN_DIR"
+
+export MEDORBITS_CLI_NAME="$CLI_NAME"
+export MEDORBITS_CLI_VERSION="$CLI_VERSION"
+
+export MEDORBITS_PROJECT_VERSION="${MEDORBITS_PROJECT_VERSION:-$DEFAULT_PROJECT_VERSION}"
 export NODE_ENV="${NODE_ENV:-development}"
+
+# -----------------------------------------------------------------------------
+# 03. TERMINAL COLORS
+# -----------------------------------------------------------------------------
+
+if [[ -t 1 ]]; then
+  readonly COLOR_RESET=$'\033[0m'
+  readonly COLOR_RED=$'\033[31m'
+  readonly COLOR_GREEN=$'\033[32m'
+  readonly COLOR_YELLOW=$'\033[33m'
+  readonly COLOR_BLUE=$'\033[34m'
+else
+  readonly COLOR_RESET=""
+  readonly COLOR_RED=""
+  readonly COLOR_GREEN=""
+  readonly COLOR_YELLOW=""
+  readonly COLOR_BLUE=""
+fi
+
+# -----------------------------------------------------------------------------
+# 04. LOGGING
+# -----------------------------------------------------------------------------
+
+log_info() {
+  printf '%s[INFO]%s %s\n' \
+    "$COLOR_BLUE" "$COLOR_RESET" "$*"
+}
+
+log_success() {
+  printf '%s[OK]%s %s\n' \
+    "$COLOR_GREEN" "$COLOR_RESET" "$*"
+}
+
+log_warning() {
+  printf '%s[WARN]%s %s\n' \
+    "$COLOR_YELLOW" "$COLOR_RESET" "$*" >&2
+}
+
+log_error() {
+  printf '%s[ERROR]%s %s\n' \
+    "$COLOR_RED" "$COLOR_RESET" "$*" >&2
+}
+
+# -----------------------------------------------------------------------------
+# 05. ERROR HANDLING
+# -----------------------------------------------------------------------------
+
+on_error() {
+  local exit_code="$1"
+  local line_number="$2"
+  local command_text="$3"
+
+  log_error "Development launcher command failed."
+  log_error "Exit code: $exit_code"
+  log_error "Line: $line_number"
+
+  if [[ -n "$command_text" ]]; then
+    log_error "Command: $command_text"
+  fi
+
+  exit "$exit_code"
+}
+
+trap 'on_error "$?" "$LINENO" "$BASH_COMMAND"' ERR
+
+# -----------------------------------------------------------------------------
+# 06. RUNTIME VALIDATION
+# -----------------------------------------------------------------------------
+
+validate_runtime() {
+  if ((BASH_VERSINFO[0] < 4)); then
+    log_error "Bash >=4.0 is required."
+    log_error "Current version: $BASH_VERSION"
+    return 1
+  fi
+
+  if [[ ! -d "$PROJECT_ROOT" ]]; then
+    log_error "Project root not found: $PROJECT_ROOT"
+    return 1
+  fi
+
+  if [[ ! -d "$SCRIPT_DIR" ]]; then
+    log_error "Development scripts directory not found: $SCRIPT_DIR"
+    return 1
+  fi
+
+  if ! command -v bash >/dev/null 2>&1; then
+    log_error "Bash executable not found in PATH."
+    return 1
+  fi
+}
+
+validate_project_version() {
+  local version="$MEDORBITS_PROJECT_VERSION"
+
+  local semver_pattern='^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$'
+
+  if [[ ! "$version" =~ $semver_pattern ]]; then
+    log_error "Invalid MEDORBITS_PROJECT_VERSION: $version"
+    return 1
+  fi
+}
+
+validate_node_runtime() {
+  if ! command -v node >/dev/null 2>&1; then
+    log_error "Node.js is required but was not found in PATH."
+    return 1
+  fi
+
+  local node_version
+  node_version="$(node --version)"
+
+  local node_major
+  local node_minor
+
+  node_major="$(
+    node -p 'process.versions.node.split(".")[0]'
+  )"
+
+  node_minor="$(
+    node -p 'process.versions.node.split(".")[1]'
+  )"
+
+  if (
+    ((node_major < 22)) ||
+    (
+      ((node_major == 22)) &&
+      ((node_minor < 19))
+    )
+  ); then
+    log_error "Node.js >=22.19.0 is required."
+    log_error "Current version: $node_version"
+    return 1
+  fi
+
+  log_success "Node.js runtime: $node_version"
+}
+
+# -----------------------------------------------------------------------------
+# 07. HELP
+# -----------------------------------------------------------------------------
 
 usage() {
   cat <<'EOF'
@@ -29,59 +215,213 @@ Commands:
   frontend       Start frontend development server
   check          Validate development environment
   setup          Initialize development environment
-  test           Run shell tests
+  test           Run project shell and automated tests
+  version        Display CLI and project versions
   help           Display help
 
+Options:
+  -h, --help     Display help
+  -v, --version  Display version information
+
 Examples:
+  medorbits-dev
   medorbits-dev start
+  medorbits-dev backend
   medorbits-dev frontend
   medorbits-dev check
   medorbits-dev setup
+  medorbits-dev test
+  medorbits-dev version
+
+Environment:
+  NODE_ENV
+      Defaults to development.
+
+  MEDORBITS_PROJECT_VERSION
+      Project version displayed by the launcher.
+
+  MEDORBITS_PROJECT_ROOT
+      Absolute project root.
+
+  MEDORBITS_SHELL_ROOT
+      Absolute shell directory.
+
+  MEDORBITS_BIN_DIR
+      Absolute CLI binary directory.
+
+Notes:
+  - Backend and frontend operations delegate to scripts/dev.sh.
+  - Setup delegates to scripts/setup.sh.
+  - Test delegates to scripts/test.sh.
+  - Dependencies are not installed automatically.
 EOF
 }
 
+# -----------------------------------------------------------------------------
+# 08. VERSION
+# -----------------------------------------------------------------------------
+
+show_version() {
+  printf '%s\n' \
+    "MedOrbits Development CLI" \
+    "CLI version:     $CLI_VERSION" \
+    "Project version: $MEDORBITS_PROJECT_VERSION" \
+    "Node.js:         $(node --version 2>/dev/null || printf 'not installed')" \
+    "Bash:            $BASH_VERSION" \
+    "NODE_ENV:        $NODE_ENV" \
+    "Project root:    $PROJECT_ROOT"
+}
+
+# -----------------------------------------------------------------------------
+# 09. SCRIPT EXECUTION
+# -----------------------------------------------------------------------------
+
 run_script() {
-  local script="$1"
+  local script_name="$1"
   shift
 
-  local target="$SHELL_DIR/scripts/$script"
+  local target="$SCRIPT_DIR/$script_name"
 
-  [[ -f "$target" ]] || {
-    printf '[ERROR] Script not found: %s\n' "$target" >&2
-    exit 1
-  }
+  if [[ ! -f "$target" ]]; then
+    log_error "Script not found: $target"
+    return 1
+  fi
+
+  if [[ ! -r "$target" ]]; then
+    log_error "Script is not readable: $target"
+    return 1
+  fi
+
+  if [[ -L "$target" ]]; then
+    local resolved_target
+    local resolved_script_dir
+
+    resolved_target="$(
+      cd -- "$(dirname -- "$target")" &&
+      pwd -P
+    )/$(basename -- "$target")"
+
+    resolved_script_dir="$(
+      cd -- "$SCRIPT_DIR" &&
+      pwd -P
+    )"
+
+    if [[ ! -f "$resolved_target" ]]; then
+      log_error "Invalid script symlink: $target"
+      return 1
+    fi
+
+    if [[ "$resolved_target" != "$resolved_script_dir/"* ]]; then
+      log_error "Script symlink resolves outside scripts directory."
+      return 1
+    fi
+  fi
+
+  log_info "Executing development script: $script_name"
 
   exec bash "$target" "$@"
 }
 
-command_name="${1:-start}"
+# -----------------------------------------------------------------------------
+# 10. DEVELOPMENT COMMANDS
+# -----------------------------------------------------------------------------
 
-if (($#)); then
-  shift
-fi
+start_backend() {
+  run_script dev.sh --backend "$@"
+}
 
-case "$command_name" in
-  start|backend)
-    run_script dev.sh --backend "$@"
-    ;;
-  frontend)
-    run_script dev.sh --frontend "$@"
-    ;;
-  check)
-    run_script dev.sh --check "$@"
-    ;;
-  setup)
-    run_script setup.sh "$@"
-    ;;
-  test)
-    run_script test.sh "$@"
-    ;;
-  help|--help|-h)
-    usage
-    ;;
-  *)
-    printf '[ERROR] Unknown development command: %s\n\n' "$command_name" >&2
-    usage >&2
-    exit 2
-    ;;
-esac
+start_frontend() {
+  run_script dev.sh --frontend "$@"
+}
+
+check_environment() {
+  validate_node_runtime
+
+  log_info "Running development environment validation."
+
+  run_script dev.sh --check "$@"
+}
+
+setup_environment() {
+  log_info "Starting development environment setup."
+
+  run_script setup.sh "$@"
+}
+
+run_tests() {
+  log_info "Starting project test workflow."
+
+  run_script test.sh "$@"
+}
+
+# -----------------------------------------------------------------------------
+# 11. COMMAND DISPATCH
+# -----------------------------------------------------------------------------
+
+main() {
+  validate_runtime
+  validate_project_version
+
+  local command_name="${1:-start}"
+
+  if (($# > 0)); then
+    shift
+  fi
+
+  case "$command_name" in
+    start|backend)
+      start_backend "$@"
+      ;;
+
+    frontend)
+      start_frontend "$@"
+      ;;
+
+    check)
+      check_environment "$@"
+      ;;
+
+    setup)
+      setup_environment "$@"
+      ;;
+
+    test)
+      run_tests "$@"
+      ;;
+
+    version|--version|-v)
+      if (($# > 0)); then
+        log_error "Version command does not accept additional arguments."
+        return 2
+      fi
+
+      show_version
+      ;;
+
+    help|--help|-h)
+      if (($# > 0)); then
+        log_error "Help command does not accept additional arguments."
+        return 2
+      fi
+
+      usage
+      ;;
+
+    *)
+      log_error "Unknown development command: $command_name"
+      printf '\n' >&2
+      usage >&2
+      return 2
+      ;;
+  esac
+}
+
+# -----------------------------------------------------------------------------
+# 12. ENTRY POINT
+# -----------------------------------------------------------------------------
+
+main "$@"
+
+# =============================================================================
+# END OF FILE
+# =============================================================================

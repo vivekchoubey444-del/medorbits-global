@@ -1,0 +1,688 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://medorbits.in/schemas/openai/clients/request.schema.json",
+  "title": "MedOrbits OpenAI Request Schema",
+  "description": "Strict request contracts for supported MedOrbits OpenAI client operations.",
+  "version": "9.0.0",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/responsesRequest"
+    },
+    {
+      "$ref": "#/$defs/chatCompletionRequest"
+    },
+    {
+      "$ref": "#/$defs/embeddingRequest"
+    },
+    {
+      "$ref": "#/$defs/moderationRequest"
+    }
+  ],
+  "$defs": {
+    "modelIdentifier": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+    },
+    "requestId": {
+      "type": "string",
+      "minLength": 8,
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9._:-]+$"
+    },
+    "metadata": {
+      "type": "object",
+      "maxProperties": 16,
+      "propertyNames": {
+        "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,63}$"
+      },
+      "additionalProperties": {
+        "type": "string",
+        "maxLength": 512
+      }
+    },
+    "requestOptions": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "timeout": {
+          "type": "integer",
+          "minimum": 1000,
+          "maximum": 600000
+        },
+        "maxRetries": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10
+        },
+        "signal": {
+          "description": "AbortSignal supplied by application code. Runtime validation must verify the actual AbortSignal instance.",
+          "type": "object"
+        },
+        "headers": {
+          "type": "object",
+          "maxProperties": 32,
+          "propertyNames": {
+            "pattern": "^[!#$%&'*+.^_`|~0-9A-Za-z-]+$"
+          },
+          "additionalProperties": {
+            "type": "string",
+            "maxLength": 4096
+          }
+        },
+        "idempotencyKey": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 255,
+          "pattern": "^[A-Za-z0-9._:-]+$"
+        },
+        "requestId": {
+          "$ref": "#/$defs/requestId"
+        },
+        "metadata": {
+          "$ref": "#/$defs/metadata"
+        }
+      }
+    },
+    "textInput": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1048576
+    },
+    "responseInput": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/textInput"
+        },
+        {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 1000,
+          "items": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        }
+      ]
+    },
+    "responseTool": {
+      "type": "object",
+      "required": [
+        "type",
+        "name"
+      ],
+      "properties": {
+        "type": {
+          "const": "function"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[A-Za-z0-9_-]+$"
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 4096
+        },
+        "parameters": {
+          "type": "object"
+        },
+        "strict": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "chatTool": {
+      "type": "object",
+      "required": [
+        "type",
+        "function"
+      ],
+      "properties": {
+        "type": {
+          "const": "function"
+        },
+        "function": {
+          "type": "object",
+          "required": [
+            "name"
+          ],
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[A-Za-z0-9_-]+$"
+            },
+            "description": {
+              "type": "string",
+              "maxLength": 4096
+            },
+            "parameters": {
+              "type": "object"
+            },
+            "strict": {
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "responseFormat": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "type"
+          ],
+          "properties": {
+            "type": {
+              "const": "text"
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": [
+            "type"
+          ],
+          "properties": {
+            "type": {
+              "const": "json_object"
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": [
+            "type",
+            "json_schema"
+          ],
+          "properties": {
+            "type": {
+              "const": "json_schema"
+            },
+            "json_schema": {
+              "type": "object",
+              "required": [
+                "name",
+                "schema"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64
+                },
+                "description": {
+                  "type": "string",
+                  "maxLength": 4096
+                },
+                "strict": {
+                  "type": "boolean"
+                },
+                "schema": {
+                  "type": "object"
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "responsesRequest": {
+      "title": "Responses API Request",
+      "type": "object",
+      "required": [
+        "model",
+        "input"
+      ],
+      "properties": {
+        "model": {
+          "$ref": "#/$defs/modelIdentifier"
+        },
+        "input": {
+          "$ref": "#/$defs/responseInput"
+        },
+        "instructions": {
+          "type": "string",
+          "maxLength": 1048576
+        },
+        "previous_response_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "conversation": {
+          "oneOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            {
+              "type": "object"
+            }
+          ]
+        },
+        "tools": {
+          "type": "array",
+          "maxItems": 128,
+          "items": {
+            "$ref": "#/$defs/responseTool"
+          }
+        },
+        "tool_choice": {
+          "oneOf": [
+            {
+              "enum": [
+                "auto",
+                "none",
+                "required"
+              ]
+            },
+            {
+              "type": "object"
+            }
+          ]
+        },
+        "parallel_tool_calls": {
+          "type": "boolean"
+        },
+        "temperature": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 2
+        },
+        "top_p": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1
+        },
+        "max_output_tokens": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000000
+        },
+        "max_tool_calls": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000
+        },
+        "truncation": {
+          "enum": [
+            "auto",
+            "disabled"
+          ]
+        },
+        "store": {
+          "type": "boolean"
+        },
+        "stream": {
+          "type": "boolean"
+        },
+        "background": {
+          "type": "boolean"
+        },
+        "metadata": {
+          "$ref": "#/$defs/metadata"
+        },
+        "text": {
+          "type": "object"
+        },
+        "reasoning": {
+          "type": "object"
+        },
+        "include": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "prompt": {
+          "type": "object"
+        },
+        "safety_identifier": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "service_tier": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "default",
+            "flex",
+            "priority"
+          ]
+        },
+        "request_options": {
+          "$ref": "#/$defs/requestOptions"
+        }
+      },
+      "additionalProperties": false
+    },
+    "chatMessage": {
+      "type": "object",
+      "required": [
+        "role",
+        "content"
+      ],
+      "properties": {
+        "role": {
+          "enum": [
+            "system",
+            "developer",
+            "user",
+            "assistant",
+            "tool"
+          ]
+        },
+        "content": {
+          "oneOf": [
+            {
+              "type": "string",
+              "maxLength": 1048576
+            },
+            {
+              "type": "array",
+              "maxItems": 1000,
+              "items": {
+                "type": "object"
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "tool_call_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "tool_calls": {
+          "type": "array",
+          "maxItems": 128,
+          "items": {
+            "type": "object"
+          }
+        },
+        "refusal": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 4096
+        }
+      },
+      "additionalProperties": false
+    },
+    "chatCompletionRequest": {
+      "title": "Chat Completions API Request",
+      "type": "object",
+      "required": [
+        "model",
+        "messages"
+      ],
+      "properties": {
+        "model": {
+          "$ref": "#/$defs/modelIdentifier"
+        },
+        "messages": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 10000,
+          "items": {
+            "$ref": "#/$defs/chatMessage"
+          }
+        },
+        "temperature": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 2
+        },
+        "top_p": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1
+        },
+        "n": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 128
+        },
+        "stream": {
+          "type": "boolean"
+        },
+        "max_tokens": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000000
+        },
+        "max_completion_tokens": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000000
+        },
+        "presence_penalty": {
+          "type": "number",
+          "minimum": -2,
+          "maximum": 2
+        },
+        "frequency_penalty": {
+          "type": "number",
+          "minimum": -2,
+          "maximum": 2
+        },
+        "stop": {
+          "oneOf": [
+            {
+              "type": "string",
+              "maxLength": 256
+            },
+            {
+              "type": "array",
+              "maxItems": 4,
+              "items": {
+                "type": "string",
+                "maxLength": 256
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "logit_bias": {
+          "type": "object",
+          "maxProperties": 100000,
+          "propertyNames": {
+            "pattern": "^-?\\d+$"
+          },
+          "additionalProperties": {
+            "type": "number",
+            "minimum": -100,
+            "maximum": 100
+          }
+        },
+        "logprobs": {
+          "type": "boolean"
+        },
+        "top_logprobs": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 20
+        },
+        "tools": {
+          "type": "array",
+          "maxItems": 128,
+          "items": {
+            "$ref": "#/$defs/chatTool"
+          }
+        },
+        "tool_choice": {
+          "oneOf": [
+            {
+              "enum": [
+                "none",
+                "auto",
+                "required"
+              ]
+            },
+            {
+              "type": "object"
+            }
+          ]
+        },
+        "parallel_tool_calls": {
+          "type": "boolean"
+        },
+        "response_format": {
+          "$ref": "#/$defs/responseFormat"
+        },
+        "seed": {
+          "type": "integer"
+        },
+        "user": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "metadata": {
+          "$ref": "#/$defs/metadata"
+        },
+        "service_tier": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "default",
+            "flex",
+            "priority"
+          ]
+        },
+        "request_options": {
+          "$ref": "#/$defs/requestOptions"
+        }
+      },
+      "additionalProperties": false
+    },
+    "embeddingRequest": {
+      "title": "Embeddings API Request",
+      "type": "object",
+      "required": [
+        "model",
+        "input"
+      ],
+      "properties": {
+        "model": {
+          "$ref": "#/$defs/modelIdentifier"
+        },
+        "input": {
+          "oneOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 1048576
+            },
+            {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 2048,
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1048576
+              }
+            },
+            {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 2048,
+              "items": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          ]
+        },
+        "dimensions": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65536
+        },
+        "encoding_format": {
+          "enum": [
+            "float",
+            "base64"
+          ]
+        },
+        "user": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "request_options": {
+          "$ref": "#/$defs/requestOptions"
+        }
+      },
+      "additionalProperties": false
+    },
+    "moderationRequest": {
+      "title": "Moderation API Request",
+      "type": "object",
+      "required": [
+        "input"
+      ],
+      "properties": {
+        "model": {
+          "$ref": "#/$defs/modelIdentifier"
+        },
+        "input": {
+          "oneOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 1048576
+            },
+            {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 2048,
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1048576
+              }
+            }
+          ]
+        },
+        "request_options": {
+          "$ref": "#/$defs/requestOptions"
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

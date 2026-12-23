@@ -1,0 +1,389 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "document_type": "medorbits.container.sbom-reference",
+  "document_version": "1.0.0",
+  "project": {
+    "name": "MedOrbits Global",
+    "version": "3.2.3",
+    "repository": "https://github.com/vivekchoubey444-del/medorbits-global"
+  },
+  "record": {
+    "build_id": "BUILD-ID",
+    "record_id": "CONTAINER-SBOM-BUILD-ID",
+    "status": "NOT_GENERATED",
+    "created_at": null,
+    "updated_at": null,
+    "generated_by": null,
+    "reviewed_by": null
+  },
+  "sbom": {
+    "sbom_id": null,
+    "name": null,
+    "version": null,
+    "format": null,
+    "specification_version": null,
+    "serial_number": null,
+    "document_namespace": null,
+    "document_version": null,
+    "generation_status": "NOT_RUN",
+    "generated_at": null,
+    "generator": null,
+    "generator_version": null,
+    "generation_command_reference": null,
+    "generation_log_reference": null,
+    "file_reference": null,
+    "file_name": null,
+    "file_size_bytes": null,
+    "media_type": null,
+    "encoding": "UTF-8"
+  },
+  "supported_formats": {
+    "cyclonedx": {
+      "supported": true,
+      "versions": [
+        "1.5",
+        "1.6",
+        "1.7"
+      ]
+    },
+    "spdx": {
+      "supported": true,
+      "versions": [
+        "2.3",
+        "3.0"
+      ]
+    },
+    "selected_format": null,
+    "selected_version": null,
+    "format_validation_status": "NOT_EVALUATED"
+  },
+  "container_image": {
+    "image_name": null,
+    "image_repository": null,
+    "image_tag": null,
+    "image_reference": null,
+    "image_digest": null,
+    "digest_algorithm": "sha256",
+    "digest_verified": false,
+    "image_config_digest": null,
+    "image_manifest_digest": null,
+    "registry": null,
+    "operating_system": null,
+    "architecture": null,
+    "platform": null,
+    "build_id": "BUILD-ID",
+    "source_commit": null,
+    "image_metadata_reference": "image-metadata.json",
+    "image_digest_reference": "image-digest.txt"
+  },
+  "source_traceability": {
+    "repository": "https://github.com/vivekchoubey444-del/medorbits-global",
+    "branch": null,
+    "commit_sha": null,
+    "release_tag": null,
+    "source_revision_verified": false,
+    "source_tree_clean": null,
+    "dockerfile_path": null,
+    "build_context": null,
+    "build_workflow": null,
+    "workflow_run_id": null,
+    "builder_identity": null,
+    "source_reference_verified": false,
+    "source_evidence_reference": null
+  },
+  "integrity": {
+    "checksum_algorithm": "sha256",
+    "checksum": null,
+    "checksum_generated": false,
+    "checksum_verified": false,
+    "checksum_verification_method": null,
+    "checksum_generated_at": null,
+    "signature_present": false,
+    "signature_verified": false,
+    "signature_reference": null,
+    "signing_identity": null,
+    "verification_tool": null,
+    "verification_tool_version": null,
+    "verification_timestamp": null,
+    "integrity_report_reference": null
+  },
+  "generator_environment": {
+    "operating_system": null,
+    "architecture": null,
+    "runtime": null,
+    "runtime_version": null,
+    "package_manager": null,
+    "package_manager_version": null,
+    "container_engine": null,
+    "container_engine_version": null,
+    "sbom_tool": null,
+    "sbom_tool_version": null,
+    "execution_environment": null,
+    "environment_reference": null
+  },
+  "component_inventory": {
+    "inventory_generated": false,
+    "inventory_status": "NOT_RUN",
+    "total_components": null,
+    "application_components": null,
+    "operating_system_components": null,
+    "direct_dependencies": null,
+    "transitive_dependencies": null,
+    "base_image_components": null,
+    "development_components": null,
+    "runtime_components": null,
+    "unknown_components": null,
+    "components": [],
+    "inventory_reference": null
+  },
+  "component_schema": {
+    "fields": [
+      "bom_ref",
+      "name",
+      "version",
+      "type",
+      "supplier",
+      "publisher",
+      "group",
+      "purl",
+      "cpe",
+      "license",
+      "copyright",
+      "scope",
+      "hashes",
+      "external_references",
+      "source_reference",
+      "package_manager",
+      "package_path",
+      "layer_reference",
+      "dependency_type"
+    ],
+    "component_types": [
+      "APPLICATION",
+      "LIBRARY",
+      "FRAMEWORK",
+      "OPERATING_SYSTEM",
+      "CONTAINER",
+      "FILE",
+      "PACKAGE",
+      "DEVICE",
+      "FIRMWARE",
+      "OTHER",
+      "UNKNOWN"
+    ],
+    "scope_values": [
+      "REQUIRED",
+      "OPTIONAL",
+      "EXCLUDED",
+      "UNKNOWN"
+    ]
+  },
+  "dependency_relationships": {
+    "relationships_generated": false,
+    "relationship_status": "NOT_EVALUATED",
+    "total_relationships": null,
+    "direct_relationships": null,
+    "transitive_relationships": null,
+    "unresolved_relationships": null,
+    "circular_relationships": null,
+    "relationships": [],
+    "relationship_graph_reference": null,
+    "relationship_validation_reference": null
+  },
+  "package_sources": {
+    "npm": {
+      "present": null,
+      "package_lock_present": null,
+      "package_lock_verified": false,
+      "package_count": null,
+      "inventory_reference": null
+    },
+    "python": {
+      "present": null,
+      "lockfile_present": null,
+      "lockfile_verified": false,
+      "package_count": null,
+      "inventory_reference": null
+    },
+    "operating_system": {
+      "present": null,
+      "distribution": null,
+      "distribution_version": null,
+      "package_manager": null,
+      "package_count": null,
+      "inventory_reference": null
+    },
+    "other": []
+  },
+  "base_image": {
+    "image_name": null,
+    "image_tag": null,
+    "image_digest": null,
+    "digest_verified": false,
+    "source_registry": null,
+    "base_image_inventory_included": false,
+    "base_image_sbom_reference": null,
+    "base_image_relationships_included": false,
+    "base_image_validation_status": "NOT_EVALUATED"
+  },
+  "license_inventory": {
+    "analysis_performed": false,
+    "status": "NOT_EVALUATED",
+    "total_licenses": null,
+    "identified_licenses": [],
+    "unknown_licenses": [],
+    "restricted_licenses": [],
+    "license_policy_violations": [],
+    "license_analysis_reference": null,
+    "legal_review_status": "NOT_EVALUATED"
+  },
+  "vulnerability_correlation": {
+    "performed": false,
+    "status": "NOT_EVALUATED",
+    "scanner": null,
+    "scanner_version": null,
+    "vulnerability_database_version": null,
+    "database_updated_at": null,
+    "scan_timestamp": null,
+    "total_findings": null,
+    "critical": null,
+    "high": null,
+    "medium": null,
+    "low": null,
+    "unknown": null,
+    "known_exploited_findings": null,
+    "findings_reference": null,
+    "correlation_report_reference": null
+  },
+  "provenance": {
+    "generated": false,
+    "status": "NOT_EVALUATED",
+    "attestation_type": null,
+    "attestation_reference": null,
+    "builder_identity": null,
+    "source_repository_verified": false,
+    "source_commit_verified": false,
+    "build_parameters_verified": false,
+    "image_digest_verified": false,
+    "signature_verified": false,
+    "verification_report_reference": null
+  },
+  "quality_validation": {
+    "performed": false,
+    "status": "NOT_EVALUATED",
+    "checks": {
+      "sbom_file_exists": "NOT_EVALUATED",
+      "sbom_file_readable": "NOT_EVALUATED",
+      "format_valid": "NOT_EVALUATED",
+      "specification_version_valid": "NOT_EVALUATED",
+      "required_metadata_present": "NOT_EVALUATED",
+      "component_inventory_present": "NOT_EVALUATED",
+      "component_identifiers_valid": "NOT_EVALUATED",
+      "component_versions_present": "NOT_EVALUATED",
+      "dependency_relationships_valid": "NOT_EVALUATED",
+      "duplicate_components_reviewed": "NOT_EVALUATED",
+      "unknown_components_reviewed": "NOT_EVALUATED",
+      "license_metadata_reviewed": "NOT_EVALUATED",
+      "image_digest_matches": "NOT_EVALUATED",
+      "checksum_verified": "NOT_EVALUATED",
+      "sensitive_information_absent": "NOT_EVALUATED"
+    },
+    "validation_tool": null,
+    "validation_tool_version": null,
+    "validation_timestamp": null,
+    "validation_log_reference": null,
+    "findings": []
+  },
+  "limitations": {
+    "incomplete_inventory": false,
+    "unsupported_package_managers": [],
+    "unresolved_components": [],
+    "unresolved_dependencies": [],
+    "unavailable_package_metadata": [],
+    "excluded_paths": [],
+    "excluded_components": [],
+    "known_coverage_gaps": [],
+    "limitations_reviewed": false
+  },
+  "evidence": {
+    "sbom_file": null,
+    "sbom_checksum_file": null,
+    "sbom_validation_report": null,
+    "component_inventory_report": null,
+    "dependency_graph_report": null,
+    "license_report": null,
+    "vulnerability_report": null,
+    "provenance_attestation": null,
+    "signature_verification_report": null,
+    "image_digest_reference": "image-digest.txt",
+    "image_metadata_reference": "image-metadata.json",
+    "scan_summary_reference": "image-scan-summary.json",
+    "evidence_manifest": null,
+    "attachments": []
+  },
+  "issues": [],
+  "remediation": [],
+  "approvals": {
+    "engineering_owner": {
+      "status": "PENDING",
+      "reviewer": null,
+      "reviewed_at": null,
+      "reference": null
+    },
+    "security_reviewer": {
+      "status": "PENDING",
+      "reviewer": null,
+      "reviewed_at": null,
+      "reference": null
+    },
+    "release_authority": {
+      "status": "PENDING",
+      "reviewer": null,
+      "reviewed_at": null,
+      "reference": null
+    }
+  },
+  "final_assessment": {
+    "status": "NOT_EVALUATED",
+    "sbom_generated": false,
+    "sbom_format_validated": false,
+    "component_inventory_verified": false,
+    "dependency_relationships_verified": false,
+    "license_inventory_reviewed": false,
+    "vulnerability_correlation_completed": false,
+    "image_digest_matched": false,
+    "checksum_verified": false,
+    "provenance_verified": false,
+    "limitations_reviewed": false,
+    "release_gate": "PENDING",
+    "blocking_issues": [],
+    "recommendation": "PENDING_VERIFICATION",
+    "assessed_by": null,
+    "assessed_at": null
+  },
+  "governance": {
+    "evidence_policy": "MO-PRODUCTION-EVIDENCE",
+    "classification": "INTERNAL",
+    "contains_credentials": false,
+    "contains_secret_values": false,
+    "contains_personal_data": false,
+    "sensitive_values_redacted": true,
+    "retention_policy": "Follow the approved project evidence-retention policy.",
+    "modification_history": [],
+    "notes": [
+      "Replace BUILD-ID with the actual build identifier.",
+      "Generate the SBOM from the exact immutable container image digest intended for release.",
+      "Use a supported SBOM specification and record its exact version.",
+      "CycloneDX and SPDX are alternative SBOM formats; select the format actually generated.",
+      "Do not claim support for a format version unless the selected generator and validator support it.",
+      "Include operating system packages, application dependencies, and relevant base-image components.",
+      "Preserve component identifiers and dependency relationships where the generator provides them.",
+      "Generate and independently verify a SHA-256 checksum for the SBOM file.",
+      "Do not record passwords, tokens, private keys, or raw secret values in the SBOM evidence.",
+      "Review unknown components, unresolved dependencies, and incomplete inventory limitations.",
+      "Correlate SBOM components with vulnerability and license scan results.",
+      "An SBOM is an inventory artifact, not proof that an image is vulnerability-free.",
+      "Do not mark provenance or signature verification successful without independent verification evidence."
+    ]
+  }
+}

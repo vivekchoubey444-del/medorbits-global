@@ -1,0 +1,395 @@
+# =============================================================================
+# MEDORBITS GLOBAL
+# File: .github/reports/.gitignore
+# Project Version: 3.2.3
+# Policy: MO-REPORTS-001
+# Version: 1.0.0
+#
+# PURPOSE
+#   - Prevent accidental commits of sensitive report data.
+#   - Exclude temporary and locally generated execution files.
+#   - Preserve approved report templates and evidence structures.
+#   - Protect credentials, personal information and private exports.
+#
+# IMPORTANT
+#   - This file applies only within .github/reports/.
+#   - Explicitly tracked files remain tracked until removed from Git.
+#   - Review every ignore rule before adding production evidence.
+# =============================================================================
+
+
+# -----------------------------------------------------------------------------
+# 1. Operating System and Editor Files
+# -----------------------------------------------------------------------------
+
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*.swo
+*.tmp
+*.temp
+*~
+*.bak
+*.orig
+
+
+# -----------------------------------------------------------------------------
+# 2. Temporary Files and Directories
+# -----------------------------------------------------------------------------
+
+tmp/
+temp/
+temporary/
+.cache/
+.cache-*/
+work/
+scratch/
+staging-temp/
+*.partial
+*.incomplete
+*.download
+*.lock.tmp
+
+
+# -----------------------------------------------------------------------------
+# 3. Generated Report Exports
+# -----------------------------------------------------------------------------
+
+*.generated.md
+*.generated.json
+*.generated.txt
+*.generated.csv
+*.generated.html
+*.generated.xml
+
+*.draft.local.md
+*.draft.local.json
+*.working-copy.md
+*.working-copy.json
+
+exports/local/
+exports/tmp/
+exports/temp/
+exports/drafts/
+
+
+# -----------------------------------------------------------------------------
+# 4. Local Build and Deployment Logs
+# -----------------------------------------------------------------------------
+
+*.local.log
+*.debug.log
+*.trace.log
+*.execution.log
+*.deployment.log
+*.build-output.log
+
+logs/
+local-logs/
+execution-logs/local/
+deployment-logs/local/
+
+
+# -----------------------------------------------------------------------------
+# 5. Sensitive Configuration and Environment Files
+# -----------------------------------------------------------------------------
+
+.env
+.env.*
+!.env.example
+!.env.template
+
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+
+credentials/
+private-keys/
+secrets/
+secret-material/
+local-config/
+private-config/
+
+
+# -----------------------------------------------------------------------------
+# 6. Personal and Confidential Information
+# -----------------------------------------------------------------------------
+
+*.pii
+*.personal-data
+*.confidential.local
+*.restricted.local
+*.private.local
+
+personal-data/
+customer-data/
+student-records/
+patient-records/
+user-exports/
+private-exports/
+confidential-exports/
+
+
+# -----------------------------------------------------------------------------
+# 7. Temporary Artifact Files
+# -----------------------------------------------------------------------------
+
+*.tar
+*.tar.gz
+*.tgz
+*.zip
+*.7z
+*.rar
+*.exe
+*.dll
+*.so
+*.dylib
+*.bin
+*.iso
+
+artifacts/local/
+artifacts/tmp/
+artifacts/temp/
+artifacts/exports/
+artifacts/unverified/
+
+
+# -----------------------------------------------------------------------------
+# 8. Locally Generated Evidence
+# -----------------------------------------------------------------------------
+
+evidence/local/
+evidence/tmp/
+evidence/temp/
+evidence/drafts/
+evidence/unverified-local/
+
+evidence/**/local-*
+evidence/**/temporary-*
+evidence/**/*.local.json
+evidence/**/*.local.md
+evidence/**/*.local.txt
+evidence/**/*.debug.log
+
+
+# -----------------------------------------------------------------------------
+# 9. Temporary Build Evidence
+# -----------------------------------------------------------------------------
+
+evidence/builds/local/
+evidence/builds/tmp/
+evidence/builds/temp/
+
+evidence/builds/**/local-build.log
+evidence/builds/**/debug-build.log
+evidence/builds/**/temporary-build.log
+
+
+# -----------------------------------------------------------------------------
+# 10. Temporary Deployment Evidence
+# -----------------------------------------------------------------------------
+
+evidence/deployment/local/
+evidence/deployment/tmp/
+evidence/deployment/temp/
+
+evidence/deployment/**/local-deployment.log
+evidence/deployment/**/debug-deployment.log
+evidence/deployment/**/temporary-deployment.log
+
+
+# -----------------------------------------------------------------------------
+# 11. Local Security Scan Output
+# -----------------------------------------------------------------------------
+
+security/local/
+security/tmp/
+security/temp/
+
+*.local.sarif
+*.local.sbom.json
+*.local.scan.json
+
+# Do not ignore canonical security evidence reports.
+# Approved security findings and reports must remain reviewable.
+
+
+# -----------------------------------------------------------------------------
+# 12. Temporary Database and Recovery Files
+# -----------------------------------------------------------------------------
+
+*.dump.tmp
+*.sql.tmp
+*.backup.tmp
+*.restore.tmp
+*.wal.tmp
+
+database/local/
+database/tmp/
+database/temp/
+database/exports/local/
+database/backups/local/
+database/recovery/local/
+
+
+# -----------------------------------------------------------------------------
+# 13. Temporary Checksum and Signature Files
+# -----------------------------------------------------------------------------
+
+*.sha256.tmp
+*.sha512.tmp
+*.checksum.tmp
+*.signature.tmp
+*.sig.tmp
+
+checksums/local/
+signatures/local/
+verification/local/
+
+
+# -----------------------------------------------------------------------------
+# 14. Temporary Container and Image Files
+# -----------------------------------------------------------------------------
+
+containers/local/
+containers/tmp/
+containers/temp/
+
+*.oci.tmp
+*.image.tmp
+*.container.tmp
+
+
+# -----------------------------------------------------------------------------
+# 15. Temporary Test Results
+# -----------------------------------------------------------------------------
+
+test-results/local/
+test-results/tmp/
+test-results/temp/
+
+coverage/local/
+coverage/tmp/
+coverage/temp/
+
+*.local.junit.xml
+*.local.coverage.json
+*.local.test-results.json
+
+
+# -----------------------------------------------------------------------------
+# 16. Temporary Documentation and Conversion Output
+# -----------------------------------------------------------------------------
+
+*.pdf.tmp
+*.docx.tmp
+*.xlsx.tmp
+*.pptx.tmp
+*.html.tmp
+*.xml.tmp
+
+conversions/local/
+conversions/tmp/
+conversions/temp/
+previews/local/
+previews/tmp/
+
+
+# -----------------------------------------------------------------------------
+# 17. Local Archive and Backup Directories
+# -----------------------------------------------------------------------------
+
+backups/local/
+backups/tmp/
+backups/temp/
+
+archives/local/
+archives/tmp/
+archives/temp/
+
+snapshots/local/
+snapshots/tmp/
+snapshots/temp/
+
+
+# -----------------------------------------------------------------------------
+# 18. Preserve Canonical Report Structures
+# -----------------------------------------------------------------------------
+
+# The following canonical report content should remain trackable:
+#
+# - templates/
+# - production-build/
+# - production-build/evidence/
+# - production-build/evidence/artifacts/
+# - production-build/evidence/security/
+# - production-build/evidence/database/
+# - production-build/evidence/containers/
+# - production-build/evidence/builds/
+# - production-build/evidence/deployment/
+# - production-build/evidence/releases/
+# - production-build/evidence/rollback/
+#
+# Actual approved evidence must not be globally ignored.
+# Keep canonical manifests, templates and approved records under version control
+# according to the repository's evidence classification and retention policy.
+
+
+# -----------------------------------------------------------------------------
+# 19. Explicitly Preserve Reusable Templates
+# -----------------------------------------------------------------------------
+
+!templates/
+!templates/*.md
+!templates/*.json
+!templates/*.txt
+
+
+# -----------------------------------------------------------------------------
+# 20. Explicitly Preserve Canonical Evidence References
+# -----------------------------------------------------------------------------
+
+!production-build/
+!production-build/README.md
+!production-build/*.md
+
+!production-build/evidence/
+!production-build/evidence/README.md
+
+!production-build/evidence/artifacts/
+!production-build/evidence/artifacts/checksums/
+!production-build/evidence/artifacts/manifests/
+!production-build/evidence/artifacts/provenance/
+!production-build/evidence/artifacts/sbom/
+!production-build/evidence/artifacts/verification/
+!production-build/evidence/artifacts/incidents/
+
+# Preserve canonical evidence templates and records.
+# Sensitive real-world incident data must be reviewed before committing.
+
+
+# -----------------------------------------------------------------------------
+# 21. Final Policy
+# -----------------------------------------------------------------------------
+
+# Never commit:
+# - Passwords, tokens, API keys or private keys.
+# - Database credentials or production connection strings.
+# - Unredacted personal, student, patient or customer records.
+# - Unapproved production exports.
+# - Temporary execution output containing sensitive information.
+#
+# Do not ignore:
+# - Approved report templates.
+# - Reviewed release records.
+# - Approved checksum manifests.
+# - Verified provenance references.
+# - Approved SBOM references.
+# - Sanitized build, deployment and security evidence.
+#
+# Review ignore behavior before every evidence commit.
+# =============================================================================

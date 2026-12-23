@@ -1,1 +1,6 @@
-This directory stores API environment configurations, environment-specific variables, base URLs, authentication settings, and reusable configuration profiles for development, testing, staging, and production.
+# This directory contains environment-specific API configurations for MedOrbits Global.
+# Configurations cover development, testing, staging, and production environments,
+# including API base URLs, service endpoints, environment variables, request headers,
+# authentication settings, timeout configurations, and integration parameters.
+# Never commit production secrets, credentials, access tokens, or sensitive personal data.
+# All environment configurations must follow approved security and deployment policies.

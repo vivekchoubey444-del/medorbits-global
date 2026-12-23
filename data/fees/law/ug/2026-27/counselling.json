@@ -1,0 +1,284 @@
+{
+  "$schema": "../../../../../schemas/law-ug-fee-counselling.schema.json",
+  "version": "2.0.0",
+  "dataset": "law-ug-fee-counselling",
+  "academic_year": "2026-27",
+  "status": "current_cycle",
+  "category": "law",
+  "level": "ug",
+  "currency": "INR",
+  "timezone": "Asia/Kolkata",
+  "last_updated": null,
+  "verification": {
+    "status": "pending",
+    "verified_at": null,
+    "verified_by": null,
+    "review_required": true,
+    "notes": "Fee amounts, payment deadlines, refund rules and counselling charges must be verified against official 2026-27 admission documents before publication."
+  },
+  "scope": {
+    "description": "Financial charges associated with undergraduate law admission counselling, registration, choice filling, seat acceptance, admission confirmation and fee refunds.",
+    "included_programmes": [
+      "BA_LLB",
+      "BBA_LLB",
+      "BSC_LLB",
+      "BCOM_LLB",
+      "BLS_LLB",
+      "LLB_INTEGRATED",
+      "OTHER"
+    ],
+    "included_examinations": [
+      "CLAT_UG",
+      "AILET_UG",
+      "CUET_UG",
+      "MH_CET_LAW",
+      "KLEE",
+      "TS_LAWCET",
+      "AP_LAWCET",
+      "TG_LAWCET",
+      "RULET",
+      "ULSAT",
+      "SLAT",
+      "UNIVERSITY_ENTRANCE_EXAM",
+      "INSTITUTIONAL_EXAM",
+      "MERIT_BASED",
+      "OTHER"
+    ],
+    "excluded_costs": [
+      "Entrance examination application fees",
+      "Academic admission eligibility",
+      "Entrance examination marks and ranks",
+      "Admission cutoff ranks",
+      "Actual sanctioned seat counts",
+      "Hostel and mess charges unless explicitly part of a counselling payment",
+      "Recurring tuition fees unless explicitly collected during counselling"
+    ]
+  },
+  "authorities": [
+    {
+      "id": "CLAT_CONSORTIUM",
+      "name": "Consortium of National Law Universities",
+      "process": "CLAT UG counselling",
+      "official_website": "https://consortiumofnlus.ac.in/",
+      "verification_status": "pending"
+    },
+    {
+      "id": "NLU_DELHI",
+      "name": "National Law University Delhi",
+      "process": "AILET UG admission",
+      "official_website": "https://nludelhi.ac.in/",
+      "verification_status": "pending"
+    },
+    {
+      "id": "NTA",
+      "name": "National Testing Agency",
+      "process": "CUET UG examination; participating universities administer their own admission and counselling",
+      "official_website": "https://exams.nta.ac.in/CUET-UG/",
+      "verification_status": "pending"
+    },
+    {
+      "id": "STATE_AUTHORITIES",
+      "name": "State counselling and admission authorities",
+      "process": "State-level law entrance counselling and admission",
+      "official_website": null,
+      "verification_status": "pending"
+    },
+    {
+      "id": "INSTITUTIONS",
+      "name": "Universities and law institutions",
+      "process": "Institution-specific admission and counselling",
+      "official_website": null,
+      "verification_status": "pending"
+    }
+  ],
+  "fee_types": [
+    "COUNSELLING_REGISTRATION",
+    "CHOICE_FILLING",
+    "SEAT_ACCEPTANCE",
+    "CONFIRMATION_DEPOSIT",
+    "REFUNDABLE_SECURITY_DEPOSIT",
+    "NON_REFUNDABLE_COUNSELLING_CHARGE",
+    "INSTITUTIONAL_ADMISSION_DEPOSIT",
+    "PARTIAL_ADMISSION_FEE",
+    "DOCUMENT_VERIFICATION_CHARGE",
+    "WITHDRAWAL_CHARGE",
+    "CANCELLATION_CHARGE",
+    "OTHER"
+  ],
+  "counselling_processes": [
+    {
+      "process_id": "CLAT_UG_COUNSELLING",
+      "authority_id": "CLAT_CONSORTIUM",
+      "name": "CLAT UG counselling",
+      "examination": "CLAT_UG",
+      "programmes": [
+        "BA_LLB",
+        "BBA_LLB",
+        "BSC_LLB",
+        "BCOM_LLB",
+        "OTHER"
+      ],
+      "fee_records": [],
+      "payment_stages": [
+        "REGISTRATION",
+        "CHOICE_FILLING",
+        "ALLOTMENT",
+        "SEAT_ACCEPTANCE",
+        "ADMISSION_CONFIRMATION",
+        "WITHDRAWAL_OR_REFUND"
+      ],
+      "refund_policy": {
+        "status": "pending_verification",
+        "conditions": null,
+        "deadline": null,
+        "source_document": null
+      },
+      "verification_status": "pending"
+    },
+    {
+      "process_id": "AILET_UG_ADMISSION",
+      "authority_id": "NLU_DELHI",
+      "name": "AILET UG admission",
+      "examination": "AILET_UG",
+      "programmes": [
+        "BA_LLB",
+        "OTHER"
+      ],
+      "fee_records": [],
+      "payment_stages": [
+        "REGISTRATION",
+        "COUNSELLING_OR_INVITATION",
+        "ADMISSION_CONFIRMATION",
+        "WITHDRAWAL_OR_REFUND"
+      ],
+      "refund_policy": {
+        "status": "pending_verification",
+        "conditions": null,
+        "deadline": null,
+        "source_document": null
+      },
+      "verification_status": "pending"
+    },
+    {
+      "process_id": "CUET_UG_LAW_ADMISSION",
+      "authority_id": "NTA",
+      "name": "CUET UG participating university admission",
+      "examination": "CUET_UG",
+      "programmes": [
+        "BA_LLB",
+        "BBA_LLB",
+        "OTHER"
+      ],
+      "fee_records": [],
+      "payment_stages": [
+        "UNIVERSITY_REGISTRATION",
+        "APPLICATION",
+        "COUNSELLING_OR_MERIT_PROCESS",
+        "SEAT_ACCEPTANCE",
+        "ADMISSION_CONFIRMATION"
+      ],
+      "refund_policy": {
+        "status": "institution_specific",
+        "conditions": null,
+        "deadline": null,
+        "source_document": null
+      },
+      "verification_status": "pending"
+    },
+    {
+      "process_id": "STATE_LAW_COUNSELLING",
+      "authority_id": "STATE_AUTHORITIES",
+      "name": "State-level undergraduate law counselling",
+      "examination": "OTHER",
+      "programmes": [
+        "BA_LLB",
+        "BBA_LLB",
+        "LLB_INTEGRATED",
+        "OTHER"
+      ],
+      "fee_records": [],
+      "payment_stages": [
+        "REGISTRATION",
+        "CHOICE_FILLING",
+        "DOCUMENT_VERIFICATION",
+        "SEAT_ALLOTMENT",
+        "SEAT_ACCEPTANCE",
+        "ADMISSION_CONFIRMATION"
+      ],
+      "refund_policy": {
+        "status": "state_specific",
+        "conditions": null,
+        "deadline": null,
+        "source_document": null
+      },
+      "verification_status": "pending"
+    },
+    {
+      "process_id": "INSTITUTIONAL_LAW_ADMISSION",
+      "authority_id": "INSTITUTIONS",
+      "name": "University and institution-specific undergraduate law admission",
+      "examination": "INSTITUTIONAL_EXAM",
+      "programmes": [
+        "BA_LLB",
+        "BBA_LLB",
+        "BSC_LLB",
+        "BCOM_LLB",
+        "BLS_LLB",
+        "OTHER"
+      ],
+      "fee_records": [],
+      "payment_stages": [
+        "APPLICATION",
+        "COUNSELLING",
+        "DOCUMENT_VERIFICATION",
+        "SEAT_ACCEPTANCE",
+        "ADMISSION_CONFIRMATION"
+      ],
+      "refund_policy": {
+        "status": "institution_specific",
+        "conditions": null,
+        "deadline": null,
+        "source_document": null
+      },
+      "verification_status": "pending"
+    }
+  ],
+  "fee_records": [],
+  "refund_rules": [],
+  "payment_methods": [
+    "ONLINE_PAYMENT_GATEWAY",
+    "NET_BANKING",
+    "UPI",
+    "DEBIT_CARD",
+    "CREDIT_CARD",
+    "OTHER"
+  ],
+  "required_documents": [
+    "COUNSELLING_REGISTRATION_CONFIRMATION",
+    "PAYMENT_RECEIPT",
+    "SEAT_ALLOTMENT_LETTER",
+    "IDENTITY_DOCUMENT",
+    "ACADEMIC_CERTIFICATES",
+    "CATEGORY_CERTIFICATE_WHERE_APPLICABLE",
+    "OTHER_INSTITUTION_REQUIRED_DOCUMENTS"
+  ],
+  "financial_disclosures": {
+    "fee_amounts_are_inr": true,
+    "refundable_and_non_refundable_amounts_must_be_separate": true,
+    "examination_fees_must_not_be_mixed_with_counselling_fees": true,
+    "institutional_tuition_must_be_separately_identified": true,
+    "refund_conditions_must_be_published": true,
+    "unverified_amounts_must_not_be_displayed_as_official": true
+  },
+  "sources": [],
+  "change_history": [],
+  "notes": [
+    "CLAT UG counselling charges and participating university admission charges must be represented separately.",
+    "AILET UG admission is administered by National Law University Delhi and must not be merged with CLAT counselling.",
+    "NTA conducts CUET UG; participating universities administer their own admission and counselling processes.",
+    "State counselling processes and payment rules vary by jurisdiction.",
+    "Entrance examination application fees are outside this dataset.",
+    "Do not infer refundability from the name of a deposit; verify the official refund policy.",
+    "Only publish amounts supported by original official notifications or fee schedules."
+  ]
+}

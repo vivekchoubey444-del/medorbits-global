@@ -1,0 +1,586 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "metadata": {
+    "document": "production-deployment-smoke-test-results",
+    "documentVersion": "1.0.0",
+    "project": "MedOrbits Global",
+    "projectVersion": "3.2.3",
+    "recordType": "smoke-test-results",
+    "deploymentId": "DEPLOYMENT-ID",
+    "environment": "production",
+    "status": "NOT_VERIFIED",
+    "classification": "RESTRICTED_OPERATIONAL",
+    "createdAt": null,
+    "updatedAt": null
+  },
+  "execution": {
+    "smokeTestId": null,
+    "executionId": null,
+    "executionStatus": "NOT_RUN",
+    "testType": "POST_DEPLOYMENT_SMOKE_TEST",
+    "testSuiteVersion": "1.0.0",
+    "startedAt": null,
+    "completedAt": null,
+    "durationSeconds": null,
+    "executedBy": null,
+    "executionHost": null,
+    "deploymentVersion": null,
+    "releaseId": null,
+    "releaseCommitSha": null,
+    "deploymentReference": "deployment-summary.json",
+    "healthCheckReference": "health-checks.json",
+    "overallResult": "NOT_EVALUATED"
+  },
+  "testConfiguration": {
+    "environment": "production",
+    "baseUrl": null,
+    "backendBaseUrl": null,
+    "frontendBaseUrl": null,
+    "deploymentPlatform": null,
+    "region": null,
+    "browser": null,
+    "browserVersion": null,
+    "operatingSystem": null,
+    "testRunner": null,
+    "testRunnerVersion": null,
+    "timeoutSeconds": 30,
+    "retryPolicy": {
+      "enabled": false,
+      "maximumRetries": 0,
+      "retryDelaySeconds": 0,
+      "preserveOriginalFailure": true
+    },
+    "authenticationMode": "TEST_ACCOUNT",
+    "testDataPolicy": {
+      "productionDataMutationAllowed": false,
+      "syntheticTestDataOnly": true,
+      "personalDataUsageAllowed": false,
+      "paymentExecutionAllowed": false,
+      "destructiveOperationsAllowed": false,
+      "cleanupRequired": true
+    }
+  },
+  "releaseVerification": {
+    "status": "NOT_RUN",
+    "checks": {
+      "deploymentIdMatches": false,
+      "releaseVersionMatches": false,
+      "commitShaMatches": false,
+      "deploymentApprovalVerified": false,
+      "artifactIntegrityVerified": false,
+      "deploymentSummaryAvailable": false
+    },
+    "expectedReleaseId": null,
+    "actualReleaseId": null,
+    "expectedCommitSha": null,
+    "actualCommitSha": null,
+    "evidenceReference": null,
+    "findings": []
+  },
+  "backendSmokeTests": {
+    "status": "NOT_RUN",
+    "tests": [
+      {
+        "testId": "BACKEND-SMOKE-001",
+        "name": "Backend liveness",
+        "category": "AVAILABILITY",
+        "method": "GET",
+        "endpoint": "/health/live",
+        "required": true,
+        "expectedHttpStatus": 200,
+        "actualHttpStatus": null,
+        "responseTimeMs": null,
+        "status": "NOT_RUN",
+        "executedAt": null,
+        "assertions": [],
+        "error": null,
+        "evidenceReference": null
+      },
+      {
+        "testId": "BACKEND-SMOKE-002",
+        "name": "Backend readiness",
+        "category": "READINESS",
+        "method": "GET",
+        "endpoint": "/health/ready",
+        "required": true,
+        "expectedHttpStatus": 200,
+        "actualHttpStatus": null,
+        "responseTimeMs": null,
+        "status": "NOT_RUN",
+        "executedAt": null,
+        "assertions": [],
+        "error": null,
+        "evidenceReference": null
+      },
+      {
+        "testId": "BACKEND-SMOKE-003",
+        "name": "General health endpoint",
+        "category": "HEALTH",
+        "method": "GET",
+        "endpoint": "/health",
+        "required": true,
+        "expectedHttpStatus": 200,
+        "actualHttpStatus": null,
+        "responseTimeMs": null,
+        "status": "NOT_RUN",
+        "executedAt": null,
+        "assertions": [],
+        "error": null,
+        "evidenceReference": null
+      },
+      {
+        "testId": "BACKEND-SMOKE-004",
+        "name": "Backend response integrity",
+        "category": "RESPONSE_VALIDATION",
+        "method": "GET",
+        "endpoint": "/health",
+        "required": true,
+        "expectedContentType": null,
+        "actualContentType": null,
+        "status": "NOT_RUN",
+        "executedAt": null,
+        "assertions": [],
+        "error": null,
+        "evidenceReference": null
+      }
+    ],
+    "summary": {
+      "total": 4,
+      "passed": 0,
+      "failed": 0,
+      "skipped": 0,
+      "notRun": 4
+    },
+    "evidenceReference": null
+  },
+  "databaseSmokeTests": {
+    "status": "NOT_RUN",
+    "required": true,
+    "tests": [
+      {
+        "testId": "DATABASE-SMOKE-001",
+        "name": "PostgreSQL connectivity",
+        "category": "CONNECTIVITY",
+        "required": true,
+        "status": "NOT_RUN",
+        "executedAt": null,
+        "connectionEstablished": false,
+        "responseTimeMs": null,
+        "error": null,
+        "evidenceReference": null
+      },
+      {
+        "testId": "DATABASE-SMOKE-002",
+        "name": "Read-only database query",
+        "category": "QUERY",
+        "required": true,
+        "status": "NOT_RUN",
+        "executedAt": null,
+        "queryType": "READ_ONLY",
+        "querySucceeded": false,
+        "responseTimeMs": null,
+        "error": null,
+        "evidenceReference": null
+      },
+      {
+        "testId": "DATABASE-SMOKE-003",
+        "name": "Database schema availability",
+        "category": "SCHEMA",
+        "required": true,
+        "status": "NOT_RUN",
+        "executedAt": null,
+        "expectedSchemaVersion": null,
+        "actualSchemaVersion": null,
+        "compatibilityVerified": false,
+        "error": null,
+        "evidenceReference": null
+      }
+    ],
+    "summary": {
+      "total": 3,
+      "passed": 0,
+      "failed": 0,
+      "skipped": 0,
+      "notRun": 3
+    },
+    "evidenceReference": null
+  },
+  "frontendSmokeTests": {
+    "status": "NOT_RUN",
+    "required": true,
+    "technology": "React",
+    "bundler": "Vite",
+    "workspace": "apps/web",
+    "tests": [
+      {
+        "testId": "FRONTEND-SMOKE-001",
+        "name": "Frontend availability",
+        "category": "AVAILABILITY",
+        "required": true,
+        "url": null,
+        "expectedHttpStatus": 200,
+        "actualHttpStatus": null,
+        "responseTimeMs": null,
+        "status": "NOT_RUN",
+        "executedAt": null,
+        "error": null,
+        "evidenceReference": null
+      },
+      {
+        "testId": "FRONTEND-SMOKE-002",
+        "name": "Application shell rendering",
+        "category": "RENDERING",
+        "required": true,
+        "requiredElements": [],
+        "renderingVerified": false,
+        "status": "NOT_RUN",
+        "executedAt": null,
+        "error": null,
+        "evidenceReference": null
+      },
+      {
+        "testId": "FRONTEND-SMOKE-003",
+        "name": "Static assets availability",
+        "category": "ASSETS",
+        "required": true,
+        "assetsChecked": null,
+        "assetsFailed": null,
+        "status": "NOT_RUN",
+        "executedAt": null,
+        "error": null,
+        "evidenceReference": null
+      },
+      {
+        "testId": "FRONTEND-SMOKE-004",
+        "name": "Client-side routing",
+        "category": "ROUTING",
+        "required": true,
+        "routesChecked": [],
+        "routesFailed": [],
+        "status": "NOT_RUN",
+        "executedAt": null,
+        "error": null,
+        "evidenceReference": null
+      }
+    ],
+    "hostingIntegration": {
+      "status": "NOT_EVALUATED",
+      "frontendHostConfirmed": false,
+      "frontendBuildArtifactVerified": false,
+      "routingFallbackVerified": false,
+      "evidenceReference": null
+    },
+    "summary": {
+      "total": 4,
+      "passed": 0,
+      "failed": 0,
+      "skipped": 0,
+      "notRun": 4
+    },
+    "evidenceReference": null
+  },
+  "authenticationSmokeTests": {
+    "status": "NOT_RUN",
+    "required": true,
+    "tests": [
+      {
+        "testId": "AUTH-SMOKE-001",
+        "name": "Authentication endpoint availability",
+        "required": true,
+        "status": "NOT_RUN",
+        "executedAt": null,
+        "evidenceReference": null
+      },
+      {
+        "testId": "AUTH-SMOKE-002",
+        "name": "Valid test-account authentication",
+        "required": true,
+        "status": "NOT_RUN",
+        "executedAt": null,
+        "testAccountReference": null,
+        "credentialsStoredInEvidence": false,
+        "evidenceReference": null
+      },
+      {
+        "testId": "AUTH-SMOKE-003",
+        "name": "Unauthenticated protected-resource rejection",
+        "required": true,
+        "status": "NOT_RUN",
+        "executedAt": null,
+        "expectedOutcome": "ACCESS_DENIED",
+        "actualOutcome": null,
+        "evidenceReference": null
+      },
+      {
+        "testId": "AUTH-SMOKE-004",
+        "name": "Session or token validation",
+        "required": true,
+        "status": "NOT_RUN",
+        "executedAt": null,
+        "evidenceReference": null
+      }
+    ],
+    "summary": {
+      "total": 4,
+      "passed": 0,
+      "failed": 0,
+      "skipped": 0,
+      "notRun": 4
+    },
+    "evidenceReference": null
+  },
+  "apiSmokeTests": {
+    "status": "NOT_RUN",
+    "required": true,
+    "tests": [],
+    "summary": {
+      "total": 0,
+      "passed": 0,
+      "failed": 0,
+      "skipped": 0,
+      "notRun": 0
+    },
+    "endpointInventoryReference": null,
+    "evidenceReference": null
+  },
+  "criticalWorkflowSmokeTests": {
+    "status": "NOT_RUN",
+    "required": true,
+    "tests": [
+      {
+        "testId": "WORKFLOW-SMOKE-001",
+        "name": "Account access",
+        "required": true,
+        "status": "NOT_RUN",
+        "executedAt": null,
+        "testDataReference": null,
+        "evidenceReference": null,
+        "error": null
+      },
+      {
+        "testId": "WORKFLOW-SMOKE-002",
+        "name": "Course discovery",
+        "required": true,
+        "status": "NOT_RUN",
+        "executedAt": null,
+        "testDataReference": null,
+        "evidenceReference": null,
+        "error": null
+      },
+      {
+        "testId": "WORKFLOW-SMOKE-003",
+        "name": "Admission information availability",
+        "required": true,
+        "status": "NOT_RUN",
+        "executedAt": null,
+        "testDataReference": null,
+        "evidenceReference": null,
+        "error": null
+      },
+      {
+        "testId": "WORKFLOW-SMOKE-004",
+        "name": "Document management availability",
+        "required": true,
+        "status": "NOT_RUN",
+        "executedAt": null,
+        "testDataReference": null,
+        "evidenceReference": null,
+        "error": null
+      },
+      {
+        "testId": "WORKFLOW-SMOKE-005",
+        "name": "Career services availability",
+        "required": true,
+        "status": "NOT_RUN",
+        "executedAt": null,
+        "testDataReference": null,
+        "evidenceReference": null,
+        "error": null
+      }
+    ],
+    "summary": {
+      "total": 5,
+      "passed": 0,
+      "failed": 0,
+      "skipped": 0,
+      "notRun": 5
+    },
+    "evidenceReference": null
+  },
+  "paymentSmokeTests": {
+    "status": "NOT_EVALUATED",
+    "required": false,
+    "liveTransactionAllowed": false,
+    "tests": [
+      {
+        "testId": "PAYMENT-SMOKE-001",
+        "name": "Payment provider configuration availability",
+        "status": "NOT_RUN",
+        "executedAt": null,
+        "evidenceReference": null
+      },
+      {
+        "testId": "PAYMENT-SMOKE-002",
+        "name": "Payment webhook configuration review",
+        "status": "NOT_RUN",
+        "executedAt": null,
+        "evidenceReference": null
+      },
+      {
+        "testId": "PAYMENT-SMOKE-003",
+        "name": "Payment reconciliation readiness",
+        "status": "NOT_RUN",
+        "executedAt": null,
+        "evidenceReference": null
+      }
+    ],
+    "summary": {
+      "total": 3,
+      "passed": 0,
+      "failed": 0,
+      "skipped": 0,
+      "notRun": 3
+    },
+    "evidenceReference": null
+  },
+  "externalIntegrationSmokeTests": {
+    "status": "NOT_EVALUATED",
+    "required": false,
+    "integrations": [],
+    "summary": {
+      "total": 0,
+      "passed": 0,
+      "failed": 0,
+      "skipped": 0,
+      "notRun": 0
+    },
+    "evidenceReference": null
+  },
+  "securitySmokeTests": {
+    "status": "NOT_RUN",
+    "required": true,
+    "tests": [
+      {
+        "testId": "SECURITY-SMOKE-001",
+        "name": "HTTPS enforcement",
+        "status": "NOT_RUN",
+        "required": true,
+        "executedAt": null,
+        "evidenceReference": null
+      },
+      {
+        "testId": "SECURITY-SMOKE-002",
+        "name": "Security headers presence",
+        "status": "NOT_RUN",
+        "required": true,
+        "executedAt": null,
+        "evidenceReference": null
+      },
+      {
+        "testId": "SECURITY-SMOKE-003",
+        "name": "Sensitive response information exposure",
+        "status": "NOT_RUN",
+        "required": true,
+        "executedAt": null,
+        "sensitiveInformationDetected": null,
+        "evidenceReference": null
+      },
+      {
+        "testId": "SECURITY-SMOKE-004",
+        "name": "CORS policy behavior",
+        "status": "NOT_RUN",
+        "required": true,
+        "executedAt": null,
+        "evidenceReference": null
+      }
+    ],
+    "summary": {
+      "total": 4,
+      "passed": 0,
+      "failed": 0,
+      "skipped": 0,
+      "notRun": 4
+    },
+    "evidenceReference": null
+  },
+  "testResults": {
+    "total": 0,
+    "passed": 0,
+    "failed": 0,
+    "skipped": 0,
+    "notRun": 0,
+    "warnings": 0,
+    "passRatePercent": null,
+    "failureRatePercent": null,
+    "durationSeconds": null
+  },
+  "failureAnalysis": {
+    "failureDetected": false,
+    "failures": [],
+    "blockingFailures": [],
+    "nonBlockingFailures": [],
+    "rootCauseStatus": "NOT_EVALUATED",
+    "rootCauseSummary": null,
+    "correctiveActionRequired": false,
+    "correctiveActions": []
+  },
+  "retryHistory": {
+    "retryPerformed": false,
+    "attempts": [],
+    "originalResultsPreserved": true,
+    "finalAttemptId": null
+  },
+  "evidence": {
+    "deploymentSummaryReference": "deployment-summary.json",
+    "healthCheckReference": "health-checks.json",
+    "approvalReference": "deployment-approval.json",
+    "releaseMetadataReference": null,
+    "releaseValidationReference": null,
+    "testLogReference": null,
+    "browserEvidenceReferences": [],
+    "screenshotReferences": [],
+    "networkTraceReferences": [],
+    "apiResponseReferences": [],
+    "additionalEvidenceReferences": []
+  },
+  "audit": {
+    "createdBy": null,
+    "createdAt": null,
+    "updatedBy": null,
+    "updatedAt": null,
+    "changeHistory": [],
+    "integrity": {
+      "algorithm": "SHA-256",
+      "digest": null,
+      "verified": false,
+      "verifiedAt": null
+    }
+  },
+  "finalAssessment": {
+    "result": "PENDING",
+    "smokeTestsPassed": false,
+    "allRequiredTestsPassed": false,
+    "criticalFailuresResolved": false,
+    "deploymentSafeToAccept": false,
+    "rollbackRecommended": false,
+    "decisionOwner": null,
+    "reviewedAt": null,
+    "reviewComments": null,
+    "evidenceReference": null
+  },
+  "finalStatus": {
+    "status": "NOT_RUN",
+    "executionCompleted": false,
+    "backendVerified": false,
+    "databaseVerified": false,
+    "frontendVerified": false,
+    "authenticationVerified": false,
+    "criticalWorkflowsVerified": false,
+    "securityVerified": false,
+    "paymentVerificationCompleted": false,
+    "deploymentAccepted": false,
+    "recordClosed": false,
+    "closedAt": null,
+    "closedBy": null
+  }
+}

@@ -9,26 +9,56 @@
   "editor.detectIndentation": false,
   "editor.trimAutoWhitespace": true,
   "editor.renderWhitespace": "boundary",
+  "editor.renderControlCharacters": true,
   "editor.rulers": [100, 120],
   "editor.wordWrap": "off",
   "editor.minimap.enabled": true,
+  "editor.minimap.maxColumn": 120,
   "editor.bracketPairColorization.enabled": true,
   "editor.guides.bracketPairs": "active",
+  "editor.guides.indentation": true,
   "editor.stickyScroll.enabled": true,
   "editor.linkedEditing": true,
+  "editor.smoothScrolling": true,
+  "editor.cursorSmoothCaretAnimation": "on",
+  "editor.mouseWheelZoom": false,
+  "editor.unicodeHighlight.ambiguousCharacters": true,
+  "editor.unicodeHighlight.invisibleCharacters": true,
+  "editor.accessibilitySupport": "auto",
+  "editor.suggestSelection": "first",
+  "editor.quickSuggestions": {
+    "other": true,
+    "comments": false,
+    "strings": true
+  },
+  "editor.parameterHints.enabled": true,
+  "editor.inlineSuggest.enabled": true,
+  "editor.codeActionsOnSave": {
+    "source.fixAll.eslint": "explicit",
+    "source.organizeImports": "never"
+  },
 
   "files.autoSave": "onFocusChange",
+  "files.autoSaveDelay": 1000,
   "files.insertFinalNewline": true,
   "files.trimTrailingWhitespace": true,
+  "files.trimFinalNewlines": true,
   "files.encoding": "utf8",
   "files.eol": "\n",
+  "files.hotExit": "onExitAndWindowClose",
+  "files.simpleDialog.enable": false,
   "files.exclude": {
     "**/.git": true,
     "**/.DS_Store": true,
     "**/node_modules": true,
     "**/.next": true,
     "**/dist": true,
-    "**/coverage": true
+    "**/coverage": true,
+    "**/__pycache__": true,
+    "**/.pytest_cache": true,
+    "**/.venv": true,
+    "**/venv": true,
+    "**/.turbo": true
   },
 
   "search.exclude": {
@@ -37,14 +67,32 @@
     "**/build": true,
     "**/.next": true,
     "**/coverage": true,
+    "**/__pycache__": true,
+    "**/.pytest_cache": true,
+    "**/.venv": true,
+    "**/venv": true,
+    "**/.turbo": true,
     "**/package-lock.json": true
   },
+  "search.useIgnoreFiles": true,
+  "search.useGlobalIgnoreFiles": true,
+  "search.followSymlinks": false,
+  "search.smartCase": true,
 
   "javascript.updateImportsOnFileMove.enabled": "always",
+  "javascript.suggest.autoImports": true,
+  "javascript.preferences.importModuleSpecifier": "relative",
+  "javascript.preferences.quoteStyle": "single",
   "typescript.updateImportsOnFileMove.enabled": "always",
   "typescript.preferences.importModuleSpecifier": "relative",
+  "typescript.preferences.quoteStyle": "single",
   "typescript.suggest.autoImports": true,
   "typescript.updateImportsOnPaste.enabled": true,
+  "typescript.tsserver.maxTsServerMemory": 4096,
+  "typescript.validate.enable": true,
+  "typescript.enablePromptUseWorkspaceTsdk": true,
+  "typescript.inlayHints.parameterNames.enabled": "literals",
+  "typescript.inlayHints.variableTypes.enabled": true,
 
   "eslint.enable": true,
   "eslint.run": "onType",
@@ -52,43 +100,101 @@
     "javascript",
     "javascriptreact",
     "typescript",
-    "typescriptreact",
-    "json"
+    "typescriptreact"
   ],
   "eslint.format.enable": true,
+  "eslint.useFlatConfig": true,
+  "eslint.codeActionsOnSave.mode": "all",
 
   "prettier.requireConfig": true,
   "prettier.useEditorConfig": true,
+  "prettier.singleQuote": true,
+  "prettier.trailingComma": "all",
+  "prettier.printWidth": 100,
+  "prettier.tabWidth": 2,
+  "prettier.semi": true,
 
   "json.validate.enable": true,
   "json.format.enable": true,
+  "json.schemaDownload.enable": true,
+  "yaml.validate": true,
+  "yaml.format.enable": true,
 
-  "python.analysis.typeCheckingMode": "basic",
+  "python.analysis.typeCheckingMode": "strict",
   "python.analysis.autoImportCompletions": true,
   "python.analysis.indexing": true,
+  "python.analysis.diagnosticMode": "workspace",
+  "python.analysis.completeFunctionParens": true,
+  "python.analysis.inlayHints.functionReturnTypes": true,
+  "python.analysis.inlayHints.variableTypes": true,
+  "python.analysis.exclude": [
+    "**/.venv",
+    "**/venv",
+    "**/node_modules",
+    "**/dist",
+    "**/build",
+    "**/__pycache__"
+  ],
+  "python.testing.pytestEnabled": true,
+  "python.testing.unittestEnabled": false,
+  "python.testing.pytestArgs": [
+    "tests"
+  ],
+  "python.terminal.activateEnvironment": true,
+  "python.terminal.executeInFileDir": false,
+  "python.createEnvironment.trigger": "prompt",
   "python.formatting.provider": "none",
 
   "terminal.integrated.defaultProfile.windows": "PowerShell",
   "terminal.integrated.scrollback": 10000,
   "terminal.integrated.enablePersistentSessions": true,
+  "terminal.integrated.confirmOnKill": "editor",
+  "terminal.integrated.commandsToSkipShell": [
+    "workbench.action.terminal.copySelection"
+  ],
+  "terminal.integrated.env.windows": {
+    "PYTHONUTF8": "1"
+  },
 
   "git.autofetch": true,
   "git.confirmSync": true,
   "git.enableSmartCommit": false,
   "git.ignoreLimitWarning": true,
+  "git.pruneOnFetch": true,
+  "git.rebaseWhenSync": false,
+  "git.showPushSuccessNotification": true,
+  "git.openRepositoryInParentFolders": "prompt",
+  "git.allowForcePush": false,
+  "git.allowNoVerifyCommit": false,
+  "git.detectSubmodules": true,
 
   "npm.packageManager": "npm",
   "npm.autoDetect": "on",
+  "npm.enableRunFromFolder": true,
 
   "security.workspace.trust.enabled": true,
   "security.workspace.trust.startupPrompt": "always",
+  "security.workspace.trust.untrustedFiles": "prompt",
 
   "workbench.editor.enablePreview": false,
   "workbench.tree.indent": 16,
   "workbench.startupEditor": "none",
+  "workbench.list.smoothScrolling": true,
+  "workbench.editor.limit.enabled": true,
+  "workbench.editor.limit.value": 20,
+  "workbench.editor.limit.perEditorGroup": true,
 
   "explorer.confirmDelete": true,
   "explorer.confirmDragAndDrop": true,
+  "explorer.compactFolders": false,
+  "explorer.sortOrder": "type",
+
+  "problems.decorations.enabled": true,
+  "problems.showCurrentInStatus": true,
+
+  "diffEditor.ignoreTrimWhitespace": false,
+  "diffEditor.renderSideBySide": true,
+  "diffEditor.codeLens": true,
 
   "files.associations": {
     "*.json": "json",
@@ -96,6 +202,29 @@
     "*.md": "markdown",
     "*.yml": "yaml",
     "*.yaml": "yaml",
-    "*.env.*": "dotenv"
-  }
+    "*.env": "dotenv",
+    "*.env.*": "dotenv",
+    ".env.example": "dotenv",
+    "Dockerfile*": "dockerfile",
+    "*.sql": "sql",
+    "*.prisma": "prisma"
+  },
+
+  "files.watcherExclude": {
+    "**/.git/objects/**": true,
+    "**/.git/subtree-cache/**": true,
+    "**/node_modules/**": true,
+    "**/.next/**": true,
+    "**/dist/**": true,
+    "**/build/**": true,
+    "**/coverage/**": true,
+    "**/.venv/**": true,
+    "**/venv/**": true,
+    "**/__pycache__/**": true
+  },
+
+  "telemetry.telemetryLevel": "off",
+  "redhat.telemetry.enabled": false,
+  "extensions.autoCheckUpdates": true,
+  "extensions.autoUpdate": true
 }

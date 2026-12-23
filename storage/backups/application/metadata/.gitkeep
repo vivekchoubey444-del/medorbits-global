@@ -1,0 +1,31 @@
+# MEDORBITS GLOBAL
+# Application Backup Metadata Storage
+
+Policy: MO-APPLICATION-METADATA-001
+Version: 1.0.0
+Classification: Internal
+
+PURPOSE
+Reserved for metadata records associated with finalized application backup artifacts.
+
+GOVERNANCE
+- Store metadata for finalized backups only.
+- Maintain unique backup and artifact identifiers.
+- Record UTC timestamps and exact artifact references.
+- Include source component, file format, and file size.
+- Maintain SHA-256 checksum references.
+- Validate metadata before acceptance.
+- Never fabricate metadata or verification results.
+
+SECURITY
+- Restrict access to authorized backup services.
+- Protect metadata against unauthorized modification or disclosure.
+- Never store credentials, tokens, or private keys.
+- Apply approved retention and access-control policies.
+
+GIT POLICY
+- Never commit production metadata records.
+- Track this directory marker only.
+
+IMPLEMENTATION
+Metadata generation, validation, integrity association, access control, and retention are responsibilities of the application backup service.

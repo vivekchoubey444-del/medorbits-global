@@ -1,0 +1,278 @@
+{
+  "$schema": "../../../../../schemas/engineering-ug-fee-counselling.schema.json",
+  "version": "2.0.0",
+  "metadata": {
+    "dataset_id": "ENGINEERING-UG-FEE-COUNSELLING-2026-27",
+    "project": "MedOrbits Global",
+    "category": "engineering",
+    "level": "undergraduate",
+    "academic_year": "2026-27",
+    "status": "current_cycle",
+    "verification_status": "pending",
+    "last_updated": null,
+    "currency": "INR",
+    "timezone": "Asia/Kolkata",
+    "description": "Undergraduate engineering counselling registration fees, security deposits, seat acceptance payments, admission deposits, tuition-related charges, refund rules and forfeiture conditions."
+  },
+  "supported_courses": [
+    "BE",
+    "BTECH",
+    "INTEGRATED_BTECH",
+    "DUAL_DEGREE",
+    "BTECH_MTECH",
+    "OTHER"
+  ],
+  "entrance_examinations": [
+    "JEE_MAIN",
+    "JEE_ADVANCED",
+    "BITSAT",
+    "VITEEE",
+    "SRMJEEE",
+    "MET",
+    "COMEDK_UGET",
+    "MHT_CET",
+    "KCET",
+    "WBJEE",
+    "AP_EAPCET",
+    "TS_EAPCET",
+    "KEAM",
+    "OJEE",
+    "ASSAM_CEE",
+    "UNIVERSITY_ENTRANCE_EXAM",
+    "INSTITUTIONAL_EXAM",
+    "MERIT_BASED",
+    "OTHER"
+  ],
+  "counselling_authorities": [
+    {
+      "authority_id": "JOSAA",
+      "name": "Joint Seat Allocation Authority",
+      "scope": [
+        "Participating IITs",
+        "Participating NITs",
+        "Participating IIITs",
+        "Participating GFTIs"
+      ],
+      "official_website": "https://josaa.nic.in",
+      "fee_records": []
+    },
+    {
+      "authority_id": "CSAB",
+      "name": "Central Seat Allocation Board",
+      "scope": [
+        "CSAB special rounds",
+        "Participating NITs",
+        "Participating IIITs",
+        "Participating GFTIs"
+      ],
+      "official_website": "https://csab.nic.in",
+      "fee_records": []
+    },
+    {
+      "authority_id": "STATE_AUTHORITIES",
+      "name": "State Engineering Admission Authorities",
+      "scope": [
+        "State entrance examination counselling",
+        "State quota admissions",
+        "Participating government and private institutions"
+      ],
+      "official_website": null,
+      "fee_records": []
+    },
+    {
+      "authority_id": "UNIVERSITY_AUTHORITIES",
+      "name": "University Admission Authorities",
+      "scope": [
+        "University-level engineering admission",
+        "University counselling",
+        "University-specific payment procedures"
+      ],
+      "official_website": null,
+      "fee_records": []
+    },
+    {
+      "authority_id": "INSTITUTIONAL_AUTHORITIES",
+      "name": "Institutional Admission Authorities",
+      "scope": [
+        "Institution-specific admission charges",
+        "Direct admission payments",
+        "Institutional deposits and refunds"
+      ],
+      "official_website": null,
+      "fee_records": []
+    }
+  ],
+  "fee_categories": [
+    "COUNSELLING_REGISTRATION_FEE",
+    "NON_REFUNDABLE_REGISTRATION_FEE",
+    "REFUNDABLE_SECURITY_DEPOSIT",
+    "SEAT_ACCEPTANCE_FEE",
+    "PARTIAL_ADMISSION_FEE",
+    "INSTITUTE_ADMISSION_FEE",
+    "TUITION_FEE_DEPOSIT",
+    "UNIVERSITY_REGISTRATION_FEE",
+    "DOCUMENT_VERIFICATION_FEE",
+    "HOSTEL_FEE",
+    "MESS_FEE",
+    "OTHER"
+  ],
+  "candidate_categories": [
+    "GENERAL",
+    "EWS",
+    "OBC_NCL",
+    "SC",
+    "ST",
+    "PWD",
+    "STATE_CATEGORY",
+    "HOME_STATE",
+    "OTHER_STATE",
+    "INTERNATIONAL",
+    "OTHER"
+  ],
+  "quota_types": [
+    "ALL_INDIA_QUOTA",
+    "HOME_STATE",
+    "OTHER_STATE",
+    "STATE_QUOTA",
+    "OPEN",
+    "INSTITUTE_QUOTA",
+    "NRI_QUOTA",
+    "INTERNATIONAL",
+    "OTHER"
+  ],
+  "fee_records": [],
+  "fee_record_schema": {
+    "fee_record_id": null,
+    "academic_year": "2026-27",
+    "authority_id": null,
+    "authority_name": null,
+    "counselling_round": null,
+    "course": "BTECH",
+    "specialisation": null,
+    "entrance_examination": null,
+    "institution_id": null,
+    "institution_name": null,
+    "state": null,
+    "candidate_category": null,
+    "quota": null,
+    "fee_category": null,
+    "amount": null,
+    "currency": "INR",
+    "refundable": null,
+    "refund_percentage": null,
+    "refund_amount": null,
+    "payment_deadline": null,
+    "payment_method": [],
+    "applicable_conditions": [],
+    "forfeiture_conditions": [],
+    "refund_conditions": [],
+    "official_notification_id": null,
+    "publication_date": null,
+    "effective_date": null,
+    "official_source_url": null,
+    "document_url": null,
+    "document_format": null,
+    "document_checksum": null,
+    "checksum_algorithm": "SHA-256",
+    "verification_status": "pending",
+    "verified_at": null,
+    "remarks": null
+  },
+  "refund_and_forfeiture_policy": {
+    "rules": [],
+    "policy_notes": [
+      "Counselling registration fees and security deposits must be recorded separately.",
+      "Seat acceptance fees and partial admission fees must be tracked as separate payment components.",
+      "Refundability must be verified against the applicable 2026-27 official counselling brochure.",
+      "Withdrawal, non-reporting, rejection and admission cancellation may have different financial consequences.",
+      "JoSAA and CSAB payment and refund rules must be tracked separately.",
+      "State counselling and institutional admission payment rules must not be treated as interchangeable.",
+      "Institutional tuition and hostel payments must not automatically be considered part of centralized counselling payments."
+    ]
+  },
+  "official_source_registry": [
+    {
+      "id": "JOSAA",
+      "name": "Joint Seat Allocation Authority",
+      "url": "https://josaa.nic.in",
+      "scope": "Official registration, seat acceptance, payment, withdrawal, refund and reporting notifications."
+    },
+    {
+      "id": "CSAB",
+      "name": "Central Seat Allocation Board",
+      "url": "https://csab.nic.in",
+      "scope": "Official special-round registration, fee payment, security deposit and refund notices."
+    },
+    {
+      "id": "NTA_JEE_MAIN",
+      "name": "National Testing Agency - JEE Main",
+      "url": "https://jeemain.nta.nic.in",
+      "scope": "Entrance examination application fees and examination-related payments. These are not counselling fees."
+    },
+    {
+      "id": "JEE_ADVANCED",
+      "name": "JEE Advanced",
+      "url": "https://jeeadv.ac.in",
+      "scope": "Entrance examination registration fees and official examination payment information."
+    },
+    {
+      "id": "STATE_AUTHORITIES",
+      "name": "State Engineering Admission Authorities",
+      "url": null,
+      "scope": "State counselling registration, deposits, admission payments and refund rules."
+    },
+    {
+      "id": "UNIVERSITY_AUTHORITIES",
+      "name": "University Admission Authorities",
+      "url": null,
+      "scope": "University-specific counselling charges, admission fees and payment deadlines."
+    },
+    {
+      "id": "INSTITUTIONAL_AUTHORITIES",
+      "name": "Institutional Admission Authorities",
+      "url": null,
+      "scope": "Institutional tuition fees, admission deposits, hostel charges and refund policies."
+    }
+  ],
+  "payment_policy": {
+    "accepted_payment_methods": [],
+    "official_payment_gateway_required": true,
+    "payment_confirmation_required": true,
+    "transaction_reference_required": true,
+    "duplicate_payment_handling": null,
+    "failed_transaction_handling": null
+  },
+  "data_quality": {
+    "official_source_required": true,
+    "academic_year_match_required": true,
+    "authority_verification_required": true,
+    "course_verification_required": true,
+    "quota_verification_required": true,
+    "category_verification_required": true,
+    "refund_rule_verification_required": true,
+    "amount_verification_required": true,
+    "currency_required": true,
+    "invented_fee_amounts_allowed": false,
+    "estimated_fee_amounts_publishable": false,
+    "unverified_refund_rules_publishable": false
+  },
+  "publication_policy": {
+    "default_visibility": "unpublished",
+    "manual_review_required": true,
+    "require_official_source": true,
+    "require_document_checksum": true,
+    "preserve_original_notifications": true,
+    "preserve_revision_history": true,
+    "allow_unverified_publication": false,
+    "allow_estimated_fees": false
+  },
+  "sources": [],
+  "revision_history": [],
+  "integrity": {
+    "algorithm": "SHA-256",
+    "checksum": null,
+    "revision": 1,
+    "previous_revision": null,
+    "last_verified_at": null
+  }
+}

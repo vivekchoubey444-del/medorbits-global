@@ -1,0 +1,193 @@
+{
+  "$schema": "../../../../../schemas/engineering-ug-fee-cutoffs.schema.json",
+  "version": "2.0.0",
+  "metadata": {
+    "dataset_id": "ENGINEERING-UG-FEE-CUTOFFS-2026-27",
+    "project": "MedOrbits Global",
+    "category": "engineering",
+    "level": "undergraduate",
+    "academic_year": "2026-27",
+    "status": "current_cycle",
+    "verification_status": "pending",
+    "last_updated": null,
+    "currency": "INR",
+    "timezone": "Asia/Kolkata",
+    "description": "Financial eligibility thresholds, family income limits, scholarship cutoffs, tuition fee concessions, reimbursement ceilings and financial assistance criteria for undergraduate engineering programmes."
+  },
+  "supported_courses": [
+    "BE",
+    "BTECH",
+    "INTEGRATED_BTECH",
+    "DUAL_DEGREE",
+    "BTECH_MTECH",
+    "OTHER"
+  ],
+  "financial_cutoff_types": [
+    "ANNUAL_FAMILY_INCOME_LIMIT",
+    "SCHOLARSHIP_INCOME_THRESHOLD",
+    "TUITION_FEE_WAIVER_THRESHOLD",
+    "FEE_REIMBURSEMENT_LIMIT",
+    "FINANCIAL_AID_THRESHOLD",
+    "EWS_FINANCIAL_THRESHOLD",
+    "MINORITY_SCHOLARSHIP_THRESHOLD",
+    "STATE_SPONSORED_ASSISTANCE_THRESHOLD",
+    "INSTITUTIONAL_FINANCIAL_AID_THRESHOLD",
+    "OTHER"
+  ],
+  "candidate_categories": [
+    "GENERAL",
+    "EWS",
+    "OBC_NCL",
+    "SC",
+    "ST",
+    "PWD",
+    "MINORITY",
+    "ECONOMICALLY_DISADVANTAGED",
+    "STATE_CATEGORY",
+    "OTHER"
+  ],
+  "financial_assistance_types": [
+    "CENTRAL_GOVERNMENT_SCHOLARSHIP",
+    "STATE_GOVERNMENT_SCHOLARSHIP",
+    "TUITION_FEE_WAIVER",
+    "FEE_REIMBURSEMENT",
+    "INSTITUTIONAL_SCHOLARSHIP",
+    "MERIT_CUM_MEANS",
+    "MINORITY_ASSISTANCE",
+    "NEED_BASED_FINANCIAL_AID",
+    "OTHER"
+  ],
+  "financial_cutoffs": [],
+  "cutoff_record_schema": {
+    "cutoff_id": null,
+    "academic_year": "2026-27",
+    "cutoff_type": null,
+    "scheme_id": null,
+    "scheme_name": null,
+    "scheme_provider": null,
+    "provider_type": null,
+    "course": "BTECH",
+    "specialisation": null,
+    "institution_id": null,
+    "institution_name": null,
+    "state": null,
+    "candidate_category": null,
+    "applicable_quota": null,
+    "annual_family_income": {
+      "minimum": null,
+      "maximum": null,
+      "currency": "INR",
+      "income_period": "annual"
+    },
+    "financial_threshold": {
+      "minimum": null,
+      "maximum": null,
+      "currency": "INR",
+      "unit": null
+    },
+    "maximum_assistance_amount": null,
+    "assistance_percentage": null,
+    "tuition_fee_waiver_percentage": null,
+    "reimbursement_ceiling": null,
+    "academic_performance_requirement": null,
+    "additional_eligibility_conditions": [],
+    "required_documents": [],
+    "application_start_date": null,
+    "application_end_date": null,
+    "effective_date": null,
+    "official_notification_id": null,
+    "official_source_url": null,
+    "document_url": null,
+    "document_checksum": null,
+    "checksum_algorithm": "SHA-256",
+    "verification_status": "pending",
+    "verified_at": null,
+    "remarks": null
+  },
+  "financial_cutoff_policy": {
+    "rules": [
+      "Only financial eligibility thresholds and monetary limits are permitted in this dataset.",
+      "Family income limits must identify the applicable income period and official scheme.",
+      "Scholarship amounts, reimbursement ceilings and fee-waiver percentages must be supported by official documentation.",
+      "Category-specific financial rules must be recorded separately where the official scheme distinguishes them.",
+      "Institutional and government financial assistance programmes must not be treated as interchangeable.",
+      "A financial cutoff must not be inferred from an entrance examination cutoff.",
+      "An income threshold must not be published without identifying the applicable scheme and eligibility conditions."
+    ],
+    "excluded_data": [
+      "JEE Main qualifying marks",
+      "JEE Main percentile",
+      "JEE Advanced qualifying marks",
+      "JEE Advanced rank",
+      "Opening admission rank",
+      "Closing admission rank",
+      "Branch-wise admission cutoff",
+      "Round-wise seat allotment cutoff",
+      "Entrance examination merit cutoff"
+    ]
+  },
+  "official_source_registry": [
+    {
+      "id": "NATIONAL_SCHOLARSHIP_PORTAL",
+      "name": "National Scholarship Portal",
+      "url": "https://scholarships.gov.in",
+      "scope": "Central scholarship eligibility, income thresholds, assistance amounts and application notifications."
+    },
+    {
+      "id": "AICTE",
+      "name": "All India Council for Technical Education",
+      "url": "https://www.aicte-india.org",
+      "scope": "Applicable technical education scholarship and tuition fee waiver scheme notifications."
+    },
+    {
+      "id": "MINISTRY_OF_EDUCATION",
+      "name": "Ministry of Education",
+      "url": "https://www.education.gov.in",
+      "scope": "Central government financial assistance and education scheme notifications."
+    },
+    {
+      "id": "STATE_SCHOLARSHIP_AUTHORITIES",
+      "name": "State Scholarship Authorities",
+      "url": null,
+      "scope": "State-specific income limits, tuition fee reimbursement and scholarship eligibility."
+    },
+    {
+      "id": "INSTITUTIONAL_FINANCIAL_AID",
+      "name": "Institutional Financial Aid Authorities",
+      "url": null,
+      "scope": "Institution-specific scholarships, concessions and need-based assistance."
+    }
+  ],
+  "verification_policy": {
+    "official_source_required": true,
+    "academic_year_match_required": true,
+    "scheme_validity_required": true,
+    "income_period_verification_required": true,
+    "candidate_category_verification_required": true,
+    "course_applicability_verification_required": true,
+    "assistance_amount_verification_required": true,
+    "reimbursement_ceiling_verification_required": true,
+    "document_verification_required": true,
+    "invented_thresholds_allowed": false,
+    "estimated_amounts_publishable": false,
+    "unverified_cutoffs_publishable": false
+  },
+  "publication_policy": {
+    "default_visibility": "unpublished",
+    "manual_review_required": true,
+    "require_official_source": true,
+    "require_document_checksum": true,
+    "preserve_original_notifications": true,
+    "preserve_revision_history": true,
+    "allow_unverified_publication": false
+  },
+  "sources": [],
+  "revision_history": [],
+  "integrity": {
+    "algorithm": "SHA-256",
+    "checksum": null,
+    "revision": 1,
+    "previous_revision": null,
+    "last_verified_at": null
+  }
+}

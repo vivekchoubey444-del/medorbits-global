@@ -1,0 +1,70 @@
+{
+  "name": "medorbits-global-api",
+  "version": "4.0.0",
+  "private": true,
+  "description": "Secure API services and OpenAI integration for MedOrbits Global.",
+  "license": "UNLICENSED",
+  "main": "server.js",
+  "engines": {
+    "node": ">=22.0.0",
+    "npm": ">=10.0.0"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "start:production": "node --enable-source-maps server.js",
+    "dev": "node --watch server.js",
+    "test": "node --test",
+    "test:openai": "node --test openai/tests/*.test.js",
+    "test:contracts": "node --test openai/tests/openai.contract.test.js",
+    "test:coverage": "node --experimental-test-coverage --test",
+    "validate:json": "node scripts/validate-json.js",
+    "validate:openapi": "redocly lint openai/openai.yaml",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "audit": "npm audit",
+    "audit:production": "npm audit --omit=dev",
+    "check": "npm run lint && npm test && npm run validate:openapi",
+    "prepare": "node -e \"if (process.env.CI !== 'true') process.stdout.write('MedOrbits API dependencies prepared.\\\\n')\""
+  },
+  "dependencies": {
+    "@redocly/cli": "^2.0.0",
+    "ajv": "^8.17.1",
+    "ajv-formats": "^3.0.1",
+    "cors": "^2.8.5",
+    "dotenv": "^16.6.1",
+    "express": "^5.1.0",
+    "express-rate-limit": "^8.1.0",
+    "helmet": "^8.1.0",
+    "openai": "^6.0.0",
+    "pino": "^9.9.0",
+    "pino-http": "^10.5.0",
+    "yaml": "^2.8.1"
+  },
+  "devDependencies": {
+    "eslint": "^9.35.0",
+    "eslint-config-prettier": "^10.1.8",
+    "prettier": "^3.6.2"
+  },
+  "overrides": {
+    "semver": "^7.7.2"
+  },
+  "keywords": [
+    "medorbits",
+    "api",
+    "openai",
+    "education",
+    "admissions",
+    "career-guidance",
+    "recruitment",
+    "express",
+    "nodejs"
+  ],
+  "config": {
+    "api": {
+      "defaultPort": 3000,
+      "defaultHost": "127.0.0.1"
+    }
+  }
+}

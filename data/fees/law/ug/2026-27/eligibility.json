@@ -1,0 +1,265 @@
+{
+  "$schema": "../../../../../schemas/law-ug-fee-eligibility.schema.json",
+  "version": "2.0.0",
+  "dataset": "law-ug-fee-eligibility",
+  "academic_year": "2026-27",
+  "status": "current_cycle",
+  "category": "law",
+  "level": "ug",
+  "currency": "INR",
+  "timezone": "Asia/Kolkata",
+  "last_updated": null,
+  "verification": {
+    "status": "pending",
+    "verified_at": null,
+    "verified_by": null,
+    "review_required": true,
+    "notes": "Financial eligibility conditions must be verified against the official 2026-27 scheme guidelines, government notifications or institutional fee policies before publication."
+  },
+  "scope": {
+    "description": "Financial eligibility requirements for undergraduate law students seeking scholarships, tuition fee waivers, fee concessions, reimbursements and other financial assistance.",
+    "included_programmes": [
+      "BA_LLB",
+      "BBA_LLB",
+      "BSC_LLB",
+      "BCOM_LLB",
+      "BLS_LLB",
+      "LLB_INTEGRATED",
+      "OTHER"
+    ],
+    "included_examinations": [
+      "CLAT_UG",
+      "AILET_UG",
+      "CUET_UG",
+      "MH_CET_LAW",
+      "KLEE",
+      "TS_LAWCET",
+      "AP_LAWCET",
+      "TG_LAWCET",
+      "RULET",
+      "ULSAT",
+      "SLAT",
+      "UNIVERSITY_ENTRANCE_EXAM",
+      "INSTITUTIONAL_EXAM",
+      "MERIT_BASED",
+      "OTHER"
+    ],
+    "included_assistance_types": [
+      "GOVERNMENT_SCHOLARSHIP",
+      "PRIVATE_SCHOLARSHIP",
+      "MERIT_SCHOLARSHIP",
+      "MEANS_BASED_SCHOLARSHIP",
+      "CATEGORY_BASED_SCHOLARSHIP",
+      "MINORITY_SCHOLARSHIP",
+      "TUITION_FEE_WAIVER",
+      "FEE_CONCESSION",
+      "FEE_REIMBURSEMENT",
+      "NEED_BASED_FINANCIAL_AID",
+      "INSTITUTIONAL_FINANCIAL_ASSISTANCE",
+      "OTHER"
+    ],
+    "excluded_criteria": [
+      "Class 12 minimum admission percentage",
+      "Entrance examination qualifying marks",
+      "CLAT UG admission rank",
+      "AILET UG admission rank",
+      "CUET UG admission score",
+      "Academic subject requirements",
+      "Age requirements for admission",
+      "Academic merit-list position"
+    ]
+  },
+  "authorities": [
+    {
+      "id": "MINISTRY_SOCIAL_JUSTICE",
+      "name": "Ministry of Social Justice and Empowerment",
+      "scope": "Applicable central scholarship and financial assistance schemes",
+      "official_website": "https://socialjustice.gov.in/",
+      "verification_status": "pending"
+    },
+    {
+      "id": "MINISTRY_TRIBAL_AFFAIRS",
+      "name": "Ministry of Tribal Affairs",
+      "scope": "Applicable scholarship and financial assistance schemes",
+      "official_website": "https://tribal.nic.in/",
+      "verification_status": "pending"
+    },
+    {
+      "id": "MINISTRY_EDUCATION",
+      "name": "Ministry of Education",
+      "scope": "Applicable central education scholarship schemes",
+      "official_website": "https://www.education.gov.in/",
+      "verification_status": "pending"
+    },
+    {
+      "id": "NATIONAL_SCHOLARSHIP_PORTAL",
+      "name": "National Scholarship Portal",
+      "scope": "Central scholarship applications and scheme-specific eligibility conditions",
+      "official_website": "https://scholarships.gov.in/",
+      "verification_status": "pending"
+    },
+    {
+      "id": "STATE_AUTHORITIES",
+      "name": "State scholarship and fee reimbursement authorities",
+      "scope": "State-specific financial assistance and reimbursement schemes",
+      "official_website": null,
+      "verification_status": "pending"
+    },
+    {
+      "id": "UNIVERSITIES_AND_INSTITUTIONS",
+      "name": "Universities and law institutions",
+      "scope": "Institution-specific scholarships, concessions, waivers and financial aid",
+      "official_website": null,
+      "verification_status": "pending"
+    }
+  ],
+  "eligibility_categories": [
+    {
+      "id": "INCOME_BASED",
+      "name": "Income-based eligibility",
+      "description": "Eligibility determined by verified family, parental or individual income limits."
+    },
+    {
+      "id": "CATEGORY_BASED",
+      "name": "Category-based financial assistance",
+      "description": "Financial benefits subject to the applicable government scheme and valid category documentation."
+    },
+    {
+      "id": "MINORITY_BASED",
+      "name": "Minority scholarship eligibility",
+      "description": "Eligibility under applicable minority scholarship schemes and their published conditions."
+    },
+    {
+      "id": "MERIT_BASED",
+      "name": "Merit-based financial assistance",
+      "description": "Scholarships or concessions based on the academic performance criteria specified by the provider."
+    },
+    {
+      "id": "NEED_BASED",
+      "name": "Need-based financial assistance",
+      "description": "Assistance determined by documented financial need and scheme-specific assessment."
+    },
+    {
+      "id": "DISABILITY_BASED",
+      "name": "Disability-related financial assistance",
+      "description": "Applicable assistance subject to the relevant scheme rules and required certification."
+    },
+    {
+      "id": "INSTITUTIONAL",
+      "name": "Institution-specific financial assistance",
+      "description": "Scholarships, waivers or concessions established by individual universities or institutions."
+    },
+    {
+      "id": "OTHER",
+      "name": "Other financial eligibility",
+      "description": "Other verified financial assistance conditions."
+    }
+  ],
+  "eligibility_records": [],
+  "scheme_records": [],
+  "financial_requirements": {
+    "possible_income_documents": [
+      "INCOME_CERTIFICATE",
+      "PARENTAL_INCOME_CERTIFICATE",
+      "FAMILY_INCOME_DECLARATION",
+      "TAX_RETURN_WHERE_REQUIRED",
+      "OTHER_AUTHORITY_ACCEPTED_PROOF"
+    ],
+    "possible_category_documents": [
+      "SC_CERTIFICATE",
+      "ST_CERTIFICATE",
+      "OBC_CERTIFICATE",
+      "EWS_CERTIFICATE",
+      "MINORITY_CERTIFICATE_WHERE_REQUIRED",
+      "OTHER_VALID_CATEGORY_DOCUMENT"
+    ],
+    "possible_disability_documents": [
+      "DISABILITY_CERTIFICATE",
+      "UNIQUE_DISABILITY_ID_WHERE_REQUIRED",
+      "OTHER_AUTHORITY_ACCEPTED_DOCUMENT"
+    ],
+    "possible_academic_documents": [
+      "CLASS_10_CERTIFICATE",
+      "CLASS_12_MARKSHEET",
+      "PREVIOUS_YEAR_MARKSHEET",
+      "CURRENT_ENROLMENT_CERTIFICATE"
+    ],
+    "possible_financial_documents": [
+      "BANK_ACCOUNT_PROOF",
+      "BANK_PASSBOOK",
+      "FEE_RECEIPT",
+      "INSTITUTION_FEE_STRUCTURE",
+      "TUITION_PAYMENT_PROOF"
+    ],
+    "possible_identity_documents": [
+      "IDENTITY_PROOF",
+      "ADDRESS_PROOF",
+      "STUDENT_PHOTOGRAPH"
+    ],
+    "document_rules": "The exact documents, validity period, issuing authority and upload format must be taken from the relevant official scheme or institution notification."
+  },
+  "assessment_rules": {
+    "income_period_must_be_verified": true,
+    "income_certificate_issuing_authority_must_be_verified": true,
+    "category_document_validity_must_be_verified": true,
+    "domicile_requirements_must_be_scheme_specific": true,
+    "institution_recognition_requirements_must_be_verified": true,
+    "programme_approval_requirements_must_be_verified": true,
+    "renewal_conditions_must_be_separately_recorded": true,
+    "attendance_and_academic_progress_conditions_must_be_scheme_specific": true,
+    "other_scholarship_restrictions_must_be_verified": true,
+    "double_benefit_restrictions_must_be_disclosed": true
+  },
+  "benefit_types": [
+    "FULL_TUITION_FEE_WAIVER",
+    "PARTIAL_TUITION_FEE_WAIVER",
+    "FULL_FEE_REIMBURSEMENT",
+    "PARTIAL_FEE_REIMBURSEMENT",
+    "MERIT_SCHOLARSHIP",
+    "NEED_BASED_SCHOLARSHIP",
+    "MAINTENANCE_ALLOWANCE",
+    "BOOK_ALLOWANCE",
+    "HOSTEL_ASSISTANCE",
+    "TRANSPORT_ASSISTANCE",
+    "OTHER"
+  ],
+  "renewal_requirements": {
+    "renewal_applicability": "scheme_specific",
+    "possible_conditions": [
+      "CONTINUED_ENROLMENT",
+      "MINIMUM_ACADEMIC_PERFORMANCE",
+      "ATTENDANCE_REQUIREMENT",
+      "UPDATED_INCOME_CERTIFICATE",
+      "VALID_CATEGORY_DOCUMENT",
+      "FEE_PAYMENT_EVIDENCE",
+      "RENEWAL_APPLICATION",
+      "OTHER"
+    ],
+    "minimum_marks": null,
+    "minimum_attendance": null,
+    "renewal_deadline": null,
+    "verification_status": "pending"
+  },
+  "publication_rules": {
+    "academic_admission_eligibility_must_be_excluded": true,
+    "financial_eligibility_must_be_scheme_specific": true,
+    "no_universal_income_limit_must_be_assumed": true,
+    "no_universal_category_benefit_must_be_assumed": true,
+    "unverified_requirements_must_not_be_published_as_facts": true,
+    "source_document_required": true,
+    "academic_year_must_be_explicit": true,
+    "institution_and_programme_applicability_must_be_explicit": true
+  },
+  "sources": [],
+  "change_history": [],
+  "notes": [
+    "This dataset describes financial eligibility only and does not determine eligibility for admission to a law programme.",
+    "Scholarship and fee-waiver conditions vary by scheme, state, institution, programme and academic year.",
+    "Income limits, domicile rules, category requirements and renewal conditions must be verified independently for each scheme.",
+    "Possession of a category certificate does not automatically establish eligibility for every scholarship.",
+    "Institution recognition and programme approval requirements must be checked against the relevant scheme guidelines.",
+    "Do not assume that two scholarships can be combined; verify restrictions on simultaneous benefits.",
+    "Do not invent minimum marks, attendance thresholds, income limits or application deadlines.",
+    "Every published eligibility record must retain its official source and verification history."
+  ]
+}

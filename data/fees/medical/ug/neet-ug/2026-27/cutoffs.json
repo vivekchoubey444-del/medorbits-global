@@ -1,60 +1,485 @@
 {
   "$schema": "../../../../../schemas/neet-ug-cutoffs.schema.json",
   "metadata": {
-    "dataset_id": "MO-NEET-UG-FEES-CUTOFFS-2026-27",
-    "dataset_name": "NEET UG Admission Cutoff Records",
-    "academic_year": "2026-27",
-    "course": "MBBS",
-    "examination": "NEET-UG",
+    "id": "neet-ug-cutoffs-2026-27",
+    "name": "NEET UG 2026-27 Cutoffs",
+    "description": "Qualifying examination cutoffs and counselling admission cutoff data for undergraduate medical and dental courses in India through NEET UG 2026.",
+    "version": "2.0.0",
+    "status": "current_admission_cycle",
+    "academic_year": "2026-2027",
+    "admission_year": 2026,
     "country": "India",
-    "version": "1.0.0",
-    "status": "pending_verification",
-    "verification_status": "unverified",
-    "last_verified": null,
+    "currency": "INR",
+    "language": "en",
+    "maintainer": "MedOrbits Global",
     "created_at": null,
     "updated_at": null,
-    "description": "NEET UG 2026-27 qualifying marks, percentiles, college closing ranks and category-wise admission cutoff records. Populate after official publication."
+    "last_verified_at": null,
+    "license": "Proprietary"
   },
+  "settings": {
+    "enabled": true,
+    "allow_public_display": false,
+    "allow_comparison": true,
+    "allow_historical_comparison": true,
+    "allow_filters": true,
+    "allow_export": true,
+    "require_official_source": true,
+    "require_manual_verification": true,
+    "show_unverified_records": false,
+    "default_sort": "closing_rank",
+    "default_sort_order": "ascending",
+    "default_page_size": 25,
+    "maximum_page_size": 100,
+    "timezone": "Asia/Kolkata"
+  },
+  "examination": {
+    "code": "NEET_UG_2026",
+    "name": "National Eligibility cum Entrance Test Undergraduate",
+    "conducting_authority": "National Testing Agency",
+    "official_website": "https://exams.nta.ac.in/NEET/",
+    "academic_year": "2026-2027",
+    "maximum_marks": null,
+    "minimum_marks": 0,
+    "maximum_percentile": 100,
+    "rank_type": "All India Rank",
+    "result_status": "pending_official_publication"
+  },
+  "course_categories": [
+    {
+      "code": "MBBS",
+      "name": "Bachelor of Medicine and Bachelor of Surgery",
+      "enabled": true
+    },
+    {
+      "code": "BDS",
+      "name": "Bachelor of Dental Surgery",
+      "enabled": true
+    }
+  ],
   "cutoff_types": [
-    "qualifying_percentile",
-    "qualifying_marks",
-    "opening_rank",
-    "closing_rank",
-    "all_india_rank",
-    "state_rank",
-    "category_cutoff",
-    "college_cutoff",
-    "quota_cutoff"
+    {
+      "code": "QUALIFYING",
+      "name": "NEET Qualifying Cutoff",
+      "description": "Minimum qualifying percentile and corresponding marks prescribed for NEET UG eligibility."
+    },
+    {
+      "code": "ADMISSION",
+      "name": "Admission Cutoff",
+      "description": "Admission cutoff derived from counselling allotment outcomes."
+    },
+    {
+      "code": "OPENING_RANK",
+      "name": "Opening Rank",
+      "description": "Highest-ranking candidate position admitted or allotted within the defined comparison group."
+    },
+    {
+      "code": "CLOSING_RANK",
+      "name": "Closing Rank",
+      "description": "Last admitted or allotted candidate rank within the defined comparison group."
+    },
+    {
+      "code": "MARKS_CUTOFF",
+      "name": "Marks Cutoff",
+      "description": "NEET marks associated with a defined admission outcome."
+    },
+    {
+      "code": "PERCENTILE_CUTOFF",
+      "name": "Percentile Cutoff",
+      "description": "NEET percentile associated with an official qualification or admission criterion."
+    }
   ],
-  "category_definitions": [
-    "UR",
-    "EWS",
-    "OBC",
-    "SC",
-    "ST",
-    "UR-PwD",
-    "EWS-PwD",
-    "OBC-PwD",
-    "SC-PwD",
-    "ST-PwD"
+  "candidate_categories": [
+    {
+      "code": "UR",
+      "name": "Unreserved"
+    },
+    {
+      "code": "EWS",
+      "name": "Economically Weaker Section"
+    },
+    {
+      "code": "OBC_NCL",
+      "name": "Other Backward Classes - Non Creamy Layer"
+    },
+    {
+      "code": "SC",
+      "name": "Scheduled Caste"
+    },
+    {
+      "code": "ST",
+      "name": "Scheduled Tribe"
+    },
+    {
+      "code": "UR_PWD",
+      "name": "Unreserved - Persons with Disabilities"
+    },
+    {
+      "code": "EWS_PWD",
+      "name": "EWS - Persons with Disabilities"
+    },
+    {
+      "code": "OBC_NCL_PWD",
+      "name": "OBC-NCL - Persons with Disabilities"
+    },
+    {
+      "code": "SC_PWD",
+      "name": "SC - Persons with Disabilities"
+    },
+    {
+      "code": "ST_PWD",
+      "name": "ST - Persons with Disabilities"
+    }
   ],
-  "cutoff_records": [],
+  "quota_categories": [
+    {
+      "code": "AIQ",
+      "name": "All India Quota"
+    },
+    {
+      "code": "STATE",
+      "name": "State Quota"
+    },
+    {
+      "code": "DEEMED",
+      "name": "Deemed University Quota"
+    },
+    {
+      "code": "MANAGEMENT",
+      "name": "Management Quota"
+    },
+    {
+      "code": "NRI",
+      "name": "NRI Quota"
+    },
+    {
+      "code": "CENTRAL",
+      "name": "Central Institution Quota"
+    },
+    {
+      "code": "INSTITUTIONAL",
+      "name": "Institutional Quota"
+    }
+  ],
+  "institution_types": [
+    "government_medical_college",
+    "private_medical_college",
+    "deemed_university",
+    "central_university",
+    "aiims",
+    "jipmer",
+    "government_dental_college",
+    "private_dental_college",
+    "other"
+  ],
+  "counselling_rounds": [
+    {
+      "code": "ROUND_1",
+      "name": "Round 1",
+      "sequence": 1
+    },
+    {
+      "code": "ROUND_2",
+      "name": "Round 2",
+      "sequence": 2
+    },
+    {
+      "code": "ROUND_3",
+      "name": "Round 3",
+      "sequence": 3
+    },
+    {
+      "code": "STRAY",
+      "name": "Stray Vacancy Round",
+      "sequence": 4
+    },
+    {
+      "code": "SPECIAL_STRAY",
+      "name": "Special Stray Vacancy Round",
+      "sequence": 5
+    }
+  ],
+  "cutoff_units": [
+    {
+      "code": "MARKS",
+      "name": "NEET Marks",
+      "description": "Examination score."
+    },
+    {
+      "code": "PERCENTILE",
+      "name": "Percentile",
+      "description": "Candidate percentile."
+    },
+    {
+      "code": "RANK",
+      "name": "All India Rank",
+      "description": "Candidate's official NEET rank."
+    },
+    {
+      "code": "CATEGORY_RANK",
+      "name": "Category Rank",
+      "description": "Rank within a specified category where officially provided."
+    }
+  ],
   "qualifying_cutoffs": [],
-  "college_cutoffs": [],
-  "state_cutoffs": [],
-  "round_wise_cutoffs": [],
+  "admission_cutoffs": [],
+  "marks_cutoffs": [],
+  "percentile_cutoffs": [],
+  "opening_ranks": [],
+  "closing_ranks": [],
+  "college_wise_cutoffs": [],
+  "state_wise_cutoffs": [],
+  "category_wise_cutoffs": [],
   "quota_wise_cutoffs": [],
-  "special_category_cutoffs": [],
-  "counselling_authorities": [],
-  "official_sources": [],
-  "change_history": [],
+  "round_wise_cutoffs": [],
+  "course_wise_cutoffs": [],
+  "institution_type_cutoffs": [],
+  "record_structure": {
+    "id": null,
+    "academic_year": "2026-2027",
+    "examination_code": "NEET_UG_2026",
+    "course_code": "MBBS",
+    "course_name": null,
+    "cutoff_type": null,
+    "cutoff_unit": null,
+    "state": null,
+    "district": null,
+    "institution_id": null,
+    "institution_name": null,
+    "institution_type": null,
+    "university_name": null,
+    "counselling_authority": null,
+    "counselling_type": null,
+    "quota_code": null,
+    "category_code": null,
+    "round_code": null,
+    "opening_rank": null,
+    "closing_rank": null,
+    "opening_marks": null,
+    "closing_marks": null,
+    "qualifying_percentile": null,
+    "qualifying_marks_min": null,
+    "qualifying_marks_max": null,
+    "candidate_rank": null,
+    "seat_type": null,
+    "allotment_status": null,
+    "source_name": null,
+    "source_url": null,
+    "source_document": null,
+    "source_page": null,
+    "source_published_at": null,
+    "verification_status": "pending",
+    "verified_by": null,
+    "verified_at": null,
+    "notes": null
+  },
+  "comparison": {
+    "enabled": true,
+    "allow_year_comparison": true,
+    "allow_course_comparison": true,
+    "allow_college_comparison": true,
+    "allow_state_comparison": true,
+    "allow_category_comparison": true,
+    "allow_quota_comparison": true,
+    "allow_round_comparison": true,
+    "comparison_years": [
+      "2024-2025",
+      "2025-2026",
+      "2026-2027"
+    ],
+    "comparison_rules": {
+      "rank_comparison": "Compare only matching course, quota, category, institution and counselling round.",
+      "marks_comparison": "Compare marks only when examination scoring and source definitions are compatible.",
+      "percentile_comparison": "Compare percentile only with the same definition and applicable examination year.",
+      "qualifying_vs_admission": "Do not treat qualifying cutoffs as college admission cutoffs.",
+      "round_comparison": "Do not merge opening and closing ranks from different counselling rounds."
+    }
+  },
+  "interpretation": {
+    "qualifying_cutoff": {
+      "definition": "The minimum NEET qualification standard prescribed for a candidate category.",
+      "fields": [
+        "qualifying_percentile",
+        "qualifying_marks_min",
+        "qualifying_marks_max"
+      ],
+      "source_authority": "National Testing Agency"
+    },
+    "admission_cutoff": {
+      "definition": "The cutoff observed from official counselling allotment or admission outcomes.",
+      "fields": [
+        "opening_rank",
+        "closing_rank",
+        "opening_marks",
+        "closing_marks"
+      ],
+      "source_authority": "Applicable counselling authority"
+    },
+    "important_distinctions": [
+      "Qualifying percentile is not the same as admission percentile.",
+      "Qualifying marks are not the same as college closing marks.",
+      "Opening rank and closing rank are separate values.",
+      "All India Rank and category rank must not be interchanged.",
+      "State quota and All India Quota cutoffs must be stored separately.",
+      "Different counselling rounds must be maintained as separate records.",
+      "MBBS and BDS cutoff records must not be combined."
+    ]
+  },
   "validation": {
-    "official_source_required": true,
-    "qualifying_percentile_verified": false,
-    "qualifying_marks_verified": false,
-    "rank_data_verified": false,
-    "category_mapping_verified": false,
-    "college_data_verified": false,
-    "publication_approved": false
+    "schema_version": "2020-12",
+    "required_top_level_fields": [
+      "metadata",
+      "settings",
+      "examination",
+      "course_categories",
+      "cutoff_types",
+      "candidate_categories",
+      "quota_categories",
+      "cutoff_units",
+      "qualifying_cutoffs",
+      "admission_cutoffs",
+      "record_structure",
+      "verification",
+      "sources",
+      "audit",
+      "publication"
+    ],
+    "required_record_fields": [
+      "id",
+      "academic_year",
+      "course_code",
+      "cutoff_type",
+      "institution_name",
+      "verification_status"
+    ],
+    "non_negative_marks": true,
+    "non_negative_ranks": true,
+    "integer_rank_values": true,
+    "percentile_minimum": 0,
+    "percentile_maximum": 100,
+    "maximum_marks_validation": "Use the officially notified maximum marks for NEET UG 2026.",
+    "opening_rank_not_greater_than_closing_rank": true,
+    "unique_record_id": true,
+    "unique_composite_record": true,
+    "valid_course_code": true,
+    "valid_category_code": true,
+    "valid_quota_code": true,
+    "valid_round_code": true,
+    "source_url_must_be_valid": true,
+    "verification_required_before_publication": true
+  },
+  "verification": {
+    "status": "pending",
+    "verified": false,
+    "verification_required": true,
+    "require_official_source": true,
+    "require_manual_review": true,
+    "verification_methods": [
+      "official_nta_result_notification",
+      "official_neet_information_bulletin",
+      "official_mcc_seat_allotment_result",
+      "official_state_counselling_result",
+      "official_institution_admission_document",
+      "manual_cross_verification"
+    ],
+    "verification_fields": [
+      "academic_year",
+      "course_code",
+      "cutoff_type",
+      "category_code",
+      "quota_code",
+      "round_code",
+      "marks",
+      "percentile",
+      "opening_rank",
+      "closing_rank",
+      "source_document"
+    ],
+    "verified_by": null,
+    "verified_at": null,
+    "verification_notes": "Do not populate 2026 qualifying marks, percentiles or admission ranks until supported by official NEET 2026 results or applicable counselling allotment documents."
+  },
+  "sources": {
+    "primary": [
+      {
+        "name": "National Testing Agency",
+        "url": "https://exams.nta.ac.in/NEET/",
+        "scope": "NEET UG 2026 examination, results and qualifying criteria",
+        "priority": 1
+      },
+      {
+        "name": "Medical Counselling Committee",
+        "url": "https://mcc.nic.in/",
+        "scope": "Central counselling allotment results and admission cutoffs",
+        "priority": 2
+      },
+      {
+        "name": "National Medical Commission",
+        "url": "https://www.nmc.org.in/",
+        "scope": "Medical education and institution recognition",
+        "priority": 3
+      },
+      {
+        "name": "Dental Council of India",
+        "url": "https://dciindia.gov.in/",
+        "scope": "Dental education and institution recognition",
+        "priority": 4
+      }
+    ],
+    "state_authorities": [],
+    "institution_sources": [],
+    "official_documents": [],
+    "source_policy": {
+      "official_sources_required_for_publication": true,
+      "unofficial_sources_allowed_for_research": true,
+      "unofficial_sources_allowed_for_final_verification": false,
+      "require_source_url": true,
+      "require_document_title": true,
+      "require_publication_date": true,
+      "preserve_historical_sources": true
+    }
+  },
+  "audit": {
+    "enabled": true,
+    "created_by": null,
+    "updated_by": null,
+    "last_reviewed_by": null,
+    "last_reviewed_at": null,
+    "change_history": [],
+    "cutoff_change_history": [],
+    "verification_history": [],
+    "data_import_history": [],
+    "correction_history": []
+  },
+  "statistics": {
+    "calculated": false,
+    "total_cutoff_records": null,
+    "verified_records": null,
+    "pending_records": null,
+    "total_courses": null,
+    "total_institutions": null,
+    "total_states": null,
+    "total_categories": null,
+    "total_quotas": null,
+    "last_calculated_at": null
+  },
+  "publication": {
+    "status": "draft",
+    "published": false,
+    "published_at": null,
+    "published_by": null,
+    "public_api_enabled": false,
+    "search_index_enabled": false,
+    "allow_download": false,
+    "show_source_attribution": true,
+    "show_verification_badge": true,
+    "show_last_updated": true,
+    "show_historical_comparison": true,
+    "disclaimer_required": true
+  },
+  "disclaimer": {
+    "title": "NEET UG 2026-27 Cutoff Information",
+    "text": "NEET qualifying criteria and college admission cutoffs are different. Admission cutoffs depend on the counselling authority, course, institution, quota, reservation category, candidate rank, seat availability and counselling round. Historical cutoff values do not guarantee admission in the current admission cycle. MedOrbits Global provides educational guidance and is not an official examination or counselling authority. Candidates should verify all cutoff information through official notifications and allotment results.",
+    "official_confirmation_required": true
   }
 }

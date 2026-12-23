@@ -1,0 +1,768 @@
+{
+  "$schema": "../../../../../schemas/neet-pg-important-dates.schema.json",
+  "metadata": {
+    "id": "neet-pg-important-dates-2026-27",
+    "name": "NEET PG 2026-27 Important Dates",
+    "description": "Official examination, application, internship, result and postgraduate medical counselling calendar for NEET PG 2026-27.",
+    "version": "2.0.0",
+    "status": "current_cycle",
+    "academic_year": "2026-2027",
+    "admission_year": 2026,
+    "examination_year": 2026,
+    "country": "India",
+    "language": "en",
+    "maintainer": "MedOrbits Global",
+    "created_at": null,
+    "updated_at": null,
+    "last_verified_at": null,
+    "license": "Proprietary"
+  },
+  "settings": {
+    "enabled": true,
+    "allow_public_display": false,
+    "allow_search": true,
+    "allow_filtering": true,
+    "allow_download": true,
+    "allow_export": true,
+    "require_official_source": true,
+    "require_manual_verification": true,
+    "show_unverified_dates": false,
+    "allow_historical_comparison": true,
+    "enable_countdown": true,
+    "enable_deadline_tracking": true,
+    "enable_calendar_export": true,
+    "enable_reminders": false,
+    "show_examination_calendar": true,
+    "show_application_calendar": true,
+    "show_internship_calendar": true,
+    "show_result_calendar": true,
+    "show_counselling_calendar": true,
+    "show_state_calendar": true,
+    "show_reporting_deadlines": true,
+    "show_revision_history": true,
+    "timezone": "Asia/Kolkata",
+    "date_format": "DD-MM-YYYY",
+    "datetime_format": "DD-MM-YYYY HH:mm",
+    "default_sort": "event_date",
+    "default_sort_order": "ascending",
+    "default_page_size": 25,
+    "maximum_page_size": 100
+  },
+  "examination": {
+    "code": "NEET_PG_2026",
+    "name": "National Eligibility cum Entrance Test Postgraduate",
+    "academic_year": "2026-2027",
+    "examination_year": 2026,
+    "admission_year": 2026,
+    "conducting_authority": "National Board of Examinations in Medical Sciences",
+    "official_website": "https://natboard.edu.in/",
+    "counselling_authority": "Medical Counselling Committee",
+    "counselling_website": "https://mcc.nic.in/",
+    "verification_status": "pending"
+  },
+  "authorities": [
+    {
+      "code": "NBEMS",
+      "name": "National Board of Examinations in Medical Sciences",
+      "authority_type": "examination",
+      "website": "https://natboard.edu.in/",
+      "responsibilities": [
+        "information_bulletin",
+        "application_schedule",
+        "application_correction",
+        "examination_schedule",
+        "admit_card",
+        "examination",
+        "result",
+        "qualifying_cutoff",
+        "examination_notifications"
+      ]
+    },
+    {
+      "code": "MCC",
+      "name": "Medical Counselling Committee",
+      "authority_type": "central_counselling",
+      "website": "https://mcc.nic.in/",
+      "responsibilities": [
+        "central_counselling_schedule",
+        "registration",
+        "choice_filling",
+        "choice_locking",
+        "seat_allotment",
+        "reporting",
+        "vacancy_rounds"
+      ]
+    },
+    {
+      "code": "STATE",
+      "name": "State Medical Counselling Authority",
+      "authority_type": "state_counselling",
+      "website": null,
+      "responsibilities": [
+        "state_counselling_schedule",
+        "state_registration",
+        "state_choice_filling",
+        "state_allotment",
+        "state_reporting"
+      ]
+    },
+    {
+      "code": "INSTITUTION",
+      "name": "Medical Institution or University",
+      "authority_type": "institutional",
+      "website": null,
+      "responsibilities": [
+        "institutional_reporting",
+        "admission_completion",
+        "institutional_deadlines"
+      ]
+    }
+  ],
+  "event_categories": [
+    {
+      "code": "INFORMATION_BULLETIN",
+      "name": "Information Bulletin"
+    },
+    {
+      "code": "APPLICATION",
+      "name": "Application"
+    },
+    {
+      "code": "APPLICATION_FEE",
+      "name": "Application Fee"
+    },
+    {
+      "code": "CORRECTION",
+      "name": "Application Correction"
+    },
+    {
+      "code": "EXAM_CITY",
+      "name": "Examination City Intimation"
+    },
+    {
+      "code": "ADMIT_CARD",
+      "name": "Admit Card"
+    },
+    {
+      "code": "EXAMINATION",
+      "name": "Examination"
+    },
+    {
+      "code": "ANSWER_KEY",
+      "name": "Answer Key or Examination Review"
+    },
+    {
+      "code": "RESULT",
+      "name": "Result"
+    },
+    {
+      "code": "SCORECARD",
+      "name": "Scorecard"
+    },
+    {
+      "code": "CUTOFF",
+      "name": "Qualifying Cutoff"
+    },
+    {
+      "code": "INTERNSHIP",
+      "name": "Internship Completion"
+    },
+    {
+      "code": "COUNSELLING",
+      "name": "Counselling"
+    },
+    {
+      "code": "REGISTRATION",
+      "name": "Counselling Registration"
+    },
+    {
+      "code": "CHOICE_FILLING",
+      "name": "Choice Filling"
+    },
+    {
+      "code": "CHOICE_LOCKING",
+      "name": "Choice Locking"
+    },
+    {
+      "code": "ALLOTMENT",
+      "name": "Seat Allotment"
+    },
+    {
+      "code": "REPORTING",
+      "name": "Institution Reporting"
+    },
+    {
+      "code": "ADMISSION",
+      "name": "Admission"
+    },
+    {
+      "code": "WITHDRAWAL",
+      "name": "Withdrawal"
+    },
+    {
+      "code": "RESIGNATION",
+      "name": "Resignation"
+    },
+    {
+      "code": "REFUND",
+      "name": "Refund"
+    },
+    {
+      "code": "OTHER",
+      "name": "Other Official Event"
+    }
+  ],
+  "event_statuses": [
+    "not_announced",
+    "announced",
+    "scheduled",
+    "registration_open",
+    "registration_closed",
+    "in_progress",
+    "completed",
+    "postponed",
+    "rescheduled",
+    "cancelled",
+    "extended",
+    "superseded",
+    "under_verification"
+  ],
+  "importance_levels": [
+    "critical",
+    "high",
+    "medium",
+    "low"
+  ],
+  "examination_calendar": {
+    "information_bulletin": {
+      "event_id": "NEETPG2026_INFORMATION_BULLETIN",
+      "name": "NEET PG 2026 Information Bulletin",
+      "category": "INFORMATION_BULLETIN",
+      "authority": "NBEMS",
+      "publication_date": null,
+      "event_date": null,
+      "status": "under_verification",
+      "importance": "critical",
+      "source_notification_id": null
+    },
+    "application_start": {
+      "event_id": "NEETPG2026_APPLICATION_START",
+      "name": "Online Application Start Date",
+      "category": "APPLICATION",
+      "authority": "NBEMS",
+      "start_date": null,
+      "end_date": null,
+      "status": "not_announced",
+      "importance": "critical",
+      "source_notification_id": null
+    },
+    "application_fee_deadline": {
+      "event_id": "NEETPG2026_APPLICATION_FEE",
+      "name": "Application Fee Payment Deadline",
+      "category": "APPLICATION_FEE",
+      "start_date": null,
+      "end_date": null,
+      "status": "not_announced",
+      "importance": "critical",
+      "source_notification_id": null
+    },
+    "application_correction": {
+      "event_id": "NEETPG2026_APPLICATION_CORRECTION",
+      "name": "Application Correction Window",
+      "category": "CORRECTION",
+      "start_date": null,
+      "end_date": null,
+      "status": "not_announced",
+      "importance": "high",
+      "source_notification_id": null
+    },
+    "exam_city_intimation": {
+      "event_id": "NEETPG2026_EXAM_CITY",
+      "name": "Examination City Intimation",
+      "category": "EXAM_CITY",
+      "publication_date": null,
+      "event_date": null,
+      "status": "not_announced",
+      "importance": "high",
+      "source_notification_id": null
+    },
+    "admit_card": {
+      "event_id": "NEETPG2026_ADMIT_CARD",
+      "name": "NEET PG Admit Card Release",
+      "category": "ADMIT_CARD",
+      "publication_date": null,
+      "event_date": null,
+      "status": "not_announced",
+      "importance": "critical",
+      "source_notification_id": null
+    },
+    "examination": {
+      "event_id": "NEETPG2026_EXAMINATION",
+      "name": "NEET PG 2026 Examination",
+      "category": "EXAMINATION",
+      "start_date": null,
+      "end_date": null,
+      "event_time": null,
+      "status": "not_announced",
+      "importance": "critical",
+      "source_notification_id": null
+    },
+    "answer_key_or_review": {
+      "event_id": "NEETPG2026_EXAM_REVIEW",
+      "name": "Examination Review or Answer Key Event",
+      "category": "ANSWER_KEY",
+      "start_date": null,
+      "end_date": null,
+      "status": "not_announced",
+      "importance": "medium",
+      "conditional": true,
+      "note": "Populate only if the relevant official examination notification provides this event.",
+      "source_notification_id": null
+    },
+    "result": {
+      "event_id": "NEETPG2026_RESULT",
+      "name": "NEET PG 2026 Result Declaration",
+      "category": "RESULT",
+      "publication_date": null,
+      "event_date": null,
+      "status": "not_announced",
+      "importance": "critical",
+      "source_notification_id": null
+    },
+    "scorecard": {
+      "event_id": "NEETPG2026_SCORECARD",
+      "name": "NEET PG Scorecard Availability",
+      "category": "SCORECARD",
+      "publication_date": null,
+      "event_date": null,
+      "status": "not_announced",
+      "importance": "high",
+      "source_notification_id": null
+    },
+    "qualifying_cutoff": {
+      "event_id": "NEETPG2026_CUTOFF",
+      "name": "NEET PG Qualifying Cutoff Notification",
+      "category": "CUTOFF",
+      "publication_date": null,
+      "event_date": null,
+      "status": "not_announced",
+      "importance": "critical",
+      "source_notification_id": null
+    }
+  },
+  "internship_calendar": {
+    "internship_completion_deadline": {
+      "event_id": "NEETPG2026_INTERNSHIP_DEADLINE",
+      "name": "Compulsory Internship Completion Deadline",
+      "category": "INTERNSHIP",
+      "authority": "NBEMS",
+      "event_date": null,
+      "status": "under_verification",
+      "importance": "critical",
+      "source_notification_id": null,
+      "note": "Use the internship completion date explicitly specified in the applicable official NEET PG 2026-27 information bulletin or subsequent notification."
+    },
+    "internship_extension": {
+      "event_id": "NEETPG2026_INTERNSHIP_EXTENSION",
+      "name": "Internship Completion Deadline Extension",
+      "category": "INTERNSHIP",
+      "authority": "NBEMS",
+      "publication_date": null,
+      "original_deadline": null,
+      "revised_deadline": null,
+      "status": "not_announced",
+      "importance": "critical",
+      "source_notification_id": null
+    },
+    "additional_internship_events": []
+  },
+  "counselling_calendar": {
+    "central_counselling": {
+      "authority": "MCC",
+      "website": "https://mcc.nic.in/",
+      "status": "not_announced",
+      "rounds": [
+        {
+          "round_code": "ROUND_1",
+          "round_name": "Round 1",
+          "registration_start": null,
+          "registration_end": null,
+          "fee_payment_deadline": null,
+          "choice_filling_start": null,
+          "choice_filling_end": null,
+          "choice_locking_deadline": null,
+          "allotment_result_date": null,
+          "reporting_start": null,
+          "reporting_end": null,
+          "status": "not_announced",
+          "source_notification_id": null
+        },
+        {
+          "round_code": "ROUND_2",
+          "round_name": "Round 2",
+          "registration_start": null,
+          "registration_end": null,
+          "fee_payment_deadline": null,
+          "choice_filling_start": null,
+          "choice_filling_end": null,
+          "choice_locking_deadline": null,
+          "allotment_result_date": null,
+          "reporting_start": null,
+          "reporting_end": null,
+          "status": "not_announced",
+          "source_notification_id": null
+        },
+        {
+          "round_code": "ROUND_3",
+          "round_name": "Round 3",
+          "registration_start": null,
+          "registration_end": null,
+          "fee_payment_deadline": null,
+          "choice_filling_start": null,
+          "choice_filling_end": null,
+          "choice_locking_deadline": null,
+          "allotment_result_date": null,
+          "reporting_start": null,
+          "reporting_end": null,
+          "status": "not_announced",
+          "source_notification_id": null
+        },
+        {
+          "round_code": "STRAY",
+          "round_name": "Stray Vacancy Round",
+          "registration_start": null,
+          "registration_end": null,
+          "fee_payment_deadline": null,
+          "choice_filling_start": null,
+          "choice_filling_end": null,
+          "choice_locking_deadline": null,
+          "allotment_result_date": null,
+          "reporting_start": null,
+          "reporting_end": null,
+          "status": "not_announced",
+          "source_notification_id": null
+        },
+        {
+          "round_code": "SPECIAL_STRAY",
+          "round_name": "Special Stray Vacancy Round",
+          "registration_start": null,
+          "registration_end": null,
+          "fee_payment_deadline": null,
+          "choice_filling_start": null,
+          "choice_filling_end": null,
+          "choice_locking_deadline": null,
+          "allotment_result_date": null,
+          "reporting_start": null,
+          "reporting_end": null,
+          "status": "not_announced",
+          "source_notification_id": null
+        }
+      ]
+    },
+    "state_counselling_calendars": [],
+    "institution_counselling_calendars": []
+  },
+  "additional_events": [],
+  "event_record_structure": {
+    "id": null,
+    "event_code": null,
+    "event_name": null,
+    "event_description": null,
+    "category": null,
+    "importance": "medium",
+    "academic_year": "2026-2027",
+    "examination_code": "NEET_PG_2026",
+    "authority_code": null,
+    "counselling_type": null,
+    "course_code": null,
+    "state": null,
+    "institution_id": null,
+    "round_code": null,
+    "start_date": null,
+    "end_date": null,
+    "event_date": null,
+    "event_time": null,
+    "timezone": "Asia/Kolkata",
+    "publication_date": null,
+    "original_date": null,
+    "revised_date": null,
+    "deadline_type": null,
+    "is_deadline": false,
+    "is_mandatory": false,
+    "is_conditional": false,
+    "source_notification_id": null,
+    "source_document_url": null,
+    "source_url": null,
+    "source_published_at": null,
+    "source_accessed_at": null,
+    "status": "under_verification",
+    "verification_status": "pending",
+    "verified_by": null,
+    "verified_at": null,
+    "supersedes_event_id": null,
+    "notes": null
+  },
+  "schedule_revision_management": {
+    "enabled": true,
+    "preserve_original_dates": true,
+    "preserve_revised_dates": true,
+    "link_corrigenda": true,
+    "link_extension_notifications": true,
+    "link_postponement_notifications": true,
+    "maintain_revision_history": true,
+    "allow_superseded_records": true,
+    "require_official_revision_source": true,
+    "rules": [
+      "Never overwrite an original official date when a revised date is announced.",
+      "Create a revision record for every official schedule change.",
+      "Link the revised event to its original event.",
+      "Record the authority and publication date of each revision.",
+      "Preserve superseded dates for historical auditing.",
+      "Update countdowns only after verifying the revised notification."
+    ]
+  },
+  "deadline_management": {
+    "enabled": true,
+    "require_verified_event": true,
+    "require_official_source": true,
+    "track_start_dates": true,
+    "track_end_dates": true,
+    "track_payment_deadlines": true,
+    "track_choice_locking_deadlines": true,
+    "track_internship_deadlines": true,
+    "track_reporting_deadlines": true,
+    "track_extension_deadlines": true,
+    "allow_user_reminders": true,
+    "default_reminders_enabled": false,
+    "reminder_intervals_days": [
+      30,
+      14,
+      7,
+      3,
+      1
+    ],
+    "activate_reminders_only_after_verification": true,
+    "prevent_duplicate_reminders": true,
+    "rules": [
+      "Do not activate reminders for unverified dates.",
+      "Use the official timezone and time where specified.",
+      "Preserve original and extended deadlines separately.",
+      "Identify the applicable authority and counselling round.",
+      "Do not assume that a date applies to every state or institution."
+    ]
+  },
+  "calendar_integrations": {
+    "enabled": true,
+    "ical_export": true,
+    "google_calendar": false,
+    "outlook_calendar": false,
+    "calendar_event_statuses": [
+      "confirmed",
+      "tentative",
+      "cancelled",
+      "rescheduled"
+    ],
+    "export_only_verified_events": true,
+    "include_source_url": true,
+    "include_authority": true,
+    "include_academic_year": true
+  },
+  "countdown": {
+    "enabled": true,
+    "show_examination_countdown": true,
+    "show_application_deadline_countdown": true,
+    "show_internship_deadline_countdown": true,
+    "show_counselling_countdown": true,
+    "show_reporting_deadline_countdown": true,
+    "require_verified_date": true,
+    "hide_expired_events": false,
+    "show_timezone": true,
+    "timezone": "Asia/Kolkata",
+    "display_units": [
+      "days",
+      "hours",
+      "minutes"
+    ],
+    "expired_event_label": "Event completed"
+  },
+  "search": {
+    "enabled": true,
+    "search_fields": [
+      "event_code",
+      "event_name",
+      "event_description",
+      "category",
+      "authority_code",
+      "counselling_type",
+      "state",
+      "institution_id",
+      "round_code"
+    ],
+    "filters": [
+      "academic_year",
+      "category",
+      "importance",
+      "authority_code",
+      "counselling_type",
+      "state",
+      "institution_id",
+      "round_code",
+      "status",
+      "verification_status"
+    ],
+    "case_sensitive": false,
+    "partial_match": true,
+    "full_text_search": true,
+    "default_sort": "event_date",
+    "default_sort_order": "ascending"
+  },
+  "validation": {
+    "enabled": true,
+    "prevent_invalid_dates": true,
+    "prevent_invalid_date_ranges": true,
+    "prevent_duplicate_events": true,
+    "require_academic_year": true,
+    "require_event_category": true,
+    "require_authority": true,
+    "require_source_reference": true,
+    "rules": [
+      "All confirmed event dates must have an official source reference.",
+      "End dates must not precede start dates.",
+      "Choice locking deadlines must not precede choice filling start dates.",
+      "Reporting deadlines must match the applicable official counselling round.",
+      "Internship deadlines must match the applicable official eligibility notification.",
+      "Revised dates must reference their original event.",
+      "Dates must be stored in ISO 8601 format.",
+      "Date and time values must use the Asia/Kolkata timezone unless the official notice specifies otherwise.",
+      "Unannounced dates must remain null.",
+      "Missing dates must never be represented as zero or fabricated placeholders.",
+      "Unverified events must not appear as confirmed public deadlines.",
+      "Superseded events must remain available for audit."
+    ]
+  },
+  "verification": {
+    "status": "pending",
+    "verified": false,
+    "verification_required": true,
+    "require_official_source": true,
+    "require_manual_review": true,
+    "verification_methods": [
+      "official_nbems_information_bulletin",
+      "official_nbems_application_notification",
+      "official_nbems_examination_notification",
+      "official_nbems_result_notification",
+      "official_nbems_internship_notification",
+      "official_mcc_counselling_schedule",
+      "official_mcc_schedule_revision",
+      "official_state_counselling_schedule",
+      "official_institution_admission_notice"
+    ],
+    "verification_fields": [
+      "event_code",
+      "event_name",
+      "authority_code",
+      "start_date",
+      "end_date",
+      "event_date",
+      "event_time",
+      "publication_date",
+      "source_notification_id",
+      "source_document_url"
+    ],
+    "verified_by": null,
+    "verified_at": null,
+    "verification_notes": "Populate the 2026-27 calendar only from applicable official NBEMS, MCC, state counselling and institutional notifications. Preserve all corrigenda and extensions."
+  },
+  "sources": {
+    "primary": [
+      {
+        "name": "National Board of Examinations in Medical Sciences",
+        "url": "https://natboard.edu.in/",
+        "scope": "NEET PG information bulletin, application schedule, examination, admit card, result, cutoff and internship deadlines.",
+        "priority": 1
+      },
+      {
+        "name": "Medical Counselling Committee",
+        "url": "https://mcc.nic.in/",
+        "scope": "Central counselling registration, choice filling, allotment, reporting and vacancy round schedules.",
+        "priority": 2
+      },
+      {
+        "name": "National Medical Commission",
+        "url": "https://www.nmc.org.in/",
+        "scope": "Medical education and internship-related regulatory notifications.",
+        "priority": 3
+      },
+      {
+        "name": "Ministry of Health and Family Welfare",
+        "url": "https://mohfw.gov.in/",
+        "scope": "Official medical education policy and admission-related notifications.",
+        "priority": 4
+      }
+    ],
+    "state_authorities": [],
+    "institution_sources": [],
+    "official_schedule_documents": [],
+    "source_policy": {
+      "official_sources_required": true,
+      "unofficial_sources_allowed_for_research": true,
+      "unofficial_sources_allowed_for_final_verification": false,
+      "require_source_url": true,
+      "require_publication_date": true,
+      "preserve_original_documents": true
+    }
+  },
+  "audit": {
+    "enabled": true,
+    "created_by": null,
+    "updated_by": null,
+    "last_reviewed_by": null,
+    "last_reviewed_at": null,
+    "change_history": [],
+    "examination_schedule_history": [],
+    "internship_deadline_history": [],
+    "counselling_schedule_history": [],
+    "date_revision_history": [],
+    "extension_history": [],
+    "verification_history": [],
+    "publication_history": []
+  },
+  "statistics": {
+    "calculated": false,
+    "total_events": null,
+    "total_examination_events": null,
+    "total_application_events": null,
+    "total_internship_events": null,
+    "total_counselling_events": null,
+    "total_reporting_deadlines": null,
+    "total_verified_events": null,
+    "total_pending_events": null,
+    "total_revised_events": null,
+    "last_calculated_at": null,
+    "calculation_method": "verified_events_only"
+  },
+  "publication": {
+    "status": "draft",
+    "published": false,
+    "published_at": null,
+    "published_by": null,
+    "public_api_enabled": false,
+    "search_index_enabled": false,
+    "allow_download": true,
+    "show_source_attribution": true,
+    "show_verification_badge": true,
+    "show_last_updated": true,
+    "show_academic_year": true,
+    "show_timezone": true,
+    "show_countdown": true,
+    "show_revision_history": true,
+    "show_authority": true,
+    "show_deadline_status": true,
+    "disclaimer_required": true
+  },
+  "disclaimer": {
+    "title": "NEET PG 2026-27 Important Dates",
+    "text": "This calendar is designed to organise NEET PG 2026-27 examination, application, internship, result and counselling events. Dates, deadlines and schedules may be announced, revised, extended, postponed or cancelled by the competent authorities. Only verified official dates should be used for countdowns, reminders and admission planning. MCC central counselling dates do not automatically apply to state or institution-specific counselling. Candidates must check the latest NBEMS, MCC and relevant state or institutional notifications. MedOrbits Global is an independent educational guidance platform and is not an official examination, counselling or regulatory authority.",
+    "official_confirmation_required": true
+  }
+}

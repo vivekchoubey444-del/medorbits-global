@@ -1,0 +1,107 @@
+{
+  "$schema": "../../../../schemas/law-ug-eligibility.schema.json",
+  "version": "2.0.0",
+  "metadata": {
+    "dataset_id": "LAW-UG-ELIGIBILITY-2025-26",
+    "academic_year": "2025-2026",
+    "status": "historical",
+    "verification_status": "pending",
+    "last_updated": null
+  },
+  "supported_courses": [
+    "BA_LLB",
+    "BBA_LLB",
+    "BCom_LLB",
+    "BSc_LLB",
+    "BTech_LLB",
+    "LLB",
+    "INTEGRATED_LAW",
+    "OTHER"
+  ],
+  "qualification_levels": [
+    "CLASS_12",
+    "EQUIVALENT_10_PLUS_2",
+    "BACHELORS_DEGREE",
+    "OTHER"
+  ],
+  "accepted_streams": [
+    "ARTS",
+    "COMMERCE",
+    "SCIENCE",
+    "VOCATIONAL",
+    "OTHER"
+  ],
+  "eligibility_records": [],
+  "record_structure": {
+    "eligibility_id": null,
+    "academic_year": "2025-2026",
+    "institution_id": null,
+    "institution_name": null,
+    "university": null,
+    "course": null,
+    "specialisation": null,
+    "campus": null,
+    "nationality": [
+      "indian",
+      "nri",
+      "oci",
+      "foreign"
+    ],
+    "minimum_qualification": "CLASS_12",
+    "accepted_qualifications": [
+      "class_12",
+      "equivalent_10_plus_2",
+      "other"
+    ],
+    "accepted_streams": [
+      "ARTS",
+      "COMMERCE",
+      "SCIENCE",
+      "VOCATIONAL",
+      "OTHER"
+    ],
+    "minimum_aggregate_percentage": null,
+    "subject_requirements": [],
+    "category_relaxation": null,
+    "entrance_exam_required": null,
+    "accepted_entrance_exams": [],
+    "minimum_entrance_score": null,
+    "minimum_percentile": null,
+    "age_limit": {
+      "minimum": null,
+      "maximum": null,
+      "cutoff_date": null
+    },
+    "domicile_requirement": null,
+    "reservation_policy": null,
+    "additional_requirements": [],
+    "official_source": null,
+    "verification_status": "unverified",
+    "last_verified": null,
+    "remarks": []
+  },
+  "general_guidelines": {
+    "integrated_law_programmes": "Five-year integrated law programmes generally require completion of Class 12 or an equivalent recognised qualification.",
+    "three_year_llb": "Three-year LL.B. programmes generally require a recognised bachelor's degree. They are not classified as undergraduate-entry integrated law programmes.",
+    "minimum_marks": "Minimum aggregate marks and category-based relaxations depend on the applicable regulatory framework and institution-specific admission rules.",
+    "subject_requirements": "Subject or stream restrictions must be checked against the relevant programme prospectus.",
+    "entrance_examinations": "Admission may use CLAT UG, AILET, CUET UG, SLAT, MH CET Law, university examinations or merit-based selection.",
+    "age_limit": "Do not assume a universal upper age limit. Verify applicable rules and the official admission notification.",
+    "reservation": "Reservation and domicile benefits depend on the applicable government and institutional admission policies.",
+    "equivalence": "Foreign and non-standard qualifications may require an equivalence assessment from the competent authority."
+  },
+  "verification": {
+    "official_source_required": true,
+    "institution_specific_criteria_required": true,
+    "course_specific_criteria_required": true,
+    "regulatory_compliance_required": true,
+    "verify_category_relaxations": true,
+    "verify_domicile_rules": true,
+    "allow_unverified_publication": false
+  },
+  "publication": {
+    "status": "draft",
+    "verified": false
+  },
+  "disclaimer": "Eligibility requirements differ between integrated five-year law programmes and three-year LL.B. programmes. The applicable 2025-26 admission prospectus, examination notification and institutional rules must be used to verify every criterion."
+}

@@ -1,0 +1,487 @@
+# ==============================================================================
+# MEDORBITS GLOBAL | ADVANCED CONTAINER BUILD AND PUBLICATION
+# File: .github/workflows/container-publish.yml
+# Version: 2.0.0
+# Project Version: 3.2.3
+# Policy: MO-CONTAINER-PUBLISH-001
+#
+# AUTOMATION
+#   - Inspect repository and container configuration.
+#   - Install project dependencies.
+#   - Validate backend JavaScript and JSON data.
+#   - Build frontend.
+#   - Validate Docker Compose.
+#   - Build production Docker images.
+#   - Publish images to GitHub Container Registry.
+#   - Generate image metadata and publication reports.
+#   - Commit generated container metadata to main.
+#
+# PUBLICATION
+#   main       -> latest, main, sha-<commit>
+#   version tag -> version, sha-<commit>
+#   PR         -> build validation without publication
+#
+# REGISTRY
+#   ghcr.io/vivekchoubey444-del/medorbits-global
+#
+# ==============================================================================
+
+name: MedOrbits Container Automation
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - "v*"
+
+  pull_request:
+    branches:
+      - main
+
+  workflow_dispatch:
+    inputs:
+      publish_image:
+        description: "Build and publish container image"
+        required: true
+        type: boolean
+        default: true
+
+      commit_metadata:
+        description: "Commit generated container metadata to main"
+        required: true
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: medorbits-container-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  NODE_VERSION: "22.19.0"
+  NPM_VERSION: "10.9.0"
+  IMAGE_NAME: ghcr.io/vivekchoubey444-del/medorbits-global
+  IMAGE_METADATA_DIRECTORY: .github/container-manifests
+
+jobs:
+
+  # ============================================================================
+  # 1. REPOSITORY VALIDATION
+  # ============================================================================
+
+  validate:
+    name: Validate Repository and Container Configuration
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    permissions:
+      contents: read
+
+    outputs:
+      validation_passed: ${{ steps.result.outputs.validation_passed }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Configure Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: Configure npm
+        run: npm install --global "npm@${NPM_VERSION}" --no-audit --no-fund
+
+      - name: Verify runtime
+        run: |
+          set -euo pipefail
+          node --version
+          npm --version
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Validate JavaScript
+        run: npm run check:syntax
+
+      - name: Validate JSON data
+        run: npm run check:data
+
+      - name: Build frontend
+        run: npm run build:frontend
+
+      - name: Validate Docker Compose
+        env:
+          DATABASE_URL: postgresql://ci:ci@127.0.0.1:5432/medorbits
+        run: docker compose config --quiet
+
+      - name: Validate Dockerfile
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          test -s Dockerfile
+          grep -q 'FROM node:22.19.0-bookworm-slim' Dockerfile
+          grep -q 'node server.js' Dockerfile
+
+      - name: Validate image configuration
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          test -f .dockerignore
+          test -f docker-compose.yml || test -f compose.yaml || test -f compose.yml
+
+      - name: Record validation result
+        id: result
+        if: always()
+        shell: bash
+        env:
+          VALIDATION_STATUS: ${{ job.status }}
+        run: |
+          set -euo pipefail
+
+          if [ "$VALIDATION_STATUS" = "success" ]; then
+            echo "validation_passed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "validation_passed=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Validation summary
+        if: always()
+        shell: bash
+        run: |
+          {
+            echo "## Container validation"
+            echo ""
+            echo "- Commit: $GITHUB_SHA"
+            echo "- Ref: $GITHUB_REF"
+            echo "- Node.js: $(node --version 2>/dev/null || echo unavailable)"
+            echo "- npm: $(npm --version 2>/dev/null || echo unavailable)"
+            echo "- Result: ${{ job.status }}"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  # ============================================================================
+  # 2. BUILD AND PUBLISH CONTAINER
+  # ============================================================================
+
+  publish:
+    name: Build and Publish Container
+    needs: validate
+
+    if: >-
+      needs.validate.result == 'success' &&
+      needs.validate.outputs.validation_passed == 'true' &&
+      github.event_name != 'pull_request' &&
+      (
+        github.event_name != 'workflow_dispatch' ||
+        inputs.publish_image == true
+      )
+
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    permissions:
+      contents: read
+      packages: write
+
+    outputs:
+      image_digest: ${{ steps.build.outputs.digest }}
+      image_tags: ${{ steps.metadata.outputs.tags }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Configure Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Generate image metadata
+        id: metadata
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.IMAGE_NAME }}
+          tags: |
+            type=ref,event=branch
+            type=ref,event=tag
+            type=sha,prefix=sha-
+            type=raw,value=latest,enable=${{ github.ref == 'refs/heads/main' }}
+
+      - name: Authenticate with GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and publish production image
+        id: build
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./Dockerfile
+          push: true
+          pull: true
+          tags: ${{ steps.metadata.outputs.tags }}
+          labels: ${{ steps.metadata.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          provenance: mode=max
+          sbom: true
+
+      - name: Generate container publication manifest
+        shell: bash
+        env:
+          IMAGE_DIGEST: ${{ steps.build.outputs.digest }}
+          IMAGE_TAGS: ${{ steps.metadata.outputs.tags }}
+        run: |
+          set -euo pipefail
+
+          mkdir -p container-publication
+
+          python <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          tags = [
+              item.strip()
+              for item in os.environ.get("IMAGE_TAGS", "").splitlines()
+              if item.strip()
+          ]
+
+          manifest = {
+              "project": "MedOrbits Global",
+              "project_version": "3.2.3",
+              "image": os.environ["IMAGE_NAME"],
+              "digest": os.environ["IMAGE_DIGEST"],
+              "tags": tags,
+              "commit": os.environ["GITHUB_SHA"],
+              "ref": os.environ["GITHUB_REF"],
+              "repository": os.environ["GITHUB_REPOSITORY"],
+              "workflow_run": os.environ["GITHUB_RUN_ID"],
+              "created_by": "GitHub Actions"
+          }
+
+          Path("container-publication/container-manifest.json").write_text(
+              json.dumps(manifest, indent=2) + "\n",
+              encoding="utf-8"
+          )
+          PY
+
+      - name: Upload container publication metadata
+        uses: actions/upload-artifact@v4
+        with:
+          name: medorbits-container-publication-${{ github.run_number }}
+          path: container-publication/
+          if-no-files-found: error
+          retention-days: 90
+
+      - name: Publication summary
+        shell: bash
+        env:
+          IMAGE_DIGEST: ${{ steps.build.outputs.digest }}
+          IMAGE_TAGS: ${{ steps.metadata.outputs.tags }}
+        run: |
+          {
+            echo "## Container publication"
+            echo ""
+            echo "- Image: $IMAGE_NAME"
+            echo "- Digest: $IMAGE_DIGEST"
+            echo ""
+            echo "### Published tags"
+            echo '```text'
+            echo "$IMAGE_TAGS"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  # ============================================================================
+  # 3. PULL REQUEST BUILD VALIDATION
+  # ============================================================================
+
+  pull-request-build:
+    name: Validate Pull Request Docker Build
+    needs: validate
+
+    if: github.event_name == 'pull_request'
+
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Configure Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build Docker image without publication
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./Dockerfile
+          push: false
+          tags: medorbits:pull-request-validation
+          cache-from: type=gha
+
+      - name: Pull request summary
+        if: always()
+        run: |
+          {
+            echo "## Pull request container build"
+            echo ""
+            echo "- Commit: $GITHUB_SHA"
+            echo "- Result: ${{ job.status }}"
+            echo "- Registry publication: disabled"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  # ============================================================================
+  # 4. COMMIT GENERATED CONTAINER METADATA
+  # ============================================================================
+
+  commit-metadata:
+    name: Commit Container Publication Metadata
+    needs:
+      - validate
+      - publish
+
+    if: >-
+      needs.validate.result == 'success' &&
+      needs.publish.result == 'success' &&
+      github.event_name != 'pull_request' &&
+      github.ref == 'refs/heads/main' &&
+      github.actor != 'github-actions[bot]' &&
+      (
+        github.event_name != 'workflow_dispatch' ||
+        inputs.commit_metadata == true
+      )
+
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: true
+
+      - name: Download container metadata
+        uses: actions/download-artifact@v4
+        with:
+          name: medorbits-container-publication-${{ github.run_number }}
+          path: container-download
+
+      - name: Store generated metadata
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          mkdir -p "$IMAGE_METADATA_DIRECTORY"
+
+          test -s container-download/container-manifest.json
+
+          cp container-download/container-manifest.json \
+            "$IMAGE_METADATA_DIRECTORY/${GITHUB_RUN_NUMBER}.json"
+
+      - name: Commit and push metadata
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add "$IMAGE_METADATA_DIRECTORY"
+
+          if git diff --cached --quiet; then
+            echo "No metadata changes to commit."
+            exit 0
+          fi
+
+          git commit -m "chore(container): record published image [skip ci]"
+          git push origin HEAD:main
+
+          {
+            echo "## Container metadata"
+            echo ""
+            echo "- Destination: main"
+            echo "- Directory: $IMAGE_METADATA_DIRECTORY"
+            echo "- Commit: completed"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  # ============================================================================
+  # 5. FINAL REPORT
+  # ============================================================================
+
+  final-report:
+    name: Final Container Automation Report
+    needs:
+      - validate
+      - publish
+      - pull-request-build
+      - commit-metadata
+
+    if: always()
+
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    permissions:
+      contents: read
+
+    steps:
+      - name: Publish final report
+        shell: bash
+        env:
+          VALIDATE_RESULT: ${{ needs.validate.result }}
+          PUBLISH_RESULT: ${{ needs.publish.result }}
+          PR_BUILD_RESULT: ${{ needs.pull-request-build.result }}
+          METADATA_RESULT: ${{ needs.commit-metadata.result }}
+        run: |
+          set -euo pipefail
+
+          {
+            echo "# MedOrbits Container Automation Report"
+            echo ""
+            echo "| Stage | Result |"
+            echo "|---|---|"
+            echo "| Repository validation | $VALIDATE_RESULT |"
+            echo "| Container publication | $PUBLISH_RESULT |"
+            echo "| Pull request build | $PR_BUILD_RESULT |"
+            echo "| Metadata commit | $METADATA_RESULT |"
+            echo ""
+            echo "## Publication policy"
+            echo ""
+            echo "- Main publishes latest and commit SHA tags."
+            echo "- Version tags publish version and commit SHA tags."
+            echo "- Pull requests build without registry publication."
+            echo "- Container images are published to GHCR."
+            echo "- Database integration tests remain in database.yml."
+            echo "- Generated metadata is committed only on main."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          echo "Container automation completed."
+
+# ==============================================================================
+# END OF MEDORBITS CONTAINER AUTOMATION
+# ==============================================================================

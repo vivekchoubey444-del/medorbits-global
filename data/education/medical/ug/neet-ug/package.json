@@ -1,13 +1,127 @@
 {
-  "name": "medorbits-data-education-medical-ug-neet-ug",
+  "$schema": "https://json.schemastore.org/package.json",
+  "name": "@medorbits/neet-ug-education",
   "version": "3.2.2",
   "private": true,
-  "license": "MIT",
-  "description": "MedOrbits Global - Medical Education, Admissions, Student Services, Career Guidance and Recruitment Platform",
+  "license": "UNLICENSED",
+  "type": "module",
+  "description": "MedOrbits Global NEET UG education datasets covering examination information, admission eligibility, counselling, cutoffs, important dates and seat matrices.",
+  "homepage": "https://medorbits.in",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/vivekchoubey366-dot/MedOrbits-global.git",
+    "directory": "data/education/medical/ug/neet-ug"
+  },
   "engines": {
     "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
     "npm": ">=10.9.0"
   },
   "packageManager": "npm@10.9.0",
-  "type": "module"
+  "sideEffects": false,
+  "main": "./manifest.json",
+  "exports": {
+    ".": "./manifest.json",
+    "./package": "./package.json",
+    "./manifest": "./manifest.json",
+    "./counselling": "./counselling.json",
+    "./cutoffs": "./cutoffs.json",
+    "./eligibility": "./eligibility.json",
+    "./important-dates": "./important-dates.json",
+    "./official-notifications": "./official-notifications.json",
+    "./seat-matrix": "./seat-matrix.json"
+  },
+  "files": [
+    "manifest.json",
+    "package.json",
+    "counselling.json",
+    "cutoffs.json",
+    "eligibility.json",
+    "important-dates.json",
+    "official-notifications.json",
+    "seat-matrix.json",
+    "2025-26/",
+    "2026-27/",
+    "README.md"
+  ],
+  "medorbits": {
+    "module_id": "MO-EDUCATION-MEDICAL-UG-NEET-UG",
+    "module_type": "education",
+    "category": "medical",
+    "level": "ug",
+    "examination": "NEET-UG",
+    "authority": {
+      "examination_authority": "National Testing Agency",
+      "academic_regulator": "National Medical Commission",
+      "counselling_authorities": [
+        "Medical Counselling Committee",
+        "State and Union Territory counselling authorities"
+      ]
+    },
+    "academic_years": {
+      "current": "2026-27",
+      "previous": "2025-26",
+      "historical_years_immutable": true
+    },
+    "datasets": [
+      "counselling",
+      "cutoffs",
+      "eligibility",
+      "important-dates",
+      "official-notifications",
+      "seat-matrix"
+    ],
+    "data_format": "JSON",
+    "schema_standard": "JSON Schema Draft 2020-12",
+    "governance": {
+      "policy_id": "MO-DATA-PACKAGE-001",
+      "require_official_sources": true,
+      "require_source_traceability": true,
+      "require_academic_year_consistency": true,
+      "require_historical_preservation": true,
+      "allow_unverified_publication": false,
+      "allow_fabricated_cutoffs": false,
+      "allow_fabricated_seat_counts": false,
+      "separate_financial_data": true
+    },
+    "data_separation": {
+      "education_data": [
+        "examination information",
+        "academic eligibility",
+        "qualifying criteria",
+        "admission cutoffs",
+        "counselling processes",
+        "counselling schedules",
+        "seat availability"
+      ],
+      "fee_data_location": "data/fees/medical/ug/neet-ug",
+      "financial_data_included": false
+    },
+    "validation": {
+      "json_syntax": true,
+      "schema_validation": true,
+      "manifest_validation": true,
+      "source_validation": true,
+      "academic_year_validation": true,
+      "cross_dataset_validation": true,
+      "seat_matrix_validation": true
+    }
+  },
+  "scripts": {
+    "check:package": "node -e \"JSON.parse(require('fs').readFileSync('data/education/medical/ug/neet-ug/package.json','utf8'))\"",
+    "check:manifest": "python -m json.tool data/education/medical/ug/neet-ug/manifest.json",
+    "check:counselling": "python -m json.tool data/education/medical/ug/neet-ug/counselling.json",
+    "check:cutoffs": "python -m json.tool data/education/medical/ug/neet-ug/cutoffs.json",
+    "check:eligibility": "python -m json.tool data/education/medical/ug/neet-ug/eligibility.json",
+    "check:important-dates": "python -m json.tool data/education/medical/ug/neet-ug/important-dates.json",
+    "check:notifications": "python -m json.tool data/education/medical/ug/neet-ug/official-notifications.json",
+    "check:seat-matrix": "python -m json.tool data/education/medical/ug/neet-ug/seat-matrix.json",
+    "check:json": "npm run check:manifest && npm run check:counselling && npm run check:cutoffs && npm run check:eligibility && npm run check:important-dates && npm run check:notifications && npm run check:seat-matrix",
+    "validate": "npm run check:package && npm run check:json"
+  },
+  "dependencies": {},
+  "devDependencies": {},
+  "publishConfig": {
+    "access": "restricted"
+  },
+  "last_updated": null
 }

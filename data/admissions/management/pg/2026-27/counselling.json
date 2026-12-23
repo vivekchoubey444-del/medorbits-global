@@ -1,0 +1,110 @@
+{
+  "$schema": "../../../../schemas/management-pg-counselling.schema.json",
+  "version": "2.0.0",
+  "metadata": {
+    "dataset_id": "MANAGEMENT-PG-COUNSELLING-2026-27",
+    "academic_year": "2026-2027",
+    "status": "current_cycle",
+    "verification_status": "pending",
+    "last_updated": null
+  },
+  "supported_courses": [
+    "MBA",
+    "PGDM",
+    "MMS",
+    "EXECUTIVE_MBA",
+    "MCA",
+    "MA",
+    "MSC",
+    "MCOM",
+    "PG_DIPLOMA",
+    "OTHER"
+  ],
+  "entrance_exams": [
+    "CAT",
+    "MAT",
+    "CMAT",
+    "XAT",
+    "GMAT",
+    "ATMA",
+    "NMAT",
+    "SNAP",
+    "CUET_PG",
+    "INSTITUTIONAL_EXAM",
+    "MERIT_BASED",
+    "OTHER"
+  ],
+  "counselling_types": [
+    "central",
+    "state",
+    "university",
+    "institutional",
+    "private",
+    "management"
+  ],
+  "counselling_authorities": [],
+  "registration": {
+    "start_date": null,
+    "end_date": null,
+    "registration_fee": null,
+    "currency": "INR",
+    "official_portal": null
+  },
+  "rounds": [],
+  "choice_filling": [],
+  "seat_allotments": [],
+  "document_verification": {
+    "required": true,
+    "documents": [
+      "graduation_marksheets",
+      "degree_certificate",
+      "class_10_marksheet",
+      "class_12_marksheet",
+      "identity_proof",
+      "category_certificate",
+      "entrance_exam_scorecard",
+      "transfer_certificate",
+      "migration_certificate",
+      "passport_size_photograph",
+      "other"
+    ],
+    "institution_specific_requirements": []
+  },
+  "fee_structure": {
+    "application_fee": null,
+    "counselling_fee": null,
+    "admission_fee": null,
+    "security_deposit": null,
+    "currency": "INR",
+    "refund_policy_source": null
+  },
+  "record_structure": {
+    "counselling_id": null,
+    "authority": null,
+    "institution_id": null,
+    "institution_name": null,
+    "course": null,
+    "specialisation": null,
+    "entrance_exam": null,
+    "counselling_type": null,
+    "round": null,
+    "registration_start": null,
+    "registration_end": null,
+    "choice_filling_start": null,
+    "choice_filling_end": null,
+    "allotment_date": null,
+    "reporting_deadline": null,
+    "official_source": null,
+    "verification_status": "unverified"
+  },
+  "verification": {
+    "official_source_required": true,
+    "require_admin_approval": true,
+    "allow_unverified_publication": false
+  },
+  "publication": {
+    "status": "draft",
+    "verified": false
+  },
+  "disclaimer": "Management postgraduate admission and counselling procedures vary by institution, course, entrance examination and admission authority. Verify current 2026-27 dates, fees, allotments and eligibility conditions against official notifications."
+}

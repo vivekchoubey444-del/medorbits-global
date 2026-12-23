@@ -1,0 +1,64 @@
+===============================================================================
+MEDORBITS GLOBAL | PRIVATE STUDENT UPLOAD STORAGE
+===============================================================================
+
+DIRECTORY       : /storage/uploads/students/
+POLICY ID       : MO-STORAGE-STUDENTS-001
+VERSION         : 1.0.0
+CLASSIFICATION  : RESTRICTED / CONFIDENTIAL
+STORAGE MODEL   : PRIVATE ENCRYPTED FILESYSTEM
+ACCESS          : AUTHENTICATED AND AUTHORIZED BACKEND SERVICES ONLY
+GIT POLICY      : TRACK DIRECTORY PLACEHOLDER ONLY
+
+PURPOSE
+------------------------------------------------------------------------------
+Stores student-related uploads for academic profiles, admissions, education,
+course enrolment, verification, scholarships and student support services.
+
+DOCUMENT CATEGORIES
+------------------------------------------------------------------------------
+- Student profile attachments
+- Academic marksheets and certificates
+- Educational qualification records
+- Admission and enrolment documents
+- Identity and domicile records
+- Course and examination documents
+- Scholarship supporting documents
+- Training and achievement certificates
+- Student verification records
+- Other approved student documents
+
+SECURITY REQUIREMENTS
+------------------------------------------------------------------------------
+- Keep storage outside the public web root.
+- Disable public access and directory listing.
+- Enforce student ownership and server-side authorization.
+- Apply role-based and attribute-based access controls.
+- Validate file size, extension, MIME type and file signature.
+- Scan uploads for malware before availability.
+- Encrypt stored documents using managed encryption keys.
+- Generate random server-side filenames.
+- Verify integrity using SHA-256.
+- Audit uploads, downloads, verification and deletion.
+- Prevent unauthorized cross-student access.
+- Apply central retention and legal-hold policies.
+- Protect sensitive student and academic information.
+
+GIT AND DATA PROTECTION
+------------------------------------------------------------------------------
+- This file preserves the directory in Git.
+- Never commit actual student documents or personal information.
+- Never store credentials, encryption keys or access tokens here.
+- Exclude runtime uploads, temporary files and quarantine contents.
+- Track only approved source files and placeholders.
+
+OPERATIONAL NOTICE
+------------------------------------------------------------------------------
+This placeholder does not implement storage permissions, encryption,
+authorization, malware scanning or retention. These controls must be
+implemented by the MedOrbits backend, private storage service and
+infrastructure.
+
+===============================================================================
+MEDORBITS GLOBAL | END OF STUDENT UPLOAD PLACEHOLDER
+===============================================================================

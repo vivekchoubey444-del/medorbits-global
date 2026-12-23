@@ -1,719 +1,752 @@
 {
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$schema": "../schemas/education-current.schema.json",
+  "version": "2.0.0",
+  "registry_id": "MO-EDUCATION-CURRENT-REGISTRY-001",
+  "registry_name": "MedOrbits Global Central Education Registry",
+  "description": "Central registry of undergraduate and postgraduate education datasets, examinations, academic eligibility, admission cutoffs, counselling, important dates, official notifications and seat matrices.",
+  "project": {
+    "name": "MedOrbits Global",
+    "domain": "https://medorbits.in",
+    "repository": "https://github.com/vivekchoubey366-dot/MedOrbits-global",
+    "root": "data/education",
+    "module": "education"
+  },
   "metadata": {
-    "application": "MedOrbits Global",
-    "dataset": "current-education",
-    "version": "1.0.0",
-    "academic_year": "2026-2027",
-    "status": "active",
-    "last_updated": null,
+    "data_format": "JSON",
+    "encoding": "UTF-8",
+    "schema_standard": "JSON Schema Draft 2020-12",
     "timezone": "Asia/Kolkata",
-    "currency": "INR",
-    "default_language": "en-IN"
+    "language": "en",
+    "last_updated": null,
+    "last_verified_at": null
   },
-  "settings": {
-    "enabled": true,
-    "show_active_courses": true,
-    "show_upcoming_courses": true,
-    "show_discontinued_courses": false,
-    "require_source_verification": true,
-    "require_recognition_verification": true,
+  "academic_years": {
+    "current": "2026-27",
+    "previous": "2025-26",
+    "supported": [
+      "2025-26",
+      "2026-27"
+    ],
+    "year_directory_format": "YYYY-YY",
+    "policies": {
+      "current_cycle_status": "current_cycle",
+      "historical_cycle_status": "historical",
+      "preserve_historical_data": true,
+      "historical_data_immutable": true,
+      "prevent_cross_year_data_mixing": true,
+      "require_academic_year_on_every_record": true,
+      "allow_unverified_current_year_data": false
+    }
+  },
+  "supported_categories": [
+    "medical",
+    "engineering",
+    "law",
+    "management"
+  ],
+  "supported_levels": [
+    "ug",
+    "pg"
+  ],
+  "dataset_definitions": {
+    "counselling": {
+      "file": "counselling.json",
+      "description": "Admission authorities, admission routes, registration, choice filling, counselling rounds, seat allotment and reporting.",
+      "data_type": "education",
+      "financial_data_allowed": false
+    },
+    "cutoffs": {
+      "file": "cutoffs.json",
+      "description": "Entrance examination qualifying criteria, examination scores, ranks, admission cutoffs and closing ranks.",
+      "data_type": "education",
+      "financial_data_allowed": false
+    },
+    "eligibility": {
+      "file": "eligibility.json",
+      "description": "Academic qualifications, subject requirements, minimum marks, age criteria and applicable admission eligibility.",
+      "data_type": "education",
+      "financial_data_allowed": false
+    },
+    "important-dates": {
+      "file": "important-dates.json",
+      "description": "Examination schedules, application windows, admit cards, results, counselling schedules and admission deadlines.",
+      "data_type": "education",
+      "financial_data_allowed": false
+    },
+    "official-notifications": {
+      "file": "official-notifications.json",
+      "description": "Official examination, regulatory, university, admission, counselling, merit-list and seat-allotment notifications.",
+      "data_type": "education",
+      "financial_data_allowed": false
+    },
+    "seat-matrix": {
+      "file": "seat-matrix.json",
+      "description": "Verified sanctioned intake, approved intake, counselling availability, category-wise seats, allotments and vacancies.",
+      "data_type": "education",
+      "financial_data_allowed": false
+    }
+  },
+  "modules": [
+    {
+      "module_id": "MO-EDUCATION-MEDICAL-UG-NEET-UG",
+      "category": "medical",
+      "level": "ug",
+      "name": "Medical Undergraduate Education",
+      "programme_group": "NEET-UG",
+      "examination": "NEET_UG",
+      "root": "data/education/medical/ug/neet-ug",
+      "package": "data/education/medical/ug/neet-ug/package.json",
+      "manifest": "data/education/medical/ug/neet-ug/manifest.json",
+      "status": "configured",
+      "academic_years": {
+        "current": "2026-27",
+        "previous": "2025-26"
+      },
+      "programmes": [
+        "MBBS",
+        "BDS",
+        "BAMS",
+        "BHMS",
+        "BUMS",
+        "BSMS",
+        "BNYS",
+        "OTHER_NEET_UG_PROGRAMMES"
+      ],
+      "authorities": {
+        "examination": [
+          "National Testing Agency"
+        ],
+        "regulatory": [
+          "National Medical Commission",
+          "Relevant statutory councils"
+        ],
+        "admission": [
+          "Medical Counselling Committee",
+          "State and Union Territory counselling authorities",
+          "Authorized universities and institutions"
+        ]
+      },
+      "datasets": {
+        "counselling": {
+          "file": "2026-27/counselling.json",
+          "schema": "medical-ug-counselling.schema.json"
+        },
+        "cutoffs": {
+          "file": "2026-27/cutoffs.json",
+          "schema": "medical-ug-cutoffs.schema.json"
+        },
+        "eligibility": {
+          "file": "2026-27/eligibility.json",
+          "schema": "medical-ug-eligibility.schema.json"
+        },
+        "important-dates": {
+          "file": "2026-27/important-dates.json",
+          "schema": "medical-ug-important-dates.schema.json"
+        },
+        "official-notifications": {
+          "file": "2026-27/official-notifications.json",
+          "schema": "medical-ug-official-notifications.schema.json"
+        },
+        "seat-matrix": {
+          "file": "2026-27/seat-matrix.json",
+          "schema": "medical-ug-seat-matrix.schema.json"
+        }
+      },
+      "fee_registry": "data/fees/medical/ug/neet-ug"
+    },
+    {
+      "module_id": "MO-EDUCATION-MEDICAL-PG-NEET-PG",
+      "category": "medical",
+      "level": "pg",
+      "name": "Medical Postgraduate Education",
+      "programme_group": "NEET-PG",
+      "examination": "NEET_PG",
+      "root": "data/education/medical/pg/neet-pg",
+      "package": "data/education/medical/pg/neet-pg/package.json",
+      "manifest": "data/education/medical/pg/neet-pg/manifest.json",
+      "status": "configured",
+      "academic_years": {
+        "current": "2026-27",
+        "previous": "2025-26"
+      },
+      "programmes": [
+        "MD",
+        "MS",
+        "PG_DIPLOMA",
+        "DNB",
+        "OTHER_MEDICAL_PG"
+      ],
+      "authorities": {
+        "examination": [
+          "National Board of Examinations in Medical Sciences"
+        ],
+        "regulatory": [
+          "National Medical Commission",
+          "National Board of Examinations in Medical Sciences"
+        ],
+        "admission": [
+          "Medical Counselling Committee",
+          "State counselling authorities",
+          "Authorized institutional admission authorities"
+        ]
+      },
+      "datasets": {
+        "counselling": {
+          "file": "2026-27/counselling.json",
+          "schema": "medical-pg-counselling.schema.json"
+        },
+        "cutoffs": {
+          "file": "2026-27/cutoffs.json",
+          "schema": "medical-pg-cutoffs.schema.json"
+        },
+        "eligibility": {
+          "file": "2026-27/eligibility.json",
+          "schema": "medical-pg-eligibility.schema.json"
+        },
+        "important-dates": {
+          "file": "2026-27/important-dates.json",
+          "schema": "medical-pg-important-dates.schema.json"
+        },
+        "official-notifications": {
+          "file": "2026-27/official-notifications.json",
+          "schema": "medical-pg-official-notifications.schema.json"
+        },
+        "seat-matrix": {
+          "file": "2026-27/seat-matrix.json",
+          "schema": "medical-pg-seat-matrix.schema.json"
+        }
+      },
+      "fee_registry": "data/fees/medical/pg/neet-pg"
+    },
+    {
+      "module_id": "MO-EDUCATION-ENGINEERING-UG",
+      "category": "engineering",
+      "level": "ug",
+      "name": "Engineering Undergraduate Education",
+      "programme_group": "Engineering UG",
+      "root": "data/education/engineering/ug",
+      "package": "data/education/engineering/ug/package.json",
+      "manifest": "data/education/engineering/ug/manifest.json",
+      "status": "configured",
+      "academic_years": {
+        "current": "2026-27",
+        "previous": "2025-26"
+      },
+      "programmes": [
+        "BE",
+        "BTECH",
+        "INTEGRATED_BTECH",
+        "DUAL_DEGREE",
+        "BTECH_MTECH",
+        "OTHER"
+      ],
+      "examinations": [
+        "JEE_MAIN",
+        "JEE_ADVANCED",
+        "BITSAT",
+        "VITEEE",
+        "SRMJEEE",
+        "MET",
+        "COMEDK_UGET",
+        "MHT_CET",
+        "KCET",
+        "WBJEE",
+        "AP_EAPCET",
+        "TS_EAPCET",
+        "KEAM",
+        "OJEE",
+        "ASSAM_CEE",
+        "UNIVERSITY_ENTRANCE_EXAM",
+        "INSTITUTIONAL_EXAM",
+        "MERIT_BASED",
+        "OTHER"
+      ],
+      "datasets": {
+        "counselling": {
+          "file": "2026-27/counselling.json",
+          "schema": "engineering-ug-counselling.schema.json"
+        },
+        "cutoffs": {
+          "file": "2026-27/cutoffs.json",
+          "schema": "engineering-ug-cutoffs.schema.json"
+        },
+        "eligibility": {
+          "file": "2026-27/eligibility.json",
+          "schema": "engineering-ug-eligibility.schema.json"
+        },
+        "important-dates": {
+          "file": "2026-27/important-dates.json",
+          "schema": "engineering-ug-important-dates.schema.json"
+        },
+        "official-notifications": {
+          "file": "2026-27/official-notifications.json",
+          "schema": "engineering-ug-official-notifications.schema.json"
+        },
+        "seat-matrix": {
+          "file": "2026-27/seat-matrix.json",
+          "schema": "engineering-ug-seat-matrix.schema.json"
+        }
+      },
+      "fee_registry": "data/fees/engineering/ug"
+    },
+    {
+      "module_id": "MO-EDUCATION-ENGINEERING-PG",
+      "category": "engineering",
+      "level": "pg",
+      "name": "Engineering Postgraduate Education",
+      "programme_group": "Engineering PG",
+      "root": "data/education/engineering/pg",
+      "package": "data/education/engineering/pg/package.json",
+      "manifest": "data/education/engineering/pg/manifest.json",
+      "status": "configured",
+      "academic_years": {
+        "current": "2026-27",
+        "previous": "2025-26"
+      },
+      "programmes": [
+        "MTECH",
+        "ME",
+        "MS_ENGINEERING",
+        "INTEGRATED_MTECH",
+        "MTECH_RESEARCH",
+        "PG_DIPLOMA_ENGINEERING",
+        "OTHER"
+      ],
+      "examinations": [
+        "GATE",
+        "CEED",
+        "CUET_PG",
+        "TANCET",
+        "AP_PGECET",
+        "TS_PGECET",
+        "KARNATAKA_PGCET",
+        "WBUT_PGET",
+        "OJEE_PG",
+        "UNIVERSITY_ENTRANCE_EXAM",
+        "INSTITUTIONAL_EXAM",
+        "MERIT_BASED",
+        "OTHER"
+      ],
+      "datasets": {
+        "counselling": {
+          "file": "2026-27/counselling.json",
+          "schema": "engineering-pg-counselling.schema.json"
+        },
+        "cutoffs": {
+          "file": "2026-27/cutoffs.json",
+          "schema": "engineering-pg-cutoffs.schema.json"
+        },
+        "eligibility": {
+          "file": "2026-27/eligibility.json",
+          "schema": "engineering-pg-eligibility.schema.json"
+        },
+        "important-dates": {
+          "file": "2026-27/important-dates.json",
+          "schema": "engineering-pg-important-dates.schema.json"
+        },
+        "official-notifications": {
+          "file": "2026-27/official-notifications.json",
+          "schema": "engineering-pg-official-notifications.schema.json"
+        },
+        "seat-matrix": {
+          "file": "2026-27/seat-matrix.json",
+          "schema": "engineering-pg-seat-matrix.schema.json"
+        }
+      },
+      "fee_registry": "data/fees/engineering/pg"
+    },
+    {
+      "module_id": "MO-EDUCATION-LAW-UG",
+      "category": "law",
+      "level": "ug",
+      "name": "Law Undergraduate Education",
+      "programme_group": "Law UG",
+      "root": "data/education/law/ug",
+      "package": "data/education/law/ug/package.json",
+      "manifest": "data/education/law/ug/manifest.json",
+      "status": "configured",
+      "academic_years": {
+        "current": "2026-27",
+        "previous": "2025-26"
+      },
+      "programmes": [
+        "BA_LLB",
+        "BBA_LLB",
+        "BSC_LLB",
+        "BCOM_LLB",
+        "BLS_LLB",
+        "LLB_INTEGRATED",
+        "OTHER"
+      ],
+      "examinations": [
+        "CLAT_UG",
+        "AILET_UG",
+        "CUET_UG",
+        "MH_CET_LAW",
+        "KLEE",
+        "TS_LAWCET",
+        "AP_LAWCET",
+        "TG_LAWCET",
+        "RULET",
+        "ULSAT",
+        "SLAT",
+        "UNIVERSITY_ENTRANCE_EXAM",
+        "INSTITUTIONAL_EXAM",
+        "MERIT_BASED",
+        "OTHER"
+      ],
+      "datasets": {
+        "counselling": {
+          "file": "2026-27/counselling.json",
+          "schema": "law-ug-counselling.schema.json"
+        },
+        "cutoffs": {
+          "file": "2026-27/cutoffs.json",
+          "schema": "law-ug-cutoffs.schema.json"
+        },
+        "eligibility": {
+          "file": "2026-27/eligibility.json",
+          "schema": "law-ug-eligibility.schema.json"
+        },
+        "important-dates": {
+          "file": "2026-27/important-dates.json",
+          "schema": "law-ug-important-dates.schema.json"
+        },
+        "official-notifications": {
+          "file": "2026-27/official-notifications.json",
+          "schema": "law-ug-official-notifications.schema.json"
+        },
+        "seat-matrix": {
+          "file": "2026-27/seat-matrix.json",
+          "schema": "law-ug-seat-matrix.schema.json"
+        }
+      },
+      "fee_registry": "data/fees/law/ug"
+    },
+    {
+      "module_id": "MO-EDUCATION-LAW-PG",
+      "category": "law",
+      "level": "pg",
+      "name": "Law Postgraduate Education",
+      "programme_group": "Law PG",
+      "root": "data/education/law/pg",
+      "package": "data/education/law/pg/package.json",
+      "manifest": "data/education/law/pg/manifest.json",
+      "status": "configured",
+      "academic_years": {
+        "current": "2026-27",
+        "previous": "2025-26"
+      },
+      "programmes": [
+        "LLM",
+        "LLM_SPECIALISATION",
+        "POSTGRADUATE_DIPLOMA_LAW",
+        "OTHER"
+      ],
+      "examinations": [
+        "CLAT_PG",
+        "AILET_PG",
+        "CUET_PG",
+        "UNIVERSITY_ENTRANCE_EXAM",
+        "INSTITUTIONAL_EXAM",
+        "MERIT_BASED",
+        "OTHER"
+      ],
+      "datasets": {
+        "counselling": {
+          "file": "2026-27/counselling.json",
+          "schema": "law-pg-counselling.schema.json"
+        },
+        "cutoffs": {
+          "file": "2026-27/cutoffs.json",
+          "schema": "law-pg-cutoffs.schema.json"
+        },
+        "eligibility": {
+          "file": "2026-27/eligibility.json",
+          "schema": "law-pg-eligibility.schema.json"
+        },
+        "important-dates": {
+          "file": "2026-27/important-dates.json",
+          "schema": "law-pg-important-dates.schema.json"
+        },
+        "official-notifications": {
+          "file": "2026-27/official-notifications.json",
+          "schema": "law-pg-official-notifications.schema.json"
+        },
+        "seat-matrix": {
+          "file": "2026-27/seat-matrix.json",
+          "schema": "law-pg-seat-matrix.schema.json"
+        }
+      },
+      "fee_registry": "data/fees/law/pg"
+    },
+    {
+      "module_id": "MO-EDUCATION-MANAGEMENT-UG",
+      "category": "management",
+      "level": "ug",
+      "name": "Management Undergraduate Education",
+      "programme_group": "Management UG",
+      "root": "data/education/management/ug",
+      "package": "data/education/management/ug/package.json",
+      "manifest": "data/education/management/ug/manifest.json",
+      "status": "configured",
+      "academic_years": {
+        "current": "2026-27",
+        "previous": "2025-26"
+      },
+      "programmes": [
+        "BBA",
+        "BMS",
+        "BBM",
+        "BHM",
+        "BCA",
+        "INTEGRATED_MBA",
+        "INTEGRATED_MCA",
+        "OTHER"
+      ],
+      "examinations": [
+        "CUET_UG",
+        "IPMAT",
+        "JIPMAT",
+        "NPAT",
+        "SET",
+        "AIMA_UGAT",
+        "INSTITUTIONAL_EXAM",
+        "MERIT_BASED",
+        "OTHER"
+      ],
+      "datasets": {
+        "counselling": {
+          "file": "2026-27/counselling.json",
+          "schema": "management-ug-counselling.schema.json"
+        },
+        "cutoffs": {
+          "file": "2026-27/cutoffs.json",
+          "schema": "management-ug-cutoffs.schema.json"
+        },
+        "eligibility": {
+          "file": "2026-27/eligibility.json",
+          "schema": "management-ug-eligibility.schema.json"
+        },
+        "important-dates": {
+          "file": "2026-27/important-dates.json",
+          "schema": "management-ug-important-dates.schema.json"
+        },
+        "official-notifications": {
+          "file": "2026-27/official-notifications.json",
+          "schema": "management-ug-official-notifications.schema.json"
+        },
+        "seat-matrix": {
+          "file": "2026-27/seat-matrix.json",
+          "schema": "management-ug-seat-matrix.schema.json"
+        }
+      },
+      "fee_registry": "data/fees/management/ug"
+    },
+    {
+      "module_id": "MO-EDUCATION-MANAGEMENT-PG",
+      "category": "management",
+      "level": "pg",
+      "name": "Management Postgraduate Education",
+      "programme_group": "Management PG",
+      "root": "data/education/management/pg",
+      "package": "data/education/management/pg/package.json",
+      "manifest": "data/education/management/pg/manifest.json",
+      "status": "configured",
+      "academic_years": {
+        "current": "2026-27",
+        "previous": "2025-26"
+      },
+      "programmes": [
+        "MBA",
+        "PGDM",
+        "MMS",
+        "EXECUTIVE_MBA",
+        "MCA",
+        "MA",
+        "MSC",
+        "MCOM",
+        "PG_DIPLOMA",
+        "OTHER"
+      ],
+      "examinations": [
+        "CAT",
+        "MAT",
+        "CMAT",
+        "XAT",
+        "GMAT",
+        "ATMA",
+        "NMAT",
+        "SNAP",
+        "CUET_PG",
+        "INSTITUTIONAL_EXAM",
+        "MERIT_BASED",
+        "OTHER"
+      ],
+      "datasets": {
+        "counselling": {
+          "file": "2026-27/counselling.json",
+          "schema": "management-pg-counselling.schema.json"
+        },
+        "cutoffs": {
+          "file": "2026-27/cutoffs.json",
+          "schema": "management-pg-cutoffs.schema.json"
+        },
+        "eligibility": {
+          "file": "2026-27/eligibility.json",
+          "schema": "management-pg-eligibility.schema.json"
+        },
+        "important-dates": {
+          "file": "2026-27/important-dates.json",
+          "schema": "management-pg-important-dates.schema.json"
+        },
+        "official-notifications": {
+          "file": "2026-27/official-notifications.json",
+          "schema": "management-pg-official-notifications.schema.json"
+        },
+        "seat-matrix": {
+          "file": "2026-27/seat-matrix.json",
+          "schema": "management-pg-seat-matrix.schema.json"
+        }
+      },
+      "fee_registry": "data/fees/management/pg"
+    }
+  ],
+  "category_registry": {
+    "medical": {
+      "ug": [
+        "MO-EDUCATION-MEDICAL-UG-NEET-UG"
+      ],
+      "pg": [
+        "MO-EDUCATION-MEDICAL-PG-NEET-PG"
+      ]
+    },
+    "engineering": {
+      "ug": [
+        "MO-EDUCATION-ENGINEERING-UG"
+      ],
+      "pg": [
+        "MO-EDUCATION-ENGINEERING-PG"
+      ]
+    },
+    "law": {
+      "ug": [
+        "MO-EDUCATION-LAW-UG"
+      ],
+      "pg": [
+        "MO-EDUCATION-LAW-PG"
+      ]
+    },
+    "management": {
+      "ug": [
+        "MO-EDUCATION-MANAGEMENT-UG"
+      ],
+      "pg": [
+        "MO-EDUCATION-MANAGEMENT-PG"
+      ]
+    }
+  },
+  "data_separation": {
+    "education_root": "data/education",
+    "fee_root": "data/fees",
+    "financial_data_included": false,
+    "financial_data_policy": "Financial records must be stored in the corresponding fee registry.",
+    "education_fields": [
+      "examination",
+      "academic_eligibility",
+      "qualifying_criteria",
+      "admission_cutoffs",
+      "counselling",
+      "important_dates",
+      "official_notifications",
+      "seat_matrix"
+    ],
+    "fee_fields": [
+      "application_fees",
+      "counselling_fees",
+      "tuition_fees",
+      "hostel_fees",
+      "security_deposits",
+      "refunds",
+      "scholarships",
+      "financial_assistance",
+      "fee_concessions",
+      "payment_deadlines"
+    ],
+    "rules": [
+      "Do not store financial amounts in education datasets.",
+      "Do not treat examination scores as financial cutoffs.",
+      "Do not treat financial quotas as admission seat categories without official evidence.",
+      "Do not mix examination authorities with counselling authorities.",
+      "Maintain separate academic-year records."
+    ]
+  },
+  "source_governance": {
+    "official_sources_required": true,
+    "source_url_required": true,
+    "source_authority_required": true,
+    "publication_date_required_when_available": true,
+    "retrieval_date_required": true,
+    "verification_status_required": true,
+    "checksum_algorithm": "SHA-256",
+    "accepted_source_categories": [
+      "EXAMINATION_AUTHORITY",
+      "REGULATORY_AUTHORITY",
+      "CENTRAL_COUNSELLING_AUTHORITY",
+      "STATE_COUNSELLING_AUTHORITY",
+      "UNIVERSITY_OFFICIAL",
+      "INSTITUTION_OFFICIAL",
+      "GOVERNMENT_NOTIFICATION"
+    ],
+    "third_party_sources_as_primary": false,
     "allow_unverified_publication": false,
-    "default_sort": "course_name",
-    "default_order": "asc"
+    "allow_fabricated_records": false
   },
-  "education_levels": [
-    {
-      "id": "undergraduate",
-      "name": "Undergraduate",
-      "description": "Bachelor's degree and undergraduate professional programmes."
-    },
-    {
-      "id": "postgraduate",
-      "name": "Postgraduate",
-      "description": "Master's degree and postgraduate professional programmes."
-    },
-    {
-      "id": "diploma",
-      "name": "Diploma",
-      "description": "Diploma and advanced diploma programmes."
-    },
-    {
-      "id": "certificate",
-      "name": "Certificate",
-      "description": "Short-term and professional certificate programmes."
-    },
-    {
-      "id": "doctoral",
-      "name": "Doctoral",
-      "description": "Research-based doctoral programmes."
-    },
-    {
-      "id": "fellowship",
-      "name": "Fellowship",
-      "description": "Specialised clinical and professional fellowship programmes."
-    }
-  ],
-  "disciplines": [
-    {
-      "id": "medical",
-      "name": "Medical Sciences",
-      "description": "Medicine, clinical sciences and medical education."
-    },
-    {
-      "id": "dental",
-      "name": "Dental Sciences",
-      "description": "Dental education and oral healthcare."
-    },
-    {
-      "id": "ayush",
-      "name": "AYUSH",
-      "description": "Ayurveda, homoeopathy, Unani, Siddha and naturopathy."
-    },
-    {
-      "id": "nursing",
-      "name": "Nursing",
-      "description": "Professional nursing and patient care."
-    },
-    {
-      "id": "allied-health",
-      "name": "Allied Health Sciences",
-      "description": "Diagnostic, therapeutic and rehabilitation disciplines."
-    },
-    {
-      "id": "pharmacy",
-      "name": "Pharmacy",
-      "description": "Pharmaceutical sciences and medication management."
-    },
-    {
-      "id": "life-sciences",
-      "name": "Life Sciences",
-      "description": "Biological, biomedical and laboratory sciences."
-    },
-    {
-      "id": "management",
-      "name": "Healthcare Management",
-      "description": "Healthcare administration, management and public health."
-    }
-  ],
-  "courses": [
-    {
-      "id": "mbbs",
-      "name": "Bachelor of Medicine and Bachelor of Surgery",
-      "short_name": "MBBS",
-      "discipline": "medical",
-      "education_level": "undergraduate",
-      "degree_type": "professional",
-      "duration": {
-        "academic_years": 4.5,
-        "internship_years": 1,
-        "total_years": 5.5
-      },
-      "entrance_exams": [
-        "NEET UG"
-      ],
-      "eligibility": {
-        "minimum_qualification": "10+2 or equivalent",
-        "required_subjects": [
-          "Physics",
-          "Chemistry",
-          "Biology or Biotechnology",
-          "English"
-        ],
-        "subject_percentage": "As prescribed by applicable regulatory and counselling rules",
-        "age_requirement": "As prescribed by applicable NEET UG regulations"
-      },
-      "recognition_authority": "National Medical Commission",
-      "career_paths": [
-        "Medical Practitioner",
-        "Junior Resident",
-        "Medical Officer",
-        "Postgraduate Medical Specialisation"
-      ],
-      "status": "active",
-      "source": null,
-      "last_verified": null
-    },
-    {
-      "id": "bds",
-      "name": "Bachelor of Dental Surgery",
-      "short_name": "BDS",
-      "discipline": "dental",
-      "education_level": "undergraduate",
-      "degree_type": "professional",
-      "duration": {
-        "academic_years": 4,
-        "internship_years": 1,
-        "total_years": 5
-      },
-      "entrance_exams": [
-        "NEET UG"
-      ],
-      "eligibility": {
-        "minimum_qualification": "10+2 or equivalent",
-        "required_subjects": [
-          "Physics",
-          "Chemistry",
-          "Biology or Biotechnology",
-          "English"
-        ],
-        "subject_percentage": "As prescribed by applicable regulations",
-        "age_requirement": "As prescribed by applicable NEET UG regulations"
-      },
-      "recognition_authority": "National Dental Commission / applicable statutory authority",
-      "career_paths": [
-        "Dental Surgeon",
-        "Clinical Dentist",
-        "Dental Researcher",
-        "Postgraduate Dental Specialisation"
-      ],
-      "status": "active",
-      "source": null,
-      "last_verified": null
-    },
-    {
-      "id": "bams",
-      "name": "Bachelor of Ayurvedic Medicine and Surgery",
-      "short_name": "BAMS",
-      "discipline": "ayush",
-      "education_level": "undergraduate",
-      "degree_type": "professional",
-      "duration": {
-        "academic_years": 4.5,
-        "internship_years": 1,
-        "total_years": 5.5
-      },
-      "entrance_exams": [
-        "NEET UG"
-      ],
-      "eligibility": {
-        "minimum_qualification": "10+2 or equivalent",
-        "required_subjects": [
-          "Physics",
-          "Chemistry",
-          "Biology"
-        ],
-        "subject_percentage": "As prescribed by applicable regulations",
-        "age_requirement": "As prescribed by applicable regulations"
-      },
-      "recognition_authority": "National Commission for Indian System of Medicine",
-      "career_paths": [
-        "Ayurvedic Physician",
-        "Clinical Practitioner",
-        "Ayurveda Researcher",
-        "Postgraduate AYUSH Specialisation"
-      ],
-      "status": "active",
-      "source": null,
-      "last_verified": null
-    },
-    {
-      "id": "bhms",
-      "name": "Bachelor of Homoeopathic Medicine and Surgery",
-      "short_name": "BHMS",
-      "discipline": "ayush",
-      "education_level": "undergraduate",
-      "degree_type": "professional",
-      "duration": {
-        "academic_years": 4.5,
-        "internship_years": 1,
-        "total_years": 5.5
-      },
-      "entrance_exams": [
-        "NEET UG"
-      ],
-      "eligibility": {
-        "minimum_qualification": "10+2 or equivalent",
-        "required_subjects": [
-          "Physics",
-          "Chemistry",
-          "Biology"
-        ],
-        "subject_percentage": "As prescribed by applicable regulations",
-        "age_requirement": "As prescribed by applicable regulations"
-      },
-      "recognition_authority": "National Commission for Homoeopathy",
-      "career_paths": [
-        "Homoeopathic Practitioner",
-        "Clinical Practitioner",
-        "Homoeopathy Researcher",
-        "Postgraduate Specialisation"
-      ],
-      "status": "active",
-      "source": null,
-      "last_verified": null
-    },
-    {
-      "id": "bums",
-      "name": "Bachelor of Unani Medicine and Surgery",
-      "short_name": "BUMS",
-      "discipline": "ayush",
-      "education_level": "undergraduate",
-      "degree_type": "professional",
-      "duration": {
-        "academic_years": null,
-        "internship_years": null,
-        "total_years": null
-      },
-      "entrance_exams": [
-        "NEET UG"
-      ],
-      "eligibility": {
-        "minimum_qualification": "10+2 or equivalent",
-        "required_subjects": [
-          "Physics",
-          "Chemistry",
-          "Biology"
-        ],
-        "subject_percentage": "As prescribed by applicable regulations",
-        "age_requirement": "As prescribed by applicable regulations"
-      },
-      "recognition_authority": "National Commission for Indian System of Medicine",
-      "career_paths": [
-        "Unani Physician",
-        "Clinical Practitioner",
-        "Unani Researcher"
-      ],
-      "status": "active",
-      "source": null,
-      "last_verified": null
-    },
-    {
-      "id": "bsms",
-      "name": "Bachelor of Siddha Medicine and Surgery",
-      "short_name": "BSMS",
-      "discipline": "ayush",
-      "education_level": "undergraduate",
-      "degree_type": "professional",
-      "duration": {
-        "academic_years": null,
-        "internship_years": null,
-        "total_years": null
-      },
-      "entrance_exams": [
-        "NEET UG"
-      ],
-      "eligibility": {
-        "minimum_qualification": "10+2 or equivalent",
-        "required_subjects": [
-          "Physics",
-          "Chemistry",
-          "Biology"
-        ],
-        "subject_percentage": "As prescribed by applicable regulations",
-        "age_requirement": "As prescribed by applicable regulations"
-      },
-      "recognition_authority": "National Commission for Indian System of Medicine",
-      "career_paths": [
-        "Siddha Physician",
-        "Clinical Practitioner",
-        "Siddha Researcher"
-      ],
-      "status": "active",
-      "source": null,
-      "last_verified": null
-    },
-    {
-      "id": "bnys",
-      "name": "Bachelor of Naturopathy and Yogic Sciences",
-      "short_name": "BNYS",
-      "discipline": "ayush",
-      "education_level": "undergraduate",
-      "degree_type": "professional",
-      "duration": {
-        "academic_years": null,
-        "internship_years": null,
-        "total_years": null
-      },
-      "entrance_exams": [],
-      "eligibility": {
-        "minimum_qualification": "10+2 or equivalent",
-        "required_subjects": [
-          "Physics",
-          "Chemistry",
-          "Biology"
-        ],
-        "subject_percentage": "As prescribed by the institution and applicable regulations",
-        "age_requirement": "As prescribed by the institution and applicable regulations"
-      },
-      "recognition_authority": null,
-      "career_paths": [
-        "Naturopathy Practitioner",
-        "Yoga Professional",
-        "Wellness Consultant"
-      ],
-      "status": "under_verification",
-      "source": null,
-      "last_verified": null
-    },
-    {
-      "id": "bsc-nursing",
-      "name": "Bachelor of Science in Nursing",
-      "short_name": "BSc Nursing",
-      "discipline": "nursing",
-      "education_level": "undergraduate",
-      "degree_type": "professional",
-      "duration": {
-        "academic_years": 4,
-        "internship_years": null,
-        "total_years": 4
-      },
-      "entrance_exams": [],
-      "eligibility": {
-        "minimum_qualification": "10+2 or equivalent",
-        "required_subjects": [
-          "Physics",
-          "Chemistry",
-          "Biology",
-          "English"
-        ],
-        "subject_percentage": "As prescribed by applicable nursing admission regulations",
-        "age_requirement": "As prescribed by applicable regulations"
-      },
-      "recognition_authority": "Indian Nursing Council and applicable State Nursing Council",
-      "career_paths": [
-        "Staff Nurse",
-        "Nursing Officer",
-        "Clinical Nurse",
-        "Nursing Educator",
-        "Nursing Administrator"
-      ],
-      "status": "active",
-      "source": null,
-      "last_verified": null
-    },
-    {
-      "id": "gnm",
-      "name": "General Nursing and Midwifery",
-      "short_name": "GNM",
-      "discipline": "nursing",
-      "education_level": "diploma",
-      "degree_type": "diploma",
-      "duration": {
-        "academic_years": null,
-        "internship_years": null,
-        "total_years": null
-      },
-      "entrance_exams": [],
-      "eligibility": {
-        "minimum_qualification": "As prescribed by the Indian Nursing Council and relevant admission authority",
-        "required_subjects": [],
-        "subject_percentage": "As prescribed by applicable regulations",
-        "age_requirement": "As prescribed by applicable regulations"
-      },
-      "recognition_authority": "Indian Nursing Council and applicable State Nursing Council",
-      "career_paths": [
-        "General Nurse",
-        "Clinical Nurse",
-        "Community Health Nurse"
-      ],
-      "status": "active",
-      "source": null,
-      "last_verified": null
-    },
-    {
-      "id": "bpt",
-      "name": "Bachelor of Physiotherapy",
-      "short_name": "BPT",
-      "discipline": "allied-health",
-      "education_level": "undergraduate",
-      "degree_type": "professional",
-      "duration": {
-        "academic_years": null,
-        "internship_years": null,
-        "total_years": null
-      },
-      "entrance_exams": [],
-      "eligibility": {
-        "minimum_qualification": "10+2 or equivalent",
-        "required_subjects": [
-          "Physics",
-          "Chemistry",
-          "Biology"
-        ],
-        "subject_percentage": "As prescribed by applicable regulations",
-        "age_requirement": "As prescribed by applicable regulations"
-      },
-      "recognition_authority": null,
-      "career_paths": [
-        "Physiotherapist",
-        "Rehabilitation Specialist",
-        "Sports Physiotherapist",
-        "Clinical Researcher"
-      ],
-      "status": "under_verification",
-      "source": null,
-      "last_verified": null
-    },
-    {
-      "id": "bpharm",
-      "name": "Bachelor of Pharmacy",
-      "short_name": "BPharm",
-      "discipline": "pharmacy",
-      "education_level": "undergraduate",
-      "degree_type": "professional",
-      "duration": {
-        "academic_years": 4,
-        "internship_years": null,
-        "total_years": 4
-      },
-      "entrance_exams": [],
-      "eligibility": {
-        "minimum_qualification": "10+2 or equivalent",
-        "required_subjects": [
-          "Physics",
-          "Chemistry",
-          "Biology or Mathematics"
-        ],
-        "subject_percentage": "As prescribed by applicable regulations",
-        "age_requirement": "As prescribed by applicable regulations"
-      },
-      "recognition_authority": "Pharmacy Council of India",
-      "career_paths": [
-        "Registered Pharmacist",
-        "Pharmaceutical Industry Professional",
-        "Drug Safety Associate",
-        "Clinical Research Associate"
-      ],
-      "status": "active",
-      "source": null,
-      "last_verified": null
-    },
-    {
-      "id": "md",
-      "name": "Doctor of Medicine",
-      "short_name": "MD",
-      "discipline": "medical",
-      "education_level": "postgraduate",
-      "degree_type": "professional",
-      "duration": {
-        "academic_years": 3,
-        "internship_years": null,
-        "total_years": 3
-      },
-      "entrance_exams": [
-        "NEET PG"
-      ],
-      "eligibility": {
-        "minimum_qualification": "Recognised MBBS degree",
-        "required_subjects": [],
-        "subject_percentage": "As prescribed by applicable regulations",
-        "age_requirement": "As prescribed by applicable regulations"
-      },
-      "recognition_authority": "National Medical Commission",
-      "career_paths": [
-        "Specialist Physician",
-        "Medical Consultant",
-        "Medical Faculty",
-        "Clinical Researcher"
-      ],
-      "status": "active",
-      "source": null,
-      "last_verified": null
-    },
-    {
-      "id": "ms",
-      "name": "Master of Surgery",
-      "short_name": "MS",
-      "discipline": "medical",
-      "education_level": "postgraduate",
-      "degree_type": "professional",
-      "duration": {
-        "academic_years": 3,
-        "internship_years": null,
-        "total_years": 3
-      },
-      "entrance_exams": [
-        "NEET PG"
-      ],
-      "eligibility": {
-        "minimum_qualification": "Recognised MBBS degree",
-        "required_subjects": [],
-        "subject_percentage": "As prescribed by applicable regulations",
-        "age_requirement": "As prescribed by applicable regulations"
-      },
-      "recognition_authority": "National Medical Commission",
-      "career_paths": [
-        "Surgeon",
-        "Specialist Consultant",
-        "Medical Faculty",
-        "Clinical Researcher"
-      ],
-      "status": "active",
-      "source": null,
-      "last_verified": null
-    },
-    {
-      "id": "mph",
-      "name": "Master of Public Health",
-      "short_name": "MPH",
-      "discipline": "management",
-      "education_level": "postgraduate",
-      "degree_type": "academic",
-      "duration": {
-        "academic_years": null,
-        "internship_years": null,
-        "total_years": null
-      },
-      "entrance_exams": [],
-      "eligibility": {
-        "minimum_qualification": "Relevant bachelor's degree",
-        "required_subjects": [],
-        "subject_percentage": "As prescribed by the institution",
-        "age_requirement": "As prescribed by the institution"
-      },
-      "recognition_authority": null,
-      "career_paths": [
-        "Public Health Specialist",
-        "Epidemiology Associate",
-        "Health Programme Manager",
-        "Public Health Researcher"
-      ],
-      "status": "active",
-      "source": null,
-      "last_verified": null
-    }
-  ],
-  "entrance_examinations": [
-    {
-      "id": "neet-ug",
-      "name": "National Eligibility cum Entrance Test Undergraduate",
-      "short_name": "NEET UG",
-      "conducting_authority": "National Testing Agency",
-      "applicable_courses": [
-        "mbbs",
-        "bds",
-        "bams",
-        "bhms",
-        "bums",
-        "bsms"
-      ],
-      "official_url": "https://neet.nta.nic.in/",
-      "status": "active"
-    },
-    {
-      "id": "neet-pg",
-      "name": "National Eligibility cum Entrance Test Postgraduate",
-      "short_name": "NEET PG",
-      "conducting_authority": "National Board of Examinations in Medical Sciences",
-      "applicable_courses": [
-        "md",
-        "ms"
-      ],
-      "official_url": "https://natboard.edu.in/",
-      "status": "active"
-    }
-  ],
-  "career_categories": [
-    {
-      "id": "clinical",
-      "name": "Clinical Careers",
-      "description": "Patient-facing medical and healthcare professions."
-    },
-    {
-      "id": "research",
-      "name": "Research and Development",
-      "description": "Academic, laboratory and clinical research careers."
-    },
-    {
-      "id": "healthcare-management",
-      "name": "Healthcare Management",
-      "description": "Hospital operations, administration and healthcare leadership."
-    },
-    {
-      "id": "public-health",
-      "name": "Public Health",
-      "description": "Population health, epidemiology and health programmes."
-    },
-    {
-      "id": "education",
-      "name": "Education and Training",
-      "description": "Teaching, academic leadership and professional training."
-    }
-  ],
-  "data_sources": [
-    {
-      "id": "nmc",
-      "name": "National Medical Commission",
-      "url": "https://www.nmc.org.in/",
-      "scope": [
-        "Medical education",
-        "Medical qualifications",
-        "Medical institutions"
-      ]
-    },
-    {
-      "id": "dci",
-      "name": "Dental Council of India",
-      "url": "https://dciindia.gov.in/",
-      "scope": [
-        "Dental education",
-        "Dental qualifications"
-      ]
-    },
-    {
-      "id": "ncism",
-      "name": "National Commission for Indian System of Medicine",
-      "url": "https://ncismindia.org/",
-      "scope": [
-        "Ayurveda",
-        "Unani",
-        "Siddha"
-      ]
-    },
-    {
-      "id": "nch",
-      "name": "National Commission for Homoeopathy",
-      "url": "https://nch.org.in/",
-      "scope": [
-        "Homoeopathy education",
-        "Homoeopathy qualifications"
-      ]
-    },
-    {
-      "id": "inc",
-      "name": "Indian Nursing Council",
-      "url": "https://indiannursingcouncil.org/",
-      "scope": [
-        "Nursing education",
-        "Nursing qualifications"
-      ]
-    },
-    {
-      "id": "pci",
-      "name": "Pharmacy Council of India",
-      "url": "https://pci.nic.in/",
-      "scope": [
-        "Pharmacy education",
-        "Pharmacy qualifications"
-      ]
-    },
-    {
-      "id": "nta",
-      "name": "National Testing Agency",
-      "url": "https://nta.ac.in/",
-      "scope": [
-        "Entrance examinations"
-      ]
-    },
-    {
-      "id": "nbems",
-      "name": "National Board of Examinations in Medical Sciences",
-      "url": "https://natboard.edu.in/",
-      "scope": [
-        "Medical postgraduate entrance examinations"
-      ]
-    }
-  ],
   "integrity": {
-    "unique_course_ids": true,
-    "require_course_name": true,
-    "require_valid_discipline": true,
-    "require_valid_education_level": true,
-    "require_official_source_for_regulatory_claims": true,
-    "require_verification_before_publication": true,
-    "allow_null_duration": true,
-    "allow_null_eligibility_details": true,
-    "preserve_historical_versions": true
+    "algorithm": "SHA-256",
+    "registry_checksum": null,
+    "module_checksums": {},
+    "last_verified_at": null,
+    "status": "pending"
+  },
+  "validation": {
+    "strict_mode": true,
+    "required_checks": [
+      "JSON_SYNTAX",
+      "JSON_SCHEMA",
+      "REGISTRY_ID_UNIQUENESS",
+      "MODULE_ID_UNIQUENESS",
+      "CATEGORY_VALIDATION",
+      "LEVEL_VALIDATION",
+      "PACKAGE_REFERENCE_VALIDATION",
+      "MANIFEST_REFERENCE_VALIDATION",
+      "DATASET_REFERENCE_VALIDATION",
+      "DATASET_FILE_EXISTENCE",
+      "SCHEMA_REFERENCE_VALIDATION",
+      "ACADEMIC_YEAR_CONSISTENCY",
+      "HISTORICAL_DATA_PRESERVATION",
+      "SOURCE_PROVENANCE_VALIDATION",
+      "EDUCATION_FEE_DATA_SEPARATION",
+      "CHECKSUM_VALIDATION"
+    ],
+    "allow_empty_datasets": true,
+    "allow_null_unknown_values": true,
+    "publish_on_validation_failure": false
+  },
+  "publication": {
+    "enabled": false,
+    "require_schema_validation": true,
+    "require_source_verification": true,
+    "require_integrity_verification": true,
+    "require_release_approval": true,
+    "automatic_publication": false
+  },
+  "maintenance": {
+    "version_control": true,
+    "change_log_required": true,
+    "preserve_previous_versions": true,
+    "review_before_release": true,
+    "last_updated": null,
+    "next_review_date": null
   }
 }

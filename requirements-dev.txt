@@ -2,9 +2,10 @@
 # MEDORBITS GLOBAL
 # File: requirements-dev.txt
 # Project version: 4.1.0
-# Configuration revision: 4.2.1
+# Configuration revision: 4.2.2
 #
 # Python compatibility: >=3.12
+# Dependency class: Development and CI
 #
 # PURPOSE
 #   Development tooling, automated testing, linting, formatting,
@@ -16,6 +17,7 @@
 #   - Never install development dependencies in production.
 #   - Runtime dependencies are maintained in requirements.txt.
 #   - Keep development dependencies separately locked and reviewed.
+#   - Do not install dependencies automatically during application startup.
 # =============================================================================
 
 
@@ -23,14 +25,14 @@
 # 01. TESTING FRAMEWORK
 # -----------------------------------------------------------------------------
 
-pytest>=9.0.0,<10.0.0
-pytest-cov>=7.0.0,<8.0.0
-pytest-asyncio>=1.0.0,<2.0.0
-pytest-timeout>=2.3.1,<3.0.0
-pytest-mock>=3.14.0,<4.0.0
+pytest>=9.2.0,<10.0.0
+pytest-cov>=7.1.0,<8.0.0
+pytest-asyncio>=1.4.1,<2.0.0
+pytest-timeout>=2.4.0,<3.0.0
+pytest-mock>=3.15.1,<4.0.0
 
 # Property-based testing.
-hypothesis>=6.100.0,<7.0.0
+hypothesis>=6.170.0,<7.0.0
 
 
 # -----------------------------------------------------------------------------
@@ -38,7 +40,7 @@ hypothesis>=6.100.0,<7.0.0
 # -----------------------------------------------------------------------------
 
 # HTTPX request mocking.
-respx>=0.21.0,<1.0.0
+respx>=0.22.0,<1.0.0
 
 # Requests library mocking.
 responses>=0.25.0,<1.0.0
@@ -60,16 +62,16 @@ ruff>=0.17.3,<1.0.0
 # 04. STATIC TYPE ANALYSIS
 # -----------------------------------------------------------------------------
 
-mypy>=1.15.0,<2.0.0
-pyright>=1.1.390,<2.0.0
+mypy>=2.4.1,<3.0.0
+pyright>=1.1.408,<2.0.0
 
 
 # -----------------------------------------------------------------------------
 # 05. SECURITY AND DEPENDENCY AUDITING
 # -----------------------------------------------------------------------------
 
-bandit>=1.8.0,<2.0.0
-pip-audit>=2.7.3,<3.0.0
+bandit>=1.9.4,<2.0.0
+pip-audit>=2.10.1,<3.0.0
 
 
 # -----------------------------------------------------------------------------
@@ -90,8 +92,8 @@ validate-pyproject>=0.24.0,<1.0.0
 # 07. TYPE STUBS
 # -----------------------------------------------------------------------------
 
-types-requests>=2.32.0,<3.0.0
-types-PyYAML>=6.0.0,<7.0.0
+types-requests>=2.33.0,<3.0.0
+types-PyYAML>=6.0.12,<7.0.0
 types-beautifulsoup4>=4.12.0,<5.0.0
 
 
@@ -99,8 +101,8 @@ types-beautifulsoup4>=4.12.0,<5.0.0
 # 08. REPOSITORY QUALITY AND AUTOMATION
 # -----------------------------------------------------------------------------
 
-pre-commit>=4.0.0,<5.0.0
-codespell>=2.3.0,<3.0.0
+pre-commit>=4.7.0,<5.0.0
+codespell>=2.4.3,<3.0.0
 
 # Reproducible dependency compilation.
 pip-tools>=7.4.0,<9.0.0
@@ -109,11 +111,14 @@ pip-tools>=7.4.0,<9.0.0
 # -----------------------------------------------------------------------------
 # 09. OPTIONAL DEVELOPMENT UTILITIES
 # -----------------------------------------------------------------------------
+#
+# Install separately when required by the project.
+# Keep optional tooling out of the default development installation unless
+# the corresponding workflow is configured and tested.
 
-# Install separately when required.
 
 # Parallel pytest execution:
-# pytest-xdist>=3.6.0,<4.0.0
+# pytest-xdist>=3.8.0,<4.0.0
 
 # Test environment variable management:
 # pytest-env>=1.1.5,<2.0.0
@@ -134,7 +139,7 @@ pip-tools>=7.4.0,<9.0.0
 # =============================================================================
 # 10. INSTALLATION
 # =============================================================================
-
+#
 # Python 3.12+ is required.
 #
 # Linux / macOS:
@@ -161,6 +166,15 @@ pip-tools>=7.4.0,<9.0.0
 #
 # Install development dependencies:
 # python -m pip install -r requirements-dev.txt
+#
+#
+# Verify interpreter:
+#
+# python --version
+#
+# Verify pip:
+#
+# python -m pip --version
 
 
 # =============================================================================
@@ -182,6 +196,14 @@ pip-tools>=7.4.0,<9.0.0
 # Display installed dependency versions:
 #
 # python -m pip freeze
+#
+# Check the production dependency manifest:
+#
+# python -m pip_audit -r requirements.lock
+#
+# Check the development dependency lockfile:
+#
+# python -m pip_audit -r requirements-dev.lock
 
 
 # =============================================================================
@@ -224,6 +246,14 @@ pip-tools>=7.4.0,<9.0.0
 #   --cov-report=term-missing \
 #   --cov-report=xml:coverage.xml \
 #   --junitxml=junit.xml
+#
+# Run tests with a timeout:
+#
+# python -m pytest --timeout=300
+#
+# Note:
+# Configure test paths, coverage source paths, and coverage thresholds
+# in pyproject.toml to match the actual repository layout.
 
 
 # =============================================================================
@@ -269,11 +299,19 @@ pip-tools>=7.4.0,<9.0.0
 
 # Bandit security analysis:
 #
-# bandit -r src/python
+# python -m bandit -r src/python
 #
 # Dependency vulnerability audit:
 #
-# pip-audit
+# python -m pip_audit
+#
+# Audit production lockfile:
+#
+# python -m pip_audit -r requirements.lock
+#
+# Audit development lockfile:
+#
+# python -m pip_audit -r requirements-dev.lock
 #
 # Validate JSON Schema:
 #
@@ -286,55 +324,111 @@ pip-tools>=7.4.0,<9.0.0
 # Validate Python project metadata:
 #
 # validate-pyproject pyproject.toml
+#
+# Do not suppress security findings without documented review.
 
 
 # =============================================================================
 # 15. DEPENDENCY LOCKING
 # =============================================================================
-
+#
 # requirements-dev.txt contains version ranges, not exact resolved versions.
 #
-# Install pip-tools in the development environment.
+# Install pip-tools in the development environment:
 #
-# Compile development lockfile:
+# python -m pip install pip-tools
 #
-# pip-compile \
+# Compile the production lockfile separately:
+#
+# python -m piptools compile \
+#   --resolver=backtracking \
+#   --generate-hashes \
+#   --output-file=requirements.lock \
+#   requirements.txt
+#
+# Compile the development lockfile:
+#
+# python -m piptools compile \
 #   --resolver=backtracking \
 #   --generate-hashes \
 #   --output-file=requirements-dev.lock \
 #   requirements-dev.txt
 #
-# Install the reviewed development lockfile:
+# Install reviewed production dependencies:
+#
+# python -m pip install \
+#   --require-hashes \
+#   -r requirements.lock
+#
+# Install reviewed development dependencies:
 #
 # python -m pip install \
 #   --require-hashes \
 #   -r requirements-dev.lock
 #
-# Production and development lockfiles must remain separate.
+# IMPORTANT:
+#   requirements-dev.lock contains the development dependency graph.
+#   It does not automatically include requirements.lock.
+#   Install both lockfiles in a development environment.
 #
-# Generate lockfiles in the supported Python and deployment environments.
-# Never manually invent package versions or dependency hashes.
+# Lockfile policy:
+#   - Commit both reviewed lockfiles.
+#   - Keep production and development lockfiles separate.
+#   - Review direct and transitive package changes.
+#   - Generate locks in supported Python environments.
+#   - Regenerate after approved dependency changes.
+#   - Never manually invent package hashes.
+#   - Do not deploy from unreviewed dependency ranges.
 
 
 # =============================================================================
-# 16. DEVELOPMENT DEPENDENCY POLICY
+# 16. CI QUALITY GATE
 # =============================================================================
+#
+# Recommended CI validation sequence:
+#
+# 1. Verify Python interpreter version.
+# 2. Install reviewed production lockfile.
+# 3. Install reviewed development lockfile.
+# 4. Run pip check.
+# 5. Validate project metadata.
+# 6. Validate JSON and YAML configuration.
+# 7. Run Ruff lint and formatting checks.
+# 8. Run MyPy and Pyright.
+# 9. Run Bandit.
+# 10. Run pip-audit against both lockfiles.
+# 11. Collect tests.
+# 12. Run automated tests and coverage.
+# 13. Publish test and audit reports.
+#
+# A failed required quality gate must fail the CI job.
+# Independent checks may continue to collect diagnostic results.
 
-# 1. Keep production and development dependencies separate.
-# 2. Use Python 3.12 or later.
-# 3. Install packages inside isolated virtual environments.
-# 4. Review compatibility before upgrading dependencies.
-# 5. Run tests, linting, formatting and type checking.
-# 6. Audit dependencies before production releases.
-# 7. Never commit credentials or private connection strings.
-# 8. Maintain tested dependency lockfiles for CI.
-# 9. Review transitive dependency changes.
+
+# =============================================================================
+# 17. DEVELOPMENT DEPENDENCY POLICY
+# =============================================================================
+#
+# 01. Keep production and development dependencies separate.
+# 02. Use Python 3.12 or later.
+# 03. Install packages inside isolated virtual environments.
+# 04. Review compatibility before upgrading dependencies.
+# 05. Run tests, linting, formatting and type checking.
+# 06. Audit dependencies before production releases.
+# 07. Never commit credentials or private connection strings.
+# 08. Maintain reviewed dependency lockfiles for CI.
+# 09. Review transitive dependency changes.
 # 10. Keep test fixtures free of sensitive information.
 # 11. Align CI and local Python versions.
 # 12. Verify test collection before interpreting zero-test results.
 # 13. Keep coverage configuration aligned with actual source paths.
 # 14. Review security findings instead of blindly suppressing them.
 # 15. Never install development dependencies in production images.
+# 16. Keep optional tooling disabled until explicitly configured.
+# 17. Avoid unreviewed package indexes and insecure package sources.
+# 18. Revalidate the dependency graph after Python upgrades.
+# 19. Keep CI reports free of credentials and private application data.
+# 20. Review package licenses and security advisories.
 
 
 # =============================================================================

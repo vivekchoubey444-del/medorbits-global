@@ -1,0 +1,301 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "document_type": "medorbits.database.migration-summary",
+  "document_version": "1.0.0",
+  "project": {
+    "name": "MedOrbits Global",
+    "version": "3.2.3",
+    "repository": "https://github.com/vivekchoubey444-del/medorbits-global"
+  },
+  "record": {
+    "build_id": "BUILD-ID",
+    "record_id": "DB-MIGRATION-BUILD-ID",
+    "status": "NOT_RUN",
+    "created_at": null,
+    "updated_at": null,
+    "environment": "NOT_SPECIFIED",
+    "execution_host": null,
+    "executed_by": null
+  },
+  "database": {
+    "engine": "PostgreSQL",
+    "server_version": null,
+    "database_identifier": null,
+    "database_role": null,
+    "connection_verified": false,
+    "connection_string_recorded": false,
+    "credentials_redacted": true,
+    "ssl_enabled": null,
+    "backup_reference": null
+  },
+  "migration_tooling": {
+    "tool": "NOT_SPECIFIED",
+    "tool_version": null,
+    "migration_directory": null,
+    "migration_configuration": null,
+    "migration_table": null,
+    "execution_command": null,
+    "source_revision": null,
+    "lockfile_revision": null
+  },
+  "migration_inventory": {
+    "discovered": 0,
+    "pending_before_execution": 0,
+    "attempted": 0,
+    "applied": 0,
+    "skipped": 0,
+    "failed": 0,
+    "pending_after_execution": 0,
+    "duplicate_migrations": 0,
+    "out_of_order_migrations": 0,
+    "unknown_migrations": 0,
+    "items": []
+  },
+  "migration_execution": {
+    "started": false,
+    "completed": false,
+    "start_time": null,
+    "end_time": null,
+    "duration_ms": null,
+    "exit_code": null,
+    "transaction_mode": "NOT_VERIFIED",
+    "transactional_ddl_supported": null,
+    "lock_timeout_configured": false,
+    "statement_timeout_configured": false,
+    "concurrent_migration_execution_prevented": null,
+    "execution_log_reference": null
+  },
+  "schema_validation": {
+    "performed": false,
+    "status": "NOT_EVALUATED",
+    "checks": {
+      "expected_tables": {
+        "status": "NOT_EVALUATED",
+        "expected": [],
+        "actual": [],
+        "missing": []
+      },
+      "expected_columns": {
+        "status": "NOT_EVALUATED",
+        "expected": [],
+        "actual": [],
+        "missing": []
+      },
+      "column_types": {
+        "status": "NOT_EVALUATED",
+        "mismatches": []
+      },
+      "constraints": {
+        "status": "NOT_EVALUATED",
+        "missing": [],
+        "unexpected": []
+      },
+      "indexes": {
+        "status": "NOT_EVALUATED",
+        "missing": [],
+        "invalid": []
+      },
+      "foreign_keys": {
+        "status": "NOT_EVALUATED",
+        "missing": [],
+        "violations": []
+      },
+      "sequences": {
+        "status": "NOT_EVALUATED",
+        "mismatches": []
+      },
+      "triggers": {
+        "status": "NOT_EVALUATED",
+        "mismatches": []
+      },
+      "views": {
+        "status": "NOT_EVALUATED",
+        "mismatches": []
+      },
+      "functions_and_procedures": {
+        "status": "NOT_EVALUATED",
+        "mismatches": []
+      }
+    },
+    "schema_snapshot_reference": null
+  },
+  "data_integrity": {
+    "performed": false,
+    "status": "NOT_EVALUATED",
+    "checks": {
+      "row_count_validation": "NOT_EVALUATED",
+      "nullability_validation": "NOT_EVALUATED",
+      "unique_constraint_validation": "NOT_EVALUATED",
+      "foreign_key_integrity": "NOT_EVALUATED",
+      "orphan_record_detection": "NOT_EVALUATED",
+      "data_type_conversion_validation": "NOT_EVALUATED",
+      "default_value_validation": "NOT_EVALUATED",
+      "critical_record_reconciliation": "NOT_EVALUATED"
+    },
+    "records_checked": 0,
+    "records_inserted": 0,
+    "records_updated": 0,
+    "records_deleted": 0,
+    "integrity_violations": 0,
+    "findings": []
+  },
+  "migration_safety": {
+    "pre_migration_backup_verified": false,
+    "backup_restore_tested": false,
+    "destructive_operations_reviewed": false,
+    "data_loss_risk_assessed": false,
+    "table_lock_impact_assessed": false,
+    "index_build_impact_assessed": false,
+    "long_running_query_impact_assessed": false,
+    "application_compatibility_reviewed": false,
+    "zero_downtime_compatibility_reviewed": false,
+    "rollback_strategy_documented": false,
+    "rollback_tested": false,
+    "notes": []
+  },
+  "application_compatibility": {
+    "backend_compatibility_checked": false,
+    "frontend_compatibility_checked": false,
+    "api_contract_compatibility_checked": false,
+    "existing_application_version_supported": null,
+    "target_application_version_supported": null,
+    "backward_compatibility": "NOT_EVALUATED",
+    "forward_compatibility": "NOT_EVALUATED",
+    "findings": []
+  },
+  "performance_validation": {
+    "performed": false,
+    "status": "NOT_EVALUATED",
+    "checks": {
+      "migration_duration": "NOT_EVALUATED",
+      "table_lock_duration": "NOT_EVALUATED",
+      "index_creation_duration": "NOT_EVALUATED",
+      "query_plan_regression": "NOT_EVALUATED",
+      "database_cpu_impact": "NOT_EVALUATED",
+      "database_memory_impact": "NOT_EVALUATED",
+      "connection_pool_impact": "NOT_EVALUATED"
+    },
+    "baseline_reference": null,
+    "metrics_reference": null,
+    "findings": []
+  },
+  "failure_handling": {
+    "failure_detected": false,
+    "failed_migration": null,
+    "failure_category": null,
+    "error_message_redacted": null,
+    "partial_changes_possible": null,
+    "transaction_state_verified": false,
+    "database_state_rechecked": false,
+    "recovery_required": false,
+    "recovery_reference": null,
+    "resolution": null
+  },
+  "rollback_assessment": {
+    "required": false,
+    "available": false,
+    "strategy": "NOT_DOCUMENTED",
+    "reversible_migrations": [],
+    "irreversible_migrations": [],
+    "data_restore_required": false,
+    "application_rollback_compatible": "NOT_EVALUATED",
+    "database_rollback_compatible": "NOT_EVALUATED",
+    "external_transaction_reconciliation_required": false,
+    "verification_status": "NOT_EVALUATED",
+    "evidence_reference": null
+  },
+  "security_validation": {
+    "performed": false,
+    "status": "NOT_EVALUATED",
+    "checks": {
+      "database_permissions": "NOT_EVALUATED",
+      "least_privilege": "NOT_EVALUATED",
+      "sensitive_data_exposure": "NOT_EVALUATED",
+      "credential_redaction": "NOT_EVALUATED",
+      "migration_script_review": "NOT_EVALUATED",
+      "sql_injection_risk": "NOT_EVALUATED",
+      "audit_logging": "NOT_EVALUATED",
+      "database_ssl": "NOT_EVALUATED"
+    },
+    "findings": []
+  },
+  "test_integration": {
+    "database_test_command": "npm run test:db",
+    "database_tests_executed": false,
+    "database_test_status": "NOT_RUN",
+    "migration_tests_executed": false,
+    "migration_test_status": "NOT_RUN",
+    "application_integration_tests_executed": false,
+    "application_integration_test_status": "NOT_RUN",
+    "test_database_isolated": null,
+    "test_results_reference": null
+  },
+  "evidence": {
+    "migration_logs": [],
+    "migration_file_checksums": [],
+    "before_schema_snapshot": null,
+    "after_schema_snapshot": null,
+    "database_test_results": null,
+    "backup_verification": null,
+    "integrity_report": null,
+    "performance_report": null,
+    "security_report": null,
+    "review_records": [],
+    "evidence_manifest": null
+  },
+  "issues": [],
+  "remediation": [],
+  "approvals": {
+    "database_owner": {
+      "status": "PENDING",
+      "reviewer": null,
+      "reviewed_at": null,
+      "reference": null
+    },
+    "technical_reviewer": {
+      "status": "PENDING",
+      "reviewer": null,
+      "reviewed_at": null,
+      "reference": null
+    },
+    "release_authority": {
+      "status": "PENDING",
+      "reviewer": null,
+      "reviewed_at": null,
+      "reference": null
+    }
+  },
+  "final_assessment": {
+    "status": "NOT_EVALUATED",
+    "migration_successful": false,
+    "schema_validated": false,
+    "data_integrity_validated": false,
+    "application_compatibility_confirmed": false,
+    "security_review_completed": false,
+    "rollback_readiness_confirmed": false,
+    "release_gate": "PENDING",
+    "blocking_issues": [],
+    "recommendation": "PENDING_VERIFICATION",
+    "assessed_by": null,
+    "assessed_at": null
+  },
+  "governance": {
+    "evidence_policy": "MO-PRODUCTION-EVIDENCE",
+    "classification": "INTERNAL",
+    "contains_credentials": false,
+    "contains_personal_data": false,
+    "sensitive_values_redacted": true,
+    "retention_policy": "Follow the approved project evidence-retention policy.",
+    "modification_history": [],
+    "notes": [
+      "Replace BUILD-ID with the actual build identifier.",
+      "Do not record database passwords, connection strings, access tokens, or private keys.",
+      "Execute migrations only against an explicitly approved target database.",
+      "Use an isolated PostgreSQL database for migration and integration testing.",
+      "Verify backups and recovery procedures before production schema changes.",
+      "Do not assume all PostgreSQL DDL operations are transactional or safely reversible.",
+      "Application rollback does not automatically reverse database migrations or restore deleted data.",
+      "Do not mark migration success without execution logs and post-migration validation."
+    ]
+  }
+}

@@ -1,0 +1,108 @@
+{
+  "$schema": "../../../../schemas/law-pg-official-notifications.schema.json",
+  "version": "2.0.0",
+  "metadata": {
+    "dataset_id": "LAW-PG-NOTIFICATIONS-2025-26",
+    "academic_year": "2025-2026",
+    "status": "historical",
+    "verification_status": "pending",
+    "last_updated": null
+  },
+  "authorities": [
+    "CONSORTIUM_OF_NLUS",
+    "NTA",
+    "NATIONAL_LAW_UNIVERSITY",
+    "UNIVERSITY",
+    "STATE_AUTHORITY",
+    "BAR_COUNCIL_OF_INDIA",
+    "INSTITUTION",
+    "OTHER"
+  ],
+  "notification_categories": [
+    "admission_bulletin",
+    "application",
+    "eligibility",
+    "entrance_exam",
+    "admit_card",
+    "answer_key",
+    "result",
+    "merit_list",
+    "shortlisting",
+    "interview",
+    "counselling",
+    "seat_matrix",
+    "fee_structure",
+    "allotment",
+    "document_verification",
+    "admission",
+    "extension",
+    "corrigendum",
+    "postponement",
+    "cancellation",
+    "regulatory_update",
+    "other"
+  ],
+  "notifications": [],
+  "notification_record_structure": {
+    "notification_id": null,
+    "title": null,
+    "authority": null,
+    "category": null,
+    "academic_year": "2025-2026",
+    "course": null,
+    "specialisation": null,
+    "entrance_exam": null,
+    "institution_id": null,
+    "institution_name": null,
+    "notification_number": null,
+    "publication_date": null,
+    "effective_date": null,
+    "application_deadline": null,
+    "summary": null,
+    "official_url": null,
+    "document_url": null,
+    "document_format": "PDF",
+    "language": "en",
+    "verification_status": "unverified",
+    "verified_by": null,
+    "verified_at": null,
+    "supersedes": null,
+    "superseded_by": null,
+    "related_notifications": [],
+    "sha256": null
+  },
+  "document_management": {
+    "preserve_original_document": true,
+    "store_document_hash": true,
+    "hash_algorithm": "SHA-256",
+    "track_revisions": true,
+    "track_corrigenda": true,
+    "track_extensions": true,
+    "retain_superseded_notifications": true
+  },
+  "verification": {
+    "official_source_required": true,
+    "verification_statuses": [
+      "unverified",
+      "pending",
+      "verified",
+      "rejected",
+      "superseded"
+    ],
+    "require_publication_date": false,
+    "require_document_url": false,
+    "require_admin_approval": true
+  },
+  "publication": {
+    "status": "draft",
+    "allow_unverified_publication": false,
+    "require_verified_source": true
+  },
+  "statistics": {
+    "total_notifications": 0,
+    "verified_notifications": 0,
+    "pending_notifications": 0,
+    "superseded_notifications": 0
+  },
+  "disclaimer": "Only notifications verified against the issuing authority's official publication should be treated as authoritative. Preserve original 2025-26 admission notices, corrigenda, extensions and superseded versions with their source references."
+}

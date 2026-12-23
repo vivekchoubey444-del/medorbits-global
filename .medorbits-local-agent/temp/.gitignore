@@ -1,21 +1,40 @@
 # =============================================================================
-# MedOrbits Local Agent -- Temporary Directory Exclusions
-# File: .medorbits-local-agent/temp/.gitignore
-# Policy: MO-LOCAL-TEMP-001
+# MEDORBITS GLOBAL
+# Component : Local Agent
+# Directory : .medorbits-local-agent/temp/
+# File      : .gitignore
+# Version   : 2.0.0
+# Policy    : MO-LOCAL-TEMP-001
 #
 # PURPOSE
-#   - Exclude all temporary runtime files from version control.
-#   - Preserve directory structure using .gitkeep placeholders.
-#   - Prevent accidental commits of sensitive or intermediate data.
+#   - Exclude temporary runtime and processing artifacts.
+#   - Protect uploaded files, downloads and sensitive intermediate data.
+#   - Preserve approved directory structure using .gitkeep files.
+#   - Preserve this policy and its README documentation.
+#   - Prevent accidental commits of temporary credentials and data.
+#
+# SECURITY
+#   Temporary data must not be treated as a permanent backup.
+#   Never commit secrets, tokens, private keys or uploaded user content.
 # =============================================================================
 
-# -----------------------------------------------------------------------------
-# Default policy: exclude everything
-# -----------------------------------------------------------------------------
-*
-!.gitignore
 
-# Preserve approved temporary directory structure
+# =============================================================================
+# 01. DEFAULT DENY POLICY
+# =============================================================================
+
+# Ignore all temporary directory contents by default.
+*
+
+# Preserve the policy and documentation.
+!.gitignore
+!/README.md
+
+
+# =============================================================================
+# 02. APPROVED DIRECTORY STRUCTURE
+# =============================================================================
+
 !uploads/
 !downloads/
 !processing/
@@ -25,9 +44,11 @@
 !locks/
 !quarantine/
 
-# -----------------------------------------------------------------------------
-# Preserve directory placeholders only
-# -----------------------------------------------------------------------------
+
+# =============================================================================
+# 03. PRESERVE ONLY DIRECTORY PLACEHOLDERS
+# =============================================================================
+
 uploads/*
 !uploads/.gitkeep
 
@@ -52,9 +73,11 @@ locks/*
 quarantine/*
 !quarantine/.gitkeep
 
-# -----------------------------------------------------------------------------
-# Temporary files
-# -----------------------------------------------------------------------------
+
+# =============================================================================
+# 04. TEMPORARY FILES
+# =============================================================================
+
 *.tmp
 *.temp
 *.temporary
@@ -66,24 +89,6 @@ quarantine/*
 *.swo
 *~
 
-# -----------------------------------------------------------------------------
-# Temporary archives and extracted data
-# -----------------------------------------------------------------------------
-*.zip
-*.tar
-*.gz
-*.tgz
-*.bz2
-*.xz
-*.7z
-*.rar
-*.dump
-*.snapshot
-*.archive
-
-# -----------------------------------------------------------------------------
-# Intermediate processing artifacts
-# -----------------------------------------------------------------------------
 *.stage
 *.staging
 *.intermediate
@@ -94,40 +99,86 @@ quarantine/*
 *.normalized
 *.transformed
 
-# -----------------------------------------------------------------------------
-# Uploads and downloads
-# -----------------------------------------------------------------------------
+
+# =============================================================================
+# 05. TEMPORARY ARCHIVES AND EXTRACTED DATA
+# =============================================================================
+
+*.zip
+*.tar
+*.tar.gz
+*.gz
+*.tgz
+*.bz2
+*.xz
+*.zst
+*.7z
+*.rar
+
+*.dump
+*.snapshot
+*.archive
+*.backup
+*.bak
+
+
+# =============================================================================
+# 06. UPLOADS AND DOWNLOADS
+# =============================================================================
+
 uploads/**
 downloads/**
 
-# -----------------------------------------------------------------------------
-# Locks and process state
-# -----------------------------------------------------------------------------
+
+# =============================================================================
+# 07. LOCKS AND PROCESS STATE
+# =============================================================================
+
 *.lock
 *.lck
 *.pid
+*.pid.lock
 *.sock
+*.socket
+
 locks/**
 
-# -----------------------------------------------------------------------------
-# Sensitive files -- never commit
-# -----------------------------------------------------------------------------
+
+# =============================================================================
+# 08. SENSITIVE FILES
+# =============================================================================
+
 .env
 .env.*
+
 *.pem
 *.key
 *.p12
 *.pfx
 *.keystore
+*.jks
+
 *.secret
 *.secrets
+*.credential
+*.credentials
+
 credentials.*
 secrets.*
-*.token
 
-# -----------------------------------------------------------------------------
-# Generated logs and diagnostics
-# -----------------------------------------------------------------------------
+*.token
+*.private
+
+id_rsa
+id_ed25519
+id_ecdsa
+id_dsa
+
+
+# =============================================================================
+# 09. GENERATED LOGS AND DIAGNOSTICS
+# =============================================================================
+
 *.log
 *.log.*
 *.trace
@@ -135,18 +186,93 @@ secrets.*
 *.dump
 *.stack
 
-# -----------------------------------------------------------------------------
-# Operating system and editor files
-# -----------------------------------------------------------------------------
+*.out
+*.err
+
+crash-reports/
+diagnostics/
+metrics/
+telemetry/
+
+
+# =============================================================================
+# 10. INTERMEDIATE PROCESSING ARTIFACTS
+# =============================================================================
+
+*.stage
+*.staging
+*.intermediate
+*.work
+*.working
+
+*.processed
+*.converted
+*.normalized
+*.transformed
+
+processing/**
+exports/**
+imports/**
+staging/**
+quarantine/**
+
+
+# =============================================================================
+# 11. OPERATING SYSTEM AND EDITOR FILES
+# =============================================================================
+
 .DS_Store
+.AppleDouble
+._*
+
 Thumbs.db
 desktop.ini
+
 .idea/
 .vscode/
 
-# -----------------------------------------------------------------------------
-# Explicitly preserve only approved placeholders
-# -----------------------------------------------------------------------------
+*.sublime-workspace
+
+
+# =============================================================================
+# 12. TEMPORARY DATABASE AND INDEX FILES
+# =============================================================================
+
+*.db
+*.sqlite
+*.sqlite3
+*.sqlite-journal
+
+*.wal
+*.shm
+
+*.index
+*.idx
+
+database-data/
+index-data/
+
+
+# =============================================================================
+# 13. GENERATED APPLICATION AND API DATA
+# =============================================================================
+
+*.response.json
+*.request.json
+*.payload.json
+*.result.json
+*.session.json
+
+api-cache/
+request-cache/
+response-cache/
+session-cache/
+
+
+# =============================================================================
+# 14. PRESERVE APPROVED PLACEHOLDERS
+# =============================================================================
+
 !uploads/.gitkeep
 !downloads/.gitkeep
 !processing/.gitkeep
@@ -156,8 +282,24 @@ desktop.ini
 !locks/.gitkeep
 !quarantine/.gitkeep
 
-# End of policy
 
+# =============================================================================
+# 15. FINAL SECURITY POLICY
+# =============================================================================
 
-!/README.md
-
+# Only the following file types are intended to remain tracked here:
+#
+#   .gitignore
+#   README.md
+#   .gitkeep
+#
+# Actual uploads, downloads, temporary archives, generated files,
+# processing results, credentials and runtime state remain excluded.
+#
+# Do not force-add temporary user data or secrets.
+#
+# Git ignore rules do not replace runtime access controls or encryption.
+#
+# =============================================================================
+# END OF MEDORBIT LOCAL TEMPORARY DIRECTORY POLICY
+# =============================================================================

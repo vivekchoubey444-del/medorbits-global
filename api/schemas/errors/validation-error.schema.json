@@ -1,0 +1,282 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://medorbits.in/schemas/errors/validation-error.schema.json",
+  "title": "MedOrbits API Validation Error Response",
+  "description": "Standardized structured validation-error response for invalid request bodies, query parameters, path parameters, headers and other validated API inputs.",
+  "type": "object",
+  "properties": {
+    "success": {
+      "const": false,
+      "description": "Indicates that the API request failed validation."
+    },
+    "message": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500,
+      "description": "Safe human-readable summary of the validation failure."
+    },
+    "error": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "const": "VALIDATION_ERROR",
+          "description": "Stable application error code identifying a request validation failure."
+        },
+        "details": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 100,
+          "description": "Individual validation failures associated with request fields or parameters.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "field": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 255,
+                "description": "Human-readable field or parameter path."
+              },
+              "location": {
+                "type": "string",
+                "enum": [
+                  "body",
+                  "query",
+                  "path",
+                  "header",
+                  "cookie",
+                  "file",
+                  "unknown"
+                ],
+                "description": "Location of the invalid input."
+              },
+              "code": {
+                "type": "string",
+                "minLength": 2,
+                "maxLength": 100,
+                "pattern": "^[A-Z][A-Z0-9_]*$",
+                "description": "Machine-readable validation failure code."
+              },
+              "message": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 500,
+                "description": "Safe explanation of the validation failure."
+              },
+              "expected": {
+                "type": "string",
+                "maxLength": 255,
+                "description": "Optional description of the expected input format or constraint."
+              },
+              "receivedType": {
+                "type": "string",
+                "enum": [
+                  "null",
+                  "boolean",
+                  "number",
+                  "integer",
+                  "string",
+                  "array",
+                  "object",
+                  "unknown"
+                ],
+                "description": "Optional received JSON data type. Must not contain the actual sensitive input value."
+              },
+              "constraints": {
+                "type": "object",
+                "description": "Optional safe description of applicable validation constraints.",
+                "properties": {
+                  "minLength": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "maxLength": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "minimum": {
+                    "type": "number"
+                  },
+                  "maximum": {
+                    "type": "number"
+                  },
+                  "minItems": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "maxItems": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "pattern": {
+                    "type": "string",
+                    "maxLength": 255
+                  },
+                  "allowedValues": {
+                    "type": "array",
+                    "maxItems": 50,
+                    "items": {
+                      "type": [
+                        "string",
+                        "number",
+                        "boolean",
+                        "null"
+                      ]
+                    }
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "field",
+              "location",
+              "code",
+              "message"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "totalErrors": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100000,
+          "description": "Total number of validation failures detected. May exceed the number returned when details are capped."
+        },
+        "truncated": {
+          "type": "boolean",
+          "description": "Indicates whether the returned validation details were limited."
+        }
+      },
+      "required": [
+        "code",
+        "details"
+      ],
+      "additionalProperties": false
+    },
+    "meta": {
+      "type": "object",
+      "properties": {
+        "timestamp": {
+          "type": "string",
+          "format": "date-time",
+          "description": "UTC timestamp when the validation response was generated."
+        },
+        "requestId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "Request correlation identifier."
+        },
+        "traceId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "Optional distributed tracing identifier."
+        }
+      },
+      "required": [
+        "timestamp",
+        "requestId"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "success",
+    "message",
+    "error",
+    "meta"
+  ],
+  "additionalProperties": false,
+  "examples": [
+    {
+      "success": false,
+      "message": "One or more request fields are invalid.",
+      "error": {
+        "code": "VALIDATION_ERROR",
+        "details": [
+          {
+            "field": "email",
+            "location": "body",
+            "code": "INVALID_FORMAT",
+            "message": "Enter a valid email address.",
+            "expected": "A valid email address",
+            "receivedType": "string"
+          },
+          {
+            "field": "age",
+            "location": "body",
+            "code": "OUT_OF_RANGE",
+            "message": "Age must be within the permitted range.",
+            "expected": "An integer between 17 and 100",
+            "receivedType": "integer",
+            "constraints": {
+              "minimum": 17,
+              "maximum": 100
+            }
+          },
+          {
+            "field": "applicationId",
+            "location": "path",
+            "code": "REQUIRED_FIELD",
+            "message": "A valid application identifier is required."
+          }
+        ],
+        "totalErrors": 3,
+        "truncated": false
+      },
+      "meta": {
+        "timestamp": "2026-12-22T12:00:00.000Z",
+        "requestId": "req-8f1a0e5d"
+      }
+    },
+    {
+      "success": false,
+      "message": "One or more uploaded files are invalid.",
+      "error": {
+        "code": "VALIDATION_ERROR",
+        "details": [
+          {
+            "field": "documents[0].file",
+            "location": "file",
+            "code": "UNSUPPORTED_FILE_TYPE",
+            "message": "The uploaded file format is not supported.",
+            "expected": "An approved document format"
+          }
+        ],
+        "totalErrors": 1,
+        "truncated": false
+      },
+      "meta": {
+        "timestamp": "2026-12-22T12:00:00.000Z",
+        "requestId": "req-4c9d2a71"
+      }
+    }
+  ],
+  "x-medorbits": {
+    "schemaVersion": "1.0.0",
+    "category": "error",
+    "contractType": "validation-error-response",
+    "owner": "Backend Engineering",
+    "status": "draft",
+    "httpStatus": 422,
+    "security": {
+      "allowStackTraces": false,
+      "allowDatabaseErrors": false,
+      "allowSqlStatements": false,
+      "allowCredentials": false,
+      "allowAuthenticationTokens": false,
+      "allowSensitiveInputValues": false,
+      "allowFilesystemPaths": false,
+      "allowInternalExceptionMessages": false
+    },
+    "validationPolicy": {
+      "serverSideValidationRequired": true,
+      "frontendValidationIsAuthoritative": false,
+      "sensitiveValuesMustBeRedacted": true,
+      "maximumReturnedDetails": 100,
+      "correlationRequired": true,
+      "timestampRequired": true
+    }
+  }
+}

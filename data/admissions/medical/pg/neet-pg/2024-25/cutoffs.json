@@ -1,0 +1,637 @@
+{
+  "$schema": "../../../../../schemas/neet-pg-cutoffs.schema.json",
+  "metadata": {
+    "id": "neet-pg-cutoffs-2024-25",
+    "name": "NEET PG 2024-25 Cutoffs",
+    "description": "Historical qualifying cutoffs, marks, percentiles, opening ranks and closing ranks for postgraduate medical admissions through NEET PG 2024.",
+    "version": "2.0.0",
+    "status": "historical",
+    "academic_year": "2024-2025",
+    "admission_year": 2024,
+    "examination_year": 2024,
+    "country": "India",
+    "language": "en",
+    "maintainer": "MedOrbits Global",
+    "created_at": null,
+    "updated_at": null,
+    "last_verified_at": null,
+    "license": "Proprietary"
+  },
+  "settings": {
+    "enabled": true,
+    "allow_public_display": false,
+    "allow_search": true,
+    "allow_filtering": true,
+    "allow_export": true,
+    "allow_comparison": true,
+    "allow_historical_comparison": true,
+    "require_official_source": true,
+    "require_manual_verification": true,
+    "show_unverified_records": false,
+    "preserve_original_values": true,
+    "default_sort": "closing_rank",
+    "default_sort_order": "ascending",
+    "default_page_size": 25,
+    "maximum_page_size": 100,
+    "timezone": "Asia/Kolkata"
+  },
+  "examination": {
+    "code": "NEET_PG_2024",
+    "name": "National Eligibility cum Entrance Test Postgraduate",
+    "conducting_authority": "National Board of Examinations in Medical Sciences",
+    "official_website": "https://natboard.edu.in/",
+    "academic_year": "2024-2025",
+    "examination_year": 2024,
+    "maximum_marks": null,
+    "minimum_marks": null,
+    "maximum_percentile": 100,
+    "rank_type": "All India Rank",
+    "result_status": "historical",
+    "verification_status": "pending"
+  },
+  "course_categories": [
+    {
+      "code": "MD",
+      "name": "Doctor of Medicine",
+      "enabled": true
+    },
+    {
+      "code": "MS",
+      "name": "Master of Surgery",
+      "enabled": true
+    },
+    {
+      "code": "PG_DIPLOMA",
+      "name": "Postgraduate Diploma",
+      "enabled": true
+    },
+    {
+      "code": "OTHER_PG_MEDICAL",
+      "name": "Other Postgraduate Medical Programme",
+      "enabled": true
+    }
+  ],
+  "specialities": [
+    {
+      "code": "GENERAL_MEDICINE",
+      "name": "General Medicine",
+      "course_code": "MD"
+    },
+    {
+      "code": "GENERAL_SURGERY",
+      "name": "General Surgery",
+      "course_code": "MS"
+    },
+    {
+      "code": "PAEDIATRICS",
+      "name": "Paediatrics",
+      "course_code": "MD"
+    },
+    {
+      "code": "OBSTETRICS_GYNAECOLOGY",
+      "name": "Obstetrics and Gynaecology",
+      "course_code": "MS"
+    },
+    {
+      "code": "ORTHOPAEDICS",
+      "name": "Orthopaedics",
+      "course_code": "MS"
+    },
+    {
+      "code": "RADIO_DIAGNOSIS",
+      "name": "Radio Diagnosis",
+      "course_code": "MD"
+    },
+    {
+      "code": "DERMATOLOGY",
+      "name": "Dermatology",
+      "course_code": "MD"
+    },
+    {
+      "code": "ANAESTHESIOLOGY",
+      "name": "Anaesthesiology",
+      "course_code": "MD"
+    },
+    {
+      "code": "PSYCHIATRY",
+      "name": "Psychiatry",
+      "course_code": "MD"
+    },
+    {
+      "code": "RESPIRATORY_MEDICINE",
+      "name": "Respiratory Medicine",
+      "course_code": "MD"
+    },
+    {
+      "code": "PATHOLOGY",
+      "name": "Pathology",
+      "course_code": "MD"
+    },
+    {
+      "code": "MICROBIOLOGY",
+      "name": "Microbiology",
+      "course_code": "MD"
+    },
+    {
+      "code": "BIOCHEMISTRY",
+      "name": "Biochemistry",
+      "course_code": "MD"
+    },
+    {
+      "code": "PHARMACOLOGY",
+      "name": "Pharmacology",
+      "course_code": "MD"
+    },
+    {
+      "code": "COMMUNITY_MEDICINE",
+      "name": "Community Medicine",
+      "course_code": "MD"
+    },
+    {
+      "code": "ANATOMY",
+      "name": "Anatomy",
+      "course_code": "MD"
+    },
+    {
+      "code": "PHYSIOLOGY",
+      "name": "Physiology",
+      "course_code": "MD"
+    },
+    {
+      "code": "OPHTHALMOLOGY",
+      "name": "Ophthalmology",
+      "course_code": "MS"
+    },
+    {
+      "code": "ENT",
+      "name": "Otorhinolaryngology",
+      "course_code": "MS"
+    },
+    {
+      "code": "OTHER",
+      "name": "Other Recognised Speciality",
+      "course_code": "OTHER_PG_MEDICAL"
+    }
+  ],
+  "cutoff_types": [
+    {
+      "code": "QUALIFYING",
+      "name": "NEET PG Qualifying Cutoff",
+      "description": "Minimum percentile and corresponding marks required to qualify for NEET PG."
+    },
+    {
+      "code": "ADMISSION",
+      "name": "Postgraduate Admission Cutoff",
+      "description": "Observed admission cutoff from official counselling allotment records."
+    },
+    {
+      "code": "OPENING_RANK",
+      "name": "Opening Rank",
+      "description": "Best candidate rank represented in a defined allotment group."
+    },
+    {
+      "code": "CLOSING_RANK",
+      "name": "Closing Rank",
+      "description": "Last candidate rank represented in a defined allotment group."
+    },
+    {
+      "code": "MARKS_CUTOFF",
+      "name": "Marks Cutoff",
+      "description": "NEET PG examination score associated with a defined criterion or admission outcome."
+    },
+    {
+      "code": "PERCENTILE_CUTOFF",
+      "name": "Percentile Cutoff",
+      "description": "NEET PG percentile associated with an official qualifying or admission criterion."
+    }
+  ],
+  "candidate_categories": [
+    {
+      "code": "UR",
+      "name": "Unreserved"
+    },
+    {
+      "code": "EWS",
+      "name": "Economically Weaker Section"
+    },
+    {
+      "code": "OBC_NCL",
+      "name": "Other Backward Classes - Non Creamy Layer"
+    },
+    {
+      "code": "SC",
+      "name": "Scheduled Caste"
+    },
+    {
+      "code": "ST",
+      "name": "Scheduled Tribe"
+    },
+    {
+      "code": "UR_PWD",
+      "name": "Unreserved - Persons with Disabilities"
+    },
+    {
+      "code": "EWS_PWD",
+      "name": "EWS - Persons with Disabilities"
+    },
+    {
+      "code": "OBC_NCL_PWD",
+      "name": "OBC-NCL - Persons with Disabilities"
+    },
+    {
+      "code": "SC_PWD",
+      "name": "SC - Persons with Disabilities"
+    },
+    {
+      "code": "ST_PWD",
+      "name": "ST - Persons with Disabilities"
+    },
+    {
+      "code": "IN_SERVICE",
+      "name": "In-Service Candidate"
+    },
+    {
+      "code": "OTHER",
+      "name": "Other Applicable Category"
+    }
+  ],
+  "quota_categories": [
+    {
+      "code": "AIQ",
+      "name": "All India Quota"
+    },
+    {
+      "code": "STATE",
+      "name": "State Quota"
+    },
+    {
+      "code": "DEEMED",
+      "name": "Deemed University Quota"
+    },
+    {
+      "code": "MANAGEMENT",
+      "name": "Management Quota"
+    },
+    {
+      "code": "NRI",
+      "name": "NRI Quota"
+    },
+    {
+      "code": "CENTRAL",
+      "name": "Central Institution Quota"
+    },
+    {
+      "code": "INSTITUTIONAL",
+      "name": "Institutional Quota"
+    },
+    {
+      "code": "OTHER",
+      "name": "Other Applicable Quota"
+    }
+  ],
+  "institution_types": [
+    "government_medical_college",
+    "private_medical_college",
+    "deemed_university",
+    "central_university",
+    "aiims",
+    "other"
+  ],
+  "counselling_rounds": [
+    {
+      "code": "ROUND_1",
+      "name": "Round 1",
+      "sequence": 1
+    },
+    {
+      "code": "ROUND_2",
+      "name": "Round 2",
+      "sequence": 2
+    },
+    {
+      "code": "ROUND_3",
+      "name": "Round 3",
+      "sequence": 3
+    },
+    {
+      "code": "STRAY",
+      "name": "Stray Vacancy Round",
+      "sequence": 4
+    },
+    {
+      "code": "SPECIAL_STRAY",
+      "name": "Special Stray Vacancy Round",
+      "sequence": 5
+    }
+  ],
+  "cutoff_units": [
+    {
+      "code": "MARKS",
+      "name": "NEET PG Marks",
+      "description": "Official examination score."
+    },
+    {
+      "code": "PERCENTILE",
+      "name": "Percentile",
+      "description": "Official examination percentile."
+    },
+    {
+      "code": "AIR",
+      "name": "All India Rank",
+      "description": "Official NEET PG All India Rank."
+    },
+    {
+      "code": "CATEGORY_RANK",
+      "name": "Category Rank",
+      "description": "Category-specific rank where officially reported."
+    }
+  ],
+  "qualifying_cutoffs": [],
+  "admission_cutoffs": [],
+  "marks_cutoffs": [],
+  "percentile_cutoffs": [],
+  "opening_ranks": [],
+  "closing_ranks": [],
+  "speciality_wise_cutoffs": [],
+  "college_wise_cutoffs": [],
+  "state_wise_cutoffs": [],
+  "category_wise_cutoffs": [],
+  "quota_wise_cutoffs": [],
+  "round_wise_cutoffs": [],
+  "course_wise_cutoffs": [],
+  "institution_type_cutoffs": [],
+  "record_structure": {
+    "id": null,
+    "academic_year": "2024-2025",
+    "examination_code": "NEET_PG_2024",
+    "course_code": "MD",
+    "course_name": null,
+    "speciality_code": null,
+    "speciality_name": null,
+    "cutoff_type": null,
+    "cutoff_unit": null,
+    "state": null,
+    "district": null,
+    "institution_id": null,
+    "institution_name": null,
+    "institution_type": null,
+    "university_name": null,
+    "counselling_authority": null,
+    "counselling_type": null,
+    "quota_code": null,
+    "category_code": null,
+    "round_code": null,
+    "opening_rank": null,
+    "closing_rank": null,
+    "opening_marks": null,
+    "closing_marks": null,
+    "qualifying_percentile": null,
+    "qualifying_marks_min": null,
+    "qualifying_marks_max": null,
+    "candidate_rank": null,
+    "seat_type": null,
+    "allotment_status": null,
+    "source_name": null,
+    "source_url": null,
+    "source_document": null,
+    "source_page": null,
+    "source_published_at": null,
+    "verification_status": "pending",
+    "verified_by": null,
+    "verified_at": null,
+    "notes": null
+  },
+  "interpretation": {
+    "qualifying_cutoff": {
+      "definition": "The minimum NEET PG qualifying standard prescribed for the applicable candidate category.",
+      "fields": [
+        "qualifying_percentile",
+        "qualifying_marks_min",
+        "qualifying_marks_max"
+      ],
+      "source_authority": "National Board of Examinations in Medical Sciences"
+    },
+    "admission_cutoff": {
+      "definition": "The observed admission outcome based on official counselling allotment data.",
+      "fields": [
+        "opening_rank",
+        "closing_rank",
+        "opening_marks",
+        "closing_marks"
+      ],
+      "source_authority": "Applicable counselling authority"
+    },
+    "speciality_cutoff": {
+      "definition": "A course and speciality-specific admission cutoff for an institution and counselling category.",
+      "required_dimensions": [
+        "course_code",
+        "speciality_code",
+        "institution_id",
+        "quota_code",
+        "category_code",
+        "round_code"
+      ]
+    },
+    "important_distinctions": [
+      "Qualifying percentile is not the same as admission percentile.",
+      "Qualifying marks are not the same as college admission closing marks.",
+      "Opening rank and closing rank are separate values.",
+      "All India Rank and category rank must not be interchanged.",
+      "MD and MS speciality records must remain distinguishable.",
+      "AIQ and state quota cutoffs must be stored separately.",
+      "Different counselling rounds must be maintained as separate records.",
+      "In-service and other special eligibility categories must be handled under applicable rules."
+    ]
+  },
+  "comparison": {
+    "enabled": true,
+    "allow_year_comparison": true,
+    "allow_course_comparison": true,
+    "allow_speciality_comparison": true,
+    "allow_college_comparison": true,
+    "allow_state_comparison": true,
+    "allow_category_comparison": true,
+    "allow_quota_comparison": true,
+    "allow_round_comparison": true,
+    "comparison_years": [
+      "2023-2024",
+      "2024-2025",
+      "2025-2026",
+      "2026-2027"
+    ],
+    "comparison_rules": {
+      "rank_comparison": "Compare only records with compatible examination, course, speciality, institution, quota, category and counselling round.",
+      "marks_comparison": "Compare marks only where examination scoring and official definitions are compatible.",
+      "percentile_comparison": "Compare percentiles only using equivalent definitions and examination criteria.",
+      "qualifying_vs_admission": "Do not compare qualifying cutoffs directly with college admission cutoffs.",
+      "round_comparison": "Do not combine opening and closing ranks from different counselling rounds.",
+      "speciality_comparison": "Do not treat different postgraduate specialities as equivalent."
+    }
+  },
+  "validation": {
+    "schema_version": "2020-12",
+    "required_top_level_fields": [
+      "metadata",
+      "settings",
+      "examination",
+      "course_categories",
+      "specialities",
+      "cutoff_types",
+      "candidate_categories",
+      "quota_categories",
+      "cutoff_units",
+      "qualifying_cutoffs",
+      "admission_cutoffs",
+      "record_structure",
+      "interpretation",
+      "verification",
+      "sources",
+      "audit",
+      "publication"
+    ],
+    "required_record_fields": [
+      "id",
+      "academic_year",
+      "course_code",
+      "speciality_code",
+      "cutoff_type",
+      "institution_name",
+      "verification_status"
+    ],
+    "non_negative_marks": true,
+    "non_negative_ranks": true,
+    "integer_rank_values": true,
+    "percentile_minimum": 0,
+    "percentile_maximum": 100,
+    "maximum_marks_validation": "Use the officially notified NEET PG 2024 examination scoring scale.",
+    "opening_rank_not_greater_than_closing_rank": true,
+    "unique_record_id": true,
+    "unique_composite_record": true,
+    "valid_course_code": true,
+    "valid_speciality_code": true,
+    "valid_category_code": true,
+    "valid_quota_code": true,
+    "valid_round_code": true,
+    "source_url_must_be_valid": true,
+    "verification_required_before_publication": true
+  },
+  "verification": {
+    "status": "pending",
+    "verified": false,
+    "verification_required": true,
+    "require_official_source": true,
+    "require_manual_review": true,
+    "verification_methods": [
+      "official_nbems_2024_information_bulletin",
+      "official_nbems_2024_result_notification",
+      "official_nbems_2024_qualifying_cutoff_notification",
+      "official_mcc_2024_seat_allotment_results",
+      "official_state_2024_counselling_results",
+      "official_institution_admission_documents",
+      "historical_document_cross_verification"
+    ],
+    "verification_fields": [
+      "academic_year",
+      "course_code",
+      "speciality_code",
+      "cutoff_type",
+      "category_code",
+      "quota_code",
+      "round_code",
+      "marks",
+      "percentile",
+      "opening_rank",
+      "closing_rank",
+      "institution_name",
+      "source_document"
+    ],
+    "verified_by": null,
+    "verified_at": null,
+    "verification_notes": "Historical NEET PG 2024 qualifying criteria must be verified using the applicable official NBEMS notices, including any subsequent revisions. Admission ranks must be verified from the relevant 2024-25 MCC and state counselling allotment documents."
+  },
+  "sources": {
+    "primary": [
+      {
+        "name": "National Board of Examinations in Medical Sciences",
+        "url": "https://natboard.edu.in/",
+        "scope": "NEET PG 2024 examination, result, qualifying criteria and official notifications",
+        "priority": 1
+      },
+      {
+        "name": "Medical Counselling Committee",
+        "url": "https://mcc.nic.in/",
+        "scope": "Central counselling, postgraduate allotment results and admission cutoffs",
+        "priority": 2
+      },
+      {
+        "name": "National Medical Commission",
+        "url": "https://www.nmc.org.in/",
+        "scope": "Postgraduate medical education regulations and institution recognition",
+        "priority": 3
+      },
+      {
+        "name": "Ministry of Health and Family Welfare",
+        "url": "https://mohfw.gov.in/",
+        "scope": "Applicable postgraduate medical admission policies and notifications",
+        "priority": 4
+      }
+    ],
+    "state_authorities": [],
+    "institution_sources": [],
+    "official_documents": [],
+    "source_policy": {
+      "official_sources_required_for_publication": true,
+      "unofficial_sources_allowed_for_research": true,
+      "unofficial_sources_allowed_for_final_verification": false,
+      "require_source_url": true,
+      "require_document_title": true,
+      "require_publication_date": true,
+      "preserve_historical_sources": true
+    }
+  },
+  "audit": {
+    "enabled": true,
+    "created_by": null,
+    "updated_by": null,
+    "last_reviewed_by": null,
+    "last_reviewed_at": null,
+    "change_history": [],
+    "cutoff_change_history": [],
+    "verification_history": [],
+    "data_import_history": [],
+    "correction_history": []
+  },
+  "statistics": {
+    "calculated": false,
+    "total_cutoff_records": null,
+    "verified_records": null,
+    "pending_records": null,
+    "total_courses": null,
+    "total_specialities": null,
+    "total_institutions": null,
+    "total_states": null,
+    "total_categories": null,
+    "total_quotas": null,
+    "last_calculated_at": null
+  },
+  "publication": {
+    "status": "draft",
+    "published": false,
+    "published_at": null,
+    "published_by": null,
+    "public_api_enabled": false,
+    "search_index_enabled": false,
+    "allow_download": false,
+    "show_source_attribution": true,
+    "show_verification_badge": true,
+    "show_last_updated": true,
+    "show_historical_comparison": true,
+    "show_historical_label": true,
+    "disclaimer_required": true
+  },
+  "disclaimer": {
+    "title": "Historical NEET PG 2024-25 Cutoff Information",
+    "text": "This dataset concerns the historical NEET PG 2024-25 postgraduate medical admission cycle. NEET PG qualifying criteria and actual postgraduate admission cutoffs are different. Admission outcomes vary by course, speciality, institution, counselling authority, quota, reservation category, candidate rank, seat availability and counselling round. Historical cutoff values do not guarantee admission in another academic year. Any changes to qualifying criteria made through official notices must be considered. MedOrbits Global provides educational guidance and is not an official examination or counselling authority. All records must be verified through original official documents.",
+    "official_confirmation_required": true
+  }
+}

@@ -1,0 +1,252 @@
+{
+  "$schema": "../../../../../schemas/management-ug-fee-important-dates.schema.json",
+  "version": "2.0.0",
+  "dataset": "management-ug-fee-important-dates",
+  "academic_year": "2026-27",
+  "status": "current_cycle",
+  "category": "management",
+  "level": "ug",
+  "currency": "INR",
+  "timezone": "Asia/Kolkata",
+  "last_updated": null,
+  "verification": {
+    "status": "pending",
+    "verified_at": null,
+    "verified_by": null,
+    "review_required": true,
+    "notes": "All financial deadlines must be verified against official 2026-27 institutional fee notices, counselling schedules, scholarship notifications and refund policies."
+  },
+  "scope": {
+    "description": "Tracks important financial dates and payment deadlines for undergraduate management programmes, including counselling payments, admission deposits, tuition payments, scholarships, fee concessions, reimbursements and refunds.",
+    "included_programmes": [
+      "BBA",
+      "BMS",
+      "BBM",
+      "BHM",
+      "BCA",
+      "INTEGRATED_MBA",
+      "INTEGRATED_MCA",
+      "OTHER"
+    ],
+    "included_examinations": [
+      "CUET_UG",
+      "IPMAT",
+      "JIPMAT",
+      "NPAT",
+      "SET",
+      "AIMA_UGAT",
+      "INSTITUTIONAL_EXAM",
+      "MERIT_BASED",
+      "OTHER"
+    ],
+    "included_event_types": [
+      "COUNSELLING_FEE_PAYMENT",
+      "REGISTRATION_FEE_PAYMENT",
+      "APPLICATION_PROCESSING_PAYMENT",
+      "SEAT_ACCEPTANCE_PAYMENT",
+      "ADMISSION_DEPOSIT_PAYMENT",
+      "SECURITY_DEPOSIT_PAYMENT",
+      "TUITION_FEE_PAYMENT",
+      "SEMESTER_FEE_PAYMENT",
+      "ANNUAL_FEE_PAYMENT",
+      "HOSTEL_FEE_PAYMENT",
+      "SCHOLARSHIP_APPLICATION_START",
+      "SCHOLARSHIP_APPLICATION_DEADLINE",
+      "SCHOLARSHIP_DOCUMENT_VERIFICATION",
+      "FEE_WAIVER_APPLICATION",
+      "FEE_REIMBURSEMENT_APPLICATION",
+      "FEE_REFUND_REQUEST",
+      "REFUND_PROCESSING",
+      "PAYMENT_EXTENSION",
+      "OTHER"
+    ],
+    "excluded_event_types": [
+      "Entrance examination dates",
+      "Entrance examination registration dates",
+      "Admit card release dates",
+      "Examination result dates",
+      "Merit list publication dates",
+      "Academic counselling dates without financial deadlines",
+      "Unverified payment deadlines"
+    ]
+  },
+  "authorities": [
+    {
+      "id": "NTA",
+      "name": "National Testing Agency",
+      "scope": "CUET UG and JIPMAT examination administration; examination schedules are excluded from this financial calendar.",
+      "official_website": "https://exams.nta.ac.in/",
+      "verification_status": "pending"
+    },
+    {
+      "id": "IIM_INSTITUTES",
+      "name": "Indian Institutes of Management",
+      "scope": "Institution-specific admission offer acceptance, deposits and programme fee payment deadlines.",
+      "official_website": "https://www.iimcat.ac.in/",
+      "verification_status": "pending"
+    },
+    {
+      "id": "NMIMS",
+      "name": "SVKM's NMIMS",
+      "scope": "Institution-specific undergraduate admission and financial payment deadlines.",
+      "official_website": "https://www.nmims.edu/",
+      "verification_status": "pending"
+    },
+    {
+      "id": "SYMBIOSIS",
+      "name": "Symbiosis International University",
+      "scope": "Institution-specific admission acceptance, deposits and tuition payment deadlines.",
+      "official_website": "https://www.set-test.org/",
+      "verification_status": "pending"
+    },
+    {
+      "id": "AIMA",
+      "name": "All India Management Association",
+      "scope": "UGAT examination administration; institutional financial deadlines are determined by participating institutions.",
+      "official_website": "https://www.aima.in/",
+      "verification_status": "pending"
+    },
+    {
+      "id": "NATIONAL_SCHOLARSHIP_PORTAL",
+      "name": "National Scholarship Portal",
+      "scope": "Government scholarship application, verification and disbursement deadlines.",
+      "official_website": "https://scholarships.gov.in/",
+      "verification_status": "pending"
+    },
+    {
+      "id": "STATE_SCHOLARSHIP_AUTHORITIES",
+      "name": "State scholarship and education departments",
+      "scope": "State-specific scholarship, reimbursement and fee concession deadlines.",
+      "official_website": null,
+      "verification_status": "pending"
+    },
+    {
+      "id": "UNIVERSITIES_AND_INSTITUTIONS",
+      "name": "Universities and undergraduate management institutions",
+      "scope": "Institution-specific payment, refund and financial assistance deadlines.",
+      "official_website": null,
+      "verification_status": "pending"
+    }
+  ],
+  "events": [],
+  "payment_deadlines": [],
+  "counselling_payment_dates": [],
+  "admission_deposit_dates": [],
+  "tuition_payment_dates": [],
+  "semester_payment_dates": [],
+  "annual_payment_dates": [],
+  "scholarship_dates": [],
+  "fee_waiver_dates": [],
+  "reimbursement_dates": [],
+  "refund_dates": [],
+  "payment_extension_dates": [],
+  "date_fields": {
+    "event_date": null,
+    "start_date": null,
+    "end_date": null,
+    "deadline": null,
+    "deadline_time": null,
+    "timezone": "Asia/Kolkata",
+    "date_precision": [
+      "EXACT_DATE",
+      "DATE_RANGE",
+      "MONTH_ONLY",
+      "TENTATIVE",
+      "NOT_ANNOUNCED"
+    ]
+  },
+  "payment_information": {
+    "currency": "INR",
+    "payment_amount": null,
+    "payment_frequency": [
+      "ONE_TIME",
+      "PER_SEMESTER",
+      "PER_TRIMESTER",
+      "PER_YEAR",
+      "FULL_PROGRAMME",
+      "AS_APPLICABLE"
+    ],
+    "payment_status": [
+      "UPCOMING",
+      "OPEN",
+      "COMPLETED",
+      "OVERDUE",
+      "EXTENDED",
+      "CANCELLED",
+      "NOT_ANNOUNCED"
+    ],
+    "payment_methods": [
+      "NET_BANKING",
+      "DEBIT_CARD",
+      "CREDIT_CARD",
+      "UPI",
+      "NEFT",
+      "RTGS",
+      "OTHER"
+    ]
+  },
+  "reminder_policy": {
+    "reminders_enabled": false,
+    "suggested_reminder_intervals_days": [
+      7,
+      3,
+      1
+    ],
+    "reminder_timezone": "Asia/Kolkata",
+    "deadline_extension_must_be_verified": true,
+    "payment_completion_requires_receipt": true,
+    "expired_deadlines_must_not_be_reopened_without_official_notice": true
+  },
+  "date_validation": {
+    "academic_year_required": true,
+    "official_authority_required": true,
+    "source_url_required": true,
+    "event_type_required": true,
+    "financial_component_required": true,
+    "timezone_required": true,
+    "exact_deadline_required_when_published": true,
+    "deadline_extension_requires_source": true,
+    "historical_dates_must_not_be_reused_as_current": true,
+    "unverified_dates_publishable": false,
+    "estimated_dates_publishable_as_official": false
+  },
+  "data_separation": {
+    "education_important_dates_dataset": "data/education/management/ug/2026-27/important-dates.json",
+    "fee_important_dates_dataset": "data/fees/management/ug/2026-27/important-dates.json",
+    "rules": [
+      "Entrance examination calendars belong in education data.",
+      "Admission and counselling schedules belong in education data.",
+      "Fee payment deadlines belong in fee data.",
+      "Scholarship and reimbursement deadlines belong in fee data.",
+      "Refund request and processing dates belong in fee data.",
+      "A general admission deadline must not be represented as a fee payment deadline without supporting evidence.",
+      "All dates must identify the applicable institution, programme and academic year."
+    ]
+  },
+  "publication_policy": {
+    "official_source_required": true,
+    "academic_year_required": true,
+    "authority_identification_required": true,
+    "programme_identification_required": true,
+    "financial_event_identification_required": true,
+    "deadline_verification_required": true,
+    "payment_amount_verification_required": true,
+    "refund_condition_verification_required": true,
+    "unverified_deadlines_publishable": false,
+    "estimated_dates_publishable_as_official": false,
+    "empty_events_allowed": true
+  },
+  "sources": [],
+  "change_history": [],
+  "notes": [
+    "This dataset contains financial dates only, not a complete entrance examination or admission calendar.",
+    "CUET UG, IPMAT, JIPMAT, NPAT, SET and UGAT examination schedules must remain in education data.",
+    "Institutional admission and counselling dates must be maintained separately from financial payment deadlines.",
+    "IIM, NMIMS, Symbiosis and other institution payment schedules must be recorded independently.",
+    "Scholarship application deadlines may differ from admission and tuition payment deadlines.",
+    "Fee reimbursement deadlines must identify the applicable government or institutional scheme.",
+    "Refund processing periods must be distinguished from refund application deadlines.",
+    "Extended deadlines must be supported by an official extension notice.",
+    "All dates and payment amounts remain unpopulated until verified through official sources."
+  ]
+}

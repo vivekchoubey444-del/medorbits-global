@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json.schemastore.org/package.json",
+  "name": "@medorbits/reports",
+  "version": "1.0.0",
+  "private": true,
+  "description": "MedOrbits Global build reports, deployment records, release assessments, artifact integrity evidence and production-readiness documentation.",
+  "type": "module",
+  "packageManager": "npm@10.9.0",
+  "engines": {
+    "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
+    "npm": ">=10.9.0"
+  },
+  "license": "UNLICENSED",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/vivekchoubey444-del/medorbits-global.git",
+    "directory": ".github/reports"
+  },
+  "keywords": [
+    "medorbits",
+    "reports",
+    "build-evidence",
+    "deployment",
+    "release-management",
+    "release-assessment",
+    "artifact-integrity",
+    "sha256",
+    "sbom",
+    "provenance",
+    "security-assessment",
+    "production-readiness",
+    "audit-evidence"
+  ]
+}

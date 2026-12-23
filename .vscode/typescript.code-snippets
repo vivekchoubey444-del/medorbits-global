@@ -1,14 +1,16 @@
 {
   "MedOrbits TypeScript File Header": {
     "prefix": "mo-ts-header",
+    "scope": "typescript",
     "body": [
       "/**",
       " * MedOrbits Global",
       " * File: ${TM_FILEPATH}",
-      " * Version: 1.0.0",
+      " * Version: 12.0.0",
       " * Purpose: ${1:Describe module purpose}",
       " * Runtime: Node.js >=22",
       " * TypeScript: Strict mode",
+      " * Security: Validate untrusted input at runtime",
       " */",
       "",
       "export {};",
@@ -18,17 +20,20 @@
   },
   "Strict TypeScript Configuration": {
     "prefix": "mo-ts-config",
+    "scope": "typescript",
     "body": [
       "export const ${1:CONFIG_NAME} = {",
       "  environment: process.env.NODE_ENV ?? \"development\",",
       "  isProduction: process.env.NODE_ENV === \"production\",",
-      "  isDevelopment: process.env.NODE_ENV !== \"production\"",
+      "  isDevelopment: process.env.NODE_ENV !== \"production\",",
+      "  isTest: process.env.NODE_ENV === \"test\"",
       "} as const;"
     ],
-    "description": "Immutable typed configuration object"
+    "description": "Immutable Node.js environment configuration"
   },
   "Typed Interface": {
     "prefix": "mo-ts-interface",
+    "scope": "typescript",
     "body": [
       "export interface ${1:Entity} {",
       "  id: string;",
@@ -41,6 +46,7 @@
   },
   "Typed Type Alias": {
     "prefix": "mo-ts-type",
+    "scope": "typescript",
     "body": [
       "export type ${1:EntityType} = {",
       "  id: string;",
@@ -51,6 +57,7 @@
   },
   "String Union Status": {
     "prefix": "mo-ts-status",
+    "scope": "typescript",
     "body": [
       "export type ${1:WorkflowStatus} =",
       "  | \"${2:draft}\"",
@@ -64,6 +71,7 @@
   },
   "String Enum": {
     "prefix": "mo-ts-enum",
+    "scope": "typescript",
     "body": [
       "export enum ${1:WorkflowStatus} {",
       "  DRAFT = \"draft\",",
@@ -78,19 +86,21 @@
   },
   "Generic API Response": {
     "prefix": "mo-ts-api-response",
+    "scope": "typescript",
     "body": [
       "export interface ApiResponse<T> {",
-      "  success: boolean;",
+      "  success: true;",
       "  message: string;",
       "  data: T;",
       "  timestamp: string;",
       "  requestId?: string;",
       "}"
     ],
-    "description": "Generic API response contract"
+    "description": "Generic successful API response contract"
   },
   "API Error Response": {
     "prefix": "mo-ts-api-error",
+    "scope": "typescript",
     "body": [
       "export interface ApiErrorResponse {",
       "  success: false;",
@@ -105,8 +115,19 @@
     ],
     "description": "Standardized API error contract"
   },
+  "Unified API Result": {
+    "prefix": "mo-ts-api-result",
+    "scope": "typescript",
+    "body": [
+      "export type ApiResult<T> =",
+      "  | { success: true; data: T; message?: string; requestId?: string }",
+      "  | { success: false; error: ApiErrorResponse[\"error\"]; requestId?: string };"
+    ],
+    "description": "Discriminated API response type"
+  },
   "Pagination Contract": {
     "prefix": "mo-ts-pagination",
+    "scope": "typescript",
     "body": [
       "export interface PaginationParams {",
       "  page: number;",
@@ -129,8 +150,39 @@
     ],
     "description": "Typed pagination request and response"
   },
+  "Validated Pagination": {
+    "prefix": "mo-ts-pagination-validate",
+    "scope": "typescript",
+    "body": [
+      "export interface NormalizedPagination {",
+      "  page: number;",
+      "  limit: number;",
+      "  offset: number;",
+      "}",
+      "",
+      "export function normalizePagination(",
+      "  pageInput: unknown,",
+      "  limitInput: unknown",
+      "): NormalizedPagination {",
+      "  const page = Number(pageInput ?? 1);",
+      "  const limit = Number(limitInput ?? 20);",
+      "",
+      "  if (!Number.isSafeInteger(page) || page < 1) {",
+      "    throw new RangeError(\"Page must be a positive integer\");",
+      "  }",
+      "",
+      "  if (!Number.isSafeInteger(limit) || limit < 1 || limit > 100) {",
+      "    throw new RangeError(\"Limit must be between 1 and 100\");",
+      "  }",
+      "",
+      "  return { page, limit, offset: (page - 1) * limit };",
+      "}"
+    ],
+    "description": "Validate and normalize pagination inputs"
+  },
   "Result Type": {
     "prefix": "mo-ts-result",
+    "scope": "typescript",
     "body": [
       "export type Result<T, E = Error> =",
       "  | { success: true; data: T }",
@@ -140,6 +192,7 @@
   },
   "Typed Error Class": {
     "prefix": "mo-ts-error-class",
+    "scope": "typescript",
     "body": [
       "export class ${1:ApplicationError} extends Error {",
       "  constructor(",
@@ -153,10 +206,11 @@
       "  }",
       "}"
     ],
-    "description": "Reusable application error with status and code"
+    "description": "Application error with code, HTTP status and cause support"
   },
   "Typed Async Function": {
     "prefix": "mo-ts-async",
+    "scope": "typescript",
     "body": [
       "export async function ${1:functionName}(",
       "  ${2:input}: ${3:InputType}",
@@ -168,6 +222,7 @@
   },
   "Typed Dependency Injection": {
     "prefix": "mo-ts-dependency",
+    "scope": "typescript",
     "body": [
       "export interface ${1:ServiceDependencies} {",
       "  ${2:repository}: ${3:Repository};",
@@ -187,6 +242,7 @@
   },
   "Repository Contract": {
     "prefix": "mo-ts-repository",
+    "scope": "typescript",
     "body": [
       "export interface ${1:Entity}Repository {",
       "  findById(id: string): Promise<${1:Entity} | null>;",
@@ -200,6 +256,7 @@
   },
   "Service Class": {
     "prefix": "mo-ts-service",
+    "scope": "typescript",
     "body": [
       "export class ${1:ApplicationService} {",
       "  constructor(",
@@ -215,6 +272,7 @@
   },
   "DTO Class": {
     "prefix": "mo-ts-dto",
+    "scope": "typescript",
     "body": [
       "export interface ${1:CreateEntityDto} {",
       "  ${2:name}: string;",
@@ -225,21 +283,25 @@
   },
   "Type Guard": {
     "prefix": "mo-ts-guard",
+    "scope": "typescript",
     "body": [
-      "export function is${1:Entity}(",
+      "export function isRecord(",
       "  value: unknown",
-      "): value is ${1:Entity} {",
-      "  return (",
-      "    typeof value === \"object\" &&",
-      "    value !== null &&",
-      "    \"${2:id}\" in value",
-      "  );",
+      "): value is Record<string, unknown> {",
+      "  return typeof value === \"object\" && value !== null && !Array.isArray(value);",
+      "}",
+      "",
+      "export function isRecordWithStringId(",
+      "  value: unknown",
+      "): value is Record<string, unknown> & { id: string } {",
+      "  return isRecord(value) && typeof value.id === \"string\";",
       "}"
     ],
-    "description": "Runtime type guard for unknown values"
+    "description": "Safe runtime guards for unknown object values"
   },
   "Assert Never Exhaustiveness": {
     "prefix": "mo-ts-never",
+    "scope": "typescript",
     "body": [
       "export function assertNever(value: never): never {",
       "  throw new Error(`Unexpected value: ${String(value)}`);",
@@ -249,11 +311,11 @@
   },
   "Safe Unknown Error Message": {
     "prefix": "mo-ts-error-message",
+    "scope": "typescript",
     "body": [
       "export function getErrorMessage(error: unknown): string {",
-      "  if (error instanceof Error) {",
-      "    return error.message;",
-      "  }",
+      "  if (error instanceof Error) return error.message;",
+      "  if (typeof error === \"string\") return error;",
       "  return \"An unexpected error occurred\";",
       "}"
     ],
@@ -261,6 +323,7 @@
   },
   "NEET Candidate Model": {
     "prefix": "mo-ts-neet-candidate",
+    "scope": "typescript",
     "body": [
       "export interface NeetCandidate {",
       "  id: string;",
@@ -278,6 +341,7 @@
   },
   "Medical Admission Application": {
     "prefix": "mo-ts-admission",
+    "scope": "typescript",
     "body": [
       "export interface AdmissionApplication {",
       "  id: string;",
@@ -296,6 +360,7 @@
   },
   "Counselling Round": {
     "prefix": "mo-ts-counselling",
+    "scope": "typescript",
     "body": [
       "export interface CounsellingRound {",
       "  id: string;",
@@ -312,10 +377,11 @@
       "  lastVerifiedAt?: string;",
       "}"
     ],
-    "description": "Counselling schedule model with verification metadata"
+    "description": "Counselling schedule with verification metadata"
   },
   "College Model": {
     "prefix": "mo-ts-college",
+    "scope": "typescript",
     "body": [
       "export interface MedicalCollege {",
       "  id: string;",
@@ -333,6 +399,7 @@
   },
   "Seat Matrix": {
     "prefix": "mo-ts-seat-matrix",
+    "scope": "typescript",
     "body": [
       "export interface SeatMatrixEntry {",
       "  id: string;",
@@ -350,6 +417,7 @@
   },
   "Cutoff Record": {
     "prefix": "mo-ts-cutoff",
+    "scope": "typescript",
     "body": [
       "export interface CutoffRecord {",
       "  id: string;",
@@ -369,6 +437,7 @@
   },
   "Document Metadata": {
     "prefix": "mo-ts-document",
+    "scope": "typescript",
     "body": [
       "export interface DocumentMetadata {",
       "  id: string;",
@@ -382,10 +451,11 @@
       "  uploadedAt: Date;",
       "}"
     ],
-    "description": "Secure document metadata; excludes public storage URLs"
+    "description": "Secure document metadata without public storage URLs"
   },
   "Payment Record": {
     "prefix": "mo-ts-payment",
+    "scope": "typescript",
     "body": [
       "export interface PaymentRecord {",
       "  id: string;",
@@ -400,10 +470,11 @@
       "  createdAt: Date;",
       "}"
     ],
-    "description": "Payment model using minor currency units"
+    "description": "Payment model using integer minor currency units"
   },
   "Audit Log Record": {
     "prefix": "mo-ts-audit",
+    "scope": "typescript",
     "body": [
       "export interface AuditLogRecord {",
       "  id: string;",
@@ -420,36 +491,30 @@
   },
   "Express Request Handler": {
     "prefix": "mo-ts-express-handler",
+    "scope": "typescript",
     "body": [
-      "import type { Request, Response, NextFunction } from \"express\";",
+      "import type { RequestHandler } from \"express\";",
       "",
-      "export function ${1:handlerName}(",
-      "  req: Request,",
-      "  res: Response,",
-      "  next: NextFunction",
-      "): void {",
+      "export const ${1:handlerName}: RequestHandler = (req, res, next) => {",
       "  try {",
       "    ${2:res.status(200).json({ success: true });}",
       "  } catch (error) {",
       "    next(error);",
       "  }",
-      "}"
+      "};"
     ],
-    "description": "Express handler with explicit request and response types"
+    "description": "Express request handler with inferred request and response types"
   },
   "Express Async Handler": {
     "prefix": "mo-ts-express-async",
+    "scope": "typescript",
     "body": [
-      "import type { Request, Response, NextFunction } from \"express\";",
+      "import type { RequestHandler } from \"express\";",
       "",
-      "export const ${1:handlerName} = async (",
-      "  req: Request,",
-      "  res: Response,",
-      "  next: NextFunction",
-      "): Promise<void> => {",
+      "export const ${1:handlerName}: RequestHandler = async (req, res, next) => {",
       "  try {",
-      "    ${2:const result = await service.execute(req.body);}",
-      "    res.status(200).json({ success: true, data: ${3:result} });",
+      "    const result = await ${2:service.execute(req.body)};",
+      "    res.status(200).json({ success: true, data: result });",
       "  } catch (error) {",
       "    next(error);",
       "  }",
@@ -459,49 +524,56 @@
   },
   "Express Typed Middleware": {
     "prefix": "mo-ts-middleware",
+    "scope": "typescript",
     "body": [
-      "import type { Request, Response, NextFunction } from \"express\";",
+      "import type { RequestHandler } from \"express\";",
       "",
-      "export function ${1:middlewareName}(",
-      "  req: Request,",
-      "  res: Response,",
-      "  next: NextFunction",
-      "): void {",
+      "export const ${1:middlewareName}: RequestHandler = (req, res, next) => {",
       "  ${2:next();}",
-      "}"
+      "};"
     ],
-    "description": "Express middleware function"
+    "description": "Typed Express middleware"
   },
   "Express Error Middleware": {
     "prefix": "mo-ts-error-middleware",
+    "scope": "typescript",
     "body": [
       "import type { ErrorRequestHandler } from \"express\";",
       "",
-      "export const errorHandler: ErrorRequestHandler = (",
-      "  error,",
-      "  req,",
-      "  res,",
-      "  _next",
-      ") => {",
-      "  const statusCode =",
-      "    typeof error?.statusCode === \"number\" ? error.statusCode : 500;",
+      "export const errorHandler: ErrorRequestHandler = (error: unknown, req, res, next) => {",
+      "  if (res.headersSent) {",
+      "    next(error);",
+      "    return;",
+      "  }",
       "",
-      "  const message =",
-      "    statusCode >= 500 ? \"Internal server error\" : String(error.message);",
+      "  const statusCode =",
+      "    typeof error === \"object\" && error !== null &&",
+      "    \"statusCode\" in error && typeof error.statusCode === \"number\"",
+      "      ? error.statusCode",
+      "      : 500;",
+      "",
+      "  const code =",
+      "    typeof error === \"object\" && error !== null &&",
+      "    \"code\" in error && typeof error.code === \"string\"",
+      "      ? error.code",
+      "      : \"INTERNAL_ERROR\";",
+      "",
+      "  const message = statusCode >= 500",
+      "    ? \"Internal server error\"",
+      "    : error instanceof Error ? error.message : \"Request failed\";",
       "",
       "  res.status(statusCode).json({",
       "    success: false,",
-      "    error: {",
-      "      code: typeof error?.code === \"string\" ? error.code : \"INTERNAL_ERROR\",",
-      "      message",
-      "    }",
+      "    error: { code, message },",
+      "    timestamp: new Date().toISOString()",
       "  });",
       "};"
     ],
-    "description": "Central Express error handler with production-safe messages"
+    "description": "Production-safe Express error middleware"
   },
   "Express Router": {
     "prefix": "mo-ts-router",
+    "scope": "typescript",
     "body": [
       "import { Router } from \"express\";",
       "import { ${1:handlerName} } from \"${2:../controllers/controller.js}\";",
@@ -512,13 +584,16 @@
       "",
       "export default router;"
     ],
-    "description": "Express router module"
+    "description": "Express router module using ES module imports"
   },
   "Typed Environment Variables": {
     "prefix": "mo-ts-env",
+    "scope": "typescript",
     "body": [
+      "type NodeEnvironment = \"development\" | \"test\" | \"production\";",
+      "",
       "interface EnvironmentConfig {",
-      "  NODE_ENV: \"development\" | \"test\" | \"production\";",
+      "  NODE_ENV: NodeEnvironment;",
       "  PORT: number;",
       "  DATABASE_URL: string;",
       "}",
@@ -529,23 +604,38 @@
       "  return value;",
       "}",
       "",
-      "export const env: EnvironmentConfig = {",
-      "  NODE_ENV: (process.env.NODE_ENV ?? \"development\") as EnvironmentConfig[\"NODE_ENV\"],",
-      "  PORT: Number(process.env.PORT ?? 3000),",
-      "  DATABASE_URL: requiredString(\"DATABASE_URL\")",
-      "};",
+      "function parseNodeEnvironment(value: string | undefined): NodeEnvironment {",
+      "  const environment = value ?? \"development\";",
+      "  if ([\"development\", \"test\", \"production\"].includes(environment)) {",
+      "    return environment as NodeEnvironment;",
+      "  }",
+      "  throw new Error(`Invalid NODE_ENV: ${environment}`);",
+      "}",
       "",
-      "if (!Number.isInteger(env.PORT) || env.PORT < 1 || env.PORT > 65535) {",
+      "const port = Number(process.env.PORT ?? 3000);",
+      "if (!Number.isInteger(port) || port < 1 || port > 65535) {",
       "  throw new Error(\"PORT must be a valid TCP port\");",
-      "}"
+      "}",
+      "",
+      "export const env: Readonly<EnvironmentConfig> = Object.freeze({",
+      "  NODE_ENV: parseNodeEnvironment(process.env.NODE_ENV),",
+      "  PORT: port,",
+      "  DATABASE_URL: requiredString(\"DATABASE_URL\")",
+      "});"
     ],
-    "description": "Typed environment configuration; add schema validation for production"
+    "description": "Validated and immutable Node.js environment configuration"
   },
-  "Fetch JSON with Types": {
+  "Fetch JSON with Runtime Validation": {
     "prefix": "mo-ts-fetch",
+    "scope": "typescript",
     "body": [
+      "export interface RuntimeValidator<T> {",
+      "  parse(input: unknown): T;",
+      "}",
+      "",
       "export async function fetchJson<T>(",
-      "  url: string,",
+      "  url: string | URL,",
+      "  validator: RuntimeValidator<T>,",
       "  init?: RequestInit",
       "): Promise<T> {",
       "  const response = await fetch(url, init);",
@@ -554,13 +644,15 @@
       "    throw new Error(`Request failed with status ${response.status}`);",
       "  }",
       "",
-      "  return (await response.json()) as T;",
+      "  const payload: unknown = await response.json();",
+      "  return validator.parse(payload);",
       "}"
     ],
-    "description": "Typed fetch helper; validate untrusted JSON at runtime"
+    "description": "Fetch and validate untrusted JSON at runtime"
   },
   "Abortable Request": {
     "prefix": "mo-ts-abort",
+    "scope": "typescript",
     "body": [
       "const controller = new AbortController();",
       "const timeout = setTimeout(() => controller.abort(), ${1:10000});",
@@ -571,15 +663,16 @@
       "    signal: controller.signal",
       "  });",
       "  if (!response.ok) throw new Error(`HTTP ${response.status}`);",
-      "  ${4:const data = await response.json();}",
+      "  ${4:const data: unknown = await response.json();}",
       "} finally {",
       "  clearTimeout(timeout);",
       "}"
     ],
-    "description": "Fetch with cancellation timeout"
+    "description": "Fetch request with cancellation timeout"
   },
   "Runtime Validation Boundary": {
     "prefix": "mo-ts-validation",
+    "scope": "typescript",
     "body": [
       "export interface Validator<T> {",
       "  parse(input: unknown): T;",
@@ -596,6 +689,7 @@
   },
   "Zod Schema": {
     "prefix": "mo-ts-zod",
+    "scope": "typescript",
     "body": [
       "import { z } from \"zod\";",
       "",
@@ -607,10 +701,11 @@
       "",
       "export type ${1:Entity} = z.infer<typeof ${1:Entity}Schema>;"
     ],
-    "description": "Runtime schema and inferred TypeScript type; requires zod"
+    "description": "Runtime schema and inferred TypeScript type; requires Zod"
   },
   "Typed Event Map": {
     "prefix": "mo-ts-event-map",
+    "scope": "typescript",
     "body": [
       "export interface ${1:Application}EventMap {",
       "  \"${2:application.created}\": { applicationId: string };",
@@ -625,6 +720,7 @@
   },
   "Typed Event Emitter": {
     "prefix": "mo-ts-event-emitter",
+    "scope": "typescript",
     "body": [
       "type Listener<T> = (payload: T) => void | Promise<void>;",
       "",
@@ -635,7 +731,9 @@
       "    const bucket = this.listeners.get(event) ?? new Set<Listener<never>>();",
       "    bucket.add(listener as Listener<never>);",
       "    this.listeners.set(event, bucket);",
-      "    return () => bucket.delete(listener as Listener<never>);",
+      "    return () => {",
+      "      bucket.delete(listener as Listener<never>);",
+      "    };",
       "  }",
       "",
       "  async emit<K extends keyof Events>(event: K, payload: Events[K]): Promise<void> {",
@@ -647,10 +745,11 @@
       "  }",
       "}"
     ],
-    "description": "Small typed event emitter for in-process events"
+    "description": "Typed in-process asynchronous event emitter"
   },
   "Typed Logger Contract": {
     "prefix": "mo-ts-logger",
+    "scope": "typescript",
     "body": [
       "export interface Logger {",
       "  debug(message: string, context?: Record<string, unknown>): void;",
@@ -663,23 +762,26 @@
   },
   "Safe Logger Context": {
     "prefix": "mo-ts-safe-log",
+    "scope": "typescript",
     "body": [
+      "const SENSITIVE_LOG_KEY = /password|token|secret|authorization|cookie|api.?key|database.?url|credential/i;",
+      "",
       "export function safeLogContext(",
       "  context: Record<string, unknown>",
       "): Record<string, unknown> {",
-      "  const sensitiveKeys = /password|token|secret|authorization|cookie|api.?key|database.?url/i;",
       "  return Object.fromEntries(",
       "    Object.entries(context).map(([key, value]) => [",
       "      key,",
-      "      sensitiveKeys.test(key) ? \"[REDACTED]\" : value",
+      "      SENSITIVE_LOG_KEY.test(key) ? \"[REDACTED]\" : value",
       "    ])",
       "  );",
       "}"
     ],
-    "description": "Basic sensitive-key redaction helper; review nested values too"
+    "description": "Redact sensitive top-level logger keys; nested objects need recursive sanitization"
   },
   "Date ISO Utility": {
     "prefix": "mo-ts-date",
+    "scope": "typescript",
     "body": [
       "export function toIsoString(value: Date): string {",
       "  if (Number.isNaN(value.getTime())) {",
@@ -692,6 +794,7 @@
   },
   "Money Minor Units": {
     "prefix": "mo-ts-money",
+    "scope": "typescript",
     "body": [
       "export interface Money {",
       "  amountMinor: number;",
@@ -712,6 +815,7 @@
   },
   "Typed Cache Contract": {
     "prefix": "mo-ts-cache",
+    "scope": "typescript",
     "body": [
       "export interface Cache<T> {",
       "  get(key: string): Promise<T | null>;",
@@ -723,6 +827,7 @@
   },
   "Typed Queue Job": {
     "prefix": "mo-ts-job",
+    "scope": "typescript",
     "body": [
       "export interface Job<TPayload> {",
       "  id: string;",
@@ -740,6 +845,7 @@
   },
   "Typed Configuration Object": {
     "prefix": "mo-ts-constant",
+    "scope": "typescript",
     "body": [
       "export const ${1:CONSTANTS} = {",
       "  ${2:KEY}: \"${3:value}\"",
@@ -751,6 +857,7 @@
   },
   "Typed Map": {
     "prefix": "mo-ts-map",
+    "scope": "typescript",
     "body": [
       "const ${1:items} = new Map<${2:string}, ${3:Entity}>();",
       "",
@@ -761,6 +868,7 @@
   },
   "Typed Set": {
     "prefix": "mo-ts-set",
+    "scope": "typescript",
     "body": [
       "const ${1:uniqueIds} = new Set<${2:string}>();",
       "${1:uniqueIds}.add(${3:id});"
@@ -769,16 +877,18 @@
   },
   "Typed Promise All": {
     "prefix": "mo-ts-promise-all",
+    "scope": "typescript",
     "body": [
       "const [${1:first}, ${2:second}] = await Promise.all([",
       "  ${3:firstPromise},",
       "  ${4:secondPromise}",
       "]);"
     ],
-    "description": "Run independent async operations concurrently"
+    "description": "Run independent asynchronous operations concurrently"
   },
   "Typed Test": {
     "prefix": "mo-ts-test",
+    "scope": "typescript",
     "body": [
       "import { describe, it } from \"node:test\";",
       "import assert from \"node:assert/strict\";",
@@ -794,8 +904,11 @@
   },
   "Typed Mock Repository": {
     "prefix": "mo-ts-mock-repository",
+    "scope": "typescript",
     "body": [
-      "export function createMock${1:Entity}Repository(): ${2:EntityRepository} {",
+      "export function createMock${1:Entity}Repository(",
+      "  createEntity: (input: ${2:CreateEntityInput}) => ${3:Entity}",
+      "): ${4:EntityRepository} {",
       "  const records = new Map<string, ${3:Entity}>();",
       "",
       "  return {",
@@ -806,14 +919,14 @@
       "      return [...records.values()];",
       "    },",
       "    async create(input) {",
-      "      const entity = { id: crypto.randomUUID(), ...input } as ${3:Entity};",
+      "      const entity = createEntity(input);",
       "      records.set(entity.id, entity);",
       "      return entity;",
       "    },",
       "    async update(id, input) {",
       "      const existing = records.get(id);",
       "      if (!existing) throw new Error(\"Entity not found\");",
-      "      const updated = { ...existing, ...input };",
+      "      const updated = { ...existing, ...input } as ${3:Entity};",
       "      records.set(id, updated);",
       "      return updated;",
       "    },",
@@ -823,20 +936,26 @@
       "  };",
       "}"
     ],
-    "description": "In-memory mock repository; adapt to the repository contract"
+    "description": "In-memory mock repository; adapt update typing and entity factory to your domain"
   },
   "Node Process Signal Handling": {
     "prefix": "mo-ts-signals",
+    "scope": "typescript",
     "body": [
+      "let shutdownStarted = false;",
+      "",
       "const shutdown = async (signal: NodeJS.Signals): Promise<void> => {",
+      "  if (shutdownStarted) return;",
+      "  shutdownStarted = true;",
       "  logger.info(`Received ${signal}; starting graceful shutdown`);",
+      "",
       "  try {",
       "    await ${1:server.close()};",
       "    await ${2:database.close()};",
       "    process.exitCode = 0;",
       "  } catch (error) {",
       "    logger.error(\"Graceful shutdown failed\", {",
-      "      error: error instanceof Error ? error.message : \"Unknown error\"",
+      "      error: getErrorMessage(error)",
       "    });",
       "    process.exitCode = 1;",
       "  }",
@@ -845,10 +964,11 @@
       "process.once(\"SIGTERM\", () => void shutdown(\"SIGTERM\"));",
       "process.once(\"SIGINT\", () => void shutdown(\"SIGINT\"));"
     ],
-    "description": "Graceful Node.js shutdown pattern; adapt close methods"
+    "description": "Idempotent graceful Node.js shutdown pattern; adapt close methods"
   },
   "Health Check Contract": {
     "prefix": "mo-ts-health",
+    "scope": "typescript",
     "body": [
       "export interface HealthStatus {",
       "  status: \"healthy\" | \"degraded\" | \"unhealthy\";",
@@ -861,8 +981,24 @@
     ],
     "description": "Typed service health response"
   },
+  "Readiness Check Contract": {
+    "prefix": "mo-ts-readiness",
+    "scope": "typescript",
+    "body": [
+      "export interface ReadinessStatus {",
+      "  ready: boolean;",
+      "  timestamp: string;",
+      "  dependencies: Record<string, {",
+      "    ready: boolean;",
+      "    message?: string;",
+      "  }>;",
+      "}"
+    ],
+    "description": "Typed application readiness response"
+  },
   "Module Barrel": {
     "prefix": "mo-ts-barrel",
+    "scope": "typescript",
     "body": [
       "export * from \"./${1:module}.js\";"
     ],
@@ -870,6 +1006,7 @@
   },
   "Typed Import Types": {
     "prefix": "mo-ts-import-type",
+    "scope": "typescript",
     "body": [
       "import type { ${1:TypeName} } from \"${2:./types.js}\";"
     ],
@@ -877,6 +1014,7 @@
   },
   "Readonly Array": {
     "prefix": "mo-ts-readonly",
+    "scope": "typescript",
     "body": [
       "export const ${1:items}: readonly ${2:Item}[] = [",
       "  ${3:item}",
@@ -886,6 +1024,7 @@
   },
   "Discriminated Union": {
     "prefix": "mo-ts-discriminated",
+    "scope": "typescript",
     "body": [
       "export type ${1:OperationResult}<T> =",
       "  | { status: \"success\"; data: T }",
@@ -898,10 +1037,11 @@
       "  throw new Error(result.error);",
       "}"
     ],
-    "description": "Discriminated union with narrowing"
+    "description": "Discriminated union with type narrowing"
   },
   "Express Authenticated User": {
     "prefix": "mo-ts-auth-user",
+    "scope": "typescript",
     "body": [
       "export interface AuthenticatedUser {",
       "  id: string;",
@@ -909,10 +1049,11 @@
       "  permissions: readonly string[];",
       "}"
     ],
-    "description": "Minimal authenticated principal; do not store credentials here"
+    "description": "Minimal authenticated principal; no credentials or tokens"
   },
   "NEET Data Verification": {
     "prefix": "mo-ts-data-verification",
+    "scope": "typescript",
     "body": [
       "export interface DataVerificationMetadata {",
       "  sourceName: string;",
@@ -928,15 +1069,513 @@
   },
   "Feature Flag": {
     "prefix": "mo-ts-feature-flag",
+    "scope": "typescript",
     "body": [
       "export interface FeatureFlags {",
       "  ${1:featureName}: boolean;",
       "}",
       "",
-      "export const featureFlags: Readonly<FeatureFlags> = {",
+      "export const featureFlags: Readonly<FeatureFlags> = Object.freeze({",
       "  ${1:featureName}: false",
+      "});"
+    ],
+    "description": "Typed immutable feature flag configuration"
+  },
+  "Access Control Permission": {
+    "prefix": "mo-ts-permission",
+    "scope": "typescript",
+    "body": [
+      "export type Permission =",
+      "  | \"application:read\"",
+      "  | \"application:create\"",
+      "  | \"application:update\"",
+      "  | \"application:review\"",
+      "  | \"document:read\"",
+      "  | \"document:upload\"",
+      "  | \"payment:read\"",
+      "  | \"payment:refund\"",
+      "  | \"admin:manage\";",
+      "",
+      "export interface AccessPrincipal {",
+      "  userId: string;",
+      "  permissions: ReadonlySet<Permission>;",
+      "}",
+      "",
+      "export function hasPermission(",
+      "  principal: AccessPrincipal,",
+      "  permission: Permission",
+      "): boolean {",
+      "  return principal.permissions.has(permission);",
+      "}"
+    ],
+    "description": "Explicit permission contract; enforce on the server"
+  },
+  "Express Request ID Middleware": {
+    "prefix": "mo-ts-request-id",
+    "scope": "typescript",
+    "body": [
+      "import { randomUUID } from \"node:crypto\";",
+      "import type { RequestHandler } from \"express\";",
+      "",
+      "export const requestIdMiddleware: RequestHandler = (req, res, next) => {",
+      "  const requestId = randomUUID();",
+      "  res.locals.requestId = requestId;",
+      "  res.setHeader(\"X-Request-ID\", requestId);",
+      "  next();",
       "};"
     ],
-    "description": "Typed feature flag configuration"
+    "description": "Generate a server-controlled request correlation ID"
+  },
+  "Express Request Validation": {
+    "prefix": "mo-ts-express-validate",
+    "scope": "typescript",
+    "body": [
+      "import type { RequestHandler } from \"express\";",
+      "import type { z } from \"zod\";",
+      "",
+      "export function validateBody<T extends z.ZodType>(",
+      "  schema: T",
+      "): RequestHandler {",
+      "  return (req, res, next) => {",
+      "    const result = schema.safeParse(req.body);",
+      "    if (!result.success) {",
+      "      res.status(400).json({",
+      "        success: false,",
+      "        error: {",
+      "          code: \"VALIDATION_ERROR\",",
+      "          message: \"Request validation failed\",",
+      "          details: result.error.issues",
+      "        }",
+      "      });",
+      "      return;",
+      "    }",
+      "    res.locals.validatedBody = result.data;",
+      "    next();",
+      "  };",
+      "}"
+    ],
+    "description": "Zod-based Express request body validation"
+  },
+  "Typed Transaction Contract": {
+    "prefix": "mo-ts-transaction",
+    "scope": "typescript",
+    "body": [
+      "export interface TransactionContext {",
+      "  commit(): Promise<void>;",
+      "  rollback(): Promise<void>;",
+      "  release(): Promise<void>;",
+      "}",
+      "",
+      "export interface TransactionManager {",
+      "  begin(): Promise<TransactionContext>;",
+      "}"
+    ],
+    "description": "Database-independent transaction abstraction"
+  },
+  "Transaction Execution": {
+    "prefix": "mo-ts-transaction-run",
+    "scope": "typescript",
+    "body": [
+      "export async function withTransaction<T>(",
+      "  manager: TransactionManager,",
+      "  operation: (transaction: TransactionContext) => Promise<T>",
+      "): Promise<T> {",
+      "  const transaction = await manager.begin();",
+      "  try {",
+      "    const result = await operation(transaction);",
+      "    await transaction.commit();",
+      "    return result;",
+      "  } catch (error) {",
+      "    await transaction.rollback();",
+      "    throw error;",
+      "  } finally {",
+      "    await transaction.release();",
+      "  }",
+      "}"
+    ],
+    "description": "Transaction lifecycle template; adapt rollback and release error handling"
+  },
+  "Idempotency Key Contract": {
+    "prefix": "mo-ts-idempotency",
+    "scope": "typescript",
+    "body": [
+      "export interface IdempotencyRecord<T> {",
+      "  key: string;",
+      "  requestHash: string;",
+      "  status: \"processing\" | \"completed\" | \"failed\";",
+      "  response?: T;",
+      "  createdAt: Date;",
+      "  expiresAt: Date;",
+      "}",
+      "",
+      "export interface IdempotencyStore<T> {",
+      "  find(key: string): Promise<IdempotencyRecord<T> | null>;",
+      "  create(record: IdempotencyRecord<T>): Promise<void>;",
+      "  complete(key: string, response: T): Promise<void>;",
+      "}"
+    ],
+    "description": "Idempotency persistence contract; enforce atomic uniqueness in the database"
+  },
+  "Webhook Event Contract": {
+    "prefix": "mo-ts-webhook",
+    "scope": "typescript",
+    "body": [
+      "export interface WebhookEvent<TPayload = unknown> {",
+      "  id: string;",
+      "  type: string;",
+      "  createdAt: string;",
+      "  payload: TPayload;",
+      "}",
+      "",
+      "export interface WebhookVerifier {",
+      "  verify(rawBody: Buffer, signature: string): boolean;",
+      "}"
+    ],
+    "description": "Webhook event and signature verification contracts"
+  },
+  "Payment Webhook Verification": {
+    "prefix": "mo-ts-payment-webhook",
+    "scope": "typescript",
+    "body": [
+      "export async function handlePaymentWebhook(",
+      "  rawBody: Buffer,",
+      "  signature: string,",
+      "  verifier: WebhookVerifier,",
+      "  processEvent: (event: unknown) => Promise<void>",
+      "): Promise<void> {",
+      "  if (!verifier.verify(rawBody, signature)) {",
+      "    throw new Error(\"Invalid webhook signature\");",
+      "  }",
+      "  const event: unknown = JSON.parse(rawBody.toString(\"utf8\"));",
+      "  await processEvent(event);",
+      "}"
+    ],
+    "description": "Verify webhook signatures before processing; add provider-specific schema validation and replay protection"
+  },
+  "Retry with Bounded Attempts": {
+    "prefix": "mo-ts-retry",
+    "scope": "typescript",
+    "body": [
+      "export async function retry<T>(",
+      "  operation: () => Promise<T>,",
+      "  options: { attempts?: number; delayMs?: number } = {}",
+      "): Promise<T> {",
+      "  const attempts = options.attempts ?? 3;",
+      "  const delayMs = options.delayMs ?? 250;",
+      "",
+      "  if (!Number.isSafeInteger(attempts) || attempts < 1 || attempts > 10) {",
+      "    throw new RangeError(\"Attempts must be between 1 and 10\");",
+      "  }",
+      "",
+      "  let lastError: unknown;",
+      "  for (let attempt = 1; attempt <= attempts; attempt++) {",
+      "    try {",
+      "      return await operation();",
+      "    } catch (error) {",
+      "      lastError = error;",
+      "      if (attempt === attempts) break;",
+      "      await new Promise(resolve => setTimeout(resolve, delayMs * attempt));",
+      "    }",
+      "  }",
+      "",
+      "  throw lastError;",
+      "}"
+    ],
+    "description": "Bounded retry helper; use only for safe or idempotent operations"
+  },
+  "Bounded Concurrency": {
+    "prefix": "mo-ts-concurrency",
+    "scope": "typescript",
+    "body": [
+      "export async function mapWithConcurrency<T, R>(",
+      "  items: readonly T[],",
+      "  concurrency: number,",
+      "  mapper: (item: T, index: number) => Promise<R>",
+      "): Promise<R[]> {",
+      "  if (!Number.isSafeInteger(concurrency) || concurrency < 1) {",
+      "    throw new RangeError(\"Concurrency must be a positive integer\");",
+      "  }",
+      "",
+      "  const results = new Array<R>(items.length);",
+      "  let nextIndex = 0;",
+      "",
+      "  async function worker(): Promise<void> {",
+      "    while (true) {",
+      "      const index = nextIndex++;",
+      "      if (index >= items.length) return;",
+      "      results[index] = await mapper(items[index]!, index);",
+      "    }",
+      "  }",
+      "",
+      "  await Promise.all(",
+      "    Array.from({ length: Math.min(concurrency, items.length) }, () => worker())",
+      "  );",
+      "  return results;",
+      "}"
+    ],
+    "description": "Process arrays with a bounded number of concurrent workers"
+  },
+  "Typed Configuration Schema": {
+    "prefix": "mo-ts-config-schema",
+    "scope": "typescript",
+    "body": [
+      "import { z } from \"zod\";",
+      "",
+      "export const ${1:Config}Schema = z.object({",
+      "  environment: z.enum([\"development\", \"test\", \"production\"]),",
+      "  port: z.number().int().min(1).max(65535),",
+      "  logLevel: z.enum([\"debug\", \"info\", \"warn\", \"error\"])",
+      "});",
+      "",
+      "export type ${1:Config} = z.infer<typeof ${1:Config}Schema>;"
+    ],
+    "description": "Runtime-validated application configuration schema"
+  },
+  "Typed Database Health": {
+    "prefix": "mo-ts-db-health",
+    "scope": "typescript",
+    "body": [
+      "export interface DatabaseHealth {",
+      "  connected: boolean;",
+      "  latencyMs?: number;",
+      "  database: \"postgresql\" | \"mysql\" | \"other\";",
+      "  checkedAt: string;",
+      "  error?: string;",
+      "}"
+    ],
+    "description": "Database-independent health contract"
+  },
+  "Typed File Upload Metadata": {
+    "prefix": "mo-ts-upload",
+    "scope": "typescript",
+    "body": [
+      "export interface UploadedFileMetadata {",
+      "  id: string;",
+      "  originalName: string;",
+      "  storageKey: string;",
+      "  mimeType: string;",
+      "  sizeBytes: number;",
+      "  checksumSha256: string;",
+      "  uploadedAt: Date;",
+      "}",
+      "",
+      "export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;",
+      "export const ALLOWED_UPLOAD_MIME_TYPES = [",
+      "  \"application/pdf\",",
+      "  \"image/jpeg\",",
+      "  \"image/png\"",
+      "] as const;"
+    ],
+    "description": "Upload metadata and initial limits; verify actual file content on the server"
+  },
+  "Typed Document Verification": {
+    "prefix": "mo-ts-document-verification",
+    "scope": "typescript",
+    "body": [
+      "export type DocumentVerificationStatus =",
+      "  | \"pending\"",
+      "  | \"in_review\"",
+      "  | \"verified\"",
+      "  | \"rejected\";",
+      "",
+      "export interface DocumentVerification {",
+      "  documentId: string;",
+      "  status: DocumentVerificationStatus;",
+      "  reviewerId?: string;",
+      "  reason?: string;",
+      "  reviewedAt?: Date;",
+      "}"
+    ],
+    "description": "Student document verification contract"
+  },
+  "Typed Notification": {
+    "prefix": "mo-ts-notification",
+    "scope": "typescript",
+    "body": [
+      "export interface Notification {",
+      "  id: string;",
+      "  recipientId: string;",
+      "  channel: \"email\" | \"sms\" | \"push\" | \"in_app\";",
+      "  title: string;",
+      "  message: string;",
+      "  status: \"queued\" | \"sent\" | \"failed\" | \"read\";",
+      "  createdAt: Date;",
+      "  readAt?: Date;",
+      "}"
+    ],
+    "description": "Typed student notification contract"
+  },
+  "Typed Search Parameters": {
+    "prefix": "mo-ts-search",
+    "scope": "typescript",
+    "body": [
+      "export interface SearchParams {",
+      "  query: string;",
+      "  page: number;",
+      "  limit: number;",
+      "  filters?: Readonly<Record<string, string>>;",
+      "  sortBy?: string;",
+      "  sortOrder?: \"asc\" | \"desc\";",
+      "}"
+    ],
+    "description": "Search and filter request contract"
+  },
+  "Typed API Client": {
+    "prefix": "mo-ts-api-client",
+    "scope": "typescript",
+    "body": [
+      "export class ApiClient {",
+      "  constructor(private readonly baseUrl: string) {}",
+      "",
+      "  async request<T>(",
+      "    path: string,",
+      "    init: RequestInit = {},",
+      "    validator?: RuntimeValidator<T>",
+      "  ): Promise<T> {",
+      "    const response = await fetch(new URL(path, this.baseUrl), {",
+      "      ...init,",
+      "      headers: {",
+      "        Accept: \"application/json\",",
+      "        ...init.headers",
+      "      }",
+      "    });",
+      "",
+      "    if (!response.ok) {",
+      "      throw new Error(`API request failed: ${response.status}`);",
+      "    }",
+      "",
+      "    const payload: unknown = await response.json();",
+      "    return validator ? validator.parse(payload) : payload as T;",
+      "  }",
+      "}"
+    ],
+    "description": "Reusable fetch API client; validate untrusted response payloads"
+  },
+  "Node Native Test with Mock": {
+    "prefix": "mo-ts-test-mock",
+    "scope": "typescript",
+    "body": [
+      "import { describe, it } from \"node:test\";",
+      "import assert from \"node:assert/strict\";",
+      "",
+      "describe(\"${1:service}\", () => {",
+      "  it(\"${2:uses the repository correctly}\", async () => {",
+      "    const calls: unknown[] = [];",
+      "    const repository = {",
+      "      async findById(id: string) {",
+      "        calls.push(id);",
+      "        return null;",
+      "      }",
+      "    };",
+      "",
+      "    ${3:const result = await service.execute(\"test-id\");}",
+      "    assert.deepEqual(calls, [\"test-id\"]);",
+      "    ${4:assert.equal(result, null);}",
+      "  });",
+      "});"
+    ],
+    "description": "Node.js test using a lightweight in-memory dependency mock"
+  },
+  "Typed Discriminated Event": {
+    "prefix": "mo-ts-event",
+    "scope": "typescript",
+    "body": [
+      "export type ${1:DomainEvent} =",
+      "  | { type: \"created\"; id: string; occurredAt: Date }",
+      "  | { type: \"updated\"; id: string; occurredAt: Date }",
+      "  | { type: \"deleted\"; id: string; occurredAt: Date };",
+      "",
+      "export function handle${1:DomainEvent}(event: ${1:DomainEvent}): void {",
+      "  switch (event.type) {",
+      "    case \"created\":",
+      "      ${2:break;}",
+      "    case \"updated\":",
+      "      break;",
+      "    case \"deleted\":",
+      "      break;",
+      "    default:",
+      "      assertNever(event);",
+      "  }",
+      "}"
+    ],
+    "description": "Exhaustively handled domain event union"
+  },
+  "Typed Constants with Satisfies": {
+    "prefix": "mo-ts-satisfies",
+    "scope": "typescript",
+    "body": [
+      "interface ${1:FeatureConfig} {",
+      "  enabled: boolean;",
+      "  description: string;",
+      "}",
+      "",
+      "export const ${2:featureConfig} = {",
+      "  enabled: false,",
+      "  description: \"${3:Feature description}\"",
+      "} satisfies ${1:FeatureConfig};"
+    ],
+    "description": "Validate object shape without unnecessarily widening literal types"
+  },
+  "Readonly Domain Entity": {
+    "prefix": "mo-ts-readonly-entity",
+    "scope": "typescript",
+    "body": [
+      "export interface ${1:Entity} {",
+      "  readonly id: string;",
+      "  readonly createdAt: Date;",
+      "  readonly updatedAt: Date;",
+      "  readonly ${2:name}: ${3:string};",
+      "}"
+    ],
+    "description": "Immutable domain entity contract"
+  },
+  "Typed Health Endpoint": {
+    "prefix": "mo-ts-health-handler",
+    "scope": "typescript",
+    "body": [
+      "import type { RequestHandler } from \"express\";",
+      "",
+      "export const healthHandler: RequestHandler = (_req, res) => {",
+      "  const status: HealthStatus = {",
+      "    status: \"healthy\",",
+      "    timestamp: new Date().toISOString(),",
+      "    checks: {",
+      "      application: { status: \"up\" }",
+      "    }",
+      "  };",
+      "  res.status(200).json(status);",
+      "};"
+    ],
+    "description": "Typed Express health endpoint; add real dependency checks"
+  },
+  "Typed Environment Secret Reference": {
+    "prefix": "mo-ts-secret-ref",
+    "scope": "typescript",
+    "body": [
+      "export interface SecretProvider {",
+      "  getSecret(name: string): Promise<string>;",
+      "}",
+      "",
+      "export async function loadSecret(",
+      "  provider: SecretProvider,",
+      "  name: string",
+      "): Promise<string> {",
+      "  const secret = await provider.getSecret(name);",
+      "  if (!secret.trim()) {",
+      "    throw new Error(`Secret provider returned an empty value: ${name}`);",
+      "  }",
+      "  return secret;",
+      "}"
+    ],
+    "description": "Secret-provider abstraction; never hardcode credentials"
+  },
+  "Typed Module Export": {
+    "prefix": "mo-ts-export",
+    "scope": "typescript",
+    "body": [
+      "export { ${1:Entity} } from \"${2:./entity.js}\";",
+      "export type { ${3:EntityInput} } from \"${2:./entity.js}\";"
+    ],
+    "description": "Explicit runtime and type-only module exports"
   }
 }

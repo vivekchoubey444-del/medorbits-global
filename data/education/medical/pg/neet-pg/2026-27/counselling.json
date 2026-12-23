@@ -1,0 +1,438 @@
+{
+  "$schema": "../../../../../schemas/neet-pg-counselling.schema.json",
+  "version": "2.0.0",
+  "metadata": {
+    "dataset_id": "NEET-PG-COUNSELLING-2026-27",
+    "project": "MedOrbits Global",
+    "category": "medical",
+    "level": "postgraduate",
+    "entrance_examination": "NEET_PG",
+    "academic_year": "2026-2027",
+    "status": "current_cycle",
+    "verification_status": "pending",
+    "last_updated": null,
+    "timezone": "Asia/Kolkata",
+    "language": "en",
+    "description": "NEET PG postgraduate medical admission counselling information, including MCC and state counselling authorities, registration, choice filling, seat allotment, document verification, reporting and admission procedures."
+  },
+  "supported_courses": [
+    "MD",
+    "MS",
+    "PG_DIPLOMA",
+    "DNB",
+    "OTHER"
+  ],
+  "counselling_overview": {
+    "national_counselling": [],
+    "state_counselling": [],
+    "institutional_counselling": [],
+    "deemed_university_counselling": [],
+    "central_institution_counselling": [],
+    "management_quota_counselling": [],
+    "nri_quota_counselling": []
+  },
+  "authorities": [
+    {
+      "authority_id": "MCC",
+      "name": "Medical Counselling Committee",
+      "authority_type": "NATIONAL_COUNSELLING_AUTHORITY",
+      "website": "https://mcc.nic.in",
+      "responsibilities": [
+        "National-level counselling",
+        "All India Quota counselling",
+        "Deemed university counselling",
+        "Central university counselling",
+        "Applicable institutional counselling"
+      ],
+      "verification_status": "pending",
+      "source_urls": []
+    },
+    {
+      "authority_id": "NBEMS",
+      "name": "National Board of Examinations in Medical Sciences",
+      "authority_type": "EXAMINATION_AUTHORITY",
+      "website": "https://natboard.edu.in",
+      "responsibilities": [
+        "NEET PG examination",
+        "Information bulletins",
+        "Examination results",
+        "Scorecards",
+        "Examination-related notices"
+      ],
+      "verification_status": "pending",
+      "source_urls": []
+    },
+    {
+      "authority_id": "STATE_DME",
+      "name": "State Directorate of Medical Education or designated counselling authority",
+      "authority_type": "STATE_COUNSELLING_AUTHORITY",
+      "website": null,
+      "responsibilities": [
+        "State quota counselling",
+        "State merit lists",
+        "State-specific eligibility",
+        "State seat allotment",
+        "Reporting and admission"
+      ],
+      "verification_status": "pending",
+      "source_urls": []
+    }
+  ],
+  "counselling_processes": [
+    {
+      "process_id": "NEET-PG-CC-001",
+      "name": "All India Quota Counselling",
+      "authority": "MCC",
+      "applicable_courses": [
+        "MD",
+        "MS",
+        "PG_DIPLOMA"
+      ],
+      "applicable_institutions": [],
+      "quota_type": "ALL_INDIA_QUOTA",
+      "registration_required": null,
+      "choice_filling_required": null,
+      "seat_allotment_required": null,
+      "document_verification_required": null,
+      "reporting_mode": null,
+      "rounds": [],
+      "official_website": "https://mcc.nic.in",
+      "source_urls": [],
+      "verification_status": "pending"
+    },
+    {
+      "process_id": "NEET-PG-CC-002",
+      "name": "Deemed University Counselling",
+      "authority": "MCC",
+      "applicable_courses": [
+        "MD",
+        "MS",
+        "PG_DIPLOMA"
+      ],
+      "applicable_institutions": [],
+      "quota_type": "DEEMED_UNIVERSITY",
+      "registration_required": null,
+      "choice_filling_required": null,
+      "seat_allotment_required": null,
+      "document_verification_required": null,
+      "reporting_mode": null,
+      "rounds": [],
+      "official_website": "https://mcc.nic.in",
+      "source_urls": [],
+      "verification_status": "pending"
+    },
+    {
+      "process_id": "NEET-PG-CC-003",
+      "name": "Central and Institutional Counselling",
+      "authority": "MCC",
+      "applicable_courses": [
+        "MD",
+        "MS",
+        "PG_DIPLOMA"
+      ],
+      "applicable_institutions": [],
+      "quota_type": "CENTRAL_INSTITUTION",
+      "registration_required": null,
+      "choice_filling_required": null,
+      "seat_allotment_required": null,
+      "document_verification_required": null,
+      "reporting_mode": null,
+      "rounds": [],
+      "official_website": "https://mcc.nic.in",
+      "source_urls": [],
+      "verification_status": "pending"
+    },
+    {
+      "process_id": "NEET-PG-CC-004",
+      "name": "State Quota Counselling",
+      "authority": "STATE_DME",
+      "applicable_courses": [
+        "MD",
+        "MS",
+        "PG_DIPLOMA"
+      ],
+      "applicable_institutions": [],
+      "quota_type": "STATE_QUOTA",
+      "state": null,
+      "registration_required": null,
+      "choice_filling_required": null,
+      "seat_allotment_required": null,
+      "document_verification_required": null,
+      "domicile_requirement": null,
+      "reporting_mode": null,
+      "rounds": [],
+      "official_website": null,
+      "source_urls": [],
+      "verification_status": "pending"
+    }
+  ],
+  "registration": {
+    "registration_required": null,
+    "registration_start_date": null,
+    "registration_end_date": null,
+    "registration_portals": [],
+    "application_fee": {
+      "amount": null,
+      "currency": "INR",
+      "category_wise_fees": [],
+      "refund_policy": null,
+      "source_urls": []
+    },
+    "required_information": [
+      "NEET PG application or registration details",
+      "NEET PG roll number",
+      "NEET PG score and rank details",
+      "Personal information",
+      "Academic qualifications",
+      "Category and reservation details where applicable",
+      "Contact information"
+    ]
+  },
+  "choice_filling": {
+    "enabled": null,
+    "start_date": null,
+    "end_date": null,
+    "choice_locking_required": null,
+    "auto_locking_policy": null,
+    "modification_allowed": null,
+    "available_institutions": [],
+    "available_specializations": [],
+    "source_urls": []
+  },
+  "allotment": {
+    "rounds": [],
+    "mock_allotment_available": null,
+    "upgrade_option_available": null,
+    "free_exit_policy": null,
+    "resignation_policy": null,
+    "seat_acceptance_fee": {
+      "amount": null,
+      "currency": "INR",
+      "refund_policy": null,
+      "source_urls": []
+    },
+    "security_deposit": {
+      "amount": null,
+      "currency": "INR",
+      "refund_policy": null,
+      "source_urls": []
+    },
+    "allotment_results": []
+  },
+  "document_verification": {
+    "required": null,
+    "mode": null,
+    "verification_authorities": [],
+    "documents": [
+      {
+        "document": "NEET PG admit card",
+        "mandatory": null,
+        "applicability": "As specified in the official counselling bulletin"
+      },
+      {
+        "document": "NEET PG scorecard",
+        "mandatory": null,
+        "applicability": "As specified in the official counselling bulletin"
+      },
+      {
+        "document": "MBBS degree or provisional certificate",
+        "mandatory": null,
+        "applicability": "For eligible medical graduates"
+      },
+      {
+        "document": "MBBS professional examination mark sheets",
+        "mandatory": null,
+        "applicability": "As specified by the counselling authority"
+      },
+      {
+        "document": "Internship completion certificate",
+        "mandatory": null,
+        "applicability": "As required under applicable admission rules"
+      },
+      {
+        "document": "Medical registration certificate",
+        "mandatory": null,
+        "applicability": "As required by the relevant authority"
+      },
+      {
+        "document": "Permanent or provisional medical registration",
+        "mandatory": null,
+        "applicability": "As specified in the applicable bulletin"
+      },
+      {
+        "document": "Class 10 certificate",
+        "mandatory": null,
+        "applicability": "For identity and date-of-birth verification where required"
+      },
+      {
+        "document": "Photo identity proof",
+        "mandatory": null,
+        "applicability": "As specified by the authority"
+      },
+      {
+        "document": "Category certificate",
+        "mandatory": null,
+        "applicability": "For candidates claiming applicable reservation"
+      },
+      {
+        "document": "EWS certificate",
+        "mandatory": null,
+        "applicability": "For candidates claiming EWS reservation"
+      },
+      {
+        "document": "OBC-NCL certificate",
+        "mandatory": null,
+        "applicability": "For candidates claiming OBC-NCL reservation"
+      },
+      {
+        "document": "SC certificate",
+        "mandatory": null,
+        "applicability": "For candidates claiming SC reservation"
+      },
+      {
+        "document": "ST certificate",
+        "mandatory": null,
+        "applicability": "For candidates claiming ST reservation"
+      },
+      {
+        "document": "PwD certificate",
+        "mandatory": null,
+        "applicability": "For candidates claiming applicable disability reservation"
+      },
+      {
+        "document": "Domicile certificate",
+        "mandatory": null,
+        "applicability": "Where required for state quota counselling"
+      },
+      {
+        "document": "Internship details or completion proof",
+        "mandatory": null,
+        "applicability": "As required by the counselling authority"
+      },
+      {
+        "document": "Passport-size photographs",
+        "mandatory": null,
+        "applicability": "As specified by the authority"
+      }
+    ],
+    "source_urls": []
+  },
+  "reporting_and_admission": {
+    "reporting_required": null,
+    "reporting_mode": null,
+    "reporting_start_date": null,
+    "reporting_end_date": null,
+    "institution_reporting_details": [],
+    "original_documents_required": null,
+    "medical_fitness_requirement": null,
+    "tuition_fee_payment_required": null,
+    "admission_confirmation_required": null,
+    "non_reporting_consequences": null,
+    "withdrawal_policy": null,
+    "source_urls": []
+  },
+  "reservation_and_quotas": {
+    "categories": [
+      "GENERAL",
+      "EWS",
+      "OBC_NCL",
+      "SC",
+      "ST",
+      "PWD",
+      "STATE_CATEGORY",
+      "OTHER"
+    ],
+    "quota_types": [
+      "ALL_INDIA_QUOTA",
+      "STATE_QUOTA",
+      "DEEMED_UNIVERSITY",
+      "CENTRAL_UNIVERSITY",
+      "CENTRAL_INSTITUTION",
+      "INSTITUTIONAL",
+      "MANAGEMENT",
+      "NRI",
+      "OTHER"
+    ],
+    "reservation_rules": [],
+    "state_specific_rules": [],
+    "institution_specific_rules": [],
+    "source_urls": []
+  },
+  "rounds": [],
+  "important_links": {
+    "mcc_portal": "https://mcc.nic.in",
+    "nbems_portal": "https://natboard.edu.in",
+    "state_counselling_portals": [],
+    "official_information_bulletins": [],
+    "official_notifications": []
+  },
+  "counselling_record_schema": {
+    "required_fields": [
+      "record_id",
+      "authority",
+      "counselling_type",
+      "academic_year",
+      "source",
+      "verification_status"
+    ],
+    "fields": {
+      "record_id": null,
+      "academic_year": "2026-2027",
+      "entrance_examination": "NEET_PG",
+      "authority": null,
+      "counselling_type": null,
+      "state": null,
+      "institution": null,
+      "course": null,
+      "specialization": null,
+      "quota": null,
+      "category": null,
+      "round": null,
+      "registration_start": null,
+      "registration_end": null,
+      "choice_filling_start": null,
+      "choice_filling_end": null,
+      "allotment_date": null,
+      "reporting_start": null,
+      "reporting_end": null,
+      "fee": null,
+      "source": {
+        "authority": null,
+        "title": null,
+        "url": null,
+        "publication_date": null,
+        "page_number": null
+      },
+      "verification_status": "pending",
+      "notes": []
+    }
+  },
+  "data_quality": {
+    "official_source_required": true,
+    "mcc_notice_verification_required": true,
+    "nbems_notice_verification_required": true,
+    "state_authority_verification_required": true,
+    "quota_and_category_verification_required": true,
+    "fee_verification_required": true,
+    "date_verification_required": true,
+    "revision_history_required": true,
+    "unverified_records_publishable": false,
+    "last_verified_at": null,
+    "review_notes": [
+      "NEET PG examination administration and counselling are handled by different authorities.",
+      "MCC national counselling and state counselling must remain separate.",
+      "Do not assume that all seats or institutions participate in the same counselling process.",
+      "Eligibility, internship completion deadlines and medical registration requirements must follow the applicable official bulletin.",
+      "Counselling fees and security deposits must be recorded separately.",
+      "Round-specific rules, resignation, withdrawal and forfeiture conditions must be source-verified.",
+      "Do not invent 2026-27 counselling dates, fees, allotment results or seat availability."
+    ]
+  },
+  "sources": [],
+  "integrity": {
+    "checksum_algorithm": "SHA-256",
+    "checksum": null,
+    "revision": 1,
+    "previous_revision": null
+  }
+}

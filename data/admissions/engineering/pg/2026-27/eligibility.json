@@ -1,0 +1,573 @@
+{
+  "$schema": "../../../../schemas/engineering-pg-eligibility.schema.json",
+  "version": "2.0.0",
+  "metadata": {
+    "dataset_id": "ENGINEERING-PG-ELIGIBILITY-2026-27",
+    "project": "MedOrbits Global",
+    "category": "engineering",
+    "level": "postgraduate",
+    "academic_year": "2026-2027",
+    "status": "current_cycle",
+    "verification_status": "pending",
+    "last_updated": null,
+    "timezone": "Asia/Kolkata",
+    "language": "en",
+    "description": "Eligibility requirements for postgraduate engineering admissions, including academic qualifications, qualifying degrees, entrance examinations, subject requirements, minimum marks, reservation benefits and institution-specific admission conditions."
+  },
+  "supported_courses": [
+    "MTECH",
+    "ME",
+    "MS_ENGINEERING",
+    "INTEGRATED_MTECH",
+    "MTECH_RESEARCH",
+    "PG_DIPLOMA_ENGINEERING",
+    "OTHER"
+  ],
+  "entrance_examinations": [
+    "GATE",
+    "CEED",
+    "CUET_PG",
+    "TANCET",
+    "AP_PGECET",
+    "TS_PGECET",
+    "KARNATAKA_PGCET",
+    "WBUT_PGET",
+    "OJEE_PG",
+    "UNIVERSITY_ENTRANCE_EXAM",
+    "INSTITUTIONAL_EXAM",
+    "MERIT_BASED",
+    "OTHER"
+  ],
+  "qualification_types": [
+    "BTECH",
+    "BE",
+    "BSC_ENGINEERING",
+    "BSC_RELEVANT_DISCIPLINE",
+    "BS",
+    "INTEGRATED_BTECH",
+    "INTEGRATED_MSC",
+    "MSC_RELEVANT_DISCIPLINE",
+    "AMIE_OR_EQUIVALENT",
+    "RECOGNIZED_FOREIGN_DEGREE",
+    "OTHER"
+  ],
+  "eligibility_overview": {
+    "minimum_qualification": null,
+    "minimum_percentage": null,
+    "minimum_cgpa": null,
+    "entrance_examination_required": null,
+    "gate_required": null,
+    "final_year_candidates_allowed": null,
+    "recognized_university_required": true,
+    "equivalent_qualification_allowed": null,
+    "institution_specific_rules_apply": true,
+    "description": "Eligibility must be determined separately for each institution, programme, specialization and admission route. No universal minimum percentage, CGPA, degree or entrance examination requirement is assumed."
+  },
+  "course_wise_eligibility": [
+    {
+      "course": "MTECH",
+      "full_name": "Master of Technology",
+      "qualifying_degrees": [
+        "BTECH",
+        "BE",
+        "BSC_ENGINEERING",
+        "BS",
+        "INTEGRATED_BTECH",
+        "OTHER"
+      ],
+      "relevant_discipline_required": null,
+      "minimum_percentage": null,
+      "minimum_cgpa": null,
+      "entrance_examinations": [
+        "GATE",
+        "STATE_ENTRANCE_EXAM",
+        "UNIVERSITY_ENTRANCE_EXAM",
+        "INSTITUTIONAL_EXAM",
+        "MERIT_BASED",
+        "OTHER"
+      ],
+      "gate_requirement": null,
+      "final_year_candidates_allowed": null,
+      "equivalent_qualification_allowed": null,
+      "additional_requirements": [],
+      "institution_specific_rules": true,
+      "source_urls": [],
+      "verification_status": "pending"
+    },
+    {
+      "course": "ME",
+      "full_name": "Master of Engineering",
+      "qualifying_degrees": [
+        "BTECH",
+        "BE",
+        "BSC_ENGINEERING",
+        "BS",
+        "INTEGRATED_BTECH",
+        "OTHER"
+      ],
+      "relevant_discipline_required": null,
+      "minimum_percentage": null,
+      "minimum_cgpa": null,
+      "entrance_examinations": [
+        "GATE",
+        "STATE_ENTRANCE_EXAM",
+        "UNIVERSITY_ENTRANCE_EXAM",
+        "INSTITUTIONAL_EXAM",
+        "MERIT_BASED",
+        "OTHER"
+      ],
+      "gate_requirement": null,
+      "final_year_candidates_allowed": null,
+      "equivalent_qualification_allowed": null,
+      "additional_requirements": [],
+      "institution_specific_rules": true,
+      "source_urls": [],
+      "verification_status": "pending"
+    },
+    {
+      "course": "MS_ENGINEERING",
+      "full_name": "Master of Science in Engineering",
+      "qualifying_degrees": [
+        "BTECH",
+        "BE",
+        "BSC_ENGINEERING",
+        "BS",
+        "MSC_RELEVANT_DISCIPLINE",
+        "OTHER"
+      ],
+      "relevant_discipline_required": null,
+      "minimum_percentage": null,
+      "minimum_cgpa": null,
+      "entrance_examinations": [
+        "GATE",
+        "UNIVERSITY_ENTRANCE_EXAM",
+        "INSTITUTIONAL_EXAM",
+        "MERIT_BASED",
+        "OTHER"
+      ],
+      "gate_requirement": null,
+      "final_year_candidates_allowed": null,
+      "research_experience_required": null,
+      "statement_of_purpose_required": null,
+      "recommendation_letters_required": null,
+      "additional_requirements": [],
+      "institution_specific_rules": true,
+      "source_urls": [],
+      "verification_status": "pending"
+    },
+    {
+      "course": "INTEGRATED_MTECH",
+      "full_name": "Integrated Master of Technology",
+      "qualifying_degrees": [
+        "BSC_RELEVANT_DISCIPLINE",
+        "BS",
+        "INTEGRATED_BTECH",
+        "OTHER"
+      ],
+      "entry_level": null,
+      "minimum_percentage": null,
+      "minimum_cgpa": null,
+      "entrance_examinations": [
+        "GATE",
+        "CUET_PG",
+        "UNIVERSITY_ENTRANCE_EXAM",
+        "INSTITUTIONAL_EXAM",
+        "MERIT_BASED",
+        "OTHER"
+      ],
+      "gate_requirement": null,
+      "additional_requirements": [],
+      "institution_specific_rules": true,
+      "source_urls": [],
+      "verification_status": "pending"
+    },
+    {
+      "course": "MTECH_RESEARCH",
+      "full_name": "Master of Technology by Research",
+      "qualifying_degrees": [
+        "BTECH",
+        "BE",
+        "BS",
+        "MSC_RELEVANT_DISCIPLINE",
+        "OTHER"
+      ],
+      "minimum_percentage": null,
+      "minimum_cgpa": null,
+      "entrance_examinations": [
+        "GATE",
+        "UNIVERSITY_ENTRANCE_EXAM",
+        "INSTITUTIONAL_EXAM",
+        "MERIT_BASED",
+        "OTHER"
+      ],
+      "gate_requirement": null,
+      "research_experience_required": null,
+      "interview_required": null,
+      "research_proposal_required": null,
+      "additional_requirements": [],
+      "institution_specific_rules": true,
+      "source_urls": [],
+      "verification_status": "pending"
+    },
+    {
+      "course": "PG_DIPLOMA_ENGINEERING",
+      "full_name": "Postgraduate Diploma in Engineering",
+      "qualifying_degrees": [
+        "BTECH",
+        "BE",
+        "BSC_ENGINEERING",
+        "BS",
+        "OTHER"
+      ],
+      "minimum_percentage": null,
+      "minimum_cgpa": null,
+      "entrance_examinations": [
+        "GATE",
+        "UNIVERSITY_ENTRANCE_EXAM",
+        "INSTITUTIONAL_EXAM",
+        "MERIT_BASED",
+        "OTHER"
+      ],
+      "gate_requirement": null,
+      "additional_requirements": [],
+      "institution_specific_rules": true,
+      "source_urls": [],
+      "verification_status": "pending"
+    },
+    {
+      "course": "OTHER",
+      "full_name": "Other Postgraduate Engineering Programme",
+      "qualifying_degrees": [],
+      "minimum_percentage": null,
+      "minimum_cgpa": null,
+      "entrance_examinations": [],
+      "additional_requirements": [],
+      "institution_specific_rules": true,
+      "source_urls": [],
+      "verification_status": "pending"
+    }
+  ],
+  "academic_requirements": {
+    "degree_recognition": {
+      "recognized_university_required": true,
+      "recognized_institution_required": true,
+      "equivalent_foreign_qualification_allowed": null,
+      "equivalence_authority": null,
+      "source_urls": []
+    },
+    "minimum_marks": {
+      "general_category": null,
+      "ews_category": null,
+      "obc_ncl_category": null,
+      "sc_category": null,
+      "st_category": null,
+      "pwd_category": null,
+      "unit": "percentage",
+      "institution_specific": true,
+      "source_urls": []
+    },
+    "minimum_cgpa": {
+      "general_category": null,
+      "reserved_categories": null,
+      "conversion_method": null,
+      "institution_specific": true,
+      "source_urls": []
+    },
+    "backlog_requirements": {
+      "active_backlogs_allowed": null,
+      "backlogs_must_be_cleared_before_admission": null,
+      "institution_specific": true,
+      "source_urls": []
+    },
+    "degree_completion": {
+      "completed_degree_required_at_application": null,
+      "final_year_candidates_allowed": null,
+      "provisional_admission_allowed": null,
+      "proof_of_completion_deadline": null,
+      "source_urls": []
+    }
+  },
+  "entrance_exam_requirements": {
+    "GATE": {
+      "required": null,
+      "valid_score_required": null,
+      "accepted_paper_codes": [],
+      "score_validity_period": null,
+      "minimum_score": null,
+      "minimum_rank": null,
+      "institution_specific": true,
+      "source_urls": []
+    },
+    "NON_GATE": {
+      "admission_allowed": null,
+      "accepted_examinations": [],
+      "institutional_test_required": null,
+      "interview_required": null,
+      "institution_specific": true,
+      "source_urls": []
+    },
+    "STATE_ENTRANCE_EXAM": {
+      "accepted_examinations": [],
+      "domicile_requirement": null,
+      "institution_specific": true,
+      "source_urls": []
+    }
+  },
+  "specialization_requirements": {
+    "records": [],
+    "fields": [
+      "institution",
+      "course",
+      "specialization",
+      "qualifying_degree",
+      "accepted_undergraduate_disciplines",
+      "required_subjects",
+      "minimum_marks",
+      "entrance_examination",
+      "additional_conditions",
+      "source"
+    ]
+  },
+  "reservation_and_relaxation": {
+    "categories": [
+      "GENERAL",
+      "EWS",
+      "OBC_NCL",
+      "SC",
+      "ST",
+      "PWD",
+      "STATE_CATEGORY",
+      "OTHER"
+    ],
+    "relaxation_rules": [],
+    "minimum_marks_relaxation": [],
+    "age_relaxation": [],
+    "seat_reservation_rules": [],
+    "certificate_requirements": [],
+    "applicability": "Only apply reservation and relaxation rules explicitly published by the relevant authority or institution.",
+    "source_urls": []
+  },
+  "candidate_types": [
+    {
+      "type": "REGULAR",
+      "eligibility_conditions": [],
+      "source_urls": []
+    },
+    {
+      "type": "FINAL_YEAR",
+      "eligibility_conditions": [],
+      "proof_deadline": null,
+      "source_urls": []
+    },
+    {
+      "type": "SPONSORED",
+      "eligibility_conditions": [],
+      "employer_sponsorship_required": null,
+      "work_experience_required": null,
+      "source_urls": []
+    },
+    {
+      "type": "PART_TIME",
+      "eligibility_conditions": [],
+      "employment_required": null,
+      "work_experience_required": null,
+      "source_urls": []
+    },
+    {
+      "type": "INTERNATIONAL",
+      "eligibility_conditions": [],
+      "equivalence_required": null,
+      "english_language_requirement": null,
+      "source_urls": []
+    }
+  ],
+  "age_criteria": {
+    "maximum_age": null,
+    "minimum_age": null,
+    "age_limit_applicable": null,
+    "relaxation_rules": [],
+    "institution_specific": true,
+    "source_urls": []
+  },
+  "domicile_requirements": {
+    "required": null,
+    "applicable_states": [],
+    "residence_period": null,
+    "certificate_authority": null,
+    "source_urls": []
+  },
+  "additional_requirements": [
+    {
+      "requirement": "Medical fitness",
+      "applicability": null,
+      "details": null,
+      "source_urls": []
+    },
+    {
+      "requirement": "Personal interview",
+      "applicability": null,
+      "details": null,
+      "source_urls": []
+    },
+    {
+      "requirement": "Written test",
+      "applicability": null,
+      "details": null,
+      "source_urls": []
+    },
+    {
+      "requirement": "Research proposal",
+      "applicability": null,
+      "details": null,
+      "source_urls": []
+    },
+    {
+      "requirement": "Work experience",
+      "applicability": null,
+      "details": null,
+      "source_urls": []
+    }
+  ],
+  "required_documents": [
+    {
+      "document": "Class 10 certificate",
+      "applicability": "As specified by the institution"
+    },
+    {
+      "document": "Class 12 certificate",
+      "applicability": "As specified by the institution"
+    },
+    {
+      "document": "Bachelor's degree certificate",
+      "applicability": "For applicable postgraduate programmes"
+    },
+    {
+      "document": "Bachelor's semester-wise mark sheets",
+      "applicability": "As specified by the institution"
+    },
+    {
+      "document": "GATE scorecard",
+      "applicability": "For GATE-based admissions"
+    },
+    {
+      "document": "Entrance examination scorecard",
+      "applicability": "For applicable entrance examinations"
+    },
+    {
+      "document": "Category certificate",
+      "applicability": "For candidates claiming applicable reservation"
+    },
+    {
+      "document": "EWS certificate",
+      "applicability": "For candidates claiming EWS reservation"
+    },
+    {
+      "document": "OBC-NCL certificate",
+      "applicability": "For candidates claiming OBC-NCL reservation"
+    },
+    {
+      "document": "PwD certificate",
+      "applicability": "For candidates claiming applicable disability reservation"
+    },
+    {
+      "document": "Domicile certificate",
+      "applicability": "Where required by state or institutional rules"
+    },
+    {
+      "document": "Photo identity proof",
+      "applicability": "As specified by the admitting authority"
+    },
+    {
+      "document": "Transfer or migration certificate",
+      "applicability": "Where required"
+    },
+    {
+      "document": "Sponsorship or employer certificate",
+      "applicability": "For applicable sponsored or employer-supported programmes"
+    },
+    {
+      "document": "Experience certificate",
+      "applicability": "Where required"
+    }
+  ],
+  "institution_specific_rules": [],
+  "eligibility_record_schema": {
+    "required_fields": [
+      "record_id",
+      "institution",
+      "course",
+      "specialization",
+      "qualifying_degrees",
+      "source",
+      "verification_status"
+    ],
+    "fields": {
+      "record_id": null,
+      "institution": {
+        "institution_id": null,
+        "name": null,
+        "campus": null,
+        "state": null
+      },
+      "course": null,
+      "specialization": null,
+      "qualifying_degrees": [],
+      "accepted_disciplines": [],
+      "minimum_percentage": null,
+      "minimum_cgpa": null,
+      "entrance_examination": null,
+      "entrance_exam_requirement": null,
+      "final_year_candidates_allowed": null,
+      "age_limit": null,
+      "reservation_applicability": [],
+      "additional_conditions": [],
+      "effective_from": null,
+      "effective_until": null,
+      "source": {
+        "authority": null,
+        "title": null,
+        "url": null,
+        "publication_date": null,
+        "page_number": null
+      },
+      "verification_status": "pending",
+      "notes": []
+    }
+  },
+  "eligibility_validation": {
+    "institution_specific_rules_required": true,
+    "course_specific_qualification_required": true,
+    "specialization_compatibility_required": true,
+    "entrance_exam_requirement_must_be_explicit": true,
+    "marks_and_cgpa_scales_must_be_distinguished": true,
+    "reservation_rules_must_be_source_verified": true,
+    "final_year_conditions_must_be_explicit": true,
+    "foreign_degree_equivalence_must_be_verified": true,
+    "unverified_requirements_must_not_be_published_as_facts": true
+  },
+  "sources": [],
+  "data_quality": {
+    "official_source_required": true,
+    "institutional_information_bulletin_preferred": true,
+    "source_url_required": true,
+    "source_document_required_when_available": true,
+    "verification_before_publication": true,
+    "unverified_records_publishable": false,
+    "last_verified_at": null,
+    "review_notes": [
+      "Eligibility criteria differ by institution, course, specialization and admission route.",
+      "Do not assume GATE is mandatory for every postgraduate engineering programme.",
+      "Do not apply a universal minimum percentage or CGPA without an official source.",
+      "Final-year admission and degree-completion deadlines must follow the applicable admission bulletin.",
+      "Reservation and category relaxations must be verified for the relevant authority and admission route.",
+      "Sponsored, part-time and research programmes may have additional requirements.",
+      "Do not infer eligibility from a candidate's entrance examination score alone."
+    ]
+  },
+  "integrity": {
+    "checksum_algorithm": "SHA-256",
+    "checksum": null,
+    "revision": 1,
+    "previous_revision": null
+  }
+}

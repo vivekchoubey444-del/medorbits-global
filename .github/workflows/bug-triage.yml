@@ -1,0 +1,418 @@
+# =============================================================================
+# MEDORBITS GLOBAL
+# Workflow: Automated Software Bug Triage
+# File: .github/workflows/bug-triage.yml
+# Version: 1.0.0
+# Policy: MO-BUG-TRIAGE-001
+#
+# PURPOSE
+#   - Automatically classify newly submitted bug reports.
+#   - Synchronize severity, technical area and environment labels.
+#   - Create missing managed labels.
+#   - Re-evaluate labels when an issue is edited or reopened.
+#
+# SECURITY
+#   - No secrets are required.
+#   - No repository contents are checked out.
+#   - Issue content is treated as untrusted input.
+#   - Workflow permissions are restricted to issue management.
+#
+# LIMITATIONS
+#   - Does not determine actual technical severity.
+#   - Does not assign maintainers automatically.
+#   - Does not close issues or approve fixes.
+#   - Does not execute code supplied in issue descriptions.
+#
+# =============================================================================
+
+name: "🐛 Automated Bug Triage"
+
+on:
+  issues:
+    types:
+      - opened
+      - edited
+      - reopened
+
+permissions:
+  issues: write
+
+concurrency:
+  group: bug-triage-${{ github.event.issue.number }}
+  cancel-in-progress: true
+
+jobs:
+  classify:
+    name: Classify and Label Bug Report
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    if: contains(github.event.issue.labels.*.name, 'bug')
+
+    steps:
+      - name: Classify issue and synchronize labels
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const issue = context.payload.issue;
+            const body = issue.body || "";
+
+            const owner = context.repo.owner;
+            const repo = context.repo.repo;
+            const issue_number = issue.number;
+
+            // ----------------------------------------------------------------
+            // Extract a GitHub Issue Form field by its rendered heading.
+            // Issue content is treated strictly as data.
+            // ----------------------------------------------------------------
+
+            function getField(heading) {
+              const escaped = heading.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+              const expression = new RegExp(
+                "^###\\s+" + escaped + "\\s*\\r?\\n+([\\s\\S]*?)(?=\\r?\\n###\\s|$)",
+                "mi"
+              );
+
+              const match = body.match(expression);
+
+              if (!match) {
+                return "";
+              }
+
+              return match[1]
+                .trim()
+                .replace(/^_No response_$/i, "");
+            }
+
+            // ----------------------------------------------------------------
+            // Read the exact form headings.
+            // ----------------------------------------------------------------
+
+            const severity = getField("1. Defect Severity");
+            const category = getField("2. Primary Defect Category");
+            const environment = getField("3. Affected Environment");
+
+            core.info(`Issue: #${issue_number}`);
+            core.info(`Severity field: ${severity || "Not available"}`);
+            core.info(`Category field: ${category || "Not available"}`);
+            core.info(`Environment field: ${environment || "Not available"}`);
+
+            // ----------------------------------------------------------------
+            // Map submitted values to controlled labels.
+            // ----------------------------------------------------------------
+
+            const severityMap = [
+              {
+                match: /^Critical\s*-/i,
+                label: "severity: critical",
+                color: "b60205",
+                description: "Reported critical-severity defect"
+              },
+              {
+                match: /^High\s*-/i,
+                label: "severity: high",
+                color: "d93f0b",
+                description: "Reported high-severity defect"
+              },
+              {
+                match: /^Medium\s*-/i,
+                label: "severity: medium",
+                color: "fbca04",
+                description: "Reported medium-severity defect"
+              },
+              {
+                match: /^Low\s*-/i,
+                label: "severity: low",
+                color: "0e8a16",
+                description: "Reported low-severity defect"
+              }
+            ];
+
+            const areaMap = [
+              {
+                match: /^Frontend\s*\//i,
+                label: "area: frontend"
+              },
+              {
+                match: /^Backend\s*\//i,
+                label: "area: backend"
+              },
+              {
+                match: /^API\s*\//i,
+                label: "area: api"
+              },
+              {
+                match: /^Authentication\s*\//i,
+                label: "area: authentication"
+              },
+              {
+                match: /^Database\s*\//i,
+                label: "area: database"
+              },
+              {
+                match: /^Admission\s*\//i,
+                label: "area: admissions"
+              },
+              {
+                match: /^College\s*\//i,
+                label: "area: education-data"
+              },
+              {
+                match: /^Course\s*\//i,
+                label: "area: courses"
+              },
+              {
+                match: /^Search\s*\//i,
+                label: "area: search"
+              },
+              {
+                match: /^Student Dashboard$/i,
+                label: "area: student-dashboard"
+              },
+              {
+                match: /^Admin Dashboard$/i,
+                label: "area: admin-dashboard"
+              },
+              {
+                match: /^AI\s*\//i,
+                label: "area: ai-automation"
+              },
+              {
+                match: /^Payment\s*\//i,
+                label: "area: payments"
+              },
+              {
+                match: /^File Upload\s*\//i,
+                label: "area: document-management"
+              },
+              {
+                match: /^Performance\s*\//i,
+                label: "area: performance"
+              },
+              {
+                match: /^Accessibility$/i,
+                label: "area: accessibility"
+              },
+              {
+                match: /^Responsive Design$/i,
+                label: "area: responsive-design"
+              },
+              {
+                match: /^SEO\s*\//i,
+                label: "area: seo"
+              },
+              {
+                match: /^PWA\s*\//i,
+                label: "area: pwa"
+              },
+              {
+                match: /^Deployment\s*\//i,
+                label: "area: infrastructure"
+              },
+              {
+                match: /^Build\s*\//i,
+                label: "area: ci-cd"
+              },
+              {
+                match: /^Configuration\s*\//i,
+                label: "area: dependencies"
+              }
+            ];
+
+            const environmentMap = [
+              {
+                match: /^Production$/i,
+                label: "environment: production"
+              },
+              {
+                match: /^Staging$/i,
+                label: "environment: staging"
+              },
+              {
+                match: /^Development\s*\//i,
+                label: "environment: development"
+              },
+              {
+                match: /^Testing$/i,
+                label: "environment: testing"
+              },
+              {
+                match: /^CI\s*\//i,
+                label: "environment: ci"
+              },
+              {
+                match: /^Build\s*\//i,
+                label: "environment: build"
+              },
+              {
+                match: /^Preview Deployment$/i,
+                label: "environment: preview"
+              },
+              {
+                match: /^Multiple Environments$/i,
+                label: "environment: multiple"
+              }
+            ];
+
+            function findMapping(value, mappings) {
+              return mappings.find((item) => item.match.test(value));
+            }
+
+            const selectedSeverity = findMapping(severity, severityMap);
+            const selectedArea = findMapping(category, areaMap);
+            const selectedEnvironment = findMapping(environment, environmentMap);
+
+            const desiredLabels = [
+              selectedSeverity,
+              selectedArea,
+              selectedEnvironment
+            ].filter(Boolean);
+
+            // ----------------------------------------------------------------
+            // Label definitions.
+            // ----------------------------------------------------------------
+
+            const definitions = new Map();
+
+            for (const item of severityMap) {
+              definitions.set(item.label, {
+                color: item.color,
+                description: item.description
+              });
+            }
+
+            for (const item of areaMap) {
+              definitions.set(item.label, {
+                color: "1d76db",
+                description: `Technical area: ${item.label.replace("area: ", "")}`
+              });
+            }
+
+            for (const item of environmentMap) {
+              definitions.set(item.label, {
+                color: "5319e7",
+                description: `Affected environment: ${item.label.replace("environment: ", "")}`
+              });
+            }
+
+            // ----------------------------------------------------------------
+            // Ensure every required managed label exists.
+            // ----------------------------------------------------------------
+
+            for (const label of desiredLabels) {
+              const definition = definitions.get(label.label);
+
+              try {
+                await github.rest.issues.getLabel({
+                  owner,
+                  repo,
+                  name: label.label
+                });
+              } catch (error) {
+                if (error.status !== 404) {
+                  throw error;
+                }
+
+                try {
+                  await github.rest.issues.createLabel({
+                    owner,
+                    repo,
+                    name: label.label,
+                    color: definition.color,
+                    description: definition.description
+                  });
+
+                  core.info(`Created label: ${label.label}`);
+                } catch (createError) {
+                  // A concurrent workflow or maintainer may have created it.
+                  if (createError.status !== 422) {
+                    throw createError;
+                  }
+
+                  core.info(`Label already exists: ${label.label}`);
+                }
+              }
+            }
+
+            // ----------------------------------------------------------------
+            // Identify labels controlled by this workflow.
+            // ----------------------------------------------------------------
+
+            const managedPrefixes = [
+              "severity:",
+              "area:",
+              "environment:"
+            ];
+
+            const currentManagedLabels = issue.labels
+              .map((label) => typeof label === "string" ? label : label.name)
+              .filter((name) =>
+                managedPrefixes.some((prefix) => name.startsWith(prefix))
+              );
+
+            const desiredNames = desiredLabels.map((item) => item.label);
+
+            // ----------------------------------------------------------------
+            // Remove obsolete managed labels.
+            // ----------------------------------------------------------------
+
+            for (const label of currentManagedLabels) {
+              if (desiredNames.includes(label)) {
+                continue;
+              }
+
+              try {
+                await github.rest.issues.removeLabel({
+                  owner,
+                  repo,
+                  issue_number,
+                  name: label
+                });
+
+                core.info(`Removed outdated label: ${label}`);
+              } catch (error) {
+                if (error.status !== 404) {
+                  throw error;
+                }
+              }
+            }
+
+            // ----------------------------------------------------------------
+            // Add current classification labels.
+            // ----------------------------------------------------------------
+
+            if (desiredNames.length > 0) {
+              await github.rest.issues.addLabels({
+                owner,
+                repo,
+                issue_number,
+                labels: desiredNames
+              });
+
+              core.info(`Applied labels: ${desiredNames.join(", ")}`);
+            } else {
+              core.warning(
+                "No recognized severity, category or environment value was found."
+              );
+            }
+
+            // ----------------------------------------------------------------
+            // Keep the issue in the existing triage workflow.
+            // Do not remove manually applied labels.
+            // ----------------------------------------------------------------
+
+            const existingNames = issue.labels.map((label) =>
+              typeof label === "string" ? label : label.name
+            );
+
+            if (!existingNames.includes("needs-triage")) {
+              await github.rest.issues.addLabels({
+                owner,
+                repo,
+                issue_number,
+                labels: ["needs-triage"]
+              });
+            }
+
+            core.info(`Bug triage completed for issue #${issue_number}.`);

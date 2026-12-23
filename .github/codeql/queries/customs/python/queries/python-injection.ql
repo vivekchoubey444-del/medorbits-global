@@ -2,8 +2,8 @@
  * ============================================================================
  * MEDORBITS GLOBAL | PYTHON INJECTION SECURITY DETECTION
  * ============================================================================
- * File: /.github/codeql/queries/customs/python/queries/python-injection.ql
- * Version: 2.0.0
+ * File: .github/codeql/queries/customs/python/queries/python-injection.ql
+ * Version: 2.1.0
  *
  * Query: medorbits/python-injection
  * Language: Python
@@ -20,35 +20,45 @@
  *   03. Dynamic code injection.
  *
  * ANALYSIS
- *   - Uses standard CodeQL Python security configurations.
+ *   - Uses official CodeQL Python security configurations.
  *   - Uses global taint tracking.
- *   - Reuses framework-aware sources and sinks.
+ *   - Reuses framework-aware sources, sinks and sanitizers.
  *   - Reports independently detected injection vulnerabilities.
  *
- * SECURITY REQUIREMENTS
- *   - Use subprocess APIs with argument arrays and shell=False.
- *   - Use parameterized SQL queries.
- *   - Never pass untrusted input to eval() or exec().
- *   - Validate external input against strict allowlists.
- *
  * LIMITATIONS
- *   This query produces problem alerts rather than individual path
- *   explanations. Use dedicated path-problem queries when path
- *   visualization is required.
+ *   - Reports problem alerts without path visualization.
+ *   - Uses a unified severity classification.
+ *   - Does not replace dedicated vulnerability-specific queries.
  * ============================================================================
+ */
+
+/**
+ * @name Python injection vulnerabilities
+ * @description Detects untrusted data reaching command execution, SQL execution,
+ *              or dynamic code execution sinks.
+ * @kind problem
+ * @problem.severity error
+ * @precision high
+ * @id medorbits/python-injection
+ * @tags security
+ *       external/cwe/cwe-078
+ *       external/cwe/cwe-088
+ *       external/cwe/cwe-089
+ *       external/cwe/cwe-094
+ *       external/cwe/cwe-095
+ *       external/cwe/cwe-116
  */
 
 import python
 
-// ============================================================================
-// 01. COMMAND INJECTION ANALYSIS
-// ============================================================================
-
 import semmle.python.security.dataflow.CommandInjectionQuery
+import semmle.python.security.dataflow.SqlInjectionQuery
+import semmle.python.security.dataflow.CodeInjectionQuery
 
-/**
- * Detect untrusted data reaching operating-system command execution sinks.
- */
+// ============================================================================
+// 01. COMMAND INJECTION
+// ============================================================================
+
 predicate hasCommandInjection(AstNode sink) {
   exists(
     CommandInjectionFlow::PathNode source,
@@ -60,14 +70,9 @@ predicate hasCommandInjection(AstNode sink) {
 }
 
 // ============================================================================
-// 02. SQL INJECTION ANALYSIS
+// 02. SQL INJECTION
 // ============================================================================
 
-import semmle.python.security.dataflow.SqlInjectionQuery
-
-/**
- * Detect untrusted data reaching SQL execution sinks.
- */
 predicate hasSqlInjection(AstNode sink) {
   exists(
     SqlInjectionFlow::PathNode source,
@@ -79,14 +84,9 @@ predicate hasSqlInjection(AstNode sink) {
 }
 
 // ============================================================================
-// 03. DYNAMIC CODE INJECTION ANALYSIS
+// 03. DYNAMIC CODE INJECTION
 // ============================================================================
 
-import semmle.python.security.dataflow.CodeInjectionQuery
-
-/**
- * Detect untrusted data reaching dynamic code execution sinks.
- */
 predicate hasCodeInjection(AstNode sink) {
   exists(
     CodeInjectionFlow::PathNode source,
@@ -98,12 +98,9 @@ predicate hasCodeInjection(AstNode sink) {
 }
 
 // ============================================================================
-// 04. UNIFIED VULNERABILITY CLASSIFICATION
+// 04. VULNERABILITY CLASSIFICATION
 // ============================================================================
 
-/**
- * Identify the injection vulnerability associated with a sink.
- */
 string getInjectionCategory(AstNode sink) {
   result = "OS command injection" and
   hasCommandInjection(sink)
@@ -124,6 +121,6 @@ where
   category = getInjectionCategory(sink)
 select sink,
   "Potential " + category +
-  " vulnerability: untrusted data may reach a dangerous execution sink. "
-  + "Use context-appropriate parameterization, safe APIs and strict "
+  ": untrusted data may reach a dangerous execution sink. "
+  + "Use safe APIs, parameterized operations and context-appropriate "
   + "input validation."

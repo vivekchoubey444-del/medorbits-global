@@ -1,0 +1,427 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://medorbits.in/schemas/openai/clients/configuration.schema.json",
+  "title": "MedOrbits OpenAI Client Configuration",
+  "description": "Strict configuration contract for the MedOrbits Global OpenAI client. Defines provider connection settings, model defaults, request limits, retry policies, timeout policies, lifecycle controls, and safe diagnostic options.",
+  "version": "9.0.0",
+  "type": "object",
+  "additionalProperties": false,
+  "minProperties": 1,
+  "properties": {
+    "apiKey": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4096,
+      "pattern": "\\S",
+      "writeOnly": true,
+      "description": "OpenAI API credential. Supply through a secure environment variable or secret manager. Never log or expose this value."
+    },
+    "baseURL": {
+      "type": "string",
+      "format": "uri",
+      "maxLength": 2048,
+      "default": "https://api.openai.com/v1",
+      "description": "OpenAI-compatible API base URL. Production deployments should use HTTPS."
+    },
+    "organization": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256,
+      "pattern": "^org-[A-Za-z0-9_-]+$",
+      "description": "Optional OpenAI organization identifier."
+    },
+    "project": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256,
+      "pattern": "^proj_[A-Za-z0-9_-]+$",
+      "description": "Optional OpenAI project identifier."
+    },
+    "timeout": {
+      "type": "integer",
+      "minimum": 1000,
+      "maximum": 600000,
+      "default": 60000,
+      "description": "Maximum request timeout in milliseconds."
+    },
+    "maxRetries": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 10,
+      "default": 2,
+      "description": "Maximum number of retries. Non-idempotent operations must not be retried without an explicit idempotency guarantee."
+    },
+    "maxRequestBytes": {
+      "type": "integer",
+      "minimum": 1024,
+      "maximum": 52428800,
+      "default": 10485760,
+      "description": "Maximum serialized request payload size in bytes."
+    },
+    "maxJSONPayloadBytes": {
+      "type": "integer",
+      "minimum": 1024,
+      "maximum": 52428800,
+      "default": 10485760,
+      "description": "Maximum JSON payload size in bytes. Use only when the configuration resolver supports this setting."
+    },
+    "maxConcurrentOperations": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1000,
+      "default": 25,
+      "description": "Maximum number of concurrently managed client operations."
+    },
+    "models": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "default": {
+          "$ref": "#/$defs/modelIdentifier",
+          "default": "gpt-4.1"
+        },
+        "responses": {
+          "$ref": "#/$defs/modelIdentifier"
+        },
+        "chat": {
+          "$ref": "#/$defs/modelIdentifier"
+        },
+        "embedding": {
+          "$ref": "#/$defs/modelIdentifier",
+          "default": "text-embedding-3-small"
+        },
+        "moderation": {
+          "$ref": "#/$defs/modelIdentifier",
+          "default": "omni-moderation-latest"
+        }
+      },
+      "default": {
+        "default": "gpt-4.1",
+        "embedding": "text-embedding-3-small",
+        "moderation": "omni-moderation-latest"
+      }
+    },
+    "retry": {
+      "$ref": "#/$defs/retryPolicy"
+    },
+    "timeouts": {
+      "$ref": "#/$defs/timeoutPolicy"
+    },
+    "validation": {
+      "$ref": "#/$defs/validationPolicy"
+    },
+    "lifecycle": {
+      "$ref": "#/$defs/lifecyclePolicy"
+    },
+    "logging": {
+      "$ref": "#/$defs/loggingPolicy"
+    },
+    "headers": {
+      "type": "object",
+      "maxProperties": 32,
+      "propertyNames": {
+        "pattern": "^[!#$%&'*+.^_`|~0-9A-Za-z-]+$"
+      },
+      "additionalProperties": {
+        "type": "string",
+        "maxLength": 4096
+      },
+      "description": "Additional request headers. Do not use this field to override authorization or transport security headers."
+    },
+    "defaultHeaders": {
+      "type": "object",
+      "maxProperties": 32,
+      "propertyNames": {
+        "pattern": "^[!#$%&'*+.^_`|~0-9A-Za-z-]+$"
+      },
+      "additionalProperties": {
+        "type": "string",
+        "maxLength": 4096
+      },
+      "description": "Compatibility alias for additional request headers. Prefer headers when supported by the resolver."
+    },
+    "allowCustomBaseURL": {
+      "type": "boolean",
+      "default": false,
+      "description": "Allows an explicitly configured compatible API endpoint."
+    },
+    "allowInsecureLocalHTTP": {
+      "type": "boolean",
+      "default": false,
+      "description": "Allows HTTP only for approved loopback development endpoints."
+    },
+    "apiKeyRequired": {
+      "type": "boolean",
+      "default": true,
+      "description": "Requires a credential during configuration resolution. Set false only for approved injected SDK clients or controlled test environments."
+    },
+    "metadata": {
+      "$ref": "#/$defs/metadata"
+    }
+  },
+  "$defs": {
+    "modelIdentifier": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+      "description": "Provider model identifier. Availability must be verified against the provider account."
+    },
+    "retryPolicy": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "default": true
+        },
+        "maxRetries": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10,
+          "default": 2
+        },
+        "initialDelayMs": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 30000,
+          "default": 500
+        },
+        "maxDelayMs": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 300000,
+          "default": 30000
+        },
+        "maxRetryAfterMs": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 300000,
+          "default": 300000
+        },
+        "backoffMultiplier": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 10,
+          "default": 2
+        },
+        "jitter": {
+          "type": "boolean",
+          "default": true
+        },
+        "retryOnRateLimit": {
+          "type": "boolean",
+          "default": true
+        },
+        "retryOnServerError": {
+          "type": "boolean",
+          "default": true
+        },
+        "retryOnNetworkError": {
+          "type": "boolean",
+          "default": true
+        },
+        "retryNonIdempotent": {
+          "type": "boolean",
+          "default": false,
+          "description": "Unsafe unless the operation has a provider-supported idempotency guarantee."
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "initialDelayMs",
+              "maxDelayMs"
+            ]
+          },
+          "then": {
+            "properties": {
+              "maxDelayMs": {
+                "minimum": {
+                  "$data": "1/initialDelayMs"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "default": {}
+    },
+    "timeoutPolicy": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "requestMs": {
+          "type": "integer",
+          "minimum": 1000,
+          "maximum": 600000,
+          "default": 60000
+        },
+        "connectionMs": {
+          "type": "integer",
+          "minimum": 1000,
+          "maximum": 120000,
+          "default": 15000
+        },
+        "idleMs": {
+          "type": "integer",
+          "minimum": 1000,
+          "maximum": 300000,
+          "default": 30000
+        },
+        "shutdownMs": {
+          "type": "integer",
+          "minimum": 1000,
+          "maximum": 300000,
+          "default": 30000
+        },
+        "streamMs": {
+          "type": "integer",
+          "minimum": 1000,
+          "maximum": 3600000,
+          "default": 300000
+        }
+      },
+      "default": {}
+    },
+    "validationPolicy": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "default": true
+        },
+        "strict": {
+          "type": "boolean",
+          "default": true
+        },
+        "rejectUnknownFields": {
+          "type": "boolean",
+          "default": true
+        },
+        "maxDepth": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 64,
+          "default": 16
+        },
+        "maxArrayLength": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100000,
+          "default": 10000
+        },
+        "maxStringLength": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10485760,
+          "default": 1048576
+        },
+        "maxValidationErrors": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000,
+          "default": 100
+        },
+        "allowCoercion": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "default": {}
+    },
+    "lifecyclePolicy": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "autoInitialize": {
+          "type": "boolean",
+          "default": true
+        },
+        "gracefulShutdown": {
+          "type": "boolean",
+          "default": true
+        },
+        "waitForActiveOperations": {
+          "type": "boolean",
+          "default": true
+        },
+        "closeInjectedClient": {
+          "type": "boolean",
+          "default": false,
+          "description": "Injected SDK clients are externally owned by default and must not be closed unless ownership is explicitly transferred."
+        },
+        "drainTimeoutMs": {
+          "type": "integer",
+          "minimum": 1000,
+          "maximum": 300000,
+          "default": 30000
+        }
+      },
+      "default": {}
+    },
+    "loggingPolicy": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "default": true
+        },
+        "level": {
+          "type": "string",
+          "enum": [
+            "debug",
+            "info",
+            "warn",
+            "error",
+            "silent"
+          ],
+          "default": "warn"
+        },
+        "includeRequestId": {
+          "type": "boolean",
+          "default": true
+        },
+        "includeProviderRequestId": {
+          "type": "boolean",
+          "default": true
+        },
+        "includeStack": {
+          "type": "boolean",
+          "default": false
+        },
+        "redactSensitiveData": {
+          "const": true,
+          "default": true
+        },
+        "logRequestBodies": {
+          "const": false,
+          "default": false
+        },
+        "logResponseBodies": {
+          "const": false,
+          "default": false
+        }
+      },
+      "default": {}
+    },
+    "metadata": {
+      "type": "object",
+      "maxProperties": 32,
+      "propertyNames": {
+        "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,63}$"
+      },
+      "additionalProperties": {
+        "type": [
+          "string",
+          "number",
+          "boolean"
+        ]
+      },
+      "description": "Non-sensitive diagnostic metadata. Never store credentials, personal data or request payloads here."
+    }
+  }
+}

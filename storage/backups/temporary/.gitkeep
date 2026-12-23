@@ -1,0 +1,380 @@
+# =============================================================================
+# MEDORBITS GLOBAL
+# TEMPORARY BACKUP STORAGE GOVERNANCE MARKER
+#
+# File: storage/backups/temporary/.gitkeep
+# Version: 2.0.0
+# Policy: MO-BACKUP-TEMPORARY-002
+# Classification: RESTRICTED
+# Status: ACTIVE
+#
+# =============================================================================
+# 1. PURPOSE
+# =============================================================================
+#
+# Preserve the temporary backup directory and define requirements for
+# short-lived backup processing artifacts.
+#
+# This directory is intended for controlled intermediate resources
+# generated during backup and recovery operations.
+#
+# Examples:
+#
+#   - Incomplete backup artifacts.
+#   - Temporary database dumps.
+#   - Intermediate backup archives.
+#   - Compression processing files.
+#   - Encryption processing files.
+#   - Temporary checksum calculation files.
+#   - Backup staging artifacts.
+#   - Recovery preparation files.
+#   - Temporary manifest generation.
+#   - Interrupted backup recovery artifacts.
+#
+# IMPORTANT:
+# This marker documents governance. It does not implement backup jobs,
+# encryption, cleanup scheduling or filesystem access controls.
+#
+# =============================================================================
+# 2. DIRECTORY CONTRACT
+# =============================================================================
+#
+# temporary/
+#   .gitkeep
+#
+# Recommended logical processing areas:
+#
+#   incoming/
+#   database/
+#   files/
+#   compression/
+#   encryption/
+#   verification/
+#   manifests/
+#   staging/
+#   recovery/
+#   failed/
+#
+# These are logical recommendations. Create directories only when
+# the corresponding processing capability is implemented.
+#
+# =============================================================================
+# 3. DATA CLASSIFICATION
+# =============================================================================
+#
+# Temporary backup artifacts inherit the classification of their source.
+#
+# PUBLIC:
+#   Approved public resources.
+#
+# INTERNAL:
+#   Non-sensitive operational artifacts.
+#
+# CONFIDENTIAL:
+#   Application records and private documents.
+#
+# RESTRICTED:
+#   Highly sensitive records and security recovery evidence.
+#
+# Never downgrade a temporary backup's classification because it is
+# incomplete, compressed, encrypted or awaiting processing.
+#
+# =============================================================================
+# 4. TEMPORARY BACKUP LIFECYCLE
+# =============================================================================
+#
+# Recommended processing lifecycle:
+#
+#   1. Backup operation initiated.
+#   2. Authorized temporary workspace allocated.
+#   3. Source data captured.
+#   4. Intermediate artifact written.
+#   5. Artifact integrity checked.
+#   6. Compression applied where required.
+#   7. Encryption applied where required.
+#   8. Final backup artifact validated.
+#   9. Final artifact promoted to approved backup storage.
+#  10. Temporary artifacts cleaned up.
+#
+# A temporary artifact must not be treated as a completed backup.
+#
+# =============================================================================
+# 5. TEMPORARY FILE NAMING
+# =============================================================================
+#
+# Use unique, server-generated identifiers.
+#
+# Recommended format:
+#
+#   TMP-BACKUP-<UTC-TIMESTAMP>-<UNIQUE-ID>.<EXTENSION>
+#
+# Example:
+#
+#   TMP-BACKUP-20261222T120000Z-001.partial
+#
+# Requirements:
+#
+#   - Use UTC timestamps.
+#   - Prevent filename collisions.
+#   - Avoid personally identifiable information.
+#   - Avoid credentials and secrets.
+#   - Do not trust client-controlled filenames.
+#   - Do not expose temporary identifiers as access credentials.
+#
+# =============================================================================
+# 6. ACCESS CONTROL
+# =============================================================================
+#
+# Temporary backup storage must be restricted to authorized backup
+# and recovery processes.
+#
+# Required principles:
+#
+#   - Least-privilege filesystem permissions.
+#   - Dedicated service identities where practical.
+#   - Restricted administrative access.
+#   - No public directory listing.
+#   - No direct public download access.
+#   - Controlled worker access.
+#   - Audited sensitive operations.
+#
+# Application users must not access temporary backup artifacts
+# through ordinary document or download endpoints.
+#
+# =============================================================================
+# 7. ENCRYPTION AND CONFIDENTIALITY
+# =============================================================================
+#
+# Temporary backup artifacts may contain the same sensitive data
+# as completed backups.
+#
+# Therefore:
+#
+#   - Apply appropriate protection at rest.
+#   - Use TLS for remote transfer.
+#   - Restrict temporary encryption artifacts.
+#   - Store encryption keys separately.
+#   - Prevent credentials from entering temporary filenames.
+#   - Avoid logging backup contents.
+#   - Secure temporary decrypted artifacts.
+#
+# Encryption must not be considered optional merely because a file
+# is temporary.
+#
+# =============================================================================
+# 8. INTEGRITY AND VALIDATION
+# =============================================================================
+#
+# Before promoting an artifact:
+#
+#   - Confirm the expected source.
+#   - Confirm operation completion.
+#   - Verify file size where applicable.
+#   - Calculate and verify checksums.
+#   - Validate the expected backup format.
+#   - Confirm encryption status where required.
+#   - Confirm manifest consistency.
+#   - Confirm required recovery dependencies.
+#
+# Incomplete or corrupted artifacts must not be promoted as valid backups.
+#
+# A checksum verifies content consistency against a trusted value;
+# it does not prove that the source data was trustworthy.
+#
+# =============================================================================
+# 9. ATOMIC PROMOTION
+# =============================================================================
+#
+# Promotion from temporary storage to approved backup storage
+# should use an atomic operation where the backend supports it.
+#
+# Requirements:
+#
+#   - Validate the completed temporary artifact first.
+#   - Prevent partial final-file visibility.
+#   - Avoid overwriting existing verified backups.
+#   - Verify the destination after promotion.
+#   - Persist the final backup manifest.
+#   - Record promotion success or failure.
+#
+# Database metadata and filesystem operations may not share a single
+# transaction. Use explicit processing states and reconciliation.
+#
+# =============================================================================
+# 10. CLEANUP AND EXPIRATION
+# =============================================================================
+#
+# Temporary artifacts must have an approved lifecycle and expiration.
+#
+# Cleanup operations should:
+#
+#   - Identify expired temporary artifacts.
+#   - Check whether processing is still active.
+#   - Check whether recovery depends on the artifact.
+#   - Respect legal holds and incident preservation requirements.
+#   - Verify the exact cleanup target.
+#   - Prevent unsafe path traversal.
+#   - Avoid following unintended symbolic links.
+#   - Record deletion outcomes.
+#   - Report failed cleanup operations.
+#
+# Never delete an artifact required by an active backup, restore
+# or recovery operation.
+#
+# =============================================================================
+# 11. INTERRUPTED OPERATIONS
+# =============================================================================
+#
+# Interrupted backup operations may leave incomplete artifacts.
+#
+# The recovery process should:
+#
+#   - Identify the associated backup job.
+#   - Determine whether the operation is still active.
+#   - Inspect artifact completion state.
+#   - Preserve required diagnostic evidence.
+#   - Retry safely where supported.
+#   - Remove abandoned artifacts only after dependency checks.
+#   - Record final processing status.
+#
+# An incomplete backup must never silently become a verified backup.
+#
+# =============================================================================
+# 12. CONCURRENCY AND RESOURCE MANAGEMENT
+# =============================================================================
+#
+# Temporary backup operations must account for concurrent workers.
+#
+# Recommended controls:
+#
+#   - Unique job identifiers.
+#   - Isolated working directories.
+#   - Explicit job ownership.
+#   - Storage capacity checks.
+#   - Disk-space monitoring.
+#   - Configurable concurrency limits.
+#   - Processing timeouts.
+#   - Safe cancellation.
+#   - Collision-resistant temporary filenames.
+#
+# Workers must not modify another active job's temporary artifacts.
+#
+# =============================================================================
+# 13. MONITORING AND AUDITING
+# =============================================================================
+#
+# Monitor:
+#
+#   - Temporary storage utilization.
+#   - Active backup operations.
+#   - Abandoned temporary files.
+#   - Cleanup failures.
+#   - Incomplete backup artifacts.
+#   - Integrity verification failures.
+#   - Encryption failures.
+#   - Disk-space exhaustion.
+#   - Promotion failures.
+#   - Unexpected access attempts.
+#
+# Record appropriate operational metadata:
+#
+#   - Backup job identifier.
+#   - Temporary artifact identifier.
+#   - Processing state.
+#   - Creation timestamp.
+#   - Cleanup timestamp.
+#   - Operation result.
+#   - Error category.
+#
+# Never log passwords, encryption keys, access tokens or backup contents.
+#
+# =============================================================================
+# 14. FAILURE HANDLING
+# =============================================================================
+#
+# Temporary backup processing must fail safely when:
+#
+#   - Storage is unavailable.
+#   - Disk capacity is insufficient.
+#   - Backup creation is interrupted.
+#   - Integrity verification fails.
+#   - Encryption fails.
+#   - Required metadata cannot be persisted.
+#   - Destination promotion fails.
+#   - Required recovery dependencies are missing.
+#
+# Failed artifacts must remain distinguishable from completed backups.
+#
+# Do not report successful promotion when the destination cannot
+# be verified.
+#
+# =============================================================================
+# 15. GIT VERSION-CONTROL POLICY
+# =============================================================================
+#
+# Permitted:
+#   - This .gitkeep marker.
+#   - Approved non-sensitive documentation.
+#
+# Prohibited:
+#   - Temporary database dumps.
+#   - Incomplete backup archives.
+#   - Temporary decrypted files.
+#   - Compression intermediates.
+#   - Encryption processing artifacts.
+#   - Backup fragments.
+#   - Temporary manifests containing sensitive data.
+#   - Recovery files containing production information.
+#
+# Git ignore rules do not remove already tracked files and do not
+# provide encryption or access control.
+#
+# =============================================================================
+# 16. OPERATIONAL READINESS
+# =============================================================================
+#
+# [ ] Temporary storage root is configured.
+# [ ] Directory permissions are restricted.
+# [ ] Temporary filenames are server-generated.
+# [ ] Backup workers use controlled identities.
+# [ ] Active operations are tracked.
+# [ ] Integrity validation is implemented.
+# [ ] Encryption is applied where required.
+# [ ] Atomic promotion is implemented where supported.
+# [ ] Cleanup expiration is configured.
+# [ ] Active recovery dependencies are protected.
+# [ ] Interrupted operations are handled.
+# [ ] Storage capacity is monitored.
+# [ ] Cleanup failures are recorded.
+# [ ] Temporary backup artifacts are excluded from Git.
+#
+# =============================================================================
+# 17. IMPLEMENTATION BOUNDARY
+# =============================================================================
+#
+# This marker preserves the temporary backup directory and defines
+# its governance requirements.
+#
+# It does not independently implement:
+#
+#   - Backup creation.
+#   - Temporary workspace allocation.
+#   - Encryption.
+#   - Checksum verification.
+#   - Atomic promotion.
+#   - Cleanup scheduling.
+#   - Recovery orchestration.
+#   - Monitoring.
+#   - Access control.
+#
+# These capabilities must be implemented and tested by the
+# application, backup service and deployment infrastructure.
+#
+# =============================================================================
+# OWNER
+# =============================================================================
+#
+# MedOrbits Global Engineering
+#
+# END OF TEMPORARY BACKUP GOVERNANCE MARKER
+# =============================================================================

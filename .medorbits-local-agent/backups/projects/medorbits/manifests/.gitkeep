@@ -1,0 +1,206 @@
+# =============================================================================
+# MEDORBITS GLOBAL | LOCAL AGENT
+# Component : MedOrbits Project Backup Manifests
+# File      : .gitkeep
+# Version   : 3.0.0
+# Project   : MedOrbits Global 4.2.0
+# Policy    : MO-LOCAL-AGENT-BACKUP-001
+# Standard  : JSON Schema Draft 2020-12
+# Class     : Internal / Confidential
+#
+# =============================================================================
+# 1. PURPOSE
+# =============================================================================
+#
+# Preserve the MedOrbits project backup manifests directory in Git.
+#
+# This directory contains the approved manifest template, its validation
+# schema, and governance documentation.
+#
+# This marker does not generate or validate backup manifests.
+#
+# =============================================================================
+# 2. APPROVED ESSENTIAL FILES
+# =============================================================================
+#
+# README.md
+#   Manifest governance, lifecycle, security, and operational documentation.
+#
+# manifest.json
+#   MedOrbits project backup manifest template.
+#
+# manifest.schema.json
+#   JSON Schema Draft 2020-12 validation contract.
+#
+# =============================================================================
+# 3. VERSION CONSISTENCY
+# =============================================================================
+#
+# Manifest version : 3.0.0
+# Schema version   : 3.0.0
+# Documentation    : 3.0.0
+# Project version  : 4.2.0
+#
+# Changes to manifest fields, data types, enumerations, or conditional
+# validation requirements must be reflected in the corresponding schema.
+#
+# Breaking changes require an approved schema-version update.
+#
+# =============================================================================
+# 4. MANIFEST IDENTITY
+# =============================================================================
+#
+# Every generated manifest must have:
+#
+# - A unique manifest identifier.
+# - A unique backup identifier.
+# - A valid project reference.
+# - Accurate creation and update timestamps.
+# - A traceable backup operation reference.
+#
+# Do not reuse finalized identifiers.
+#
+# =============================================================================
+# 5. INTEGRITY POLICY
+# =============================================================================
+#
+# - Use SHA-256 or a stronger approved checksum algorithm.
+# - Calculate checksums from actual backup content.
+# - Record the checksum scope and encoding.
+# - Validate archive readability and structure.
+# - Reconcile resource inventories.
+# - Verify resource counts and sizes.
+# - Record actual verification outcomes.
+# - Never fabricate successful verification metadata.
+#
+# A manifest checksum and a backup payload checksum are different values.
+#
+# =============================================================================
+# 6. ENCRYPTION AND SECRET PROTECTION
+# =============================================================================
+#
+# - Never store passwords, access tokens, private keys, or encryption keys.
+# - Store secure key references only.
+# - Keep encryption keys separate from backup artifacts.
+# - Do not permit silent plaintext fallback.
+# - Record actual encryption and authentication verification results.
+# - Redact confidential values from errors, warnings, and metadata.
+#
+# =============================================================================
+# 7. RESOURCE BOUNDARY POLICY
+# =============================================================================
+#
+# - Restrict backup scope to authorized MedOrbits project resources.
+# - Validate relative resource paths.
+# - Reject path traversal.
+# - Reject unauthorized symbolic links.
+# - Prevent unauthorized external path inclusion.
+# - Apply approved allowlists and denylists.
+# - Record material exclusions accurately.
+#
+# Manifest metadata must never grant access to project resources.
+#
+# =============================================================================
+# 8. VERIFICATION POLICY
+# =============================================================================
+#
+# A manifest must not be marked verified until all mandatory verification
+# conditions have passed.
+#
+# Required checks include:
+#
+# - JSON Schema validation.
+# - Archive validation.
+# - Checksum verification.
+# - Metadata consistency.
+# - Inventory validation.
+# - Path safety validation.
+# - Encryption policy validation.
+# - Compatibility validation.
+#
+# Restore testing must be recorded separately from backup integrity checks.
+#
+# =============================================================================
+# 9. RETENTION AND RECOVERY
+# =============================================================================
+#
+# - Apply approved retention policies.
+# - Respect legal holds.
+# - Prevent unauthorized deletion.
+# - Preserve active recovery references.
+# - Record archival and deletion operations.
+# - Keep finalized backup identities traceable.
+# - Never treat an expiration timestamp as automatic deletion permission.
+#
+# =============================================================================
+# 10. GIT POLICY
+# =============================================================================
+#
+# TRACK:
+#   - README.md
+#   - manifest.json
+#   - manifest.schema.json
+#   - .gitkeep
+#
+# DO NOT COMMIT:
+#   - Production backup payloads.
+#   - Secret-bearing manifests.
+#   - Private encryption material.
+#   - Confidential runtime metadata.
+#   - Unapproved generated backup records.
+#
+# Do not force-add files containing real secrets.
+#
+# =============================================================================
+# 11. VALIDATION
+# =============================================================================
+#
+# JSON syntax:
+#
+# python -m json.tool \
+#   .medorbits-local-agent/backups/projects/medorbits/manifests/manifest.json
+#
+# Schema syntax:
+#
+# python -m json.tool \
+#   .medorbits-local-agent/backups/projects/medorbits/manifests/manifest.schema.json
+#
+# Full JSON Schema validation must use a Draft 2020-12 compatible validator
+# with format checking enabled.
+#
+# =============================================================================
+# 12. IMPLEMENTATION LIMITATIONS
+# =============================================================================
+#
+# This marker does not:
+#
+# - Create or execute backups.
+# - Generate manifests.
+# - Validate JSON or JSON Schema.
+# - Calculate checksums.
+# - Encrypt backup artifacts.
+# - Enforce authorization.
+# - Execute recovery.
+# - Enforce retention.
+#
+# These controls must be implemented and tested by the corresponding
+# MedOrbits Local Agent services.
+#
+# =============================================================================
+# 13. MAINTENANCE
+# =============================================================================
+#
+# Review this directory whenever:
+#
+# - The manifest structure changes.
+# - The schema version changes.
+# - Backup formats change.
+# - Security requirements change.
+# - Retention policies change.
+# - Recovery procedures change.
+#
+# Preserve compatibility and update documentation with approved changes.
+#
+# =============================================================================
+# END OF DIRECTORY MARKER
+# =============================================================================

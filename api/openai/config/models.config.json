@@ -1,0 +1,234 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://medorbits.in/api/openai/config/models.config.json",
+  "configVersion": "4.0.0",
+  "name": "MedOrbits Global OpenAI Model Configuration",
+  "description": "Centralized model configuration for MedOrbits Global AI services.",
+  "provider": {
+    "name": "OpenAI",
+    "baseUrl": "https://api.openai.com/v1",
+    "apiKeyEnvironmentVariable": "OPENAI_API_KEY",
+    "modelEnvironmentVariable": "OPENAI_MODEL",
+    "timeoutEnvironmentVariable": "OPENAI_TIMEOUT_MS",
+    "defaultTimeoutMs": 60000
+  },
+  "defaults": {
+    "model": "gpt-4.1",
+    "temperature": 0.2,
+    "topP": 1,
+    "maxOutputTokens": 2048,
+    "stream": false,
+    "store": false
+  },
+  "models": {
+    "general": {
+      "model": "gpt-4.1",
+      "purpose": "General-purpose AI assistance",
+      "enabled": true,
+      "temperature": 0.3,
+      "maxOutputTokens": 2048
+    },
+    "reasoning": {
+      "model": "o3",
+      "purpose": "Complex reasoning and analytical tasks",
+      "enabled": true,
+      "maxOutputTokens": 4096,
+      "reasoningEffort": "medium"
+    },
+    "fast": {
+      "model": "gpt-4.1-mini",
+      "purpose": "Low-latency and cost-efficient requests",
+      "enabled": true,
+      "temperature": 0.2,
+      "maxOutputTokens": 1024
+    },
+    "structured": {
+      "model": "gpt-4.1",
+      "purpose": "Structured JSON response generation",
+      "enabled": true,
+      "temperature": 0.1,
+      "maxOutputTokens": 4096,
+      "responseFormat": {
+        "type": "json_object"
+      }
+    }
+  },
+  "services": {
+    "admissionGuidance": {
+      "enabled": true,
+      "modelProfile": "general",
+      "temperature": 0.2,
+      "maxOutputTokens": 3000,
+      "instructions": "Provide accurate educational admission guidance. Clearly distinguish verified information from estimates and recommendations."
+    },
+    "medicalEducation": {
+      "enabled": true,
+      "modelProfile": "reasoning",
+      "temperature": 0.1,
+      "maxOutputTokens": 4000,
+      "instructions": "Support medical education and examination preparation. Do not present educational information as an individual medical diagnosis or treatment plan."
+    },
+    "careerGuidance": {
+      "enabled": true,
+      "modelProfile": "general",
+      "temperature": 0.3,
+      "maxOutputTokens": 2500,
+      "instructions": "Provide structured career, course, employment and recruitment guidance."
+    },
+    "conversationalAssistant": {
+      "enabled": true,
+      "modelProfile": "fast",
+      "temperature": 0.4,
+      "maxOutputTokens": 1500
+    },
+    "documentAnalysis": {
+      "enabled": true,
+      "modelProfile": "reasoning",
+      "temperature": 0.1,
+      "maxOutputTokens": 4000
+    },
+    "structuredData": {
+      "enabled": true,
+      "modelProfile": "structured",
+      "temperature": 0.1,
+      "maxOutputTokens": 4096
+    }
+  },
+  "generation": {
+    "temperatureRange": {
+      "minimum": 0,
+      "maximum": 2
+    },
+    "topPRange": {
+      "minimum": 0,
+      "maximum": 1
+    },
+    "maxOutputTokensMinimum": 1,
+    "maxOutputTokensMaximum": 8192,
+    "allowUserOverrides": false,
+    "allowModelOverride": true,
+    "allowTemperatureOverride": true,
+    "allowTokenLimitOverride": true
+  },
+  "request": {
+    "defaultEndpoint": "/responses",
+    "supportedEndpoints": [
+      "/responses",
+      "/chat/completions",
+      "/models"
+    ],
+    "defaultStream": false,
+    "defaultStore": false,
+    "includeMetadata": true,
+    "sendUserIdentifiers": false
+  },
+  "timeouts": {
+    "connectionMs": 10000,
+    "requestMs": 60000,
+    "reasoningRequestMs": 120000,
+    "streamIdleMs": 30000
+  },
+  "retry": {
+    "enabled": true,
+    "maxAttempts": 3,
+    "initialDelayMs": 1000,
+    "maximumDelayMs": 10000,
+    "backoffMultiplier": 2,
+    "retryableStatusCodes": [
+      408,
+      409,
+      429,
+      500,
+      502,
+      503,
+      504
+    ],
+    "retryOnNetworkError": true,
+    "retryOnTimeout": true,
+    "respectRetryAfterHeader": true,
+    "retryNonIdempotentRequests": false
+  },
+  "rateLimits": {
+    "enabled": true,
+    "strategy": "application-managed",
+    "perUser": true,
+    "perService": true,
+    "respectProviderHeaders": true
+  },
+  "usage": {
+    "trackingEnabled": true,
+    "trackInputTokens": true,
+    "trackOutputTokens": true,
+    "trackRequestDuration": true,
+    "trackModelUsage": true,
+    "trackEstimatedCost": true,
+    "logPromptContent": false,
+    "logResponseContent": false
+  },
+  "security": {
+    "requireApiKey": true,
+    "apiKeySource": "environment",
+    "allowBrowserRequests": false,
+    "allowClientSideCredentials": false,
+    "allowUnapprovedModels": false,
+    "validateModelSelection": true,
+    "redactCredentials": true,
+    "redactPersonalInformation": true,
+    "rejectUnknownConfiguration": true
+  },
+  "privacy": {
+    "storeProviderResponses": false,
+    "sendPersonalInformationByDefault": false,
+    "minimizeRequestData": true,
+    "excludeSensitiveIdentifiers": true,
+    "applicationManagedRetention": true
+  },
+  "fallback": {
+    "enabled": true,
+    "profile": "fast",
+    "activateOn": [
+      "model_unavailable",
+      "temporary_provider_error"
+    ],
+    "doNotFallbackOn": [
+      "authentication_error",
+      "invalid_request",
+      "permission_denied",
+      "safety_rejection"
+    ]
+  },
+  "environmentOverrides": {
+    "enabled": true,
+    "allowedVariables": [
+      "OPENAI_API_KEY",
+      "OPENAI_MODEL",
+      "OPENAI_BASE_URL",
+      "OPENAI_TIMEOUT_MS"
+    ],
+    "rejectUnknownModel": true,
+    "productionRequiresExplicitConfiguration": true
+  },
+  "monitoring": {
+    "enabled": true,
+    "recordRequestId": true,
+    "recordResponseStatus": true,
+    "recordLatency": true,
+    "recordTokenUsage": true,
+    "recordModelName": true,
+    "excludeSecrets": true,
+    "excludePromptContent": true
+  },
+  "healthCheck": {
+    "enabled": true,
+    "endpoint": "/models",
+    "timeoutMs": 10000,
+    "failOnAuthenticationError": true,
+    "failOnProviderUnavailable": true
+  },
+  "compatibility": {
+    "api": "OpenAI API",
+    "primaryInterface": "Responses API",
+    "legacyInterface": "Chat Completions API",
+    "requireHttps": true
+  }
+}

@@ -1,0 +1,515 @@
+# =============================================================================
+# MEDORBITS GLOBAL
+# CENTRAL BACKUP STORAGE GOVERNANCE MARKER
+#
+# File: storage/backups/.gitkeep
+# Version: 3.0.0
+# Policy: MO-BACKUP-GOVERNANCE-003
+# Classification: RESTRICTED
+# Status: ACTIVE
+#
+# =============================================================================
+# 1. PURPOSE
+# =============================================================================
+#
+# Preserve the backup storage directory in version control and define
+# governance requirements for application backup and recovery resources.
+#
+# This directory is intended for controlled backup artifacts, including:
+#
+#   - Database backups.
+#   - Database transaction-log recovery artifacts.
+#   - Application file backups.
+#   - Student and applicant document backups.
+#   - Generated document backups.
+#   - Storage metadata backups.
+#   - Approved configuration recovery artifacts.
+#   - Backup manifests and integrity records.
+#   - Restoration test records.
+#   - Disaster recovery resources.
+#
+# IMPORTANT:
+# This marker documents backup governance. It does not execute backups,
+# encrypt artifacts, schedule jobs or implement restoration.
+#
+# =============================================================================
+# 2. RECOMMENDED DIRECTORY CONTRACT
+# =============================================================================
+#
+# backups/
+#   .gitkeep
+#   README.md
+#   postgresql/
+#     dumps/
+#     wal/
+#     manifests/
+#     checksums/
+#     restore-tests/
+#     logs/
+#     temporary/
+#   mysql/
+#     dumps/
+#     manifests/
+#     checksums/
+#     restore-tests/
+#     logs/
+#     temporary/
+#   mongodb/
+#     dumps/
+#     manifests/
+#     checksums/
+#     restore-tests/
+#     logs/
+#     temporary/
+#   application/
+#     configuration/
+#     metadata/
+#     manifests/
+#   files/
+#     uploads/
+#     private/
+#     generated/
+#     metadata/
+#   system/
+#   manifests/
+#   checksums/
+#   restore-tests/
+#   logs/
+#   temporary/
+#
+# Create database-specific directories only when the relevant engine
+# is actually deployed.
+#
+# =============================================================================
+# 3. BACKUP CLASSIFICATION
+# =============================================================================
+#
+# Backup artifacts inherit the classification of the most sensitive
+# data contained within them.
+#
+# PUBLIC:
+#   Approved public assets and resources.
+#
+# INTERNAL:
+#   Non-sensitive operational resources.
+#
+# CONFIDENTIAL:
+#   Application records and private documents.
+#
+# RESTRICTED:
+#   Highly sensitive records, credentials and security evidence.
+#
+# Never downgrade a backup's classification merely because it is
+# stored in an archive or backup directory.
+#
+# =============================================================================
+# 4. BACKUP CREATION REQUIREMENTS
+# =============================================================================
+#
+# Every backup workflow must define:
+#
+#   - Backup scope.
+#   - Source system.
+#   - Backup type.
+#   - Backup identifier.
+#   - Creation timestamp.
+#   - Storage destination.
+#   - Encryption requirements.
+#   - Integrity verification.
+#   - Retention policy.
+#   - Recovery dependencies.
+#   - Operational ownership.
+#
+# A backup must not be marked successful merely because a backup
+# process was started or an output file was created.
+#
+# =============================================================================
+# 5. BACKUP TYPES
+# =============================================================================
+#
+# Supported planning categories:
+#
+#   FULL:
+#     Complete defined backup scope.
+#
+#   INCREMENTAL:
+#     Changes since the applicable preceding backup.
+#
+#   DIFFERENTIAL:
+#     Changes relative to an established full backup.
+#
+#   TRANSACTION_LOG:
+#     Database-specific transaction-log recovery artifacts.
+#
+#   FILE:
+#     Application-managed file and object backups.
+#
+#   CONFIGURATION:
+#     Approved non-secret configuration recovery resources.
+#
+# Backup formats and dependencies must be documented by the
+# relevant database or storage provider.
+#
+# =============================================================================
+# 6. NAMING AND IDENTIFICATION
+# =============================================================================
+#
+# Recommended identifier format:
+#
+#   <ENGINE>-<TYPE>-<UTC-TIMESTAMP>-<UNIQUE-ID>
+#
+# Example:
+#
+#   POSTGRESQL-FULL-20261222T120000Z-001.dump
+#
+# Requirements:
+#
+#   - Use UTC timestamps.
+#   - Use unique identifiers.
+#   - Avoid personal information.
+#   - Avoid secrets and credentials.
+#   - Prevent ambiguous backup generations.
+#   - Keep backup identifiers independent of authorization.
+#
+# =============================================================================
+# 7. BACKUP MANIFEST
+# =============================================================================
+#
+# Each completed backup should have a corresponding manifest.
+#
+# Recommended metadata:
+#
+#   backup_id
+#   backup_type
+#   source_system
+#   database_engine
+#   created_at
+#   completed_at
+#   status
+#   storage_key
+#   size_bytes
+#   checksum_algorithm
+#   checksum
+#   encrypted
+#   encryption_key_reference
+#   application_version
+#   database_version
+#   retention_until
+#   verified_at
+#   restore_tested_at
+#
+# The encryption_key_reference must identify an external key reference.
+# It must never contain the actual encryption key.
+#
+# =============================================================================
+# 8. BACKUP INTEGRITY
+# =============================================================================
+#
+# Required integrity controls:
+#
+#   - Verify artifact existence.
+#   - Verify expected file size.
+#   - Calculate cryptographic checksums.
+#   - Compare checksums with trusted manifests.
+#   - Validate backup format.
+#   - Record verification outcomes.
+#   - Investigate checksum mismatches.
+#
+# SHA-256 is recommended for file-integrity verification.
+#
+# A checksum does not independently prove authenticity if both the
+# backup artifact and its manifest can be modified by the same actor.
+#
+# Protect manifests using appropriately restricted or independent
+# integrity controls where required.
+#
+# =============================================================================
+# 9. ENCRYPTION AND KEY MANAGEMENT
+# =============================================================================
+#
+# Confidential and restricted backup artifacts must receive
+# appropriate encryption protection.
+#
+# Define:
+#
+#   - Encryption algorithms.
+#   - Key generation.
+#   - Key storage.
+#   - Key rotation.
+#   - Key revocation.
+#   - Key recovery.
+#   - Emergency access.
+#   - Key access auditing.
+#
+# Encryption keys must be stored separately from the backup artifacts.
+#
+# Never commit encryption keys, database passwords, access tokens
+# or backup credentials to Git.
+#
+# =============================================================================
+# 10. BACKUP ISOLATION
+# =============================================================================
+#
+# Backup storage must be protected from unauthorized application access.
+#
+# Recommended controls:
+#
+#   - Dedicated backup service identities.
+#   - Separate storage credentials.
+#   - Restricted network access.
+#   - Independent backup copies.
+#   - Protected retention where supported.
+#   - Off-site recovery copies.
+#   - Restricted deletion permissions.
+#   - Audited restoration operations.
+#
+# A compromised application identity should not automatically grant
+# unrestricted backup deletion or encryption-key access.
+#
+# =============================================================================
+# 11. DATABASE BACKUP GOVERNANCE
+# =============================================================================
+#
+# POSTGRESQL:
+#   - Logical backup procedures.
+#   - Physical backup procedures where required.
+#   - WAL archiving.
+#   - Point-in-time recovery.
+#   - Database compatibility.
+#
+# MYSQL / MARIADB:
+#   - Logical backup procedures.
+#   - Transaction consistency.
+#   - Binary-log recovery where required.
+#   - Database and privilege restoration.
+#
+# MONGODB:
+#   - Logical backup procedures.
+#   - Replica-set consistency.
+#   - Oplog recovery where applicable.
+#   - Database and collection restoration.
+#
+# These are supported planning categories, not declarations of active
+# database deployments.
+#
+# =============================================================================
+# 12. APPLICATION AND FILE CONSISTENCY
+# =============================================================================
+#
+# Database records may reference files stored outside the database.
+#
+# Backup coordination must identify:
+#
+#   - Database recovery point.
+#   - File-storage recovery point.
+#   - Metadata recovery point.
+#   - Application release identifier.
+#   - Backup manifest references.
+#   - Required transaction-log dependencies.
+#
+# Recovery must not silently produce:
+#
+#   - Database records pointing to missing files.
+#   - Files without corresponding metadata.
+#   - Incompatible document versions.
+#   - Inconsistent tenant or ownership relationships.
+#
+# =============================================================================
+# 13. RETENTION AND DELETION
+# =============================================================================
+#
+# Retention must follow an approved business, legal and operational policy.
+#
+# Before deleting a backup:
+#
+#   - Confirm authorization.
+#   - Check retention requirements.
+#   - Check legal holds.
+#   - Check incremental backup dependencies.
+#   - Check transaction-log recovery dependencies.
+#   - Confirm another verified recovery point exists.
+#   - Record the deletion operation.
+#
+# Never delete the only verified recovery copy without an approved
+# recovery and risk-management decision.
+#
+# =============================================================================
+# 14. RESTORATION TESTING
+# =============================================================================
+#
+# Restoration testing must be performed in an isolated environment.
+#
+# Recommended procedure:
+#
+#   1. Select an approved backup.
+#   2. Verify its manifest.
+#   3. Verify its checksum.
+#   4. Confirm encryption-key availability.
+#   5. Prepare an isolated recovery environment.
+#   6. Restore using the appropriate recovery tools.
+#   7. Validate database integrity.
+#   8. Validate file integrity.
+#   9. Validate application relationships.
+#  10. Measure recovery duration.
+#  11. Record test results.
+#  12. Securely clean up the test environment.
+#
+# An untested backup must not be represented as successfully recoverable.
+#
+# =============================================================================
+# 15. DISASTER RECOVERY
+# =============================================================================
+#
+# Recovery planning must define:
+#
+#   - Recovery Point Objective (RPO).
+#   - Recovery Time Objective (RTO).
+#   - Approved recovery points.
+#   - Authorized recovery operators.
+#   - Encryption-key recovery.
+#   - Database and file consistency validation.
+#   - Production restoration approval.
+#   - Rollback or contingency procedures.
+#
+# Recovery scenarios should include:
+#
+#   - Database corruption.
+#   - Accidental deletion.
+#   - Storage-volume failure.
+#   - Ransomware or destructive compromise.
+#   - Cloud storage outage.
+#   - Credential compromise.
+#   - Regional infrastructure failure.
+#
+# =============================================================================
+# 16. ACCESS CONTROL
+# =============================================================================
+#
+# Backup operations must use least-privilege identities.
+#
+# Distinguish permissions for:
+#
+#   - Backup creation.
+#   - Backup reading.
+#   - Backup verification.
+#   - Backup deletion.
+#   - Encryption-key administration.
+#   - Restoration approval.
+#   - Restoration execution.
+#
+# Where practical, separate backup creation, deletion and restoration
+# approval responsibilities.
+#
+# =============================================================================
+# 17. MONITORING AND AUDITING
+# =============================================================================
+#
+# Monitor:
+#
+#   - Backup job completion.
+#   - Backup duration.
+#   - Backup artifact size.
+#   - Storage capacity.
+#   - Checksum verification.
+#   - Encryption failures.
+#   - Missing backup artifacts.
+#   - Retention-job failures.
+#   - Restore-test outcomes.
+#   - Unauthorized access attempts.
+#   - Unexpected backup deletion.
+#
+# Record operational events without exposing backup contents,
+# passwords, encryption keys or access tokens.
+#
+# =============================================================================
+# 18. FAILURE HANDLING
+# =============================================================================
+#
+# A backup must not be reported as successful when:
+#
+#   - The artifact is incomplete.
+#   - Required dependencies are missing.
+#   - Checksum verification fails.
+#   - Encryption fails.
+#   - Manifest persistence fails.
+#   - Required consistency checks fail.
+#   - Storage is unavailable.
+#
+# Failed operations must be recorded and investigated.
+#
+# Retry procedures must avoid producing ambiguous or conflicting
+# backup generations.
+#
+# =============================================================================
+# 19. GIT VERSION-CONTROL POLICY
+# =============================================================================
+#
+# Permitted:
+#   - Approved backup documentation.
+#   - .gitkeep directory markers.
+#   - Non-sensitive configuration examples.
+#
+# Prohibited:
+#   - Database dumps.
+#   - WAL and transaction-log artifacts.
+#   - Production backup archives.
+#   - Private recovery data.
+#   - Backup credentials.
+#   - Encryption keys.
+#   - Sensitive manifests.
+#   - Real-data restoration test artifacts.
+#
+# Git ignore rules do not remove previously tracked files and do not
+# provide encryption or access control.
+#
+# =============================================================================
+# 20. OPERATIONAL READINESS
+# =============================================================================
+#
+# [ ] Backup scope documented.
+# [ ] Backup schedules approved.
+# [ ] Backup service identities configured.
+# [ ] Encryption implemented where required.
+# [ ] Encryption keys managed separately.
+# [ ] Backup manifests generated.
+# [ ] Integrity verification implemented.
+# [ ] Retention policy approved.
+# [ ] Backup access restricted.
+# [ ] Off-site or independent copies evaluated.
+# [ ] Restore procedures documented.
+# [ ] Restoration tests performed.
+# [ ] RPO and RTO approved.
+# [ ] Monitoring and alerting configured.
+# [ ] Recovery responsibilities assigned.
+# [ ] Git exclusions verified.
+#
+# =============================================================================
+# 21. IMPLEMENTATION BOUNDARY
+# =============================================================================
+#
+# This marker preserves the backup directory and documents its governance.
+#
+# It does not independently implement:
+#
+#   - Backup creation.
+#   - Backup scheduling.
+#   - Encryption.
+#   - Key management.
+#   - Replication.
+#   - Checksum verification.
+#   - Retention automation.
+#   - Restoration.
+#   - Disaster recovery.
+#   - Monitoring and alerting.
+#
+# These capabilities must be implemented, configured and tested by
+# the application, database, infrastructure and operations systems.
+#
+# =============================================================================
+# OWNER
+# =============================================================================
+#
+# MedOrbits Global Engineering
+#
+# END OF BACKUP GOVERNANCE MARKER
+# =============================================================================

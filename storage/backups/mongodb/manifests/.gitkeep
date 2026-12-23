@@ -1,0 +1,30 @@
+# MEDORBITS GLOBAL
+# MongoDB Backup Manifest Storage
+
+Policy: MO-MONGODB-MANIFEST-001
+Version: 1.0.0
+Classification: Internal
+
+PURPOSE
+Reserved for MongoDB backup manifests containing artifact metadata and recovery references.
+
+GOVERNANCE
+- Generate manifests only for finalized backups.
+- Assign unique backup identifiers.
+- Record UTC timestamps and exact artifact filenames.
+- Include backup format, file size, and checksum references.
+- Maintain consistency with associated backup records.
+- Validate manifest structure before acceptance.
+- Never fabricate backup metadata or verification results.
+
+SECURITY
+- Restrict access to authorized backup services.
+- Protect manifests against unauthorized modification or deletion.
+- Never store credentials, tokens, or private keys.
+
+GIT POLICY
+- Never commit production manifest records.
+- Track this directory marker only.
+
+IMPLEMENTATION
+Manifest generation, validation, integrity association, and retention are responsibilities of the MongoDB backup service.

@@ -1,0 +1,357 @@
+{
+  "$schema": "../../../../../schemas/management-pg-fee-official-notifications.schema.json",
+  "version": "2.0.0",
+  "dataset": "management-pg-fee-official-notifications",
+  "academic_year": "2026-27",
+  "status": "current_cycle",
+  "category": "management",
+  "level": "pg",
+  "currency": "INR",
+  "timezone": "Asia/Kolkata",
+  "last_updated": null,
+  "verification": {
+    "status": "pending",
+    "verified_at": null,
+    "verified_by": null,
+    "review_required": true,
+    "notes": "Official 2026-27 financial notifications must be collected and verified from original government, examination authority, university or institutional documents before publication."
+  },
+  "scope": {
+    "description": "Official financial notifications for postgraduate management programmes, including counselling fees, admission deposits, tuition schedules, scholarships, fee waivers, reimbursements and refund policies.",
+    "included_programmes": [
+      "MBA",
+      "PGDM",
+      "MMS",
+      "EXECUTIVE_MBA",
+      "MCA",
+      "MA",
+      "MSC",
+      "MCOM",
+      "PG_DIPLOMA",
+      "OTHER"
+    ],
+    "included_examinations": [
+      "CAT",
+      "MAT",
+      "CMAT",
+      "XAT",
+      "GMAT",
+      "ATMA",
+      "NMAT",
+      "SNAP",
+      "CUET_PG",
+      "INSTITUTIONAL_EXAM",
+      "MERIT_BASED",
+      "OTHER"
+    ],
+    "included_notification_types": [
+      "COUNSELLING_FEE_NOTICE",
+      "ADMISSION_FEE_NOTICE",
+      "TUITION_FEE_NOTICE",
+      "INSTITUTIONAL_FEE_STRUCTURE",
+      "SECURITY_DEPOSIT_NOTICE",
+      "SCHOLARSHIP_NOTICE",
+      "FEE_WAIVER_NOTICE",
+      "FEE_REIMBURSEMENT_NOTICE",
+      "EDUCATION_LOAN_ASSISTANCE_NOTICE",
+      "REFUND_POLICY_NOTICE",
+      "WITHDRAWAL_NOTICE",
+      "OTHER"
+    ],
+    "excluded_information": [
+      "Entrance examination application fees",
+      "Academic admission eligibility",
+      "Entrance examination marks and percentiles",
+      "Admission shortlist cutoffs",
+      "Admission merit ranks",
+      "Unverified fee estimates",
+      "Unverified scholarship amounts"
+    ]
+  },
+  "authorities": [
+    {
+      "id": "IIM_ADMISSION_AUTHORITIES",
+      "name": "Indian Institutes of Management",
+      "scope": "Institution-specific MBA admission, offer acceptance and fee notifications",
+      "official_website": "https://www.iimcat.ac.in/",
+      "verification_status": "pending"
+    },
+    {
+      "id": "NTA",
+      "name": "National Testing Agency",
+      "scope": "CMAT and CUET PG examination administration; participating institutions administer their own admission and financial processes",
+      "official_website": "https://exams.nta.ac.in/",
+      "verification_status": "pending"
+    },
+    {
+      "id": "AIMA",
+      "name": "All India Management Association",
+      "scope": "MAT examination administration; participating institutions publish their own financial admission notices",
+      "official_website": "https://mat.aima.in/",
+      "verification_status": "pending"
+    },
+    {
+      "id": "XLRI",
+      "name": "Xavier School of Management",
+      "scope": "XAT examination and institution-specific admission financial notices",
+      "official_website": "https://xatonline.in/",
+      "verification_status": "pending"
+    },
+    {
+      "id": "ATMA_AUTHORITY",
+      "name": "Association of Indian Management Schools",
+      "scope": "ATMA examination administration and related official notices",
+      "official_website": "https://atmaaims.com/",
+      "verification_status": "pending"
+    },
+    {
+      "id": "NMIMS",
+      "name": "SVKM's NMIMS",
+      "scope": "NMAT-based institution-specific admission and fee notifications",
+      "official_website": "https://www.nmims.edu/",
+      "verification_status": "pending"
+    },
+    {
+      "id": "SYMBIOSIS",
+      "name": "Symbiosis International University",
+      "scope": "SNAP-based admission and institute-specific financial notices",
+      "official_website": "https://www.snaptest.org/",
+      "verification_status": "pending"
+    },
+    {
+      "id": "STATE_COUNSELLING_AUTHORITIES",
+      "name": "State postgraduate management counselling authorities",
+      "scope": "State-specific MBA and MMS counselling fee notifications",
+      "official_website": null,
+      "verification_status": "pending"
+    },
+    {
+      "id": "UNIVERSITIES_AND_INSTITUTIONS",
+      "name": "Universities, business schools and management institutions",
+      "scope": "Institution-specific tuition, admission deposits, scholarships and refund policies",
+      "official_website": null,
+      "verification_status": "pending"
+    },
+    {
+      "id": "MINISTRY_EDUCATION",
+      "name": "Ministry of Education",
+      "scope": "Applicable central education scholarship and financial assistance notifications",
+      "official_website": "https://www.education.gov.in/",
+      "verification_status": "pending"
+    },
+    {
+      "id": "MINISTRY_SOCIAL_JUSTICE",
+      "name": "Ministry of Social Justice and Empowerment",
+      "scope": "Applicable central scholarship and financial assistance notifications",
+      "official_website": "https://socialjustice.gov.in/",
+      "verification_status": "pending"
+    },
+    {
+      "id": "MINISTRY_TRIBAL_AFFAIRS",
+      "name": "Ministry of Tribal Affairs",
+      "scope": "Applicable scholarship and financial assistance notifications",
+      "official_website": "https://tribal.nic.in/",
+      "verification_status": "pending"
+    },
+    {
+      "id": "NATIONAL_SCHOLARSHIP_PORTAL",
+      "name": "National Scholarship Portal",
+      "scope": "Central scholarship application, renewal and verification notifications",
+      "official_website": "https://scholarships.gov.in/",
+      "verification_status": "pending"
+    }
+  ],
+  "notification_categories": [
+    {
+      "id": "COUNSELLING",
+      "name": "Counselling financial notification",
+      "description": "Official counselling registration charges, choice-filling payments, deposits and seat acceptance payments."
+    },
+    {
+      "id": "ADMISSION",
+      "name": "Admission financial notification",
+      "description": "Admission confirmation, institutional deposits and admission payment instructions."
+    },
+    {
+      "id": "TUITION",
+      "name": "Tuition fee notification",
+      "description": "Official programme tuition, semester charges and annual fee schedules."
+    },
+    {
+      "id": "SCHOLARSHIP",
+      "name": "Scholarship notification",
+      "description": "Scholarship availability, eligibility, financial limits and application instructions."
+    },
+    {
+      "id": "FEE_WAIVER",
+      "name": "Fee waiver notification",
+      "description": "Official tuition concessions, fee waivers and applicable financial conditions."
+    },
+    {
+      "id": "REIMBURSEMENT",
+      "name": "Fee reimbursement notification",
+      "description": "Government or institutional fee reimbursement rules and application procedures."
+    },
+    {
+      "id": "EDUCATION_LOAN_ASSISTANCE",
+      "name": "Education loan assistance notification",
+      "description": "Official interest subsidy, loan assistance and financial support notifications."
+    },
+    {
+      "id": "REFUND",
+      "name": "Refund and withdrawal notification",
+      "description": "Withdrawal deadlines, cancellation charges, refund eligibility and processing rules."
+    },
+    {
+      "id": "OTHER",
+      "name": "Other financial notification",
+      "description": "Other verified financial notifications applicable to postgraduate management admissions."
+    }
+  ],
+  "notifications": [],
+  "notification_registry": {
+    "total_records": 0,
+    "verified_records": 0,
+    "partially_verified_records": 0,
+    "pending_records": 0,
+    "rejected_records": 0,
+    "last_registry_review": null
+  },
+  "notification_record_requirements": {
+    "required_fields": [
+      "notification_id",
+      "title",
+      "authority_id",
+      "institution",
+      "academic_year",
+      "notification_type",
+      "notification_date",
+      "document",
+      "verification_status"
+    ],
+    "recommended_fields": [
+      "notification_number",
+      "programme",
+      "programme_name",
+      "effective_date",
+      "deadline",
+      "deadline_timezone",
+      "summary",
+      "financial_details",
+      "payment_methods",
+      "refund_policy",
+      "applicability",
+      "amendment_reference",
+      "document_hash",
+      "revision",
+      "publication_status",
+      "notes"
+    ]
+  },
+  "financial_detail_types": [
+    "COUNSELLING_REGISTRATION_FEE",
+    "APPLICATION_PROCESSING_FEE",
+    "SEAT_ACCEPTANCE_FEE",
+    "ADMISSION_FEE",
+    "TUITION_FEE",
+    "SEMESTER_FEE",
+    "ANNUAL_FEE",
+    "SECURITY_DEPOSIT",
+    "REFUNDABLE_DEPOSIT",
+    "NON_REFUNDABLE_CHARGE",
+    "SCHOLARSHIP_AMOUNT",
+    "FEE_WAIVER_AMOUNT",
+    "REIMBURSEMENT_AMOUNT",
+    "HOSTEL_FEE",
+    "MESS_FEE",
+    "OTHER"
+  ],
+  "document_requirements": {
+    "accepted_document_types": [
+      "OFFICIAL_PDF_NOTIFICATION",
+      "OFFICIAL_INSTITUTIONAL_FEE_PAGE",
+      "OFFICIAL_GOVERNMENT_ORDER",
+      "OFFICIAL_CIRCULAR",
+      "OFFICIAL_PROSPECTUS",
+      "OFFICIAL_FEE_SCHEDULE",
+      "OFFICIAL_REFUND_POLICY",
+      "OTHER"
+    ],
+    "required_metadata": [
+      "source_url",
+      "source_type",
+      "authority",
+      "academic_year",
+      "document_hash",
+      "revision",
+      "publication_date",
+      "verification_status"
+    ],
+    "preserve_original_document": true,
+    "preserve_document_revisions": true,
+    "checksum_algorithm": "SHA-256"
+  },
+  "verification_rules": {
+    "official_source_required": true,
+    "primary_documents_preferred": true,
+    "institution_domain_must_be_checked": true,
+    "document_hash_required_for_final_verification": true,
+    "notification_date_must_not_be_invented": true,
+    "academic_year_must_be_explicit": true,
+    "programme_applicability_must_be_verified": true,
+    "financial_amounts_must_be_preserved_as_published": true,
+    "revisions_must_be_preserved": true,
+    "historical_notices_must_remain_historical": true,
+    "refund_conditions_must_be_verified": true,
+    "examination_application_fees_must_be_excluded": true
+  },
+  "publication_policy": {
+    "allow_unverified_publication": false,
+    "allow_estimated_fee_publication": false,
+    "allow_fabricated_records": false,
+    "require_manual_review": true,
+    "require_source_url": true,
+    "require_institution_and_programme": true,
+    "require_academic_year": true,
+    "require_verification_status": true,
+    "preserve_original_document": true,
+    "preserve_document_hash": true,
+    "preserve_revision_history": true,
+    "expired_deadlines_must_be_marked_historical": true
+  },
+  "data_relationships": {
+    "education_data_root": "data/education/management/pg",
+    "related_fee_datasets": [
+      "data/fees/management/pg/2026-27/counselling.json",
+      "data/fees/management/pg/2026-27/cutoffs.json",
+      "data/fees/management/pg/2026-27/eligibility.json",
+      "data/fees/management/pg/2026-27/important-dates.json",
+      "data/fees/management/pg/2026-27/seat-matrix.json"
+    ],
+    "separation_rules": {
+      "entrance_examination_scores": "education",
+      "admission_cutoffs": "education",
+      "academic_eligibility": "education",
+      "actual_seat_counts": "education",
+      "counselling_charges": "fees",
+      "tuition_and_admission_fees": "fees",
+      "scholarship_amounts": "fees",
+      "refund_and_reimbursement_rules": "fees"
+    }
+  },
+  "sources": [],
+  "change_history": [],
+  "notes": [
+    "This registry is intended for official financial notifications only.",
+    "CAT, MAT, CMAT, XAT, GMAT, ATMA, NMAT, SNAP and CUET PG examination application fees must not be mixed with counselling or institutional admission charges.",
+    "IIM admission and offer acceptance payment schedules are institution-specific.",
+    "NMIMS and Symbiosis have institution-specific selection and payment procedures.",
+    "State MBA and MMS counselling financial notifications must be maintained separately by the responsible authority.",
+    "PGDM institutions may publish independent fee schedules and refund policies.",
+    "Executive MBA financial notices must identify the specific programme and delivery format.",
+    "Scholarship notices must identify the scheme, applicable student category and academic year.",
+    "A revised fee schedule must be retained alongside its superseded version.",
+    "Historical notices must not be displayed as current payment instructions.",
+    "No fee amount or deadline should be invented when the original official document is unavailable."
+  ]
+}

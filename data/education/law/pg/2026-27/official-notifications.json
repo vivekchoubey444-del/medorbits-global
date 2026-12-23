@@ -1,0 +1,711 @@
+{
+  "$schema": "../../../../../schemas/law-pg-official-notifications.schema.json",
+  "version": "2.0.0",
+  "metadata": {
+    "dataset_id": "LAW-PG-OFFICIAL-NOTIFICATIONS-2026-27",
+    "project": "MedOrbits Global",
+    "category": "law",
+    "level": "postgraduate",
+    "academic_year": "2026-27",
+    "status": "current_cycle",
+    "verification_status": "partially_verified",
+    "last_updated": null,
+    "timezone": "Asia/Kolkata",
+    "language": "en",
+    "description": "Official postgraduate law admission notifications, examination notices, information bulletins, merit lists, counselling updates, vacant-seat notices and revised admission schedules for India."
+  },
+  "supported_courses": [
+    "LLM",
+    "LLM_SPECIALISATION",
+    "POSTGRADUATE_DIPLOMA_LAW",
+    "OTHER"
+  ],
+  "notification_types": [
+    "INFORMATION_BULLETIN",
+    "OFFICIAL_NOTIFICATION",
+    "PUBLIC_NOTICE",
+    "APPLICATION_NOTICE",
+    "ELIGIBILITY_NOTICE",
+    "EXAMINATION_SCHEDULE",
+    "ADMIT_CARD_NOTICE",
+    "ANSWER_KEY_NOTICE",
+    "RESULT_NOTICE",
+    "RANK_LIST_NOTICE",
+    "MERIT_LIST_NOTICE",
+    "COUNSELLING_NOTICE",
+    "REGISTRATION_NOTICE",
+    "DOCUMENT_VERIFICATION_NOTICE",
+    "SEAT_ALLOTMENT_NOTICE",
+    "VACANT_SEAT_NOTICE",
+    "FEE_NOTICE",
+    "RESERVATION_NOTICE",
+    "CORRIGENDUM",
+    "REVISED_SCHEDULE",
+    "ADMISSION_EXTENSION",
+    "WITHDRAWAL_NOTICE",
+    "ADVISORY",
+    "OTHER"
+  ],
+  "notification_statuses": [
+    "published",
+    "revised",
+    "superseded",
+    "withdrawn",
+    "cancelled",
+    "under_verification",
+    "archived"
+  ],
+  "authorities": [
+    {
+      "authority_id": "CNLU_CONSORTIUM",
+      "name": "Consortium of National Law Universities",
+      "responsibility": [
+        "CLAT examination notifications",
+        "CLAT PG information bulletins",
+        "Participating NLU admission information",
+        "Centralised counselling notices"
+      ],
+      "official_portal": "https://consortiumofnlus.ac.in"
+    },
+    {
+      "authority_id": "NLU_DELHI",
+      "name": "National Law University Delhi",
+      "responsibility": [
+        "AILET PG examination notices",
+        "LLM admission notifications",
+        "Merit lists",
+        "Admission and counselling notices"
+      ],
+      "official_portal": "https://nationallawuniversitydelhi.in"
+    },
+    {
+      "authority_id": "NTA",
+      "name": "National Testing Agency",
+      "responsibility": [
+        "CUET PG information bulletins",
+        "Application notices",
+        "Examination notices",
+        "Answer keys and results"
+      ],
+      "official_portal": "https://nta.ac.in"
+    },
+    {
+      "authority_id": "COTTON_UNIVERSITY",
+      "name": "Cotton University",
+      "responsibility": [
+        "LLM admission notifications",
+        "Postgraduate admission instructions",
+        "Programme-specific admission information"
+      ],
+      "official_portal": "https://cottonuniversity.ac.in"
+    },
+    {
+      "authority_id": "AUD",
+      "name": "Dr. B.R. Ambedkar University Delhi",
+      "responsibility": [
+        "LLM admission notices",
+        "Application reopening notices",
+        "Programme-specific admission updates"
+      ],
+      "official_portal": "https://aud.delhi.gov.in"
+    },
+    {
+      "authority_id": "NLUJAA",
+      "name": "National Law University and Judicial Academy, Assam",
+      "responsibility": [
+        "Postgraduate law admission notices",
+        "Vacant-seat admission lists",
+        "Document verification notices"
+      ],
+      "official_portal": "https://nluassam.ac.in"
+    },
+    {
+      "authority_id": "UNIVERSITY_AUTHORITIES",
+      "name": "University and Institutional Admission Authorities",
+      "responsibility": [
+        "University-specific postgraduate law admissions",
+        "Merit lists",
+        "Counselling and reporting notices"
+      ],
+      "official_portal": null
+    },
+    {
+      "authority_id": "BCI",
+      "name": "Bar Council of India",
+      "responsibility": [
+        "Legal education regulatory notices",
+        "Recognised legal education information"
+      ],
+      "official_portal": "https://www.barcouncilofindia.org"
+    },
+    {
+      "authority_id": "UGC",
+      "name": "University Grants Commission",
+      "responsibility": [
+        "Higher education regulatory notices",
+        "University recognition information"
+      ],
+      "official_portal": "https://www.ugc.gov.in"
+    }
+  ],
+  "official_portals": [
+    {
+      "portal_id": "PORTAL-CLAT",
+      "authority": "CNLU_CONSORTIUM",
+      "name": "CLAT Consortium",
+      "url": "https://consortiumofnlus.ac.in",
+      "portal_type": "examination_and_admission"
+    },
+    {
+      "portal_id": "PORTAL-AILET",
+      "authority": "NLU_DELHI",
+      "name": "AILET Admission Portal",
+      "url": "https://nationallawuniversitydelhi.in",
+      "portal_type": "examination_and_admission"
+    },
+    {
+      "portal_id": "PORTAL-NTA",
+      "authority": "NTA",
+      "name": "National Testing Agency",
+      "url": "https://nta.ac.in",
+      "portal_type": "examination"
+    },
+    {
+      "portal_id": "PORTAL-CUET-PG",
+      "authority": "NTA",
+      "name": "CUET PG",
+      "url": "https://exams.nta.nic.in/cuet-pg/",
+      "portal_type": "examination"
+    },
+    {
+      "portal_id": "PORTAL-COTTON",
+      "authority": "COTTON_UNIVERSITY",
+      "name": "Cotton University",
+      "url": "https://admissions.cottonuniversity.ac.in",
+      "portal_type": "institutional_admission"
+    },
+    {
+      "portal_id": "PORTAL-AUD",
+      "authority": "AUD",
+      "name": "Dr. B.R. Ambedkar University Delhi",
+      "url": "https://aud.delhi.gov.in",
+      "portal_type": "institutional_admission"
+    },
+    {
+      "portal_id": "PORTAL-NLUJAA",
+      "authority": "NLUJAA",
+      "name": "National Law University and Judicial Academy, Assam",
+      "url": "https://nluassam.ac.in",
+      "portal_type": "institutional_admission"
+    }
+  ],
+  "notifications": [
+    {
+      "notification_id": "LAW-PG-2026-NTA-CUETPG-001",
+      "academic_year": "2026-27",
+      "title": "Public Notice: Inviting Online Application Forms for CUET PG 2026",
+      "notification_type": "APPLICATION_NOTICE",
+      "authority": "NTA",
+      "examination": "CUET_PG",
+      "course": "LLM",
+      "publication_date": "2025-12-14",
+      "effective_date": "2025-12-14",
+      "last_date": "2026-01-14",
+      "status": "published",
+      "official_url": "https://www.nta.ac.in/Download/Notice/Notice_20251214103313.pdf",
+      "document_url": "https://www.nta.ac.in/Download/Notice/Notice_20251214103313.pdf",
+      "document_format": "PDF",
+      "summary": "NTA invited online applications for CUET PG 2026 for admission to postgraduate programmes at participating universities and institutions. The notice provided the application schedule, examination fee deadline, correction window and examination month.",
+      "key_dates": [
+        {
+          "event": "APPLICATION_START",
+          "start_date": "2025-12-14",
+          "end_date": null
+        },
+        {
+          "event": "APPLICATION_DEADLINE",
+          "start_date": null,
+          "end_date": "2026-01-14"
+        },
+        {
+          "event": "FEE_PAYMENT_DEADLINE",
+          "start_date": null,
+          "end_date": "2026-01-14"
+        },
+        {
+          "event": "APPLICATION_CORRECTION",
+          "start_date": "2026-01-18",
+          "end_date": "2026-01-20"
+        }
+      ],
+      "affected_fields": [
+        "application_schedule",
+        "fee_deadline",
+        "correction_window",
+        "examination_calendar"
+      ],
+      "verification_status": "verified",
+      "notes": [
+        "The notice covers the CUET PG examination application process.",
+        "Participating universities administer their own programme admission and counselling processes.",
+        "The CUET PG examination schedule must not be treated as a central LLM seat-allocation schedule."
+      ]
+    },
+    {
+      "notification_id": "LAW-PG-2026-COTTON-001",
+      "academic_year": "2026-27",
+      "title": "Notification: Admission into Postgraduate Programmes 2026",
+      "notification_type": "APPLICATION_NOTICE",
+      "authority": "COTTON_UNIVERSITY",
+      "course": "LLM",
+      "institution_id": "COTTON_UNIVERSITY",
+      "institution_name": "Cotton University",
+      "state": "Assam",
+      "publication_date": "2026-06-09",
+      "effective_date": "2026-06-09",
+      "last_date": null,
+      "status": "published",
+      "official_url": "https://admissions.cottonuniversity.ac.in/pdf/PG26/PG%20Admission%202026_notice.pdf",
+      "document_url": "https://admissions.cottonuniversity.ac.in/pdf/PG26/PG%20Admission%202026_notice.pdf",
+      "document_format": "PDF",
+      "summary": "Cotton University invited applications for its 2026 postgraduate programmes, including the Master of Law programme. The notification specified the available LLM intake, application mode and admission fee.",
+      "programme_details": {
+        "programme": "Master of Law",
+        "course": "LLM",
+        "seat_count": 20,
+        "fee_type": "Self-Financing"
+      },
+      "application_details": {
+        "mode": "ONLINE",
+        "application_portal": "https://admissions.cottonuniversity.ac.in",
+        "application_fee_inr": 1200
+      },
+      "affected_fields": [
+        "programme_availability",
+        "seat_intake",
+        "application_process",
+        "application_fee"
+      ],
+      "verification_status": "verified",
+      "notes": [
+        "The notification identifies 20 LLM seats.",
+        "The published application fee is INR 1,200.",
+        "The application deadline must be taken from the detailed admission instructions and any subsequent official notice.",
+        "Do not treat the general postgraduate eligibility provision as a substitute for the LLM-specific requirements."
+      ]
+    },
+    {
+      "notification_id": "LAW-PG-2026-COTTON-002",
+      "academic_year": "2026-27",
+      "title": "General Information and Instructions for Admission into Postgraduate Programmes 2026",
+      "notification_type": "INFORMATION_BULLETIN",
+      "authority": "COTTON_UNIVERSITY",
+      "course": "LLM",
+      "institution_id": "COTTON_UNIVERSITY",
+      "institution_name": "Cotton University",
+      "state": "Assam",
+      "publication_date": "2026-06-09",
+      "effective_date": "2026-06-09",
+      "last_date": "2026-06-22",
+      "status": "published",
+      "official_url": "https://admissions.cottonuniversity.ac.in/pdf/PG26/PG%20admission%202026_Gen%20Info%20and%20guideline.pdf",
+      "document_url": "https://admissions.cottonuniversity.ac.in/pdf/PG26/PG%20admission%202026_Gen%20Info%20and%20guideline.pdf",
+      "document_format": "PDF",
+      "summary": "Cotton University published general postgraduate admission instructions. The document identifies an LLB degree as the minimum qualification for its LLM programme and provides the application registration and submission schedule.",
+      "key_dates": [
+        {
+          "event": "APPLICATION_START",
+          "start_date": "2026-06-12",
+          "end_date": null
+        },
+        {
+          "event": "APPLICATION_DEADLINE",
+          "start_date": null,
+          "end_date": "2026-06-22"
+        }
+      ],
+      "eligibility_summary": {
+        "course": "LLM",
+        "minimum_qualification": "LLB degree",
+        "source_verification_required": true
+      },
+      "affected_fields": [
+        "eligibility",
+        "application_schedule",
+        "admission_instructions"
+      ],
+      "verification_status": "verified",
+      "notes": [
+        "The registration process was scheduled to remain open until June 21, 2026, at 11 PM.",
+        "Completed application forms were required by June 22, 2026, at 11 PM.",
+        "The notice states that the study-gap restriction does not apply to the LLM programme."
+      ]
+    },
+    {
+      "notification_id": "LAW-PG-2026-AUD-001",
+      "academic_year": "2026-27",
+      "title": "Notice: Admission to LL.M. Programme 2026-27",
+      "notification_type": "APPLICATION_NOTICE",
+      "authority": "AUD",
+      "course": "LLM",
+      "institution_id": "AUD",
+      "institution_name": "Dr. B.R. Ambedkar University Delhi",
+      "state": "Delhi",
+      "publication_date": "2026-10-15",
+      "effective_date": "2026-10-16",
+      "last_date": "2026-10-25",
+      "status": "published",
+      "official_url": "https://aud.delhi.gov.in/sites/default/files/admissions/2026/PG/llm_admission.pdf",
+      "document_url": "https://aud.delhi.gov.in/sites/default/files/admissions/2026/PG/llm_admission.pdf",
+      "document_format": "PDF",
+      "summary": "Dr. B.R. Ambedkar University Delhi announced admission to its one-year LLM programme for academic year 2026-27. Admission was based on CUET or qualifying examination scores, with CUET candidates given priority.",
+      "key_dates": [
+        {
+          "event": "APPLICATION_START",
+          "start_date": "2026-10-16",
+          "end_date": null
+        },
+        {
+          "event": "APPLICATION_DEADLINE",
+          "start_date": null,
+          "end_date": "2026-10-25"
+        }
+      ],
+      "affected_fields": [
+        "programme_admission",
+        "application_schedule",
+        "selection_method"
+      ],
+      "verification_status": "verified",
+      "notes": [
+        "The programme duration is one year.",
+        "The notice refers candidates to the university admission brochure for detailed eligibility and seat information."
+      ]
+    },
+    {
+      "notification_id": "LAW-PG-2026-AUD-002",
+      "academic_year": "2026-27",
+      "title": "Notice: Second Round of Applications for Admission to LL.M.",
+      "notification_type": "ADMISSION_EXTENSION",
+      "authority": "AUD",
+      "course": "LLM",
+      "institution_id": "AUD",
+      "institution_name": "Dr. B.R. Ambedkar University Delhi",
+      "state": "Delhi",
+      "publication_date": "2026-10-27",
+      "effective_date": "2026-10-27",
+      "last_date": "2026-11-08",
+      "status": "published",
+      "official_url": "https://aud.delhi.gov.in/sites/default/files/admissions/2026/PG/llm_admission2.pdf",
+      "document_url": "https://aud.delhi.gov.in/sites/default/files/admissions/2026/PG/llm_admission2.pdf",
+      "document_format": "PDF",
+      "summary": "Dr. B.R. Ambedkar University Delhi reopened applications for its one-year LLM programme for the 2026-27 academic year. The notice provided a second application window and retained the stated CUET or qualifying-examination selection basis, with priority for CUET candidates.",
+      "key_dates": [
+        {
+          "event": "APPLICATION_START",
+          "start_date": "2026-10-27",
+          "end_date": null
+        },
+        {
+          "event": "APPLICATION_DEADLINE",
+          "start_date": null,
+          "end_date": "2026-11-08"
+        }
+      ],
+      "affected_fields": [
+        "application_schedule",
+        "application_extension",
+        "selection_method"
+      ],
+      "verification_status": "verified",
+      "notes": [
+        "This is a separate second-round application notice.",
+        "It should not overwrite the original October application notice.",
+        "The university's subsequent admission notices should be checked before treating the process as closed."
+      ]
+    },
+    {
+      "notification_id": "LAW-PG-2026-NLUJAA-001",
+      "academic_year": "2026-27",
+      "title": "List of Candidates Selected for Admission to the P.G. Course Against Vacant Seats",
+      "notification_type": "VACANT_SEAT_NOTICE",
+      "authority": "NLUJAA",
+      "course": "LLM",
+      "institution_id": "NLUJAA",
+      "institution_name": "National Law University and Judicial Academy, Assam",
+      "state": "Assam",
+      "publication_date": "2026-07-31",
+      "effective_date": "2026-07-31",
+      "last_date": null,
+      "status": "published",
+      "official_url": "https://nluassam.ac.in/archive-n-2026.php",
+      "document_url": "https://nluassam.ac.in/archive-n-2026.php",
+      "document_format": "HTML",
+      "summary": "NLU Assam published a list of candidates selected for admission to the postgraduate course against vacant seats.",
+      "affected_fields": [
+        "vacant_seat_admission",
+        "selection_list",
+        "institutional_admission"
+      ],
+      "verification_status": "partially_verified",
+      "notes": [
+        "The archive identifies the postgraduate vacant-seat selection notice.",
+        "The linked original notice should be retained as the final document reference.",
+        "Do not infer the number of vacant seats from the publication of a selection list."
+      ]
+    },
+    {
+      "notification_id": "LAW-PG-2026-NLUJAA-002",
+      "academic_year": "2026-27",
+      "title": "List of Candidates Selected for Admission to the P.G. Course Against Vacant Seats",
+      "notification_type": "VACANT_SEAT_NOTICE",
+      "authority": "NLUJAA",
+      "course": "LLM",
+      "institution_id": "NLUJAA",
+      "institution_name": "National Law University and Judicial Academy, Assam",
+      "state": "Assam",
+      "publication_date": "2026-08-05",
+      "effective_date": "2026-08-06",
+      "last_date": null,
+      "status": "published",
+      "official_url": "https://nluassam.ac.in/archive-n-2026.php",
+      "document_url": "https://nluassam.ac.in/archive-n-2026.php",
+      "document_format": "HTML",
+      "summary": "NLU Assam published a further postgraduate vacant-seat selection update in August 2026.",
+      "affected_fields": [
+        "vacant_seat_admission",
+        "selection_list",
+        "institutional_admission"
+      ],
+      "verification_status": "partially_verified",
+      "notes": [
+        "The archive identifies the postgraduate selection update.",
+        "The original linked notice and any programme-specific instructions should be retained.",
+        "Do not assume this notice represents a new counselling round unless the underlying document confirms it."
+      ]
+    },
+    {
+      "notification_id": "LAW-PG-2026-NLUJAA-003",
+      "academic_year": "2026-27",
+      "title": "List of Candidates Selected for Admission to the U.G. and P.G. Course Against Vacant Seats",
+      "notification_type": "VACANT_SEAT_NOTICE",
+      "authority": "NLUJAA",
+      "course": "LLM",
+      "institution_id": "NLUJAA",
+      "institution_name": "National Law University and Judicial Academy, Assam",
+      "state": "Assam",
+      "publication_date": "2026-09-22",
+      "effective_date": "2026-09-24",
+      "last_date": null,
+      "status": "published",
+      "official_url": "https://nluassam.ac.in/archive-n-2026.php",
+      "document_url": "https://nluassam.ac.in/archive-n-2026.php",
+      "document_format": "HTML",
+      "summary": "NLU Assam published a combined undergraduate and postgraduate vacant-seat admission selection update.",
+      "affected_fields": [
+        "vacant_seat_admission",
+        "selection_list",
+        "institutional_admission"
+      ],
+      "verification_status": "partially_verified",
+      "notes": [
+        "The archive identifies a combined UG and PG selection notice.",
+        "The PG-specific selection details must be checked in the original linked document."
+      ]
+    },
+    {
+      "notification_id": "LAW-PG-2026-NLUJAA-004",
+      "academic_year": "2026-27",
+      "title": "List of Candidates Selected for Admission to the P.G. Course Against Vacant Seats",
+      "notification_type": "VACANT_SEAT_NOTICE",
+      "authority": "NLUJAA",
+      "course": "LLM",
+      "institution_id": "NLUJAA",
+      "institution_name": "National Law University and Judicial Academy, Assam",
+      "state": "Assam",
+      "publication_date": "2026-09-28",
+      "effective_date": "2026-09-29",
+      "last_date": null,
+      "status": "published",
+      "official_url": "https://nluassam.ac.in/archive-n-2026.php",
+      "document_url": "https://nluassam.ac.in/archive-n-2026.php",
+      "document_format": "HTML",
+      "summary": "NLU Assam published another postgraduate vacant-seat admission selection notice in September 2026.",
+      "affected_fields": [
+        "vacant_seat_admission",
+        "selection_list",
+        "institutional_admission"
+      ],
+      "verification_status": "partially_verified",
+      "notes": [
+        "The archive identifies the PG selection update.",
+        "The original notice should be retrieved and preserved before extracting candidate-level or seat-level details."
+      ]
+    }
+  ],
+  "academic_cycle_exclusions": [
+    {
+      "notification_id": "LAW-PG-2027-CLAT-001",
+      "title": "CLAT 2027 PG Instructions",
+      "authority": "CNLU_CONSORTIUM",
+      "examination": "CLAT_PG",
+      "academic_year": "2027-28",
+      "official_url": "https://consortiumofnlus.ac.in/clat-2027/pg-instructions.html",
+      "reason": "The CLAT 2027 examination is associated with the subsequent 2027-28 admission cycle and must not be presented as a 2026-27 admission notification.",
+      "verification_status": "verified"
+    }
+  ],
+  "notification_record_schema": {
+    "required_fields": [
+      "notification_id",
+      "academic_year",
+      "title",
+      "notification_type",
+      "authority",
+      "publication_date",
+      "official_url",
+      "verification_status"
+    ],
+    "fields": {
+      "notification_id": null,
+      "academic_year": "2026-27",
+      "title": null,
+      "notification_type": "OFFICIAL_NOTIFICATION",
+      "authority": null,
+      "examination": null,
+      "counselling": null,
+      "course": null,
+      "institution_id": null,
+      "institution_name": null,
+      "state": null,
+      "publication_date": null,
+      "effective_date": null,
+      "last_date": null,
+      "status": "under_verification",
+      "official_url": null,
+      "document_url": null,
+      "document_format": null,
+      "document_language": "en",
+      "document_checksum": {
+        "algorithm": "SHA-256",
+        "value": null
+      },
+      "supersedes_notification_id": null,
+      "superseded_by_notification_id": null,
+      "revision_number": 1,
+      "summary": null,
+      "affected_fields": [],
+      "verification_status": "pending",
+      "verified_at": null,
+      "verified_by": null,
+      "notes": []
+    }
+  },
+  "notification_management": {
+    "official_source_required": true,
+    "original_document_required": true,
+    "document_checksum_required": true,
+    "publication_date_required": true,
+    "authority_verification_required": true,
+    "revision_tracking_enabled": true,
+    "corrigendum_tracking_enabled": true,
+    "superseded_notice_preservation_enabled": true,
+    "duplicate_detection_enabled": true,
+    "source_url_validation_required": true,
+    "academic_year_mapping_required": true,
+    "notification_statuses_must_be_preserved": true,
+    "unverified_notifications_publishable": false,
+    "rules": [
+      "Only notices issued by the responsible examination, university, counselling or regulatory authority may be classified as official.",
+      "Preserve the original notice and its source URL.",
+      "Record corrigenda and revised schedules as separate linked records.",
+      "Do not silently overwrite an earlier notification.",
+      "Keep examination authority notices separate from university admission notices.",
+      "NTA CUET PG examination notices must not be treated as university counselling notifications.",
+      "Maintain separate records for CLAT PG and AILET PG.",
+      "University-specific LLM notices must identify the institution and academic year.",
+      "Preserve original publication dates and effective dates separately.",
+      "Do not infer seat availability from a vacant-seat selection notice.",
+      "Do not place subsequent academic-cycle notices in the current academic-year dataset.",
+      "Do not publish candidate personal information from merit or selection lists unnecessarily."
+    ]
+  },
+  "data_quality": {
+    "verification_status": "partially_verified",
+    "last_verified_at": null,
+    "official_source_required": true,
+    "original_document_required": true,
+    "document_integrity_check_required": true,
+    "authority_identity_check_required": true,
+    "academic_year_mapping_check_required": true,
+    "notification_revision_check_required": true,
+    "duplicate_notification_check_required": true,
+    "unverified_records_publishable": false,
+    "review_notes": [
+      "NTA, Cotton University and Dr. B.R. Ambedkar University Delhi records are based on identifiable official notices.",
+      "NLU Assam archive entries require retrieval and verification of the original linked documents.",
+      "CLAT 2027 is classified under the subsequent academic cycle.",
+      "AILET 2026 and its admission notices must remain distinct from AILET 2027.",
+      "The official notice archive should be checked for additional corrigenda, revised schedules and admission updates.",
+      "Do not treat an indexed search result as a substitute for preserving the original official document.",
+      "Document checksums must be calculated from the actual downloaded files."
+    ]
+  },
+  "sources": [
+    {
+      "source_id": "SRC-NTA-CUETPG-2026",
+      "authority": "NTA",
+      "title": "CUET PG 2026 Application Public Notice",
+      "url": "https://www.nta.ac.in/Download/Notice/Notice_20251214103313.pdf",
+      "publication_date": "2025-12-14"
+    },
+    {
+      "source_id": "SRC-COTTON-PG-2026",
+      "authority": "COTTON_UNIVERSITY",
+      "title": "Cotton University PG Admission Notification 2026",
+      "url": "https://admissions.cottonuniversity.ac.in/pdf/PG26/PG%20Admission%202026_notice.pdf",
+      "publication_date": "2026-06-09"
+    },
+    {
+      "source_id": "SRC-COTTON-GUIDELINES-2026",
+      "authority": "COTTON_UNIVERSITY",
+      "title": "Cotton University PG Admission General Information and Guidelines 2026",
+      "url": "https://admissions.cottonuniversity.ac.in/pdf/PG26/PG%20admission%202026_Gen%20Info%20and%20guideline.pdf",
+      "publication_date": "2026-06-09"
+    },
+    {
+      "source_id": "SRC-AUD-LLM-2026",
+      "authority": "AUD",
+      "title": "AUD LLM Admission Notice 2026-27",
+      "url": "https://aud.delhi.gov.in/sites/default/files/admissions/2026/PG/llm_admission.pdf",
+      "publication_date": "2026-10-15"
+    },
+    {
+      "source_id": "SRC-AUD-LLM-SECOND-ROUND-2026",
+      "authority": "AUD",
+      "title": "AUD Second Round LLM Admission Notice 2026-27",
+      "url": "https://aud.delhi.gov.in/sites/default/files/admissions/2026/PG/llm_admission2.pdf",
+      "publication_date": "2026-10-27"
+    },
+    {
+      "source_id": "SRC-NLUJAA-ARCHIVE-2026",
+      "authority": "NLUJAA",
+      "title": "NLU Assam Official Notification Archive 2026",
+      "url": "https://nluassam.ac.in/archive-n-2026.php",
+      "publication_date": null
+    },
+    {
+      "source_id": "SRC-CLAT-2027",
+      "authority": "CNLU_CONSORTIUM",
+      "title": "CLAT 2027 PG Instructions",
+      "url": "https://consortiumofnlus.ac.in/clat-2027/pg-instructions.html",
+      "publication_date": null
+    }
+  ],
+  "integrity": {
+    "checksum_algorithm": "SHA-256",
+    "checksum": null,
+    "revision": 1,
+    "previous_revision": null
+  }
+}

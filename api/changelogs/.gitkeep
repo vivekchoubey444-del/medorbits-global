@@ -1,1 +1,87 @@
-This directory stores API changelog records, version histories, release notes, and API change documentation.
+# This directory contains structured API changelog records documenting changes
+# across MedOrbits Global API services, endpoints, contracts, schemas,
+# integrations, authentication, security, and infrastructure.
+#
+# CHANGELOG CATEGORIES
+#
+# - Added: New API endpoints, resources, capabilities and integrations.
+# - Changed: Modifications to existing API behavior and contracts.
+# - Deprecated: Features and endpoints scheduled for removal.
+# - Removed: Retired endpoints, fields, parameters and functionality.
+# - Fixed: API defects, validation issues and compatibility corrections.
+# - Security: Authentication, authorization and security improvements.
+# - Performance: Query optimization, caching and response improvements.
+# - Database: API-related database and data contract changes.
+# - Documentation: OpenAPI specifications and developer documentation.
+#
+# RELEASE MANAGEMENT
+#
+# - Maintain chronological API release records.
+# - Use semantic versioning where applicable.
+# - Record release dates and version identifiers.
+# - Identify affected endpoints and API consumers.
+# - Document backward-compatible and breaking changes.
+# - Provide migration instructions for incompatible changes.
+# - Record deprecated endpoint replacement information.
+# - Maintain traceability between API releases and schema versions.
+#
+# API CONTRACT GOVERNANCE
+#
+# - Document request and response contract changes.
+# - Record JSON Schema modifications.
+# - Track OpenAPI specification updates.
+# - Document parameter and serialization changes.
+# - Record authentication and authorization changes.
+# - Identify affected integrations and dependent services.
+# - Require compatibility review for breaking changes.
+#
+# SECURITY AND COMPLIANCE
+#
+# - Never store production credentials or access tokens.
+# - Never include confidential personal information.
+# - Exclude private documents and production database records.
+# - Sanitize diagnostic information and error examples.
+# - Document security fixes without exposing exploitable details.
+#
+# AUTOMATION AND CI/CD
+#
+# - Validate changelog file syntax.
+# - Verify release version consistency.
+# - Detect duplicate release identifiers.
+# - Check referenced schema and API versions.
+# - Verify changelog completeness before release.
+# - Associate changes with approved pull requests.
+# - Generate release notes from approved change records.
+# - Preserve historical changelog entries.
+#
+# DOCUMENTATION STANDARDS
+#
+# - Use UTF-8 encoding.
+# - Use consistent date formatting (YYYY-MM-DD).
+# - Use lowercase-kebab-case filenames.
+# - Keep release records organized chronologically.
+# - Include clear descriptions and migration guidance.
+#
+# SUGGESTED STRUCTURE
+#
+# /api/changelogs/
+# ├── .gitkeep
+# ├── README.md
+# ├── CHANGELOG.md
+# ├── api-v1.0.0.md
+# ├── api-v1.1.0.md
+# ├── api-v2.0.0.md
+# ├── security/
+# ├── breaking-changes/
+# ├── deprecations/
+# ├── migrations/
+# └── releases/
+#
+# GOVERNANCE
+#
+# Owner: Backend Engineering
+# Review: Required for API contract and release changes
+# Versioning: Semantic Versioning
+# Release Approval: Required
+# Historical Records: Preserve
+# Production Secrets: Prohibited

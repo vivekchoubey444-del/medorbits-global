@@ -1,0 +1,120 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "evidenceType": "test-coverage-summary",
+  "schemaVersion": "1.0.0",
+  "project": {
+    "name": "MedOrbits Global",
+    "version": "3.2.3",
+    "repository": "https://github.com/vivekchoubey444-del/medorbits-global"
+  },
+  "build": {
+    "id": "BUILD-ID",
+    "commit": null,
+    "branch": null,
+    "runId": null,
+    "runUrl": null,
+    "createdAt": null,
+    "environment": null
+  },
+  "coverage": {
+    "status": "NOT_VERIFIED",
+    "tool": "Vitest",
+    "reportFormat": "coverage-summary.json",
+    "reportPath": "coverage/coverage-summary.json",
+    "thresholds": {
+      "statements": null,
+      "branches": null,
+      "functions": null,
+      "lines": null
+    },
+    "totals": {
+      "lines": {
+        "total": null,
+        "covered": null,
+        "skipped": null,
+        "pct": null
+      },
+      "statements": {
+        "total": null,
+        "covered": null,
+        "skipped": null,
+        "pct": null
+      },
+      "functions": {
+        "total": null,
+        "covered": null,
+        "skipped": null,
+        "pct": null
+      },
+      "branches": {
+        "total": null,
+        "covered": null,
+        "skipped": null,
+        "pct": null
+      }
+    },
+    "files": {
+      "included": null,
+      "covered": null,
+      "uncovered": null,
+      "excluded": null
+    }
+  },
+  "testExecution": {
+    "command": "npm run test:coverage",
+    "exitCode": null,
+    "status": "NOT_RUN",
+    "startedAt": null,
+    "completedAt": null,
+    "durationSeconds": null,
+    "testSuites": {
+      "total": null,
+      "passed": null,
+      "failed": null,
+      "skipped": null
+    },
+    "tests": {
+      "total": null,
+      "passed": null,
+      "failed": null,
+      "skipped": null,
+      "todo": null
+    }
+  },
+  "qualityGate": {
+    "status": "NOT_EVALUATED",
+    "thresholdsConfigured": false,
+    "thresholdsPassed": null,
+    "failedCriteria": [],
+    "notes": []
+  },
+  "artifacts": {
+    "summaryFile": "coverage/coverage-summary.json",
+    "htmlReport": null,
+    "lcovReport": null,
+    "rawCoverageData": null,
+    "sha256": null
+  },
+  "provenance": {
+    "nodeVersion": null,
+    "npmVersion": null,
+    "operatingSystem": null,
+    "workflow": null,
+    "workflowRunAttempt": null,
+    "lockfile": "package-lock.json",
+    "lockfileSha256": null
+  },
+  "verification": {
+    "verified": false,
+    "verifiedBy": null,
+    "verifiedAt": null,
+    "verificationMethod": null,
+    "evidenceReferences": [],
+    "limitations": [
+      "This file is a template until populated from an actual test run.",
+      "Coverage percentages must be sourced from the generated coverage report.",
+      "A passing coverage percentage does not establish that tests are comprehensive or correct.",
+      "Coverage thresholds are not assumed to be configured."
+    ]
+  }
+}

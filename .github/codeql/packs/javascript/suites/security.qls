@@ -1,51 +1,81 @@
 # =============================================================================
 # MEDORBITS GLOBAL | JAVASCRIPT SECURITY QUERY SUITE
-# File: /.github/codeql/packs/javascript/suites/security.qls
-# Version: 2.0.0
+# File: .github/codeql/packs/javascript/suites/security.qls
+# Version: 3.0.0
+# Policy: MO-CODEQL-JAVASCRIPT-SECURITY-001
 #
-# Purpose:
-#   Run comprehensive JavaScript and TypeScript security analysis.
+# PURPOSE
+#   Comprehensive JavaScript and TypeScript security analysis.
 #
-# Coverage:
+# COVERAGE
 #   - GitHub-maintained security-extended queries
-#   - Injection and unsafe data flows
-#   - Authentication and authorization weaknesses
-#   - Sensitive information exposure
-#   - Server-side application security
-#   - Browser and DOM security
-#   - MedOrbits custom security queries
+#   - Default CodeQL security queries
+#   - Additional security queries
+#   - MedOrbits custom JavaScript security queries
 #
-# Languages:
+# LANGUAGES
 #   - JavaScript
-#   - TypeScript (through the JavaScript extractor)
+#   - TypeScript (through the JavaScript CodeQL extractor)
 #
-# Usage:
+# QUERY PACKS
+#   - codeql/javascript-queries
+#   - medorbits/javascript-security
+#
+# USAGE
 #   codeql database analyze <database-path> \
 #     .github/codeql/packs/javascript/suites/security.qls \
 #     --format=sarif-latest \
 #     --output=codeql-javascript-security.sarif
+#
+# VALIDATION
+#   codeql resolve queries \
+#     .github/codeql/packs/javascript/suites/security.qls
+#
+# STATUS
+#   NOT_VERIFIED
 # =============================================================================
 
-# Suite description.
-- description: "MedOrbits Global JavaScript and TypeScript Security Analysis"
+# -----------------------------------------------------------------------------
+# 1. SUITE DESCRIPTION
+# -----------------------------------------------------------------------------
+
+- description: "MedOrbits Global JavaScript and TypeScript Comprehensive Security Analysis"
 
 # -----------------------------------------------------------------------------
-# 1. GITHUB-MAINTAINED SECURITY-EXTENDED QUERIES
+# 2. GITHUB-MAINTAINED SECURITY-EXTENDED QUERIES
 #
-# Includes the standard CodeQL security suite and additional security
-# queries maintained by GitHub.
+# Includes the standard security query suite and additional security queries
+# maintained by GitHub.
+#
+# security-extended includes the default security queries plus additional
+# queries with lower precision and severity thresholds.
+#
+# Source pack:
+#   codeql/javascript-queries
+#
 # -----------------------------------------------------------------------------
 
 - import: codeql-suites/javascript-security-extended.qls
   from: codeql/javascript-queries
 
 # -----------------------------------------------------------------------------
-# 2. MEDORBITS CUSTOM JAVASCRIPT SECURITY QUERIES
+# 3. MEDORBITS CUSTOM SECURITY QUERIES
 #
-# Resolve the custom query pack by its qlpack.yml name:
-# medorbits/javascript-security
+# Resolve the custom query pack by its declared qlpack.yml name:
 #
-# The queries directory is relative to that pack's root.
+#   medorbits/javascript-security
+#
+# Query directory:
+#   queries/
+#
+# Version compatibility:
+#   ^2.0.0
+#
+# The queries directory is relative to the root of the referenced pack.
+# All queries in this directory are selected.
+#
+# Custom queries must contain valid CodeQL query metadata and compile
+# against the compatible JavaScript CodeQL libraries.
 # -----------------------------------------------------------------------------
 
 - queries: queries

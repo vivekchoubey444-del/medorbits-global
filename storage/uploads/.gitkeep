@@ -1,0 +1,85 @@
+# =============================================================================
+# MEDORBITS GLOBAL
+# STORAGE GOVERNANCE MARKER
+# File: storage/uploads/.gitkeep
+# Version: 2.0.0
+# Policy: MO-UPLOAD-STORAGE-002
+# Classification: INTERNAL
+# Status: GOVERNED
+#
+# PURPOSE
+#   Preserve the upload storage directory in version control and document
+#   the security and operational requirements governing uploaded files.
+#
+# DIRECTORY CONTRACT
+#   uploads/
+#     temporary/   Short-lived incoming uploads.
+#     quarantine/  Files awaiting security review or rejected by scanning.
+#     documents/   Validated application-managed documents.
+#
+# UPLOAD LIFECYCLE
+#   1. Authenticate the requesting user.
+#   2. Authorize the requested upload operation.
+#   3. Validate request size and upload limits.
+#   4. Validate extension, MIME type and file signature.
+#   5. Generate an opaque server-side filename.
+#   6. Store the file in temporary storage.
+#   7. Calculate a SHA-256 checksum.
+#   8. Perform malware scanning where available.
+#   9. Quarantine suspicious or rejected files.
+#  10. Promote approved files into managed document storage.
+#  11. Persist document metadata and audit events.
+#
+# SECURITY REQUIREMENTS
+#   - Never trust client-supplied filenames or MIME types.
+#   - Prevent path traversal and arbitrary filesystem writes.
+#   - Never execute uploaded content.
+#   - Never expose physical storage paths to clients.
+#   - Keep private uploads outside public web roots.
+#   - Require authorization for every download and preview.
+#   - Apply least-privilege filesystem permissions.
+#   - Use TLS for upload and download transport.
+#   - Encrypt sensitive documents at rest where supported.
+#   - Do not commit uploaded personal documents to Git.
+#
+# PRIVACY AND ACCESS CONTROL
+#   - Enforce tenant and resource ownership boundaries.
+#   - Restrict access to authorized application workflows.
+#   - Record upload, access, replacement and deletion events.
+#   - Avoid logging document contents, credentials or sensitive metadata.
+#   - Apply approved retention and deletion policies.
+#
+# STORAGE INTEGRITY
+#   - Use collision-resistant opaque storage identifiers.
+#   - Verify checksums when integrity verification is required.
+#   - Use atomic promotion between storage lifecycle states.
+#   - Prevent overwriting existing files without an authorized operation.
+#   - Handle interrupted uploads and incomplete temporary files.
+#
+# OPERATIONAL GOVERNANCE
+#   - Enforce configurable file-size and file-type limits.
+#   - Monitor storage capacity and upload failures.
+#   - Clean expired temporary files safely.
+#   - Retain quarantine records for security investigation.
+#   - Back up approved documents according to retention policy.
+#   - Test restoration and disaster-recovery procedures.
+#
+# CONFIGURATION
+#   Storage paths, limits, encryption settings, scanning services,
+#   retention periods and access policies must be configured outside
+#   this marker using validated application configuration.
+#
+# GIT POLICY
+#   This marker may be version-controlled.
+#   Uploaded files, temporary files, quarantined files, private documents,
+#   backups and generated user content must remain excluded from Git.
+#
+# IMPLEMENTATION BOUNDARY
+#   This marker preserves the directory and documents its governance.
+#   It does not implement authentication, authorization, encryption,
+#   malware scanning, retention, monitoring or backup functionality.
+#
+# OWNER
+#   MedOrbits Global Engineering
+#
+# =============================================================================

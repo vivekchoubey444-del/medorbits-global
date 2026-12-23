@@ -1,0 +1,47 @@
+# MEDORBITS LOCAL AGENT
+# Directory placeholder: backups/recovery/verified/
+# Version: 1.0.0
+# Policy: MO-BACKUP-VERIFIED-001
+
+Purpose:
+Preserve the verified recovery archive storage directory in version control.
+
+This directory is reserved for completed recovery archives that have
+passed the required integrity and validation checks.
+
+Archive acceptance requirements:
+- Archive must originate from an approved backup operation.
+- A unique recovery identifier must be assigned.
+- Archive structure and contents must be validated.
+- SHA-256 checksum must be generated and verified.
+- A corresponding recovery manifest must exist.
+- Sensitive configuration must be encrypted.
+- Compatibility with the intended agent version must be documented.
+- Restoration testing should be performed where possible.
+
+Storage requirements:
+- Promote archives only after successful verification.
+- Use atomic promotion where supported.
+- Prevent partial or incomplete archives from entering this directory.
+- Preserve the last known-good recovery point.
+- Apply approved retention policies.
+- Maintain a clear association between each archive and its manifest.
+
+Security:
+- Restrict directory permissions to authorized users.
+- Use file permissions of 0600 for sensitive archives.
+- Store encryption keys separately from backup archives.
+- Never expose recovery archives through HTTP endpoints.
+- Never commit generated recovery archives to Git.
+
+Git policy:
+- Keep this placeholder file tracked.
+- Exclude all generated recovery archives and operational artifacts.
+
+Implementation note:
+This placeholder does not verify, encrypt, promote, restore, or delete
+recovery archives.
+
+Refer to ../README.md for the recovery management policy.
+
+END OF FILE

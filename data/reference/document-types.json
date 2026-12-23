@@ -1,1541 +1,916 @@
 {
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "metadata": {
-    "application": "MedOrbits Global",
-    "dataset": "document-types",
-    "version": "1.0.0",
-    "policy_id": "MO-REFERENCE-DOCUMENT-TYPES-001",
-    "classification": "Document Reference Data",
-    "status": "active",
-    "country": "India",
-    "country_code": "IN",
-    "academic_year": "2026-2027",
-    "maintained_by": "MedOrbits Global Data Governance",
-    "last_updated": null
-  },
-  "settings": {
-    "enabled": true,
-    "require_document_type_validation": true,
-    "require_file_type_validation": true,
-    "require_file_size_validation": true,
-    "require_malware_scanning": true,
-    "require_secure_storage": true,
-    "require_access_control": true,
-    "require_audit_logging": true,
-    "allow_unverified_documents_for_submission": true,
-    "allow_unverified_documents_for_final_approval": false,
-    "allow_public_document_access": false,
-    "allow_executable_files": false,
-    "allow_password_protected_files": false,
-    "allow_external_file_urls": false
-  },
+  "$schema": "../schemas/document-types.schema.json",
+  "version": "2.0.0",
+  "id": "MO-REFERENCE-DOCUMENT-TYPES-001",
+  "name": "MedOrbits Global Document Types Registry",
+  "description": "Controlled vocabulary of document types used across education admissions, counselling, student services, scholarships, education loans, recruitment and career support workflows.",
+  "status": "configured",
+  "last_updated": null,
   "document_categories": [
     {
       "id": "identity",
       "name": "Identity Documents",
-      "description": "Documents used to establish the identity of an applicant."
-    },
-    {
-      "id": "personal",
-      "name": "Personal Information Documents",
-      "description": "Documents containing personal particulars and demographic information."
+      "description": "Documents used to establish an applicant's or document holder's identity.",
+      "document_types": [
+        {
+          "id": "aadhaar_card",
+          "name": "Aadhaar Card",
+          "aliases": ["Aadhaar", "UIDAI Aadhaar"],
+          "issuing_authority": "Unique Identification Authority of India",
+          "country_scope": ["IN"],
+          "sensitive": true,
+          "verification_required": true
+        },
+        {
+          "id": "passport",
+          "name": "Passport",
+          "aliases": ["Indian Passport", "Travel Passport"],
+          "issuing_authority": "Relevant national passport authority",
+          "country_scope": [],
+          "sensitive": true,
+          "verification_required": true
+        },
+        {
+          "id": "voter_id",
+          "name": "Voter ID",
+          "aliases": ["Elector Photo Identity Card", "EPIC"],
+          "issuing_authority": "Election authority",
+          "country_scope": ["IN"],
+          "sensitive": true,
+          "verification_required": true
+        },
+        {
+          "id": "driving_licence",
+          "name": "Driving Licence",
+          "aliases": ["Driver Licence"],
+          "issuing_authority": "Relevant transport authority",
+          "country_scope": [],
+          "sensitive": true,
+          "verification_required": true
+        },
+        {
+          "id": "other_government_id",
+          "name": "Other Government-Issued Identity Document",
+          "aliases": [],
+          "issuing_authority": null,
+          "country_scope": [],
+          "sensitive": true,
+          "verification_required": true
+        }
+      ]
     },
     {
       "id": "academic",
       "name": "Academic Documents",
-      "description": "Educational certificates, marksheets and qualification records."
+      "description": "Documents establishing educational qualifications and academic performance.",
+      "document_types": [
+        {
+          "id": "class_10_marksheet",
+          "name": "Class 10 Marksheet",
+          "aliases": ["Secondary Examination Marksheet", "Matriculation Marksheet"],
+          "issuing_authority": "Relevant examination board",
+          "country_scope": [],
+          "sensitive": false,
+          "verification_required": true
+        },
+        {
+          "id": "class_10_certificate",
+          "name": "Class 10 Certificate",
+          "aliases": ["Secondary School Certificate"],
+          "issuing_authority": "Relevant examination board",
+          "country_scope": [],
+          "sensitive": false,
+          "verification_required": true
+        },
+        {
+          "id": "class_12_marksheet",
+          "name": "Class 12 Marksheet",
+          "aliases": ["Higher Secondary Marksheet", "Senior Secondary Marksheet"],
+          "issuing_authority": "Relevant examination board",
+          "country_scope": [],
+          "sensitive": false,
+          "verification_required": true
+        },
+        {
+          "id": "class_12_certificate",
+          "name": "Class 12 Certificate",
+          "aliases": ["Higher Secondary Certificate"],
+          "issuing_authority": "Relevant examination board",
+          "country_scope": [],
+          "sensitive": false,
+          "verification_required": true
+        },
+        {
+          "id": "graduation_marksheets",
+          "name": "Graduation Marksheets",
+          "aliases": ["Undergraduate Semester Marksheets", "Degree Marksheets"],
+          "issuing_authority": "Relevant university or institution",
+          "country_scope": [],
+          "sensitive": false,
+          "verification_required": true
+        },
+        {
+          "id": "graduation_degree_certificate",
+          "name": "Graduation Degree Certificate",
+          "aliases": ["Bachelor's Degree Certificate"],
+          "issuing_authority": "Relevant university or institution",
+          "country_scope": [],
+          "sensitive": false,
+          "verification_required": true
+        },
+        {
+          "id": "postgraduate_marksheets",
+          "name": "Postgraduate Marksheets",
+          "aliases": ["PG Semester Marksheets"],
+          "issuing_authority": "Relevant university or institution",
+          "country_scope": [],
+          "sensitive": false,
+          "verification_required": true
+        },
+        {
+          "id": "postgraduate_degree_certificate",
+          "name": "Postgraduate Degree Certificate",
+          "aliases": ["Master's Degree Certificate"],
+          "issuing_authority": "Relevant university or institution",
+          "country_scope": [],
+          "sensitive": false,
+          "verification_required": true
+        },
+        {
+          "id": "transfer_certificate",
+          "name": "Transfer Certificate",
+          "aliases": ["TC", "School Leaving Certificate"],
+          "issuing_authority": "Previous educational institution",
+          "country_scope": [],
+          "sensitive": false,
+          "verification_required": true
+        },
+        {
+          "id": "migration_certificate",
+          "name": "Migration Certificate",
+          "aliases": [],
+          "issuing_authority": "Relevant examination board or university",
+          "country_scope": [],
+          "sensitive": false,
+          "verification_required": true
+        },
+        {
+          "id": "character_certificate",
+          "name": "Character Certificate",
+          "aliases": ["Conduct Certificate"],
+          "issuing_authority": "Relevant educational institution or authorized body",
+          "country_scope": [],
+          "sensitive": false,
+          "verification_required": true
+        },
+        {
+          "id": "provisional_certificate",
+          "name": "Provisional Certificate",
+          "aliases": ["Provisional Degree Certificate"],
+          "issuing_authority": "Relevant university or institution",
+          "country_scope": [],
+          "sensitive": false,
+          "verification_required": true
+        },
+        {
+          "id": "bonafide_certificate",
+          "name": "Bonafide Certificate",
+          "aliases": ["Student Status Certificate"],
+          "issuing_authority": "Relevant educational institution",
+          "country_scope": [],
+          "sensitive": false,
+          "verification_required": true
+        }
+      ]
     },
     {
-      "id": "entrance-examination",
+      "id": "entrance_examination",
       "name": "Entrance Examination Documents",
-      "description": "Examination registration, score and qualification records."
+      "description": "Documents related to entrance examination registration, results, ranks and eligibility.",
+      "document_types": [
+        {
+          "id": "entrance_exam_admit_card",
+          "name": "Entrance Examination Admit Card",
+          "aliases": ["Hall Ticket"],
+          "issuing_authority": "Relevant examination authority",
+          "country_scope": [],
+          "sensitive": true,
+          "verification_required": true
+        },
+        {
+          "id": "entrance_exam_scorecard",
+          "name": "Entrance Examination Scorecard",
+          "aliases": ["Result Scorecard", "Rank Card"],
+          "issuing_authority": "Relevant examination authority",
+          "country_scope": [],
+          "sensitive": true,
+          "verification_required": true
+        },
+        {
+          "id": "entrance_exam_result",
+          "name": "Entrance Examination Result",
+          "aliases": ["Examination Result Sheet"],
+          "issuing_authority": "Relevant examination authority",
+          "country_scope": [],
+          "sensitive": false,
+          "verification_required": true
+        },
+        {
+          "id": "entrance_exam_application",
+          "name": "Entrance Examination Application Confirmation",
+          "aliases": ["Application Confirmation Page"],
+          "issuing_authority": "Relevant examination authority",
+          "country_scope": [],
+          "sensitive": true,
+          "verification_required": false
+        },
+        {
+          "id": "entrance_exam_eligibility_certificate",
+          "name": "Entrance Examination Eligibility Certificate",
+          "aliases": [],
+          "issuing_authority": "Relevant examination authority",
+          "country_scope": [],
+          "sensitive": false,
+          "verification_required": true
+        }
+      ]
     },
     {
-      "id": "domicile",
-      "name": "Domicile and Residence Documents",
-      "description": "Documents establishing residence, domicile or state eligibility."
-    },
-    {
-      "id": "reservation",
+      "id": "reservation_and_category",
       "name": "Reservation and Category Documents",
-      "description": "Documents supporting applicable reservation or category claims."
+      "description": "Documents used to establish eligibility for applicable reservation or special categories.",
+      "document_types": [
+        {
+          "id": "caste_certificate",
+          "name": "Caste Certificate",
+          "aliases": ["SC Certificate", "ST Certificate"],
+          "issuing_authority": "Competent government authority",
+          "country_scope": ["IN"],
+          "sensitive": true,
+          "verification_required": true
+        },
+        {
+          "id": "obc_certificate",
+          "name": "OBC Certificate",
+          "aliases": ["Other Backward Classes Certificate"],
+          "issuing_authority": "Competent government authority",
+          "country_scope": ["IN"],
+          "sensitive": true,
+          "verification_required": true
+        },
+        {
+          "id": "obc_ncl_certificate",
+          "name": "OBC Non-Creamy Layer Certificate",
+          "aliases": ["OBC-NCL Certificate"],
+          "issuing_authority": "Competent government authority",
+          "country_scope": ["IN"],
+          "sensitive": true,
+          "verification_required": true
+        },
+        {
+          "id": "ews_certificate",
+          "name": "Economically Weaker Section Certificate",
+          "aliases": ["EWS Certificate"],
+          "issuing_authority": "Competent government authority",
+          "country_scope": ["IN"],
+          "sensitive": true,
+          "verification_required": true
+        },
+        {
+          "id": "pwd_certificate",
+          "name": "Disability Certificate",
+          "aliases": ["PwD Certificate", "Benchmark Disability Certificate"],
+          "issuing_authority": "Authorized medical or government authority",
+          "country_scope": [],
+          "sensitive": true,
+          "verification_required": true
+        },
+        {
+          "id": "income_certificate",
+          "name": "Income Certificate",
+          "aliases": ["Family Income Certificate"],
+          "issuing_authority": "Competent government authority",
+          "country_scope": [],
+          "sensitive": true,
+          "verification_required": true
+        },
+        {
+          "id": "minority_certificate",
+          "name": "Minority Status Certificate",
+          "aliases": [],
+          "issuing_authority": "Competent authority",
+          "country_scope": [],
+          "sensitive": true,
+          "verification_required": true
+        },
+        {
+          "id": "domicile_certificate",
+          "name": "Domicile Certificate",
+          "aliases": ["Residence Certificate"],
+          "issuing_authority": "Competent state or local authority",
+          "country_scope": [],
+          "sensitive": true,
+          "verification_required": true
+        },
+        {
+          "id": "nativity_certificate",
+          "name": "Nativity Certificate",
+          "aliases": [],
+          "issuing_authority": "Competent government authority",
+          "country_scope": [],
+          "sensitive": true,
+          "verification_required": true
+        },
+        {
+          "id": "category_eligibility_certificate",
+          "name": "Other Category Eligibility Certificate",
+          "aliases": [],
+          "issuing_authority": "Relevant competent authority",
+          "country_scope": [],
+          "sensitive": true,
+          "verification_required": true
+        }
+      ]
+    },
+    {
+      "id": "residence_and_address",
+      "name": "Residence and Address Documents",
+      "description": "Documents used to establish current or permanent residential details.",
+      "document_types": [
+        {
+          "id": "address_proof",
+          "name": "Address Proof",
+          "aliases": ["Proof of Residence"],
+          "issuing_authority": null,
+          "country_scope": [],
+          "sensitive": true,
+          "verification_required": true
+        },
+        {
+          "id": "residence_certificate",
+          "name": "Residence Certificate",
+          "aliases": ["Residential Certificate"],
+          "issuing_authority": "Competent local authority",
+          "country_scope": [],
+          "sensitive": true,
+          "verification_required": true
+        },
+        {
+          "id": "utility_bill",
+          "name": "Utility Bill",
+          "aliases": ["Electricity Bill", "Water Bill"],
+          "issuing_authority": "Relevant utility provider",
+          "country_scope": [],
+          "sensitive": true,
+          "verification_required": true
+        },
+        {
+          "id": "rental_agreement",
+          "name": "Rental Agreement",
+          "aliases": ["Lease Agreement"],
+          "issuing_authority": "Relevant parties or registering authority",
+          "country_scope": [],
+          "sensitive": true,
+          "verification_required": true
+        }
+      ]
     },
     {
       "id": "financial",
       "name": "Financial Documents",
-      "description": "Documents supporting income, economic status, fee payment or financial assistance."
+      "description": "Documents used for financial assessment, fee payment, scholarships, loans and related services.",
+      "document_types": [
+        {
+          "id": "bank_statement",
+          "name": "Bank Statement",
+          "aliases": ["Account Statement"],
+          "issuing_authority": "Relevant bank or financial institution",
+          "country_scope": [],
+          "sensitive": true,
+          "verification_required": true
+        },
+        {
+          "id": "bank_passbook",
+          "name": "Bank Passbook",
+          "aliases": [],
+          "issuing_authority": "Relevant bank",
+          "country_scope": [],
+          "sensitive": true,
+          "verification_required": true
+        },
+        {
+          "id": "cancelled_cheque",
+          "name": "Cancelled Cheque",
+          "aliases": [],
+          "issuing_authority": "Relevant bank",
+          "country_scope": [],
+          "sensitive": true,
+          "verification_required": true
+        },
+        {
+          "id": "fee_payment_receipt",
+          "name": "Fee Payment Receipt",
+          "aliases": ["Payment Receipt", "Transaction Receipt"],
+          "issuing_authority": "Receiving institution or payment provider",
+          "country_scope": [],
+          "sensitive": true,
+          "verification_required": true
+        },
+        {
+          "id": "scholarship_sanction_letter",
+          "name": "Scholarship Sanction Letter",
+          "aliases": ["Scholarship Approval Letter"],
+          "issuing_authority": "Relevant scholarship authority",
+          "country_scope": [],
+          "sensitive": true,
+          "verification_required": true
+        },
+        {
+          "id": "loan_sanction_letter",
+          "name": "Education Loan Sanction Letter",
+          "aliases": ["Loan Approval Letter"],
+          "issuing_authority": "Relevant lending institution",
+          "country_scope": [],
+          "sensitive": true,
+          "verification_required": true
+        },
+        {
+          "id": "income_tax_return",
+          "name": "Income Tax Return",
+          "aliases": ["ITR"],
+          "issuing_authority": "Relevant tax authority",
+          "country_scope": [],
+          "sensitive": true,
+          "verification_required": true
+        },
+        {
+          "id": "salary_slip",
+          "name": "Salary Slip",
+          "aliases": ["Payslip"],
+          "issuing_authority": "Employer",
+          "country_scope": [],
+          "sensitive": true,
+          "verification_required": true
+        },
+        {
+          "id": "financial_guarantee",
+          "name": "Financial Guarantee Document",
+          "aliases": ["Sponsor Financial Guarantee"],
+          "issuing_authority": "Relevant guarantor or financial institution",
+          "country_scope": [],
+          "sensitive": true,
+          "verification_required": true
+        }
+      ]
     },
     {
-      "id": "medical",
+      "id": "admission_and_counselling",
+      "name": "Admission and Counselling Documents",
+      "description": "Documents issued or collected during admission and counselling processes.",
+      "document_types": [
+        {
+          "id": "admission_application",
+          "name": "Admission Application Form",
+          "aliases": ["Application Form"],
+          "issuing_authority": "Relevant admission authority or institution",
+          "country_scope": [],
+          "sensitive": true,
+          "verification_required": false
+        },
+        {
+          "id": "registration_confirmation",
+          "name": "Counselling Registration Confirmation",
+          "aliases": ["Registration Slip"],
+          "issuing_authority": "Relevant counselling authority",
+          "country_scope": [],
+          "sensitive": true,
+          "verification_required": true
+        },
+        {
+          "id": "choice_filling_confirmation",
+          "name": "Choice Filling Confirmation",
+          "aliases": ["Preference Submission Receipt"],
+          "issuing_authority": "Relevant counselling authority",
+          "country_scope": [],
+          "sensitive": false,
+          "verification_required": true
+        },
+        {
+          "id": "seat_allotment_letter",
+          "name": "Seat Allotment Letter",
+          "aliases": ["Allotment Order"],
+          "issuing_authority": "Relevant counselling or admission authority",
+          "country_scope": [],
+          "sensitive": true,
+          "verification_required": true
+        },
+        {
+          "id": "admission_letter",
+          "name": "Admission Letter",
+          "aliases": ["Offer of Admission"],
+          "issuing_authority": "Relevant educational institution",
+          "country_scope": [],
+          "sensitive": true,
+          "verification_required": true
+        },
+        {
+          "id": "undertaking",
+          "name": "Undertaking",
+          "aliases": ["Student Undertaking", "Declaration"],
+          "issuing_authority": "Applicant or relevant authority",
+          "country_scope": [],
+          "sensitive": false,
+          "verification_required": true
+        },
+        {
+          "id": "affidavit",
+          "name": "Affidavit",
+          "aliases": [],
+          "issuing_authority": "Authorized notary or oath commissioner, as applicable",
+          "country_scope": [],
+          "sensitive": true,
+          "verification_required": true
+        },
+        {
+          "id": "gap_certificate",
+          "name": "Academic Gap Certificate",
+          "aliases": ["Gap Affidavit"],
+          "issuing_authority": "Applicant or authorized issuing professional, as applicable",
+          "country_scope": [],
+          "sensitive": false,
+          "verification_required": true
+        }
+      ]
+    },
+    {
+      "id": "medical_and_fitness",
       "name": "Medical and Fitness Documents",
-      "description": "Medical certificates and fitness records required by an applicable authority."
+      "description": "Documents that may be requested for admission, hostel, sports or other institutional requirements.",
+      "document_types": [
+        {
+          "id": "medical_fitness_certificate",
+          "name": "Medical Fitness Certificate",
+          "aliases": ["Fitness Certificate"],
+          "issuing_authority": "Registered medical practitioner or authorized medical institution",
+          "country_scope": [],
+          "sensitive": true,
+          "verification_required": true
+        },
+        {
+          "id": "medical_report",
+          "name": "Medical Report",
+          "aliases": ["Clinical Report"],
+          "issuing_authority": "Relevant healthcare provider",
+          "country_scope": [],
+          "sensitive": true,
+          "verification_required": true
+        },
+        {
+          "id": "vaccination_certificate",
+          "name": "Vaccination Certificate",
+          "aliases": ["Immunization Record"],
+          "issuing_authority": "Authorized healthcare provider or government health platform",
+          "country_scope": [],
+          "sensitive": true,
+          "verification_required": true
+        },
+        {
+          "id": "blood_group_certificate",
+          "name": "Blood Group Certificate",
+          "aliases": [],
+          "issuing_authority": "Authorized healthcare provider or laboratory",
+          "country_scope": [],
+          "sensitive": true,
+          "verification_required": true
+        }
+      ]
     },
     {
-      "id": "admission",
-      "name": "Admission Documents",
-      "description": "Documents generated or issued during counselling and admission."
+      "id": "photographs_and_signatures",
+      "name": "Photographs and Signatures",
+      "description": "Image and signature files used for identification and application processing.",
+      "document_types": [
+        {
+          "id": "passport_size_photograph",
+          "name": "Passport Size Photograph",
+          "aliases": ["Applicant Photograph", "Recent Photograph"],
+          "issuing_authority": null,
+          "country_scope": [],
+          "sensitive": true,
+          "verification_required": false
+        },
+        {
+          "id": "signature_image",
+          "name": "Applicant Signature",
+          "aliases": ["Signature Image"],
+          "issuing_authority": null,
+          "country_scope": [],
+          "sensitive": true,
+          "verification_required": false
+        },
+        {
+          "id": "thumb_impression",
+          "name": "Thumb Impression",
+          "aliases": ["Biometric Impression"],
+          "issuing_authority": null,
+          "country_scope": [],
+          "sensitive": true,
+          "verification_required": true
+        }
+      ]
     },
     {
-      "id": "international",
-      "name": "International and NRI Documents",
-      "description": "Documents supporting overseas identity, residence, sponsorship or eligibility."
+      "id": "employment_and_career",
+      "name": "Employment and Career Documents",
+      "description": "Documents used for job applications, recruitment, employment verification and career services.",
+      "document_types": [
+        {
+          "id": "resume",
+          "name": "Resume",
+          "aliases": ["CV", "Curriculum Vitae"],
+          "issuing_authority": "Applicant",
+          "country_scope": [],
+          "sensitive": true,
+          "verification_required": false
+        },
+        {
+          "id": "experience_certificate",
+          "name": "Experience Certificate",
+          "aliases": ["Employment Experience Letter"],
+          "issuing_authority": "Previous employer",
+          "country_scope": [],
+          "sensitive": true,
+          "verification_required": true
+        },
+        {
+          "id": "relieving_letter",
+          "name": "Relieving Letter",
+          "aliases": ["Employment Release Letter"],
+          "issuing_authority": "Previous employer",
+          "country_scope": [],
+          "sensitive": true,
+          "verification_required": true
+        },
+        {
+          "id": "offer_letter",
+          "name": "Employment Offer Letter",
+          "aliases": ["Job Offer"],
+          "issuing_authority": "Prospective employer",
+          "country_scope": [],
+          "sensitive": true,
+          "verification_required": true
+        },
+        {
+          "id": "appointment_letter",
+          "name": "Appointment Letter",
+          "aliases": ["Employment Appointment Letter"],
+          "issuing_authority": "Employer",
+          "country_scope": [],
+          "sensitive": true,
+          "verification_required": true
+        },
+        {
+          "id": "professional_certificate",
+          "name": "Professional Certification",
+          "aliases": ["Skill Certificate"],
+          "issuing_authority": "Relevant certifying body",
+          "country_scope": [],
+          "sensitive": false,
+          "verification_required": true
+        },
+        {
+          "id": "portfolio",
+          "name": "Professional Portfolio",
+          "aliases": ["Work Portfolio"],
+          "issuing_authority": "Applicant",
+          "country_scope": [],
+          "sensitive": true,
+          "verification_required": false
+        },
+        {
+          "id": "reference_letter",
+          "name": "Professional Reference Letter",
+          "aliases": ["Recommendation Letter"],
+          "issuing_authority": "Relevant referee or institution",
+          "country_scope": [],
+          "sensitive": true,
+          "verification_required": true
+        }
+      ]
     },
     {
-      "id": "institutional",
-      "name": "Institutional Documents",
-      "description": "Documents issued by institutions or authorized admission authorities."
+      "id": "international_education",
+      "name": "International Education Documents",
+      "description": "Documents commonly used in international education applications. Actual requirements depend on the destination country and institution.",
+      "document_types": [
+        {
+          "id": "language_proficiency_certificate",
+          "name": "Language Proficiency Certificate",
+          "aliases": ["Language Test Result"],
+          "issuing_authority": "Relevant examination provider",
+          "country_scope": [],
+          "sensitive": false,
+          "verification_required": true
+        },
+        {
+          "id": "visa",
+          "name": "Student Visa",
+          "aliases": ["Study Visa", "Residence Permit"],
+          "issuing_authority": "Relevant immigration authority",
+          "country_scope": [],
+          "sensitive": true,
+          "verification_required": true
+        },
+        {
+          "id": "statement_of_purpose",
+          "name": "Statement of Purpose",
+          "aliases": ["SOP"],
+          "issuing_authority": "Applicant",
+          "country_scope": [],
+          "sensitive": true,
+          "verification_required": false
+        },
+        {
+          "id": "letter_of_recommendation",
+          "name": "Letter of Recommendation",
+          "aliases": ["LOR"],
+          "issuing_authority": "Relevant recommender",
+          "country_scope": [],
+          "sensitive": true,
+          "verification_required": true
+        },
+        {
+          "id": "credential_evaluation",
+          "name": "Academic Credential Evaluation",
+          "aliases": ["Credential Assessment"],
+          "issuing_authority": "Recognized credential evaluation authority",
+          "country_scope": [],
+          "sensitive": false,
+          "verification_required": true
+        },
+        {
+          "id": "apostille_or_legalization",
+          "name": "Apostille or Document Legalization",
+          "aliases": ["Consular Legalization"],
+          "issuing_authority": "Competent government or consular authority",
+          "country_scope": [],
+          "sensitive": false,
+          "verification_required": true
+        }
+      ]
     },
     {
       "id": "other",
-      "name": "Other Supporting Documents",
-      "description": "Additional documents requested under an applicable official process."
+      "name": "Other Documents",
+      "description": "Additional documents that do not fit the defined categories.",
+      "document_types": [
+        {
+          "id": "other_document",
+          "name": "Other Document",
+          "aliases": [],
+          "issuing_authority": null,
+          "country_scope": [],
+          "sensitive": false,
+          "verification_required": false
+        }
+      ]
     }
   ],
-  "file_policy": {
-    "accepted_mime_types": [
-      "application/pdf",
-      "image/jpeg",
-      "image/png"
-    ],
-    "accepted_extensions": [
-      ".pdf",
-      ".jpg",
-      ".jpeg",
-      ".png"
-    ],
-    "maximum_file_size_bytes": 10485760,
-    "maximum_file_size_mb": 10,
-    "maximum_files_per_document": 5,
-    "minimum_image_resolution": {
-      "width": 300,
-      "height": 300
+  "submission_formats": [
+    {
+      "id": "pdf",
+      "name": "PDF",
+      "mime_types": ["application/pdf"],
+      "file_extensions": [".pdf"]
     },
-    "pdf": {
-      "enabled": true,
-      "maximum_pages": 100,
-      "allow_encrypted": false,
-      "require_readable_content": true
+    {
+      "id": "jpeg",
+      "name": "JPEG Image",
+      "mime_types": ["image/jpeg"],
+      "file_extensions": [".jpg", ".jpeg"]
     },
-    "image": {
-      "enabled": true,
-      "allow_jpeg": true,
-      "allow_png": true,
-      "require_valid_image_signature": true
+    {
+      "id": "png",
+      "name": "PNG Image",
+      "mime_types": ["image/png"],
+      "file_extensions": [".png"]
     },
-    "security": {
-      "validate_mime_type": true,
-      "validate_extension": true,
-      "inspect_file_signature": true,
-      "scan_for_malware": true,
-      "reject_polyglot_files": true,
-      "reject_executable_content": true,
-      "sanitize_original_filename": true,
-      "generate_server_side_storage_name": true,
-      "calculate_sha256": true,
-      "store_outside_public_web_root": true
+    {
+      "id": "webp",
+      "name": "WebP Image",
+      "mime_types": ["image/webp"],
+      "file_extensions": [".webp"]
+    },
+    {
+      "id": "docx",
+      "name": "Microsoft Word Document",
+      "mime_types": [
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+      ],
+      "file_extensions": [".docx"]
+    },
+    {
+      "id": "xlsx",
+      "name": "Microsoft Excel Workbook",
+      "mime_types": [
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+      ],
+      "file_extensions": [".xlsx"]
     }
-  },
-  "document_statuses": [
-    "not_uploaded",
-    "uploaded",
-    "pending_scan",
-    "scan_failed",
-    "pending_verification",
-    "under_review",
+  ],
+  "verification_statuses": [
+    "not_submitted",
+    "submitted",
+    "pending_review",
+    "under_verification",
     "verified",
+    "partially_verified",
     "rejected",
-    "resubmission_required",
     "expired",
-    "superseded",
+    "resubmission_required",
     "withdrawn",
-    "archived"
+    "superseded"
+  ],
+  "sensitivity_levels": [
+    "public",
+    "internal",
+    "confidential",
+    "restricted"
   ],
   "verification_methods": [
-    {
-      "id": "manual_review",
-      "name": "Manual Document Review",
-      "description": "Authorized reviewer examines the uploaded document."
-    },
-    {
-      "id": "official_validation",
-      "name": "Official Authority Validation",
-      "description": "Validation against an issuing authority or official verification mechanism."
-    },
-    {
-      "id": "institutional_validation",
-      "name": "Institutional Validation",
-      "description": "Validation by the issuing educational institution or authorized body."
-    },
-    {
-      "id": "digital_signature",
-      "name": "Digital Signature Validation",
-      "description": "Validation of a supported digital signature or electronic certificate."
-    },
-    {
-      "id": "automated_quality_check",
-      "name": "Automated Document Quality Check",
-      "description": "Automated checks for readability, file integrity and required fields. This is not proof of authenticity."
-    }
+    "manual_review",
+    "issuing_authority_verification",
+    "digital_signature_verification",
+    "qr_code_verification",
+    "approved_digital_repository",
+    "cross_document_consistency_check"
   ],
-  "document_types": [
-    {
-      "id": "aadhaar-card",
-      "code": "ID-AADHAAR",
-      "name": "Aadhaar Card",
-      "category": "identity",
-      "description": "Identity document issued by the Unique Identification Authority of India.",
-      "applicable_processes": [
-        "registration",
-        "admission",
-        "identity-verification"
-      ],
-      "required": false,
-      "accepted_formats": [
-        "application/pdf",
-        "image/jpeg",
-        "image/png"
-      ],
-      "expiry": {
-        "applicable": false,
-        "rule": "No routine expiry; verify validity and current acceptance requirements."
-      },
-      "verification": {
-        "required": true,
-        "methods": [
-          "manual_review",
-          "official_validation"
-        ]
-      },
-      "privacy": {
-        "sensitive": true,
-        "mask_on_display": true,
-        "collect_only_when_required": true
-      },
-      "verification_status": "pending_verification",
-      "status": "active"
-    },
-    {
-      "id": "passport",
-      "code": "ID-PASSPORT",
-      "name": "Passport",
-      "category": "identity",
-      "description": "Passport issued by the competent government authority.",
-      "applicable_processes": [
-        "registration",
-        "nri-admission",
-        "international-admission",
-        "identity-verification"
-      ],
-      "required": false,
-      "accepted_formats": [
-        "application/pdf",
-        "image/jpeg",
-        "image/png"
-      ],
-      "expiry": {
-        "applicable": true,
-        "rule": "Must be valid on the date required by the applicable admission process."
-      },
-      "verification": {
-        "required": true,
-        "methods": [
-          "manual_review",
-          "official_validation"
-        ]
-      },
-      "privacy": {
-        "sensitive": true,
-        "mask_on_display": true,
-        "collect_only_when_required": true
-      },
-      "verification_status": "pending_verification",
-      "status": "active"
-    },
-    {
-      "id": "birth-certificate",
-      "code": "ID-BIRTH",
-      "name": "Birth Certificate",
-      "category": "personal",
-      "description": "Official document establishing date of birth.",
-      "applicable_processes": [
-        "registration",
-        "age-verification",
-        "admission"
-      ],
-      "required": false,
-      "accepted_formats": [
-        "application/pdf",
-        "image/jpeg",
-        "image/png"
-      ],
-      "expiry": {
-        "applicable": false,
-        "rule": "No routine expiry."
-      },
-      "verification": {
-        "required": true,
-        "methods": [
-          "manual_review",
-          "official_validation"
-        ]
-      },
-      "privacy": {
-        "sensitive": true,
-        "mask_on_display": false,
-        "collect_only_when_required": true
-      },
-      "verification_status": "pending_verification",
-      "status": "active"
-    },
-    {
-      "id": "class-10-marksheet",
-      "code": "EDU-10-MARKS",
-      "name": "Class 10 Marksheet",
-      "category": "academic",
-      "description": "Secondary school marksheet issued by a recognized examination board.",
-      "applicable_processes": [
-        "registration",
-        "age-verification",
-        "academic-eligibility",
-        "admission"
-      ],
-      "required": false,
-      "accepted_formats": [
-        "application/pdf",
-        "image/jpeg",
-        "image/png"
-      ],
-      "expiry": {
-        "applicable": false,
-        "rule": "No routine expiry."
-      },
-      "verification": {
-        "required": true,
-        "methods": [
-          "manual_review",
-          "institutional_validation",
-          "official_validation"
-        ]
-      },
-      "privacy": {
-        "sensitive": true,
-        "mask_on_display": false,
-        "collect_only_when_required": true
-      },
-      "verification_status": "pending_verification",
-      "status": "active"
-    },
-    {
-      "id": "class-10-certificate",
-      "code": "EDU-10-CERT",
-      "name": "Class 10 Certificate",
-      "category": "academic",
-      "description": "Secondary school pass or qualifying certificate.",
-      "applicable_processes": [
-        "registration",
-        "age-verification",
-        "admission"
-      ],
-      "required": false,
-      "accepted_formats": [
-        "application/pdf",
-        "image/jpeg",
-        "image/png"
-      ],
-      "expiry": {
-        "applicable": false,
-        "rule": "No routine expiry."
-      },
-      "verification": {
-        "required": true,
-        "methods": [
-          "manual_review",
-          "institutional_validation"
-        ]
-      },
-      "privacy": {
-        "sensitive": true,
-        "mask_on_display": false,
-        "collect_only_when_required": true
-      },
-      "verification_status": "pending_verification",
-      "status": "active"
-    },
-    {
-      "id": "class-12-marksheet",
-      "code": "EDU-12-MARKS",
-      "name": "Class 12 Marksheet",
-      "category": "academic",
-      "description": "Higher secondary marksheet showing subject-wise academic results.",
-      "applicable_processes": [
-        "academic-eligibility",
-        "admission",
-        "counselling"
-      ],
-      "required": false,
-      "accepted_formats": [
-        "application/pdf",
-        "image/jpeg",
-        "image/png"
-      ],
-      "expiry": {
-        "applicable": false,
-        "rule": "No routine expiry."
-      },
-      "verification": {
-        "required": true,
-        "methods": [
-          "manual_review",
-          "institutional_validation",
-          "official_validation"
-        ]
-      },
-      "privacy": {
-        "sensitive": true,
-        "mask_on_display": false,
-        "collect_only_when_required": true
-      },
-      "verification_status": "pending_verification",
-      "status": "active"
-    },
-    {
-      "id": "class-12-passing-certificate",
-      "code": "EDU-12-CERT",
-      "name": "Class 12 Passing Certificate",
-      "category": "academic",
-      "description": "Higher secondary qualification certificate.",
-      "applicable_processes": [
-        "academic-eligibility",
-        "admission",
-        "counselling"
-      ],
-      "required": false,
-      "accepted_formats": [
-        "application/pdf",
-        "image/jpeg",
-        "image/png"
-      ],
-      "expiry": {
-        "applicable": false,
-        "rule": "No routine expiry."
-      },
-      "verification": {
-        "required": true,
-        "methods": [
-          "manual_review",
-          "institutional_validation"
-        ]
-      },
-      "privacy": {
-        "sensitive": true,
-        "mask_on_display": false,
-        "collect_only_when_required": true
-      },
-      "verification_status": "pending_verification",
-      "status": "active"
-    },
-    {
-      "id": "neet-application-form",
-      "code": "EXAM-NEET-APP",
-      "name": "NEET Application Form",
-      "category": "entrance-examination",
-      "description": "Application confirmation or submitted application record for the relevant NEET examination year.",
-      "applicable_processes": [
-        "neet-registration",
-        "admission",
-        "counselling"
-      ],
-      "required": false,
-      "accepted_formats": [
-        "application/pdf"
-      ],
-      "expiry": {
-        "applicable": true,
-        "rule": "Applicable to the examination year and admission cycle shown on the document."
-      },
-      "verification": {
-        "required": true,
-        "methods": [
-          "manual_review",
-          "official_validation"
-        ]
-      },
-      "privacy": {
-        "sensitive": true,
-        "mask_on_display": true,
-        "collect_only_when_required": true
-      },
-      "verification_status": "pending_verification",
-      "status": "active"
-    },
-    {
-      "id": "neet-admit-card",
-      "code": "EXAM-NEET-ADMIT",
-      "name": "NEET Admit Card",
-      "category": "entrance-examination",
-      "description": "Admit card issued for the relevant NEET examination.",
-      "applicable_processes": [
-        "entrance-examination",
-        "admission",
-        "counselling"
-      ],
-      "required": false,
-      "accepted_formats": [
-        "application/pdf"
-      ],
-      "expiry": {
-        "applicable": true,
-        "rule": "Applicable to the examination cycle identified on the admit card."
-      },
-      "verification": {
-        "required": true,
-        "methods": [
-          "manual_review",
-          "official_validation"
-        ]
-      },
-      "privacy": {
-        "sensitive": true,
-        "mask_on_display": true,
-        "collect_only_when_required": true
-      },
-      "verification_status": "pending_verification",
-      "status": "active"
-    },
-    {
-      "id": "neet-scorecard",
-      "code": "EXAM-NEET-SCORE",
-      "name": "NEET Scorecard",
-      "category": "entrance-examination",
-      "description": "Official NEET result or scorecard for the applicable examination year.",
-      "applicable_processes": [
-        "admission",
-        "counselling",
-        "merit-verification"
-      ],
-      "required": false,
-      "accepted_formats": [
-        "application/pdf"
-      ],
-      "expiry": {
-        "applicable": true,
-        "rule": "Use only for admission cycles in which the examination result is valid under applicable regulations."
-      },
-      "verification": {
-        "required": true,
-        "methods": [
-          "manual_review",
-          "official_validation"
-        ]
-      },
-      "privacy": {
-        "sensitive": true,
-        "mask_on_display": true,
-        "collect_only_when_required": true
-      },
-      "verification_status": "pending_verification",
-      "status": "active"
-    },
-    {
-      "id": "domicile-certificate",
-      "code": "RES-DOMICILE",
-      "name": "Domicile Certificate",
-      "category": "domicile",
-      "description": "Certificate issued by the competent authority to establish domicile where required.",
-      "applicable_processes": [
-        "state-quota",
-        "state-counselling",
-        "reservation"
-      ],
-      "required": false,
-      "accepted_formats": [
-        "application/pdf",
-        "image/jpeg",
-        "image/png"
-      ],
-      "expiry": {
-        "applicable": "Depends on the certificate type and applicable state rules.",
-        "rule": "Verify issue date, prescribed format and validity against the current counselling bulletin."
-      },
-      "verification": {
-        "required": true,
-        "methods": [
-          "manual_review",
-          "official_validation"
-        ]
-      },
-      "privacy": {
-        "sensitive": true,
-        "mask_on_display": false,
-        "collect_only_when_required": true
-      },
-      "verification_status": "pending_verification",
-      "status": "active"
-    },
-    {
-      "id": "residence-certificate",
-      "code": "RES-RESIDENCE",
-      "name": "Residence Certificate",
-      "category": "domicile",
-      "description": "Certificate or prescribed evidence of residence issued or accepted by the competent authority.",
-      "applicable_processes": [
-        "state-quota",
-        "state-counselling",
-        "institutional-eligibility"
-      ],
-      "required": false,
-      "accepted_formats": [
-        "application/pdf",
-        "image/jpeg",
-        "image/png"
-      ],
-      "expiry": {
-        "applicable": "Depends on the applicable state rules.",
-        "rule": "Validate the required residence period and prescribed certificate format."
-      },
-      "verification": {
-        "required": true,
-        "methods": [
-          "manual_review",
-          "official_validation"
-        ]
-      },
-      "privacy": {
-        "sensitive": true,
-        "mask_on_display": false,
-        "collect_only_when_required": true
-      },
-      "verification_status": "pending_verification",
-      "status": "active"
-    },
-    {
-      "id": "caste-certificate-sc",
-      "code": "CAT-SC",
-      "name": "Scheduled Caste Certificate",
-      "category": "reservation",
-      "description": "Certificate issued by the competent authority supporting an SC category claim.",
-      "applicable_processes": [
-        "reservation",
-        "state-counselling",
-        "admission"
-      ],
-      "required": false,
-      "accepted_formats": [
-        "application/pdf",
-        "image/jpeg",
-        "image/png"
-      ],
-      "expiry": {
-        "applicable": "Subject to applicable rules.",
-        "rule": "Verify issuing authority, applicable list and certificate requirements."
-      },
-      "verification": {
-        "required": true,
-        "methods": [
-          "manual_review",
-          "official_validation"
-        ]
-      },
-      "privacy": {
-        "sensitive": true,
-        "mask_on_display": true,
-        "collect_only_when_required": true
-      },
-      "verification_status": "pending_verification",
-      "status": "active"
-    },
-    {
-      "id": "caste-certificate-st",
-      "code": "CAT-ST",
-      "name": "Scheduled Tribe Certificate",
-      "category": "reservation",
-      "description": "Certificate issued by the competent authority supporting an ST category claim.",
-      "applicable_processes": [
-        "reservation",
-        "state-counselling",
-        "admission"
-      ],
-      "required": false,
-      "accepted_formats": [
-        "application/pdf",
-        "image/jpeg",
-        "image/png"
-      ],
-      "expiry": {
-        "applicable": "Subject to applicable rules.",
-        "rule": "Verify issuing authority, applicable list and certificate requirements."
-      },
-      "verification": {
-        "required": true,
-        "methods": [
-          "manual_review",
-          "official_validation"
-        ]
-      },
-      "privacy": {
-        "sensitive": true,
-        "mask_on_display": true,
-        "collect_only_when_required": true
-      },
-      "verification_status": "pending_verification",
-      "status": "active"
-    },
-    {
-      "id": "obc-certificate",
-      "code": "CAT-OBC",
-      "name": "OBC Certificate",
-      "category": "reservation",
-      "description": "Certificate supporting an applicable Other Backward Classes category claim.",
-      "applicable_processes": [
-        "reservation",
-        "state-counselling",
-        "admission"
-      ],
-      "required": false,
-      "accepted_formats": [
-        "application/pdf",
-        "image/jpeg",
-        "image/png"
-      ],
-      "expiry": {
-        "applicable": "Depends on certificate type and applicable rules.",
-        "rule": "Verify central or state list applicability and non-creamy-layer requirements where applicable."
-      },
-      "verification": {
-        "required": true,
-        "methods": [
-          "manual_review",
-          "official_validation"
-        ]
-      },
-      "privacy": {
-        "sensitive": true,
-        "mask_on_display": true,
-        "collect_only_when_required": true
-      },
-      "verification_status": "pending_verification",
-      "status": "active"
-    },
-    {
-      "id": "ews-certificate",
-      "code": "CAT-EWS",
-      "name": "EWS Certificate",
-      "category": "reservation",
-      "description": "Certificate supporting an Economically Weaker Section claim under applicable rules.",
-      "applicable_processes": [
-        "reservation",
-        "state-counselling",
-        "admission"
-      ],
-      "required": false,
-      "accepted_formats": [
-        "application/pdf",
-        "image/jpeg",
-        "image/png"
-      ],
-      "expiry": {
-        "applicable": true,
-        "rule": "Validate financial year, issue date and prescribed validity for the relevant admission cycle."
-      },
-      "verification": {
-        "required": true,
-        "methods": [
-          "manual_review",
-          "official_validation"
-        ]
-      },
-      "privacy": {
-        "sensitive": true,
-        "mask_on_display": true,
-        "collect_only_when_required": true
-      },
-      "verification_status": "pending_verification",
-      "status": "active"
-    },
-    {
-      "id": "non-creamy-layer-certificate",
-      "code": "CAT-NCL",
-      "name": "Non-Creamy Layer Certificate",
-      "category": "reservation",
-      "description": "Certificate supporting non-creamy-layer eligibility where applicable.",
-      "applicable_processes": [
-        "reservation",
-        "state-counselling",
-        "admission"
-      ],
-      "required": false,
-      "accepted_formats": [
-        "application/pdf",
-        "image/jpeg",
-        "image/png"
-      ],
-      "expiry": {
-        "applicable": true,
-        "rule": "Validate issue date and required validity period against the applicable counselling rules."
-      },
-      "verification": {
-        "required": true,
-        "methods": [
-          "manual_review",
-          "official_validation"
-        ]
-      },
-      "privacy": {
-        "sensitive": true,
-        "mask_on_display": true,
-        "collect_only_when_required": true
-      },
-      "verification_status": "pending_verification",
-      "status": "active"
-    },
-    {
-      "id": "pwd-certificate",
-      "code": "CAT-PWD",
-      "name": "Disability Certificate",
-      "category": "reservation",
-      "description": "Disability certificate or prescribed assessment record required for applicable PwD eligibility.",
-      "applicable_processes": [
-        "reservation",
-        "admission",
-        "counselling"
-      ],
-      "required": false,
-      "accepted_formats": [
-        "application/pdf",
-        "image/jpeg",
-        "image/png"
-      ],
-      "expiry": {
-        "applicable": "Depends on the certificate and applicable assessment rules.",
-        "rule": "Verify certificate validity and any required designated medical assessment."
-      },
-      "verification": {
-        "required": true,
-        "methods": [
-          "manual_review",
-          "official_validation",
-          "institutional_validation"
-        ]
-      },
-      "privacy": {
-        "sensitive": true,
-        "mask_on_display": true,
-        "collect_only_when_required": true,
-        "restricted_access": true
-      },
-      "verification_status": "pending_verification",
-      "status": "active"
-    },
-    {
-      "id": "income-certificate",
-      "code": "FIN-INCOME",
-      "name": "Income Certificate",
-      "category": "financial",
-      "description": "Income certificate issued by a competent authority for applicable eligibility or financial assistance.",
-      "applicable_processes": [
-        "scholarship",
-        "fee-concession",
-        "financial-assistance",
-        "reservation"
-      ],
-      "required": false,
-      "accepted_formats": [
-        "application/pdf",
-        "image/jpeg",
-        "image/png"
-      ],
-      "expiry": {
-        "applicable": true,
-        "rule": "Validate financial year and validity required by the applicable scheme."
-      },
-      "verification": {
-        "required": true,
-        "methods": [
-          "manual_review",
-          "official_validation"
-        ]
-      },
-      "privacy": {
-        "sensitive": true,
-        "mask_on_display": true,
-        "collect_only_when_required": true,
-        "restricted_access": true
-      },
-      "verification_status": "pending_verification",
-      "status": "active"
-    },
-    {
-      "id": "medical-fitness-certificate",
-      "code": "MED-FITNESS",
-      "name": "Medical Fitness Certificate",
-      "category": "medical",
-      "description": "Medical fitness certificate required by an institution or competent authority.",
-      "applicable_processes": [
-        "admission",
-        "institutional-enrolment"
-      ],
-      "required": false,
-      "accepted_formats": [
-        "application/pdf",
-        "image/jpeg",
-        "image/png"
-      ],
-      "expiry": {
-        "applicable": true,
-        "rule": "Use the issue date and validity period specified by the requesting authority."
-      },
-      "verification": {
-        "required": true,
-        "methods": [
-          "manual_review",
-          "institutional_validation"
-        ]
-      },
-      "privacy": {
-        "sensitive": true,
-        "mask_on_display": true,
-        "collect_only_when_required": true,
-        "restricted_access": true
-      },
-      "verification_status": "pending_verification",
-      "status": "active"
-    },
-    {
-      "id": "passport-size-photograph",
-      "code": "IMG-PHOTO",
-      "name": "Passport-Size Photograph",
-      "category": "personal",
-      "description": "Recent photograph meeting the specifications of the relevant application or counselling authority.",
-      "applicable_processes": [
-        "registration",
-        "counselling",
-        "admission"
-      ],
-      "required": false,
-      "accepted_formats": [
-        "image/jpeg",
-        "image/png"
-      ],
-      "expiry": {
-        "applicable": "As prescribed by the requesting authority.",
-        "rule": "Photograph must meet the current image and recency specifications."
-      },
-      "verification": {
-        "required": true,
-        "methods": [
-          "manual_review",
-          "automated_quality_check"
-        ]
-      },
-      "privacy": {
-        "sensitive": true,
-        "mask_on_display": false,
-        "collect_only_when_required": true
-      },
-      "verification_status": "pending_verification",
-      "status": "active"
-    },
-    {
-      "id": "signature",
-      "code": "IMG-SIGN",
-      "name": "Candidate Signature",
-      "category": "personal",
-      "description": "Scanned or digitally captured signature in the prescribed format.",
-      "applicable_processes": [
-        "registration",
-        "application",
-        "counselling"
-      ],
-      "required": false,
-      "accepted_formats": [
-        "image/jpeg",
-        "image/png"
-      ],
-      "expiry": {
-        "applicable": false,
-        "rule": "Must meet the specifications of the relevant application."
-      },
-      "verification": {
-        "required": true,
-        "methods": [
-          "manual_review",
-          "automated_quality_check"
-        ]
-      },
-      "privacy": {
-        "sensitive": true,
-        "mask_on_display": true,
-        "collect_only_when_required": true
-      },
-      "verification_status": "pending_verification",
-      "status": "active"
-    },
-    {
-      "id": "allotment-letter",
-      "code": "ADM-ALLOTMENT",
-      "name": "Seat Allotment Letter",
-      "category": "admission",
-      "description": "Official allotment document issued by the authorized counselling authority.",
-      "applicable_processes": [
-        "seat-allotment",
-        "reporting",
-        "admission"
-      ],
-      "required": false,
-      "accepted_formats": [
-        "application/pdf"
-      ],
-      "expiry": {
-        "applicable": true,
-        "rule": "Follow the reporting deadline and conditions printed in the allotment letter."
-      },
-      "verification": {
-        "required": true,
-        "methods": [
-          "manual_review",
-          "official_validation"
-        ]
-      },
-      "privacy": {
-        "sensitive": true,
-        "mask_on_display": true,
-        "collect_only_when_required": true
-      },
-      "verification_status": "pending_verification",
-      "status": "active"
-    },
-    {
-      "id": "admission-fee-receipt",
-      "code": "ADM-FEE-RECEIPT",
-      "name": "Admission Fee Receipt",
-      "category": "admission",
-      "description": "Official receipt evidencing payment to the authorized institution or counselling authority.",
-      "applicable_processes": [
-        "fee-payment",
-        "admission",
-        "financial-records"
-      ],
-      "required": false,
-      "accepted_formats": [
-        "application/pdf",
-        "image/jpeg",
-        "image/png"
-      ],
-      "expiry": {
-        "applicable": false,
-        "rule": "Retain as a historical financial record."
-      },
-      "verification": {
-        "required": true,
-        "methods": [
-          "manual_review",
-          "institutional_validation"
-        ]
-      },
-      "privacy": {
-        "sensitive": true,
-        "mask_on_display": true,
-        "collect_only_when_required": true
-      },
-      "verification_status": "pending_verification",
-      "status": "active"
-    },
-    {
-      "id": "migration-certificate",
-      "code": "ADM-MIGRATION",
-      "name": "Migration Certificate",
-      "category": "admission",
-      "description": "Migration certificate issued by the previous educational board or institution, where required.",
-      "applicable_processes": [
-        "institutional-enrolment",
-        "admission"
-      ],
-      "required": false,
-      "accepted_formats": [
-        "application/pdf",
-        "image/jpeg",
-        "image/png"
-      ],
-      "expiry": {
-        "applicable": false,
-        "rule": "No routine expiry."
-      },
-      "verification": {
-        "required": true,
-        "methods": [
-          "manual_review",
-          "institutional_validation"
-        ]
-      },
-      "privacy": {
-        "sensitive": true,
-        "mask_on_display": false,
-        "collect_only_when_required": true
-      },
-      "verification_status": "pending_verification",
-      "status": "active"
-    },
-    {
-      "id": "transfer-certificate",
-      "code": "ADM-TRANSFER",
-      "name": "Transfer Certificate",
-      "category": "admission",
-      "description": "Transfer or school-leaving certificate issued by the previous institution.",
-      "applicable_processes": [
-        "institutional-enrolment",
-        "admission"
-      ],
-      "required": false,
-      "accepted_formats": [
-        "application/pdf",
-        "image/jpeg",
-        "image/png"
-      ],
-      "expiry": {
-        "applicable": false,
-        "rule": "No routine expiry."
-      },
-      "verification": {
-        "required": true,
-        "methods": [
-          "manual_review",
-          "institutional_validation"
-        ]
-      },
-      "privacy": {
-        "sensitive": true,
-        "mask_on_display": false,
-        "collect_only_when_required": true
-      },
-      "verification_status": "pending_verification",
-      "status": "active"
-    },
-    {
-      "id": "character-certificate",
-      "code": "ADM-CHARACTER",
-      "name": "Character Certificate",
-      "category": "admission",
-      "description": "Character certificate issued by a previous educational institution or competent authority where required.",
-      "applicable_processes": [
-        "institutional-enrolment",
-        "admission"
-      ],
-      "required": false,
-      "accepted_formats": [
-        "application/pdf",
-        "image/jpeg",
-        "image/png"
-      ],
-      "expiry": {
-        "applicable": "As specified by the requesting institution.",
-        "rule": "Check the issue date and institution-specific acceptance period."
-      },
-      "verification": {
-        "required": true,
-        "methods": [
-          "manual_review",
-          "institutional_validation"
-        ]
-      },
-      "privacy": {
-        "sensitive": true,
-        "mask_on_display": false,
-        "collect_only_when_required": true
-      },
-      "verification_status": "pending_verification",
-      "status": "active"
-    },
-    {
-      "id": "nri-sponsorship-affidavit",
-      "code": "INT-NRI-AFFIDAVIT",
-      "name": "NRI Sponsorship Affidavit",
-      "category": "international",
-      "description": "Sponsorship affidavit or declaration where specifically required by the applicable admission rules.",
-      "applicable_processes": [
-        "nri-admission",
-        "international-admission"
-      ],
-      "required": false,
-      "accepted_formats": [
-        "application/pdf"
-      ],
-      "expiry": {
-        "applicable": "As prescribed by the relevant authority.",
-        "rule": "Validate execution, notarization and other formalities where required."
-      },
-      "verification": {
-        "required": true,
-        "methods": [
-          "manual_review",
-          "official_validation"
-        ]
-      },
-      "privacy": {
-        "sensitive": true,
-        "mask_on_display": true,
-        "collect_only_when_required": true,
-        "restricted_access": true
-      },
-      "verification_status": "pending_verification",
-      "status": "active"
-    },
-    {
-      "id": "nri-sponsor-passport",
-      "code": "INT-NRI-PASSPORT",
-      "name": "NRI Sponsor Passport",
-      "category": "international",
-      "description": "Passport or accepted identity evidence of the NRI sponsor where required.",
-      "applicable_processes": [
-        "nri-admission"
-      ],
-      "required": false,
-      "accepted_formats": [
-        "application/pdf",
-        "image/jpeg",
-        "image/png"
-      ],
-      "expiry": {
-        "applicable": true,
-        "rule": "Must meet the applicable validity requirements."
-      },
-      "verification": {
-        "required": true,
-        "methods": [
-          "manual_review",
-          "official_validation"
-        ]
-      },
-      "privacy": {
-        "sensitive": true,
-        "mask_on_display": true,
-        "collect_only_when_required": true,
-        "restricted_access": true
-      },
-      "verification_status": "pending_verification",
-      "status": "active"
-    },
-    {
-      "id": "bank-payment-proof",
-      "code": "FIN-PAYMENT-PROOF",
-      "name": "Bank Payment Proof",
-      "category": "financial",
-      "description": "Bank-issued transaction confirmation or payment evidence for an applicable admission transaction.",
-      "applicable_processes": [
-        "fee-payment",
-        "financial-records",
-        "admission"
-      ],
-      "required": false,
-      "accepted_formats": [
-        "application/pdf",
-        "image/jpeg",
-        "image/png"
-      ],
-      "expiry": {
-        "applicable": false,
-        "rule": "Retain as a historical financial record."
-      },
-      "verification": {
-        "required": true,
-        "methods": [
-          "manual_review",
-          "institutional_validation"
-        ]
-      },
-      "privacy": {
-        "sensitive": true,
-        "mask_on_display": true,
-        "collect_only_when_required": true,
-        "restricted_access": true
-      },
-      "verification_status": "pending_verification",
-      "status": "active"
-    }
+  "document_lifecycle": [
+    "requested",
+    "uploaded",
+    "received",
+    "reviewed",
+    "verified",
+    "rejected",
+    "replaced",
+    "archived",
+    "deleted"
   ],
-  "document_requirement_groups": [
-    {
-      "id": "basic-registration",
-      "name": "Basic Registration Documents",
-      "applicable_processes": [
-        "registration"
-      ],
-      "document_ids": [
-        "aadhaar-card",
-        "passport-size-photograph",
-        "signature"
-      ],
-      "requirement_mode": "authority_dependent",
-      "verification_status": "pending_verification"
-    },
-    {
-      "id": "neet-ug-admission",
-      "name": "NEET UG Admission Documents",
-      "applicable_processes": [
-        "neet-admission",
-        "counselling"
-      ],
-      "document_ids": [
-        "class-10-marksheet",
-        "class-12-marksheet",
-        "neet-admit-card",
-        "neet-scorecard",
-        "passport-size-photograph",
-        "signature"
-      ],
-      "requirement_mode": "authority_dependent",
-      "verification_status": "pending_verification"
-    },
-    {
-      "id": "state-quota-admission",
-      "name": "State Quota Supporting Documents",
-      "applicable_processes": [
-        "state-quota",
-        "state-counselling"
-      ],
-      "document_ids": [
-        "domicile-certificate",
-        "residence-certificate",
-        "class-10-marksheet",
-        "class-12-marksheet",
-        "neet-scorecard"
-      ],
-      "requirement_mode": "state_rule_dependent",
-      "verification_status": "pending_verification"
-    },
-    {
-      "id": "reservation-support",
-      "name": "Reservation Supporting Documents",
-      "applicable_processes": [
-        "reservation",
-        "category-verification"
-      ],
-      "document_ids": [
-        "caste-certificate-sc",
-        "caste-certificate-st",
-        "obc-certificate",
-        "ews-certificate",
-        "non-creamy-layer-certificate",
-        "pwd-certificate"
-      ],
-      "requirement_mode": "category_dependent",
-      "verification_status": "pending_verification"
-    },
-    {
-      "id": "final-admission",
-      "name": "Final Admission Documents",
-      "applicable_processes": [
-        "institutional-enrolment",
-        "final-admission"
-      ],
-      "document_ids": [
-        "allotment-letter",
-        "admission-fee-receipt",
-        "migration-certificate",
-        "transfer-certificate",
-        "character-certificate",
-        "medical-fitness-certificate"
-      ],
-      "requirement_mode": "institution_dependent",
-      "verification_status": "pending_verification"
-    },
-    {
-      "id": "nri-admission",
-      "name": "NRI Admission Documents",
-      "applicable_processes": [
-        "nri-admission"
-      ],
-      "document_ids": [
-        "passport",
-        "nri-sponsor-passport",
-        "nri-sponsorship-affidavit",
-        "neet-scorecard"
-      ],
-      "requirement_mode": "authority_dependent",
-      "verification_status": "pending_verification"
-    }
-  ],
-  "document_verification_workflow": {
-    "stages": [
-      {
-        "id": "upload",
-        "name": "Document Upload",
-        "order": 1,
-        "required": true
-      },
-      {
-        "id": "security-scan",
-        "name": "File Security Scan",
-        "order": 2,
-        "required": true
-      },
-      {
-        "id": "format-validation",
-        "name": "File Format Validation",
-        "order": 3,
-        "required": true
-      },
-      {
-        "id": "quality-review",
-        "name": "Document Quality Review",
-        "order": 4,
-        "required": true
-      },
-      {
-        "id": "identity-and-content-review",
-        "name": "Identity and Content Review",
-        "order": 5,
-        "required": true
-      },
-      {
-        "id": "authority-verification",
-        "name": "Issuing Authority Verification",
-        "order": 6,
-        "required": "When applicable"
-      },
-      {
-        "id": "review-decision",
-        "name": "Reviewer Decision",
-        "order": 7,
-        "required": true
-      },
-      {
-        "id": "audit-record",
-        "name": "Audit Record Creation",
-        "order": 8,
-        "required": true
-      }
-    ],
-    "approval_rules": {
-      "require_authorized_reviewer": true,
-      "require_rejection_reason": true,
-      "require_resubmission_reason": true,
-      "require_verification_timestamp": true,
-      "require_audit_trail": true,
-      "prohibit_self_approval": true,
-      "prohibit_unverified_final_admission": true
-    }
+  "security_and_privacy": {
+    "classification_required": true,
+    "encryption_at_rest_required": true,
+    "encryption_in_transit_required": true,
+    "access_control_required": true,
+    "audit_logging_required": true,
+    "malware_scanning_required": true,
+    "sensitive_document_access_logging_required": true,
+    "public_document_urls_allowed": false,
+    "data_minimization_required": true,
+    "retention_policy_required": true,
+    "consent_or_other_lawful_basis_required": true,
+    "identity_document_exposure_restricted": true,
+    "biometric_document_processing_restricted": true
   },
-  "retention_policy": {
-    "default_retention_days": null,
-    "retention_rule": "Determine retention according to applicable legal, contractual, institutional and data-protection requirements.",
-    "require_retention_schedule": true,
-    "require_secure_deletion": true,
-    "require_deletion_audit": true,
-    "require_legal_hold_support": true,
-    "allow_indefinite_retention_by_default": false
+  "validation_rules": {
+    "unique_category_ids": true,
+    "unique_document_type_ids": true,
+    "unique_format_ids": true,
+    "document_category_required": true,
+    "document_type_required": true,
+    "original_filename_preservation_required": true,
+    "file_extension_validation_required": true,
+    "mime_type_validation_required": true,
+    "file_signature_validation_required": true,
+    "malware_scan_before_processing": true,
+    "document_size_limit_bytes": null,
+    "maximum_file_count_per_application": null,
+    "expiry_date_required_when_applicable": true,
+    "issuing_authority_required_when_applicable": true,
+    "verification_evidence_required_for_verified_status": true,
+    "unsupported_document_types_rejected": false
   },
-  "access_control": {
-    "roles": [
-      {
-        "role": "applicant",
-        "permissions": [
-          "upload_own_documents",
-          "view_own_document_status",
-          "replace_own_rejected_documents"
-        ]
-      },
-      {
-        "role": "document_reviewer",
-        "permissions": [
-          "view_assigned_documents",
-          "review_documents",
-          "request_resubmission",
-          "record_verification_decision"
-        ]
-      },
-      {
-        "role": "admission_officer",
-        "permissions": [
-          "view_authorized_admission_documents",
-          "verify_admission_document_completeness"
-        ]
-      },
-      {
-        "role": "administrator",
-        "permissions": [
-          "manage_document_types",
-          "manage_document_requirements",
-          "manage_document_access",
-          "view_audit_records"
-        ]
-      }
-    ],
-    "rules": {
-      "enforce_least_privilege": true,
-      "enforce_record_ownership": true,
-      "require_authenticated_access": true,
-      "require_authorization_per_request": true,
-      "restrict_sensitive_document_access": true,
-      "prevent_public_file_urls": true,
-      "log_document_downloads": true,
-      "log_document_replacements": true
-    }
+  "applicability_rules": {
+    "requirements_are_context_dependent": true,
+    "institution_specific_requirements_must_be_checked": true,
+    "academic_year_specific_requirements_must_be_checked": true,
+    "counselling_authority_instructions_take_precedence": true,
+    "destination_country_requirements_must_be_checked": true,
+    "document_presence_does_not_establish_admission_eligibility": true,
+    "document_verification_does_not_guarantee_admission": true
   },
-  "data_sources": [
-    {
-      "id": "SRC-UIDAI-001",
-      "name": "Unique Identification Authority of India",
-      "url": "https://uidai.gov.in/",
-      "scope": [
-        "Aadhaar document guidance"
-      ],
-      "verification_status": "pending_verification"
-    },
-    {
-      "id": "SRC-NTA-001",
-      "name": "National Testing Agency",
-      "url": "https://nta.ac.in/",
-      "scope": [
-        "Entrance examination documentation"
-      ],
-      "verification_status": "pending_verification"
-    },
-    {
-      "id": "SRC-NEET-001",
-      "name": "NEET UG Official Portal",
-      "url": "https://neet.nta.nic.in/",
-      "scope": [
-        "NEET UG application and examination documents"
-      ],
-      "verification_status": "pending_verification"
-    },
-    {
-      "id": "SRC-MCC-001",
-      "name": "Medical Counselling Committee",
-      "url": "https://mcc.nic.in/",
-      "scope": [
-        "All India counselling documentation"
-      ],
-      "verification_status": "pending_verification"
-    },
-    {
-      "id": "SRC-WBMCC-001",
-      "name": "West Bengal Medical Counselling Committee",
-      "url": "https://wbmcc.nic.in/",
-      "scope": [
-        "West Bengal counselling documentation"
-      ],
-      "verification_status": "pending_verification"
-    }
-  ],
-  "statistics": {
-    "total_document_categories": 12,
-    "total_document_types": 31,
-    "total_requirement_groups": 6,
-    "verified_document_types": 0,
-    "pending_verification": 31,
-    "last_verified": null
+  "source_registry": {
+    "source_authorities": [],
+    "sources": [],
+    "verification_status": "pending"
   },
-  "integrity": {
-    "unique_document_ids": true,
-    "unique_document_codes": true,
-    "all_categories_must_exist": true,
-    "all_requirement_references_must_exist": true,
-    "all_source_references_must_exist": true,
-    "reject_unsupported_file_formats": true,
-    "reject_malicious_files": true,
-    "prevent_unauthorized_document_access": true,
-    "require_audit_trail": true,
-    "prevent_unverified_final_approval": true
+  "audit": {
+    "enabled": true,
+    "record_creation": true,
+    "record_modification": true,
+    "record_verification": true,
+    "record_access": true,
+    "record_download": true,
+    "record_deletion": true,
+    "immutable_audit_events": true
   }
 }

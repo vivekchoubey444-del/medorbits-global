@@ -1,9 +1,363 @@
-  MedOrbits storage directory placeholder.
-
-  Purpose:
-  - Preserve the storage directory structure in Git.
-  - Actual uploads, database backups, private documents,
-    temporary files, and generated data must remain untracked.
-  - Refer to /storage/.gitignore for storage protection rules.
-
-  Do not store credentials or production data in this file.
+# =============================================================================
+# MEDORBITS GLOBAL
+# CENTRAL STORAGE GOVERNANCE MARKER
+#
+# File: storage/.gitkeep
+# Version: 3.0.0
+# Policy: MO-STORAGE-GOVERNANCE-003
+# Classification: INTERNAL
+# Status: ACTIVE
+#
+# =============================================================================
+# 1. PURPOSE
+# =============================================================================
+#
+# Preserve the storage directory in version control and define the
+# governance requirements for application-managed storage resources.
+#
+# Storage is intended for controlled application data, including:
+#
+#   - User uploads and supporting documents.
+#   - Student and applicant records.
+#   - Admission and counselling documents.
+#   - Identity and academic documents.
+#   - Generated reports and exports.
+#   - Temporary processing artifacts.
+#   - Security quarantine data.
+#   - Application metadata and operational records.
+#   - Approved backup and recovery artifacts.
+#
+# =============================================================================
+# 2. STORAGE DIRECTORY CONTRACT
+# =============================================================================
+#
+# Recommended directory organization:
+#
+# storage/
+#   .gitkeep
+#   .gitignore
+#   README.md
+#   uploads/
+#     temporary/
+#     quarantine/
+#     documents/
+#   private/
+#   public/
+#   generated/
+#   exports/
+#   reports/
+#   temporary/
+#   cache/
+#   metadata/
+#   manifests/
+#   logs/
+#   backups/
+#
+# Directory creation must be controlled by deployment configuration
+# or application initialization.
+#
+# =============================================================================
+# 3. DATA CLASSIFICATION
+# =============================================================================
+#
+# PUBLIC
+#   Approved public assets and intentionally published resources.
+#
+# INTERNAL
+#   Operational documents and non-public application resources.
+#
+# CONFIDENTIAL
+#   Application records and documents restricted to authorized users.
+#
+# RESTRICTED
+#   Identity documents, financial records, credentials and other
+#   highly sensitive information requiring enhanced protection.
+#
+# Classification must be enforced through application authorization
+# and storage policies, not directory names alone.
+#
+# =============================================================================
+# 4. UPLOAD GOVERNANCE
+# =============================================================================
+#
+# All user uploads must pass through an authorized backend service.
+#
+# Required processing sequence:
+#
+#   1. Authenticate the requester.
+#   2. Authorize the requested resource and operation.
+#   3. Validate request and file-size limits.
+#   4. Validate filename, extension and detected MIME type.
+#   5. Inspect file signatures where supported.
+#   6. Generate an opaque server-side storage identifier.
+#   7. Write to temporary storage.
+#   8. Calculate a SHA-256 integrity checksum.
+#   9. Perform malware scanning where available.
+#  10. Quarantine suspicious or rejected content.
+#  11. Promote approved files into managed storage.
+#  12. Persist metadata and audit events.
+#
+# Never trust client-supplied filenames, paths or MIME declarations.
+#
+# =============================================================================
+# 5. STORAGE SECURITY
+# =============================================================================
+#
+#   - Keep private storage outside public web roots.
+#   - Never execute uploaded content.
+#   - Prevent path traversal and arbitrary filesystem writes.
+#   - Prevent unauthorized file replacement.
+#   - Use least-privilege filesystem permissions.
+#   - Restrict direct filesystem access.
+#   - Require authorization for every document retrieval.
+#   - Use TLS for data transfer.
+#   - Encrypt sensitive data at rest where supported.
+#   - Protect encryption keys separately from stored data.
+#   - Avoid exposing physical storage paths through APIs.
+#   - Validate file content before preview or conversion.
+#
+# =============================================================================
+# 6. IDENTITY AND TENANT ISOLATION
+# =============================================================================
+#
+# Application storage operations must enforce:
+#
+#   - User ownership.
+#   - Tenant boundaries.
+#   - Application-level authorization.
+#   - Role-based permissions.
+#   - Resource-level access restrictions.
+#   - Administrative access controls.
+#
+# A valid document identifier must not independently grant access.
+# Every operation must verify the caller's authorization.
+#
+# =============================================================================
+# 7. DOCUMENT METADATA
+# =============================================================================
+#
+# Recommended metadata fields:
+#
+#   document_id
+#   tenant_id
+#   owner_id
+#   application_id
+#   document_type
+#   classification
+#   original_filename
+#   stored_filename
+#   storage_key
+#   mime_type
+#   size_bytes
+#   checksum_sha256
+#   status
+#   created_at
+#   updated_at
+#   deleted_at
+#
+# Metadata must not expose secrets or unnecessary sensitive information.
+# Database constraints and application validation must enforce integrity.
+#
+# =============================================================================
+# 8. FILE INTEGRITY
+# =============================================================================
+#
+#   - Generate collision-resistant storage identifiers.
+#   - Calculate checksums after successful writes.
+#   - Verify integrity when retrieving or restoring files.
+#   - Use atomic file promotion where supported.
+#   - Handle interrupted uploads safely.
+#   - Prevent accidental overwrites.
+#   - Record integrity failures for investigation.
+#
+# =============================================================================
+# 9. TEMPORARY FILE MANAGEMENT
+# =============================================================================
+#
+# Temporary storage must:
+#
+#   - Have configurable expiration periods.
+#   - Be isolated from permanent documents.
+#   - Reject unauthorized retrieval.
+#   - Be cleaned through controlled background jobs.
+#   - Handle incomplete uploads.
+#   - Avoid deleting files involved in active processing.
+#
+# Cleanup jobs must verify ownership and processing state before deletion.
+#
+# =============================================================================
+# 10. QUARANTINE MANAGEMENT
+# =============================================================================
+#
+# Quarantine storage is reserved for files that:
+#
+#   - Fail security validation.
+#   - Fail malware scanning.
+#   - Contain unsupported or suspicious content.
+#   - Require manual security review.
+#
+# Quarantined files must not be downloadable through ordinary
+# application document endpoints.
+#
+# Quarantine access must be restricted and audited.
+#
+# =============================================================================
+# 11. PRIVACY AND DATA PROTECTION
+# =============================================================================
+#
+#   - Collect only files necessary for approved workflows.
+#   - Limit access to authorized personnel.
+#   - Apply retention and deletion schedules.
+#   - Protect identity and academic records.
+#   - Avoid storing unnecessary duplicate copies.
+#   - Prevent sensitive data from appearing in application logs.
+#   - Maintain auditable access and lifecycle records.
+#
+# =============================================================================
+# 12. BACKUP AND RECOVERY
+# =============================================================================
+#
+# Backup procedures must define:
+#
+#   - Backup frequency.
+#   - Retention duration.
+#   - Encryption requirements.
+#   - Storage location.
+#   - Access permissions.
+#   - Integrity verification.
+#   - Recovery ownership.
+#   - Restoration testing.
+#
+# Recovery objectives:
+#
+#   RPO: Defined by the production service owner.
+#   RTO: Defined by the production service owner.
+#
+# Backups must be isolated from ordinary application access.
+#
+# =============================================================================
+# 13. MONITORING AND AUDITING
+# =============================================================================
+#
+# Monitor:
+#
+#   - Storage capacity.
+#   - Upload volume.
+#   - Upload failures.
+#   - Malware scanning failures.
+#   - Quarantine activity.
+#   - Unauthorized access attempts.
+#   - Checksum verification failures.
+#   - Cleanup job failures.
+#   - Backup and restoration results.
+#
+# Audit important operations:
+#
+#   - upload
+#   - validation
+#   - quarantine
+#   - approval
+#   - download
+#   - preview
+#   - replacement
+#   - deletion
+#   - restoration
+#
+# =============================================================================
+# 14. GIT VERSION-CONTROL POLICY
+# =============================================================================
+#
+# Permitted:
+#   - Approved README documentation.
+#   - Directory .gitkeep markers.
+#   - Approved non-sensitive configuration examples.
+#
+# Prohibited:
+#   - User-uploaded documents.
+#   - Private application records.
+#   - Production database exports.
+#   - Runtime logs and temporary files.
+#   - Credentials and encryption keys.
+#   - Private backups.
+#   - Quarantined files.
+#
+# Git ignore rules are not a security boundary and do not remove
+# files that are already tracked.
+#
+# =============================================================================
+# 15. DEPLOYMENT REQUIREMENTS
+# =============================================================================
+#
+# Production deployment must configure:
+#
+#   - Storage root and directory permissions.
+#   - Upload size and file-type limits.
+#   - Private storage access controls.
+#   - Malware scanning integration.
+#   - Encryption and key management.
+#   - Temporary-file cleanup.
+#   - Backup and recovery jobs.
+#   - Storage monitoring and alerts.
+#   - Retention and deletion policies.
+#
+# Environment-specific paths and secrets must not be hardcoded here.
+#
+# =============================================================================
+# 16. FAILURE HANDLING
+# =============================================================================
+#
+# Storage operations must handle:
+#
+#   - Insufficient disk space.
+#   - Permission failures.
+#   - Interrupted uploads.
+#   - Checksum mismatches.
+#   - Malware scanner unavailability.
+#   - Database transaction failures.
+#   - Incomplete file promotion.
+#   - Backup and restoration failures.
+#
+# Failed operations must not silently mark a file as successfully stored.
+#
+# =============================================================================
+# 17. GOVERNANCE AND CHANGE MANAGEMENT
+# =============================================================================
+#
+# Changes to storage architecture must be reviewed for:
+#
+#   - Security impact.
+#   - Privacy impact.
+#   - Backward compatibility.
+#   - Data migration requirements.
+#   - Retention implications.
+#   - Recovery implications.
+#   - Deployment compatibility.
+#
+# =============================================================================
+# 18. IMPLEMENTATION BOUNDARY
+# =============================================================================
+#
+# This marker defines storage governance and preserves the directory.
+#
+# It does not independently implement:
+#
+#   - Authentication.
+#   - Authorization.
+#   - Encryption.
+#   - Malware scanning.
+#   - Database integrity.
+#   - Backup automation.
+#   - Monitoring.
+#   - Retention enforcement.
+#
+# Those controls must be implemented and tested by the application,
+# infrastructure and deployment systems.
+#
+# =============================================================================
+# OWNER
+# =============================================================================
+#
+# MedOrbits Global Engineering
+#
+# END OF STORAGE GOVERNANCE MARKER
+# =============================================================================

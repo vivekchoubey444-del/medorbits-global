@@ -1,0 +1,34 @@
+# MEDORBITS GLOBAL
+# PostgreSQL Backup Restore-Test Storage
+
+Policy: MO-POSTGRESQL-RESTORE-TEST-001
+Version: 1.0.0
+Classification: Internal
+
+PURPOSE
+Reserved for PostgreSQL backup restoration test evidence and validation records.
+
+GOVERNANCE
+- Store evidence from actual restore-test executions only.
+- Use unique test identifiers and UTC timestamps.
+- Record backup references and verification outcomes.
+- Keep test environments isolated from production.
+- Protect test logs and reports against unauthorized modification.
+- Never represent an untested backup as successfully restored.
+
+SECURITY
+- Do not store credentials, tokens, or private keys.
+- Protect database contents and sensitive test evidence.
+- Restrict access to authorized personnel and services.
+
+RETENTION
+- Apply approved test-evidence retention policies.
+- Preserve records required for audit and recovery assurance.
+- Remove expired records through authorized cleanup.
+
+GIT POLICY
+- Never commit production restore-test data or operational evidence.
+- Track this directory marker only.
+
+IMPLEMENTATION
+Restore execution, validation, evidence generation, and retention are responsibilities of the PostgreSQL backup and recovery service.

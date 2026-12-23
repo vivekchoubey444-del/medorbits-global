@@ -1,0 +1,3 @@
+# This directory contains reusable JSON Schema definitions for MedOrbits admission APIs.
+# Schemas cover admission applications, eligibility, counselling, seat allocation,
+# admission documents, application status, fee structures, and admission workflows.

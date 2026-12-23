@@ -1,353 +1,638 @@
-# MEDORBITS
+# MEDORBITS GLOBAL
 # Production Deployment and Operations Guide
 
 **File:** `README-PRODUCTION.md`  
-**Project:** MedOrbits  
+**Project:** MedOrbits Global  
 **Document Type:** Production Deployment and Operations Runbook  
-**Document Version:** 1.0.0  
-**Project Version:** 3.2.2  
-**Status:** Operational Guidance — Implementation Must Be Verified  
+**Document Version:** 2.0.0  
+**Project Version Reference:** 3.2.2  
+**API Contract Reference:** v1  
+**Runtime Baseline:** Node.js >=22.19.0  
+**Package Manager:** npm >=10.9.0  
+**Module System:** ECMAScript Modules (ESM)  
+**Backend Framework Reference:** Express 4  
+**Database Architecture Reference:** PostgreSQL  
+**Status:** Operational Guidance - Implementation Must Be Verified  
 **Owner:** MedOrbits Maintainers  
-**Last Updated:** 2026-12-18  
+**Last Updated:** 2026-12-22  
 **Review Frequency:** Before major releases and whenever production architecture changes
+
+—
+
+## Table of Contents
+
+1. Purpose and Scope
+2. Production Readiness Principles
+3. Architecture and Deployment Topology
+4. Repository and Deployment Structure
+5. Environment Strategy
+6. Production Readiness Gate
+7. Runtime and Configuration Management
+8. Secrets and Credential Management
+9. Source Code and Build Verification
+10. Release Engineering and Artifact Management
+11. Deployment Workflow
+12. Hosting and Platform Configuration
+13. Docker and Container Operations
+14. Database Operations and Migrations
+15. Private Documents and Storage
+16. Authentication and Application Security
+17. Payment and Financial Operations
+18. Background Workers and Scheduled Jobs
+19. Monitoring and Observability
+20. Logging and Audit Operations
+21. Backup and Disaster Recovery
+22. Rollback and Recovery
+23. Incident Response
+24. Capacity and Performance Management
+25. Frontend, Accessibility and SEO
+26. Production Smoke Tests
+27. Change Management and Release Records
+28. Operational Ownership and Access Management
+29. Business Continuity
+30. Production Approval and Release Gate
+31. Routine Operations and Maintenance
+32. Troubleshooting and Operational Diagnostics
+33. Related Repository Documents
+34. Limitations and Operational Disclaimer
+35. Document Control
 
 —
 
 ## 1. Purpose and Scope
 
-This document defines the recommended process for preparing, deploying, validating, monitoring, recovering, and maintaining a production deployment of MedOrbits.
+This document defines the recommended process for preparing, building, deploying, validating, monitoring, recovering and maintaining a production deployment of MedOrbits Global.
 
 MedOrbits is intended to support:
 
 - Education guidance and admissions.
+- Medical and other educational course information.
 - Study-abroad services.
-- Career development and recruitment.
-- User accounts and applications.
+- Student accounts and applications.
 - Private document management.
+- Career development and recruitment.
+- Job and internship services.
 - Payments and subscriptions, where enabled.
-- Related consultancy services.
+- Consultancy and student support services.
+- Administrative and publishing operations.
+
+### 1.1 Operational Objectives
 
 The objectives are to establish:
 
-- A controlled and repeatable release process.
-- Secure application, database, and storage configuration.
-- Verified authentication and authorization controls.
-- Reliable database migration and backup procedures.
-- Observable application health and operational failures.
-- Tested recovery and rollback procedures.
-- Clear release ownership and production approval criteria.
+1. Controlled and repeatable releases.
+2. Secure application, database and storage configuration.
+3. Verified authentication and authorization controls.
+4. Reliable database migration procedures.
+5. Protected backups and tested restoration.
+6. Observable application health and operational failures.
+7. Controlled deployment and rollback.
+8. Clear operational ownership.
+9. Protection of sensitive user information.
+10. Evidence-based production approval.
 
-> **Implementation disclaimer:** This guide describes intended operational controls. It does not establish that a listed route, script, service, workflow, security control, or automation has been implemented or verified. Validate each requirement against the actual repository, hosting configuration, and deployed application.
+### 1.2 Implementation Disclaimer
+
+This guide describes intended operational controls.
+
+It does not establish that a listed route, script, service, workflow, security control, infrastructure component or automation has been implemented or verified.
+
+Validate each requirement against:
+
+- The actual repository.
+- Runtime configuration.
+- Hosting configuration.
+- Database implementation.
+- Deployment workflows.
+- Deployed application behavior.
+- Available operational evidence.
+
+### 1.3 Production Readiness Definition
+
+A production deployment is considered ready only when its critical functionality, security controls, operational dependencies, recovery arrangements and release procedures have been verified.
+
+A successful build, running process or green health check alone does not establish production readiness.
 
 —
 
 ## 2. Production Readiness Principles
 
-Every production release must follow these principles:
+Every production release must follow these principles.
 
-1. **Security before exposure:** Protect accounts, private records, uploaded documents, credentials, and administrative functions before enabling public access.
-2. **Reproducible deployment:** Deploy a reviewed release using a committed lockfile and a traceable build artifact.
-3. **Controlled database changes:** Review migrations separately from application deployment and understand their recovery implications.
-4. **Fail safely:** Failed authentication, authorization, payment verification, or required dependency checks must not produce false success.
-5. **Observe the system:** Monitor application health, errors, storage, database capacity, and critical business workflows.
-6. **Recover deliberately:** Maintain backups, tested restoration procedures, and a compatible rollback artifact.
-7. **Protect user privacy:** Minimize data collection, redact sensitive logs, and restrict private data access.
-8. **Verify before declaring readiness:** A directory, configuration file, successful build, or green health check alone does not prove production readiness.
+### 2.1 Security Before Exposure
+
+Protect accounts, private records, uploaded documents, credentials and administrative functions before enabling public access.
+
+### 2.2 Reproducible Deployment
+
+Deploy a reviewed release using:
+
+- A committed dependency lockfile.
+- A known runtime version.
+- A controlled build process.
+- A traceable artifact.
+- An approved deployment procedure.
+
+### 2.3 Controlled Database Changes
+
+Review migrations separately from application deployment and understand their compatibility and recovery implications.
+
+### 2.4 Fail Safely
+
+Failed authentication, authorization, payment verification or required dependency checks must not produce false success.
+
+### 2.5 Operational Visibility
+
+Monitor:
+
+- Application health.
+- HTTP errors.
+- Latency.
+- Database capacity.
+- Storage.
+- Background jobs.
+- Payment integrations.
+- Critical user workflows.
+
+### 2.6 Deliberate Recovery
+
+Maintain backups, tested restoration procedures and a compatible rollback artifact.
+
+### 2.7 User Privacy
+
+Minimize data collection, redact sensitive logs and restrict access to private information.
+
+### 2.8 Evidence-Based Readiness
+
+A directory, configuration file, successful build or automated scan does not independently prove production readiness.
+
+### 2.9 Controlled Change
+
+Production changes must follow the approved contribution, review and release authorization process.
 
 —
 
-## 3. Repository and Deployment Architecture
+## 3. Architecture and Deployment Topology
 
-The following table describes intended repository responsibilities. Confirm actual paths and implementation before relying on them operationally.
+### 3.1 Architecture Verification
 
-| Component | Intended responsibility |
+Before deployment, identify the actual production architecture.
+
+The repository may use a separate public gateway and API application. If so, document their responsibilities, versions, startup commands, ports and communication path.
+
+Possible entry points include:
+
+| Entry point | Possible responsibility |
 |—|—|
-| `index.html`, `pages/`, `education/`, `career/`, `account/`, `admin/`, `legal/` | Public pages and user-facing interfaces |
-| `assets/css/`, `assets/js/`, `assets/data/`, `assets/images/`, `assets/icons/`, `assets/fonts/` | Frontend styles, scripts, reviewed public datasets, and media |
-| `server.js`, `src/`, `api/` | Application startup, Express gateway/API, routes, middleware, controllers, services, and integrations |
-| `database/` | Database schema, migrations, seed data, and fixtures |
-| `storage/` | Runtime files, private documents, temporary files, and logs |
-| `infrastructure/` | Deployment, backup, monitoring, recovery, and operational guidance |
-| `scripts/` | Environment checks, migrations, data validation, and operational utilities |
-| `tests/` | Unit, integration, API, database, security, end-to-end, and accessibility tests |
-| `docs/` | Architecture, API, database, security, and operations documentation |
-| `.github/workflows/` | CI, automated checks, dependency review, and approved deployment workflows |
-| `Dockerfile`, `docker-compose.yml` | Container image construction and service orchestration, if used |
-| `.env.example`, `.nvmrc`, `package.json`, `package-lock.json` | Configuration template, runtime expectations, package metadata, and dependency lockfile |
+| `server.js` | Main Express application or public gateway |
+| `api/app.js` | Separate API application |
+| `src/app.js` | Application entry point, if actively used |
+| `index.html` | Frontend entry point |
+| Background worker | Queue and asynchronous processing |
+| Scheduler | Scheduled maintenance and recurring tasks |
 
-### 3.1 Application Entry-Point Policy
+These are possible responsibilities, not confirmation that all listed services are active.
 
-Document the actual responsibilities of each application entry point before production deployment.
+### 3.2 Required Architecture Questions
 
-The repository may use a separate public gateway and API application. If so, document their versions, startup commands, ports, and communication path.
+Confirm:
 
-Possible application entry points include:
+- Which service accepts public HTTP traffic?
+- Which service handles `/api/*` requests?
+- Does the gateway proxy requests or mount API routes directly?
+- Which process owns database connections?
+- Which service serves static assets?
+- Which service owns health and readiness endpoints?
+- Which service processes background jobs?
+- Which service handles scheduled tasks?
+- Which service owns private file storage?
+- Are internal service ports isolated from public ingress?
+- Are frontend and backend deployed together or separately?
 
-- `server.js` — potentially the production web gateway.
-- `api/app.js` — potentially the API application.
-- `src/app.js` — only if part of the active application architecture.
-- `index.html` — potentially served by Express or delivered through a separate static hosting layer.
+### 3.3 Logical Deployment Topology
 
-These are possible responsibilities, not confirmation that all listed files are active production services.
+The following illustrates a possible architecture, not a verified deployment.
 
-Select and document the actual production startup command for each required service.
+```text
+                         Internet
+                            |
+                            v
+                    DNS / HTTPS Ingress
+                            |
+                            v
+                    Reverse Proxy / CDN
+                            |
+                 +-———+-———+
+                 |                     |
+                 v                     v
+            Frontend              API Gateway
+                 |                     |
+                 |                     v
+                 |              Application Services
+                 |                     |
+                 |          +-———+-———+
+                 |          |          |          |
+                 |          v          v          v
+                 |       Database   Storage    Integrations
+                 |          |
+                 |          v
+                 |      PostgreSQL
+                 |
+                 +——————————+
 
-If the public gateway and API use different Express major versions or module systems, verify their compatibility and deployment configuration independently.
+                 Background Workers
+                         |
+                         v
+                  Queue / Scheduler
+```
 
-### 3.2 Architecture Verification
+### 3.4 Architecture Isolation
 
-Before deployment, confirm:
+- Do not expose internal API ports publicly unless explicitly required.
+- Restrict database access to authorized application services.
+- Restrict administrative interfaces.
+- Separate production and non-production resources.
+- Avoid sharing privileged service credentials.
+- Apply network restrictions where supported.
 
-- Which service accepts public HTTP traffic.
-- Which service handles `/api/*` requests.
-- Whether the gateway proxies requests or mounts API routes directly.
-- Which process owns database connections.
-- Which service serves static assets.
-- Which service is responsible for health and readiness checks.
-- Whether the deployment platform starts one service or multiple services.
-- Which service is responsible for scheduled jobs and background workers.
-- Whether internal services are isolated from public ingress.
+### 3.5 Architecture Record
 
-Do not expose an internal API port publicly unless explicitly required and protected.
-
-### 3.3 Architecture Record
-
-Maintain a private deployment record containing:
+Maintain an access-controlled deployment record.
 
 | Item | Required information |
 |—|—|
 | Hosting provider | Actual production platform |
 | Application services | Service names and responsibilities |
-| Runtime | Supported Node.js version |
-| Startup command | Verified command for each service |
+| Runtime | Node.js version |
+| Startup command | Verified command per service |
 | Public domain | Canonical production URL |
 | API endpoint | Verified API base URL |
-| Database | Active engine and version |
-| Storage | Private storage provider and location |
+| Database | Engine and version |
+| Storage | Provider and private storage location |
 | Background jobs | Worker and scheduler configuration |
-| Health checks | Actual liveness and readiness endpoints |
+| Health checks | Actual endpoint paths |
 | Release artifact | Commit hash and build identifier |
+| Deployment owner | Authorized operator |
 
-Do not publish infrastructure secrets, private endpoints, credentials, or sensitive network details in this document.
+Do not publish infrastructure secrets, private endpoints or sensitive network details in public documentation.
 
 —
 
-## 4. Environment Strategy
+## 4. Repository and Deployment Structure
 
-Maintain separate environments for development, testing, staging, and production.
+The following table describes intended repository responsibilities. Confirm actual paths before relying on them operationally.
 
-### 4.1 Development
+| Component | Intended responsibility |
+|—|—|
+| `index.html`, `pages/`, `education/`, `career/`, `account/`, `admin/`, `legal/` | Frontend pages and interfaces |
+| `assets/css/`, `assets/js/`, `assets/data/`, `assets/images/`, `assets/icons/`, `assets/fonts/` | Frontend resources |
+| `server.js`, `src/`, `api/` | Application startup, API, routes, middleware and services |
+| `database/` | Database schema, migrations and fixtures |
+| `storage/` | Runtime files, private documents and temporary files |
+| `infrastructure/` | Deployment, backup, monitoring and recovery |
+| `scripts/` | Validation and operational utilities |
+| `tests/` | Automated test suites |
+| `docs/` | Architecture, API, database, security and operations |
+| `.github/workflows/` | CI, automation and approved deployment workflows |
+| `Dockerfile` | Container image construction, if used |
+| `docker-compose.yml` | Service orchestration, if used |
+| `.env.example` | Environment-variable template |
+| `.nvmrc` | Runtime version declaration |
+| `package.json` | Application metadata and scripts |
+| `package-lock.json` | Locked npm dependency tree |
 
-Local implementation and debugging using synthetic data, local services, and development-only credentials.
+### 4.1 Repository Safety
 
-### 4.2 Testing and CI
+Production deployment must not include:
 
-Automated verification with isolated test databases, controlled fixtures, mocked or sandboxed external services, and repeatable builds.
+- Local `.env` files.
+- Database dumps.
+- Private user documents.
+- Local development logs.
+- Temporary files.
+- Unreviewed generated artifacts.
+- Unnecessary test fixtures containing personal data.
+- Local credentials.
+- Unapproved administrative exports.
 
-### 4.3 Staging
+### 4.2 Active Application Identification
 
-Production-like deployment for migrations, end-to-end workflows, release approval, and recovery rehearsal using non-production data.
+Before building, establish which files are actually used by production.
 
-### 4.4 Production
+Do not assume every directory is deployed or every package script is operational.
 
-Restricted credentials, HTTPS, private storage, least-privilege database access, monitored services, backups, and controlled releases.
+Document:
 
-Do not share production secrets, databases, or private user records with development, test, or staging environments unless an approved process provides appropriate sanitization and access controls.
+- Active entry points.
+- Active route modules.
+- Active frontend build directory.
+- Runtime dependencies.
+- Database migration directory.
+- Background worker entry points.
+- Static asset directories.
+- Private storage directories.
 
-### 4.5 Environment Isolation
+—
 
-Each environment should have independently managed:
+## 5. Environment Strategy
+
+Maintain separate environments for development, testing, staging and production.
+
+### 5.1 Development
+
+Used for local implementation and debugging.
+
+Requirements:
+
+- Synthetic or approved test data.
+- Development-only credentials.
+- Local or isolated services.
+- No uncontrolled access to production data.
+
+### 5.2 Testing and CI
+
+Used for automated verification.
+
+Requirements:
+
+- Isolated test databases.
+- Controlled fixtures.
+- Repeatable test execution.
+- Mocked or sandboxed external services.
+- No production secrets exposed to untrusted jobs.
+
+### 5.3 Staging
+
+Used for production-like verification.
+
+Requirements:
+
+- Production-compatible configuration.
+- Non-production credentials.
+- Non-production data.
+- Migration rehearsal.
+- End-to-end testing.
+- Release approval.
+- Recovery rehearsal where appropriate.
+
+### 5.4 Production
+
+Production requires:
+
+- Restricted credentials.
+- HTTPS.
+- Private storage.
+- Least-privilege database access.
+- Monitoring.
+- Backups.
+- Controlled deployment.
+- Authorized operators.
+- Tested recovery procedures.
+
+### 5.5 Environment Isolation
+
+Each environment should independently manage:
 
 - Application configuration.
-- Database credentials and database instances.
+- Database credentials.
+- Database instances.
 - Session and authentication secrets.
 - Payment credentials.
-- Email and external API credentials.
+- Email credentials.
+- External API credentials.
 - Storage locations.
-- Logging and monitoring destinations.
+- Logging destinations.
+- Monitoring configuration.
 - Backup and retention policies.
 
-Never assume that a configuration safe for development is suitable for production.
+Never assume development configuration is suitable for production.
 
 —
 
-## 5. Pre-Deployment Readiness Gate
+## 6. Production Readiness Gate
 
-Complete this checklist before the first production release.
+Complete the following checks before the first production release.
 
-### 5.1 Application and Runtime
+### 6.1 Application and Runtime
 
 - [ ] Confirm the production entry point and startup command.
-- [ ] Confirm the supported Node.js version in runtime configuration, package metadata, Docker image, and hosting environment.
-- [ ] Confirm npm compatibility with the selected Node.js runtime.
+- [ ] Confirm Node.js version across runtime configuration, package metadata, Docker and hosting.
+- [ ] Confirm npm compatibility.
 - [ ] Install dependencies from the committed lockfile.
 - [ ] Confirm required runtime dependencies are production dependencies.
 - [ ] Validate required environment variables at startup.
-- [ ] Confirm health and readiness endpoints exist and return appropriate results.
-- [ ] Verify graceful shutdown and request-draining behavior.
-- [ ] Confirm the production build excludes secrets, test data, and unnecessary development artifacts.
-- [ ] Verify gateway and API startup independently, if they are separate services.
-- [ ] Verify background workers and scheduled jobs, if enabled.
+- [ ] Confirm health and readiness endpoints.
+- [ ] Verify graceful shutdown.
+- [ ] Confirm production build excludes secrets and test data.
+- [ ] Verify gateway and API startup independently where applicable.
+- [ ] Verify background workers and scheduled jobs where applicable.
 
-### 5.2 Infrastructure
+### 6.2 Infrastructure
 
-- [ ] Configure the production domain and HTTPS.
-- [ ] Configure a trusted reverse proxy or hosting ingress where required.
-- [ ] Restrict database and Redis access to approved services.
-- [ ] Confirm storage persistence, permissions, capacity, and retention.
-- [ ] Configure log rotation and application monitoring.
+- [ ] Configure production domain and HTTPS.
+- [ ] Configure trusted reverse proxy or hosting ingress.
+- [ ] Restrict database and Redis access.
+- [ ] Confirm storage persistence and permissions.
+- [ ] Configure log rotation.
+- [ ] Configure monitoring and alerting.
 - [ ] Confirm restart behavior and resource limits.
 - [ ] Establish database and file-storage backup procedures.
-- [ ] Verify internal service-to-service communication and network restrictions.
 - [ ] Verify DNS and certificate renewal.
-- [ ] Confirm production resource limits and scaling behavior.
+- [ ] Confirm production capacity and scaling behavior.
 
-### 5.3 Security and Privacy
+### 6.3 Security and Privacy
 
-- [ ] Test authentication, session handling, and password recovery.
-- [ ] Verify server-side authorization on private endpoints and individual resources.
-- [ ] Test administrative access restrictions.
-- [ ] Verify file upload validation and private document access.
-- [ ] Verify payment webhooks if payment functionality is enabled.
-- [ ] Check CORS, CSRF protections where applicable, security headers, and rate limits.
-- [ ] Verify logs redact credentials and sensitive personal information.
-- [ ] Review the dependency inventory and resolve or explicitly assess security findings.
-- [ ] Verify the private security-reporting procedure and relevant legal documentation.
-- [ ] Confirm that secrets are absent from frontend bundles and public artifacts.
+- [ ] Test authentication and session handling.
+- [ ] Verify server-side authorization.
+- [ ] Test administrative restrictions.
+- [ ] Verify private document access.
+- [ ] Verify payment webhooks where enabled.
+- [ ] Review CORS and CSRF protections where applicable.
+- [ ] Review security headers and rate limits.
+- [ ] Confirm sensitive log redaction.
+- [ ] Review dependency vulnerabilities.
+- [ ] Verify security reporting procedures.
+- [ ] Confirm secrets are absent from frontend bundles and public artifacts.
 
-### 5.4 Operations
+### 6.4 Operations
 
-- [ ] Test migrations on a staging database copy.
-- [ ] Confirm a recent successful backup and test restoration.
+- [ ] Test migrations on staging.
+- [ ] Confirm a recent successful backup.
+- [ ] Test restoration.
 - [ ] Identify a known-good rollback artifact.
-- [ ] Run the critical smoke tests.
+- [ ] Run critical smoke tests.
 - [ ] Confirm monitoring alerts reach a responsible operator.
-- [ ] Document the release identifier and deployment approval.
-- [ ] Confirm incident ownership and escalation procedures.
-- [ ] Confirm recovery documentation is accessible to authorized operators.
+- [ ] Document release authorization.
+- [ ] Confirm incident ownership.
+- [ ] Confirm recovery documentation is available to authorized operators.
 
-Do not proceed when a critical security control, data recovery requirement, or essential user workflow has not been verified.
+Do not proceed when a critical security control, data recovery requirement or essential user workflow remains unverified.
 
 —
 
-## 6. Environment Variables and Secrets
+## 7. Runtime and Configuration Management
 
-Use `.env.example` as a documentation template, not as a production secrets file.
+### 7.1 Runtime Baseline
 
-Configure production secrets through the hosting provider’s secret manager or another approved secrets-management mechanism.
+The documented project baseline is:
 
-Review the actual configuration code in `server.js`, `api/`, `src/config/`, and any environment-checking scripts before relying on particular variable names.
+```text
+Node.js >=22.19.0
+npm >=10.9.0
+ECMAScript Modules
+```
 
-| Area | Required control |
-|—|—|
-| Runtime | Explicit production mode and correct application port |
-| Public URL | Correct canonical origin and allowed browser origins |
-| Database | Least-privilege credentials, restricted network access, and TLS where supported |
-| Sessions | High-entropy secrets, secure cookie attributes, appropriate expiry, and shared storage for multiple instances where necessary |
-| Authentication | Password hashing, token expiry, verification/reset flows, and abuse protection |
-| Email | Secret-managed provider credentials and verified sender configuration |
-| File storage | Private storage configuration and restricted access |
-| Payments | Provider-specific credentials, webhook verification, and environment separation |
-| Queues | Secure connections, retry limits, and failure-handling configuration where applicable |
-| Monitoring | Error reporting and alert configuration with sensitive-data redaction |
+The active deployment must use a runtime supported by the actual dependency tree and application.
 
-### 6.1 Secret-Management Requirements
+### 7.2 Runtime Consistency
+
+Synchronize runtime requirements across:
+
+- Root `package.json`.
+- Workspace package manifests.
+- `.nvmrc`, if used.
+- Docker base image.
+- CI workflows.
+- Hosting runtime configuration.
+- Runtime validation scripts.
+- Deployment documentation.
+
+### 7.3 Startup Configuration
+
+The actual startup command must be verified from package scripts and the hosting configuration.
+
+Example commands:
+
+```bash
+npm start
+```
+
+For a service with a verified direct entry point:
+
+```bash
+node server.js
+```
+
+Do not assume either command is correct without checking the active application configuration.
+
+### 7.4 Configuration Validation
+
+Application startup should validate:
+
+- Required variables.
+- URL formats.
+- Numeric limits.
+- Boolean values.
+- Database connection configuration.
+- Authentication secrets.
+- Provider credentials.
+- Storage configuration.
+- Runtime mode.
+
+Critical configuration failures should prevent unsafe startup.
+
+Error messages must not reveal secret values.
+
+—
+
+## 8. Secrets and Credential Management
+
+Use `.env.example` as documentation, not as a production secrets file.
+
+Production credentials must be configured through the hosting provider’s secret manager or another approved mechanism.
+
+### 8.1 Protected Material
+
+Examples include:
+
+- Database credentials.
+- JWT secrets.
+- Session secrets.
+- OAuth credentials.
+- Payment provider keys.
+- Webhook secrets.
+- Cloud credentials.
+- Storage access keys.
+- SSH keys.
+- Signing keys.
+- CI/CD tokens.
+
+### 8.2 Requirements
 
 1. Use different credentials for each environment.
-2. Apply least privilege to service accounts and database users.
-3. Rotate credentials that are exposed or suspected to be compromised.
-4. Never put server-only secrets in browser-delivered JavaScript or public JSON.
-5. Never log full authorization headers, session cookies, password-reset tokens, private documents, or payment secrets.
-6. Ensure production startup fails safely when required secrets are missing or invalid.
-7. Keep `.env` and environment-specific secret files out of version control and build artifacts.
-8. Do not expose secrets through error messages, diagnostic endpoints, source maps, or build logs.
-9. Restrict secret access to the services and operators that require it.
-10. Review secret access periodically and revoke obsolete credentials.
+2. Apply least privilege.
+3. Rotate exposed or suspected compromised credentials.
+4. Never place server secrets in frontend code.
+5. Never commit populated production environment files.
+6. Restrict secret access.
+7. Avoid logging credentials.
+8. Revoke obsolete credentials.
+9. Review secret access periodically.
+10. Protect secret backups and recovery mechanisms.
 
-Environment variables listed in `.env.example` are not proof that the application reads or validates them.
+### 8.3 Illustrative Environment Template
 
-### 6.2 Example Environment Template
-
-The following is illustrative only. Confirm actual variable names against the application’s configuration code.
+The following names must be reconciled with the actual application configuration.
 
 ```dotenv
 NODE_ENV=production
+HOST=0.0.0.0
 PORT=3000
 
 DATABASE_URL=
 
+CORS_ORIGINS=https://medorbits.in
+
+TRUST_PROXY=false
+
 SESSION_SECRET=
 JWT_SECRET=
 
-APP_URL=https://medorbits.in
-API_URL=
+JWT_ACCESS_EXPIRES_IN=15m
+JWT_REFRESH_EXPIRES_IN=7d
 
-EMAIL_PROVIDER_API_KEY=
+RAZORPAY_KEY_ID=
+RAZORPAY_KEY_SECRET=
+RAZORPAY_WEBHOOK_SECRET=
 
-PAYMENT_PUBLIC_KEY=
-PAYMENT_SECRET_KEY=
-PAYMENT_WEBHOOK_SECRET=
+APP_BASE_URL=https://medorbits.in
+API_BASE_URL=
+
+REDIS_URL=
 
 STORAGE_BUCKET=
 STORAGE_ACCESS_KEY=
 STORAGE_SECRET_KEY=
 
-REDIS_URL=
-
 ERROR_REPORTING_DSN=
 ```
 
-Do not populate this example with actual production credentials or commit populated environment files.
+Do not commit populated production configuration.
+
+### 8.4 Secret Exposure Response
+
+If a credential is exposed:
+
+1. Identify the affected credential.
+2. Restrict further exposure.
+3. Revoke or rotate it.
+4. Review affected services and permissions.
+5. Inspect available audit logs.
+6. Remove it from active files.
+7. Check Git history and build artifacts.
+8. Review logs and backups for additional copies.
+9. Document the incident.
+10. Verify that the replacement credential works.
+
+Deleting a secret from the latest commit does not revoke it or remove historical copies.
 
 —
 
-## 7. Pre-Deployment Verification
+## 9. Source Code and Build Verification
 
-Run commands from the repository root. First inspect `package.json` and confirm the relevant scripts exist.
+### 9.1 Verify Repository State
 
-### 7.1 Verify Runtime
-
-```bash
-node —version
-npm —version
-```
-
-Confirm the installed versions match the repository’s declared runtime requirements.
-
-### 7.2 Install Dependencies
-
-```bash
-npm ci
-```
-
-Use `npm ci` for reproducible installation from the committed `package-lock.json`.
-
-Do not use an uncontrolled dependency update as part of a production deployment.
-
-### 7.3 Run Configured Quality Checks
-
-Run only scripts that are actually defined in `package.json`.
-
-```bash
-npm test
-npm run lint
-npm run typecheck
-```
-
-If a script does not exist, do not assume the corresponding verification has been completed.
-
-Where implemented, also run checks for:
-
-- Environment configuration.
-- Public JSON and content validation.
-- Database migrations.
-- API integration tests.
-- Authorization and security regressions.
-- Browser-based end-to-end tests.
-- Accessibility and responsive behavior.
-- Dependency vulnerabilities and accidental secret inclusion.
-
-### 7.4 Review the Change Set
+Run from the repository root:
 
 ```bash
 git status —short
@@ -355,511 +640,1189 @@ git diff —check
 git diff
 ```
 
-Review staged changes before committing:
+Review staged changes:
 
 ```bash
 git diff —cached —check
 git diff —cached
 ```
 
-Ensure `.env`, database dumps, private documents, logs, and local storage have not been included.
+Confirm no sensitive or unrelated files are included.
 
-### 7.5 Dependency Review
-
-- Review `npm audit` findings and assess their actual impact.
-- Update dependencies through reviewed changes rather than untested production modifications.
-- Confirm `package-lock.json` is consistent with `package.json`.
-- Avoid including development tools in the production image unless specifically required.
-- Build the exact artifact intended for release and retain its identifier.
-- Review licensing and third-party attribution requirements.
-
-A successful dependency installation does not prove that the application is secure or that all tests pass.
-
-—
-
-## 8. Deployment Workflow
-
-Use the following workflow for every release.
-
-### 8.1 Phase A — Prepare the Release
-
-1. Merge reviewed changes into the designated release branch.
-2. Confirm required CI checks pass.
-3. Review the diff for secrets and unrelated changes.
-4. Update `CHANGELOG.md` and relevant documentation.
-5. Verify the dependency lockfile and production build.
-6. Identify required environment-variable changes.
-7. Review database migrations and recovery implications.
-8. Record the commit hash, build identifier, and intended release version.
-9. Confirm release authorization.
-10. Identify the release owner and rollback owner.
-
-### 8.2 Phase B — Deploy to Staging
-
-1. Deploy the candidate release to staging.
-2. Use separate credentials and non-production data.
-3. Apply migrations through the approved migration process.
-4. Verify health and readiness endpoints.
-5. Test critical workflows supported by the implementation.
-6. Inspect logs, resource usage, and external-service failures.
-7. Confirm the rollback procedure remains viable.
-8. Obtain release approval.
-9. Record test results and unresolved issues.
-
-### 8.3 Phase C — Deploy to Production
-
-1. Confirm the latest backup completed successfully.
-2. Verify that the recovery procedure and rollback artifact are available.
-3. Deploy the approved artifact.
-4. Apply migrations once through a designated migration job or operator unless the migration system explicitly supports safe coordinated execution.
-5. Wait for the application to become ready.
-6. Run smoke tests against the production domain.
-7. Monitor errors, latency, database connections, storage, queues, and critical workflows.
-8. Record the release, migration status, verification results, and follow-up work.
-
-### 8.4 Hosting-Specific Instructions
-
-If the repository contains instructions for Render, Docker Compose, or another hosting platform, use the instructions matching the actual deployment target.
-
-A configuration file existing in the repository does not prove that the corresponding infrastructure is deployed or correctly configured.
-
-Document the actual deployment platform, build command, startup command, health-check path, environment configuration, and rollback process.
-
-—
-
-## 9. Docker and Container Deployment
-
-If MedOrbits is deployed through Docker, verify the actual `Dockerfile` and `docker-compose.yml` before using them in production.
-
-Requirements:
-
-- Use a maintained, supported Node.js runtime and a reviewed base image.
-- Prefer reproducible image references for release deployments.
-- Run the application as a non-root user.
-- Keep environment files and secrets out of the image build context.
-- Verify production dependencies are installed correctly.
-- Verify mounted storage permissions.
-- Restrict published ports to those intentionally exposed.
-- Keep PostgreSQL and Redis inaccessible from the public internet.
-- Apply reasonable CPU, memory, and process limits.
-- Configure log rotation and graceful shutdown.
-- Verify that the health check matches the actual Express route.
-- Review the impact of read-only filesystem settings before enabling them.
-- Scan production images for known vulnerabilities.
-- Retain the image digest associated with each release.
-
-### 9.1 Validate Compose Configuration
-
-If Compose is used:
+### 9.2 Runtime Verification
 
 ```bash
-docker compose config -q
-docker compose build app
-docker compose up -d
-docker compose ps
-docker compose logs —tail=200 app
+node —version
+npm —version
 ```
 
-These commands apply only if the corresponding services and Compose configuration exist. Replace `app` with the actual service name where necessary.
+Confirm both versions satisfy repository requirements.
 
-Do not treat a running container as proof that the application is ready to serve traffic.
+### 9.3 Dependency Installation
 
-### 9.2 Container Health
+```bash
+npm ci
+```
+
+Use the committed lockfile for reproducible installation.
+
+Do not run uncontrolled dependency updates during production deployment.
+
+### 9.4 Quality Checks
+
+Inspect `package.json` before running scripts.
+
+Where configured:
+
+```bash
+npm run lint
+npm run typecheck
+npm test
+```
+
+Additional checks may include:
+
+```bash
+npm run check:runtime
+npm run check:syntax
+npm run check:typescript
+npm run check:data
+npm run check:migrations
+```
+
+Only execute scripts that actually exist.
+
+### 9.5 Test Categories
+
+Production candidates should receive appropriate:
+
+- Unit testing.
+- API testing.
+- Integration testing.
+- Database testing.
+- Authorization testing.
+- Security testing.
+- End-to-end testing.
+- Regression testing.
+- Performance testing.
+
+### 9.6 Dependency Review
+
+Review:
+
+- Direct dependencies.
+- Transitive dependencies.
+- Lockfile consistency.
+- Runtime compatibility.
+- Vulnerability reports.
+- Breaking changes.
+- License and attribution requirements.
+
+A passing dependency installation does not establish application security.
+
+—
+
+## 10. Release Engineering and Artifact Management
+
+### 10.1 Release Identity
+
+Every production release must have a traceable identity.
+
+Recommended information:
+
+- Application version.
+- Git commit SHA.
+- Build identifier.
+- Artifact digest where available.
+- Build timestamp.
+- Runtime version.
+- Dependency lockfile revision.
+- CI verification reference.
+
+### 10.2 Build Reproducibility
+
+Builds should use:
+
+- A controlled runtime.
+- Committed lockfiles.
+- Reviewed source code.
+- Defined build scripts.
+- Controlled build-time environment variables.
+- No production credentials in the build process.
+
+### 10.3 Artifact Integrity
+
+Where supported:
+
+- Record artifact hashes.
+- Verify artifact provenance.
+- Restrict artifact publication.
+- Protect release credentials.
+- Preserve known-good release artifacts.
+- Deploy the reviewed artifact rather than rebuilding from an unverified source.
+
+### 10.4 Artifact Retention
+
+Retain release artifacts according to operational and security requirements.
+
+Do not retain unnecessary sensitive build outputs.
+
+### 10.5 Release Approval
+
+A release must not be deployed solely because a CI workflow completed.
+
+The approved release owner must review the relevant evidence and authorize deployment.
+
+—
+
+## 11. Deployment Workflow
+
+Use the following workflow for every production release.
+
+### 11.1 Phase A - Prepare
+
+1. Review the intended changes.
+2. Confirm required CI checks.
+3. Review security-sensitive modifications.
+4. Update changelog and documentation.
+5. Verify dependencies and lockfile.
+6. Build the release artifact.
+7. Review required environment changes.
+8. Review database migrations.
+9. Identify the commit and artifact.
+10. Confirm release authorization.
+11. Assign release and rollback owners.
+
+### 11.2 Phase B - Staging
+
+1. Deploy the candidate artifact.
+2. Use non-production credentials and data.
+3. Apply approved migrations.
+4. Verify health and readiness.
+5. Test critical workflows.
+6. Review logs and resource utilization.
+7. Test relevant integrations.
+8. Confirm rollback compatibility.
+9. Record test evidence.
+10. Obtain release approval.
+
+### 11.3 Phase C - Production Preparation
+
+Immediately before deployment:
+
+1. Confirm the approved release identifier.
+2. Verify the latest backup.
+3. Confirm the restore process.
+4. Confirm the rollback artifact.
+5. Review database compatibility.
+6. Confirm monitoring and alerting.
+7. Confirm the operator has the required permissions.
+8. Confirm the maintenance or communication plan where necessary.
+
+### 11.4 Phase D - Production Deployment
+
+1. Deploy the approved artifact.
+2. Apply migrations through the designated migration process.
+3. Verify application startup.
+4. Wait for readiness.
+5. Run production smoke tests.
+6. Monitor error rates and latency.
+7. Verify database connectivity.
+8. Verify storage access.
+9. Verify critical external integrations.
+10. Record deployment results.
+
+### 11.5 Phase E - Closeout
+
+1. Confirm release stability.
+2. Record outstanding issues.
+3. Confirm monitoring ownership.
+4. Update release documentation.
+5. Record the final deployment status.
+6. Retain evidence.
+7. Close the release only after the required checks are complete.
+
+—
+
+## 12. Hosting and Platform Configuration
+
+The hosting platform must be identified and documented before deployment.
+
+Possible platforms include managed application hosting, container hosting, virtual machines or separately hosted static frontends.
+
+Do not assume a particular provider is active solely because configuration examples exist in the repository.
+
+### 12.1 Required Platform Information
+
+Document:
+
+- Platform and service identifiers.
+- Build command.
+- Startup command.
+- Runtime version.
+- Public hostname.
+- API routing.
+- Health-check path.
+- Environment variables.
+- Database attachment.
+- Storage attachment.
+- Scaling configuration.
+- Deployment strategy.
+- Rollback procedure.
+
+### 12.2 Reverse Proxy
+
+Where a reverse proxy is used:
+
+- Configure trusted proxy behavior.
+- Preserve correct request scheme and host.
+- Apply request-size limits.
+- Configure appropriate timeouts.
+- Protect internal ports.
+- Ensure HTTPS termination is correct.
+- Prevent spoofed forwarded headers from being trusted.
+
+### 12.3 DNS and TLS
 
 Verify:
 
-- Container startup and restart behavior.
-- Health-check success.
+- DNS records.
+- Domain ownership.
+- HTTPS certificates.
+- Certificate renewal.
+- Canonical host redirects.
+- API subdomain routing where used.
+- Appropriate security headers.
+
+### 12.4 Platform Failure
+
+Document the process for:
+
+- Application service failure.
+- Platform outage.
+- Database connectivity failure.
+- Storage failure.
+- DNS failure.
+- Certificate expiration.
+- Provider integration outage.
+
+—
+
+## 13. Docker and Container Operations
+
+If Docker is used, verify the actual `Dockerfile` and Compose configuration.
+
+### 13.1 Container Security
+
+- Use maintained base images.
+- Use supported Node.js versions.
+- Prefer reviewed, reproducible image references.
+- Run as a non-root user.
+- Keep secrets outside the image.
+- Restrict published ports.
+- Apply resource limits.
+- Configure graceful shutdown.
+- Review image contents.
+- Scan images for known vulnerabilities.
+- Record release image digests.
+
+### 13.2 Container Storage
+
+- Use appropriate persistent volumes.
+- Keep private files outside public static directories.
+- Verify file permissions.
+- Protect volume backups.
+- Avoid mounting unnecessary host paths.
+- Document restoration procedures.
+
+### 13.3 Compose Validation
+
+If Compose is configured:
+
+```bash
+docker compose config -q
+docker compose build
+docker compose up -d
+docker compose ps
+docker compose logs —tail=200
+```
+
+These commands apply only to an actual Docker Compose deployment.
+
+### 13.4 Health Checks
+
+Verify:
+
+- Container health.
 - Application readiness.
 - Database connectivity.
 - Storage access.
-- Log output.
+- Restart behavior.
 - Graceful termination.
-- Resource utilization.
+- Resource usage.
+
+A running container is not proof that its application is ready.
 
 —
 
-## 10. Database Operations and Migrations
+## 14. Database Operations and Migrations
 
-### 10.1 Active Database Verification
+### 14.1 Active Database Architecture
 
-The intended active database architecture is PostgreSQL. The previously documented architecture identifies PostgreSQL 14+ using `pg`, `DATABASE_URL`, and `database/postgresql/migrations/`.
+The documented architecture identifies PostgreSQL as the intended database.
 
-However, the actual database engine, driver, version, migration directory, and production configuration must be verified before deployment.
+The actual production engine, driver, version, migration directory and database configuration must be verified.
 
-Do not treat PostgreSQL 14+ as a confirmed production requirement until it has been checked against the active application and hosting environment.
+The previously referenced architecture uses:
 
-MySQL artifacts are treated as legacy material under `database/legacy/`, if that directory and classification are confirmed in the repository.
+- PostgreSQL.
+- `pg`.
+- `DATABASE_URL`.
+- `database/postgresql/migrations/`.
 
-Do not execute legacy MySQL migrations as part of the active PostgreSQL deployment process.
+These must be confirmed against the active repository.
 
-Any existing MySQL production data requires a separately designed and tested migration plan.
+If legacy MySQL artifacts exist, they must be classified and excluded from the active PostgreSQL deployment process unless a separately approved migration plan requires them.
 
-### 10.2 Database Requirements
+### 14.2 Database Requirements
 
-- Use a dedicated production database and least-privilege application account.
+- Use a dedicated production database.
+- Apply least-privilege credentials.
 - Restrict database network access.
-- Use encrypted connections where supported by the deployment architecture.
-- Apply schema changes through reviewed, version-controlled migrations.
-- Separate production migrations from development seed scripts and test fixtures.
-- Monitor slow queries, connection-pool saturation, storage capacity, and failed migrations.
-- Avoid manual schema changes that cannot be reconciled with migration history.
-- Define retention, maintenance, indexing, and capacity policies.
-- Protect database credentials and backup access.
-- Monitor connection limits and database resource utilization.
+- Use encrypted connections where supported.
+- Apply version-controlled migrations.
+- Separate migrations from seed data.
+- Monitor query performance.
+- Monitor connection-pool utilization.
+- Monitor storage capacity.
+- Protect database backups.
+- Avoid untracked manual schema modifications.
 
-### 10.3 Migration Release Procedure
+### 14.3 Migration Review
 
-Before a migration:
+Before deployment:
 
-1. Review the SQL and expected data changes.
-2. Test it against a representative staging database.
-3. Assess locks, execution time, downtime, and compatibility.
-4. Confirm the backup and recovery plan.
-5. Identify whether the application can operate safely during the transition.
-6. Record the migration identifier and execution result.
-7. Confirm that the migration process prevents unsafe concurrent execution.
+1. Inspect migration SQL.
+2. Identify affected tables and columns.
+3. Review constraints and indexes.
+4. Assess lock duration.
+5. Assess data transformation.
+6. Review application compatibility.
+7. Test against staging.
+8. Confirm backup and recovery.
+9. Identify rollback limitations.
+10. Record migration ownership.
 
-Prefer backward-compatible, expand-and-contract migrations for changes requiring multiple deployment stages.
+### 14.4 Migration Execution
 
-A rollback is not always equivalent to running a reverse migration. Destructive schema or data changes may require restoration or a forward-fix migration.
+Migrations should be executed through a controlled migration job or authorized operator.
 
-Never run an unverified migration against production.
+Prevent unsafe concurrent migration execution.
 
-### 10.4 Database Driver Consistency
+Do not run migrations automatically in every application instance unless the migration system explicitly supports coordinated execution.
 
-Ensure the application code, package dependencies, environment configuration, and deployment documentation identify the same active database architecture.
+### 14.5 Expand-and-Contract Strategy
 
-For example:
+For high-risk schema changes:
 
-- PostgreSQL deployments require a compatible PostgreSQL driver or supported database adapter.
-- MySQL deployments require a compatible MySQL driver or supported database adapter.
-- ORM configuration must match the actual database engine.
-- Migration tooling must target the intended database.
+**Expand phase**
+- Add compatible schema structures.
+- Preserve existing application behavior.
+- Deploy code that supports the transition.
 
-Do not assume that installing an ORM automatically establishes a working database connection.
+**Migration phase**
+- Backfill or transform data safely.
+- Verify data consistency.
+
+**Contract phase**
+- Remove obsolete structures only after compatibility has been established.
+
+### 14.6 Migration Recovery
+
+A rollback may not be possible after destructive schema or data changes.
+
+Recovery may require:
+
+- A forward-fix migration.
+- Data restoration.
+- Application compatibility changes.
+- Controlled service interruption.
+
+Never blindly execute reverse migrations against production.
+
+### 14.7 Database Integrity
+
+Verify:
+
+- Referential integrity.
+- Unique constraints.
+- Transaction behavior.
+- Data consistency.
+- Connection limits.
+- Migration history.
+- Backup recoverability.
 
 —
 
-## 11. Private Documents and Storage
+## 15. Private Documents and Storage
 
-Treat application records, identity documents, educational certificates, and other user uploads as private unless there is a documented reason for public access.
+Treat application records, identity documents, academic certificates and uploaded files as private unless an approved public-use case exists.
 
-Required controls include:
+### 15.1 Upload Requirements
 
-- Store private files outside the public web root or in private object storage.
-- Authorize each upload, view, download, replacement, and deletion operation.
-- Use generated storage identifiers instead of trusting user-supplied paths.
-- Enforce upload size limits and file-type allowlists.
-- Validate file content rather than relying only on extensions or browser MIME types.
-- Prevent path traversal, executable uploads, and public directory listing.
-- Use malware scanning or quarantine where required by the risk assessment.
-- Avoid permanent public links to private documents.
-- Apply suitable retention and deletion policies.
-- Encrypt and restrict access to backups.
-- Clean up temporary files according to a documented policy.
-- Record access to sensitive documents where required.
+- Validate actual file content.
+- Enforce size limits.
+- Use file-type allowlists.
+- Generate server-side filenames.
+- Prevent path traversal.
+- Avoid trusting client-supplied storage paths.
+- Apply malware scanning where available.
+- Quarantine suspicious files.
+- Prevent unsafe automatic execution.
 
-If the deployment uses `storage/private/`, `storage/temporary/`, or `storage/logs/`, ensure these locations are not exposed through static-file middleware.
+### 15.2 Storage Requirements
 
-A Docker volume or private directory alone does not enforce application-level authorization.
+- Store private documents outside the public web root.
+- Use private object storage where appropriate.
+- Restrict storage credentials.
+- Encrypt sensitive storage where appropriate.
+- Apply retention rules.
+- Protect backup copies.
+- Avoid public directory listing.
 
-### 11.1 Storage Recovery
+### 15.3 Download Authorization
+
+Every protected document retrieval must verify access.
+
+A private directory alone does not enforce application-level ownership checks.
+
+### 15.4 Temporary Links
+
+Where temporary download links are used:
+
+- Apply expiration.
+- Restrict resource scope.
+- Avoid permanent public access.
+- Avoid exposing permanent credentials.
+- Record sensitive access where appropriate.
+
+### 15.5 Storage Recovery
 
 Document:
 
-- Storage provider and region.
-- Private bucket or volume configuration.
-- Encryption settings.
-- Access permissions.
+- Storage provider.
+- Region.
+- Bucket or volume.
+- Encryption configuration.
+- Access policy.
 - Backup frequency.
-- Retention policy.
-- Restoration process.
-- File integrity verification procedure.
+- Retention.
+- Restore procedure.
+- Integrity verification.
 
-Test restoration of private files alongside the associated database records.
+Database metadata and file storage must be restored consistently.
 
 —
 
-## 12. Authentication, Authorization, and Application Security
+## 16. Authentication and Application Security
 
-### 12.1 Accounts and APIs
+### 16.1 Authentication
 
 - Enforce authentication on private endpoints.
-- Verify authorization for each protected resource.
-- Validate request bodies, route parameters, and query parameters on the server.
+- Use appropriate password hashing.
+- Protect session material.
+- Enforce token expiration.
+- Support revocation where implemented.
+- Apply login rate limits.
+- Protect password recovery.
+- Avoid account enumeration.
+
+### 16.2 Authorization
+
+- Verify resource ownership.
+- Apply server-side role checks.
+- Restrict administrative operations.
+- Prevent privilege escalation.
+- Protect data exports.
+- Do not trust client-supplied roles or ownership identifiers.
+
+### 16.3 Browser Security
+
+Where applicable:
+
+- Configure secure cookies.
+- Apply CSRF protection.
+- Restrict CORS origins.
+- Configure Content Security Policy.
+- Apply appropriate security headers.
+- Use HTTPS.
+- Apply contextual output encoding.
+
+### 16.4 API Security
+
+- Validate request bodies.
+- Validate path and query parameters.
 - Use parameterized database queries.
-- Apply context-appropriate output encoding.
-- Configure CSRF protection where applicable.
-- Restrict CORS to approved origins.
-- Configure security headers and a suitable Content Security Policy.
-- Apply rate limits to sensitive and abuse-prone endpoints.
-- Use secure, HttpOnly cookies with appropriate SameSite settings.
-- Use Secure cookies in HTTPS production.
-- Rotate session identifiers after authentication and privilege changes.
-- Do not trust client-supplied roles, ownership, payment status, or subscription status.
-- Avoid exposing stack traces or internal implementation details in client responses.
-- Apply appropriate account lockout or abuse controls without enabling denial-of-service attacks against legitimate users.
+- Apply request-size limits.
+- Apply rate limits.
+- Return safe errors.
+- Avoid exposing internal implementation details.
 
-### 12.2 Administrative Access
+### 16.5 Administrative Access
 
-- Protect both administrative pages and their backing API routes.
-- Require strong authentication and use multi-factor authentication where available.
-- Apply least privilege and review administrative access periodically.
-- Record security-relevant administrative activity without unnecessarily logging personal information.
-- Revoke access promptly when it is no longer required.
-- Separate administrative permissions from ordinary user permissions.
-- Require additional approval for high-impact administrative operations where appropriate.
-
-### 12.3 Payments and Subscriptions
-
-If payment functionality is enabled:
-
-- Use supported hosted or tokenized payment flows.
-- Do not store raw card data.
-- Verify webhook signatures using the provider’s documented method and the exact request bytes required.
-- Make event processing idempotent and safe for retries.
-- Validate transaction identity, amount, currency, and expected state.
-- Reconcile local records with provider records.
-- Keep test and live credentials separate.
-- Test duplicate events, failed payments, renewals, refunds, cancellations, and interrupted processing where relevant.
-- Restrict access to payment configuration and reconciliation records.
-
-A browser redirect or client-supplied payment status is not proof of successful payment.
+- Use individual accounts.
+- Apply least privilege.
+- Use stronger authentication.
+- Review privileged access.
+- Record security-relevant administrative actions.
+- Revoke obsolete access.
 
 —
 
-## 13. Privacy and Legal Readiness
+## 17. Payment and Financial Operations
 
-Before launch, review the published legal content against actual product behavior and applicable requirements.
+Payment operations are sensitive and must be independently verified.
 
-Relevant documents may include:
+### 17.1 Payment Integrity
 
-- Privacy policy and terms of service.
-- Cookie policy and consent preferences.
-- Data deletion and grievance procedures.
-- Refund and payment terms.
-- Employer and job-service terms.
-- Accessibility statements.
-- Relevant disclosures for external services and data processors.
+Where enabled:
 
-Verify data collection, purposes, retention, deletion, access controls, consent, and third-party sharing.
+- Calculate amounts server-side.
+- Retrieve pricing from trusted records.
+- Use integer minor currency units.
+- Validate currency.
+- Verify provider signatures.
+- Match payments to original orders.
+- Prevent duplicate processing.
+- Record financial state transitions.
+- Reconcile provider events.
 
-Ensure that claims about admission, accreditation, fees, scholarships, employment, salaries, loans, or outcomes are accurate and supported by appropriate evidence.
+### 17.2 Browser Callbacks
 
-Do not promise guaranteed admissions, jobs, or financial outcomes without a valid and documented basis.
+A browser callback or redirect must not independently establish payment success.
 
-Seek qualified legal advice when required.
+### 17.3 Webhooks
+
+- Verify the provider signature.
+- Use the required raw request body.
+- Reject invalid signatures.
+- Deduplicate event identifiers.
+- Handle retries safely.
+- Handle out-of-order events.
+- Reconcile provider state.
+- Protect webhook secrets.
+
+### 17.4 Financial Reconciliation
+
+Where payment functionality is enabled, establish a controlled process to compare:
+
+- Internal payment orders.
+- Provider transactions.
+- Captures.
+- Refunds.
+- Subscription states.
+- Failed or pending transactions.
+
+### 17.5 Financial Incident Handling
+
+If unauthorized or inconsistent financial activity is suspected:
+
+1. Restrict affected access.
+2. Preserve transaction evidence.
+3. Review provider records.
+4. Identify affected transactions.
+5. Prevent duplicate processing.
+6. Coordinate with the payment provider where necessary.
+7. Reconcile local records.
+8. Document remediation.
 
 —
 
-## 14. Monitoring, Logging, and Alerts
+## 18. Background Workers and Scheduled Jobs
 
-Monitoring must cover both technical health and critical business workflows.
+If MedOrbits uses asynchronous workers or scheduled tasks, treat them as production services.
+
+### 18.1 Worker Responsibilities
+
+Possible operations include:
+
+- Email delivery.
+- Document processing.
+- Notification delivery.
+- Application processing.
+- Scheduled maintenance.
+- Payment reconciliation.
+- Data synchronization.
+- Report generation.
+
+Only document services actually implemented.
+
+### 18.2 Worker Requirements
+
+- Use controlled service credentials.
+- Apply job timeouts.
+- Limit retries.
+- Prevent duplicate processing.
+- Record failed jobs.
+- Monitor queue depth.
+- Protect sensitive payloads.
+- Handle graceful shutdown.
+- Ensure restart safety.
+
+### 18.3 Idempotency
+
+A retry must not unintentionally:
+
+- Send duplicate payments.
+- Activate duplicate subscriptions.
+- Create duplicate applications.
+- Repeat destructive operations.
+- Duplicate financial records.
+
+### 18.4 Dead-Letter Handling
+
+Where supported, failed jobs should be isolated for review.
+
+Reprocessing must be authorized and should not blindly repeat irreversible operations.
+
+### 18.5 Scheduled Tasks
+
+Scheduled tasks must:
+
+- Have a defined owner.
+- Use appropriate execution permissions.
+- Avoid overlapping runs where unsafe.
+- Record execution results.
+- Support controlled interruption.
+- Be monitored for repeated failures.
+
+—
+
+## 19. Monitoring and Observability
+
+Monitoring must cover technical health and critical business workflows.
 
 | Area | Monitor |
 |—|—|
-| Availability | Health-check failures, uptime, restart loops |
-| Application | HTTP 5xx rate, latency, error trends |
-| Authentication | Repeated failures, suspicious account activity |
-| Database | Availability, connection saturation, slow queries, disk capacity |
-| Storage | Capacity, failed uploads, access-denied events |
-| Email | Delivery failures and provider errors |
-| Payments | Webhook failures, reconciliation mismatches, duplicate processing |
-| Queues | Backlog, retries, failed jobs, dead-letter volume |
-| Backups | Job failures, backup age, storage availability |
-| Infrastructure | CPU, memory, network, disk, and service limits |
+| Availability | Health failures and restart loops |
+| Application | HTTP 5xx rate and latency |
+| Authentication | Repeated failures and suspicious activity |
+| Database | Availability, connections and slow queries |
+| Storage | Capacity and failed uploads |
+| Email | Delivery failures |
+| Payments | Webhook failures and reconciliation mismatches |
+| Queues | Backlog, retries and failed jobs |
+| Backups | Backup failures and age |
+| Infrastructure | CPU, memory, disk and network |
+| Frontend | Client-side errors and asset failures |
 
-Configure alert thresholds based on the actual workload and service objectives.
+### 19.1 Alerting
 
-Assign an owner and escalation path for each critical alert.
+Every critical alert should have:
+
+- A defined condition.
+- A severity.
+- An owner.
+- An escalation path.
+- A response procedure.
+- A resolution record.
+
+### 19.2 Health Endpoints
+
+Where implemented, verify:
+
+```http
+GET /health/live
+GET /health/ready
+GET /health
+```
+
+**Liveness** indicates whether the process is running.
+
+**Readiness** indicates whether the service is prepared to accept traffic.
+
+The exact endpoint behavior must be verified.
+
+### 19.3 Monitoring Security
+
+Do not expose credentials, internal paths, sensitive records or detailed infrastructure information through public health endpoints.
+
+### 19.4 Monitoring Limitations
+
+A dashboard without actionable alerts and responsible ownership is insufficient.
+
+An absence of alerts does not prove the absence of a security incident.
+
+—
+
+## 20. Logging and Audit Operations
+
+### 20.1 Application Logging
 
 Logs should be:
 
-- Structured and searchable.
+- Structured.
+- Searchable.
 - Access-controlled.
 - Appropriately retained.
 - Protected from unauthorized modification.
-- Redacted to exclude credentials and unnecessary personal information.
+- Redacted where necessary.
 
-Do not log passwords, session cookies, access tokens, payment secrets, or private document contents.
+### 20.2 Sensitive Information
 
-A monitoring dashboard without actionable alerts and responsible ownership is insufficient.
+Never log:
 
-### 14.1 Health-Check Responsibilities
+- Passwords.
+- Access tokens.
+- Refresh tokens.
+- Session cookies.
+- Private keys.
+- Database credentials.
+- Payment secrets.
+- Webhook secrets.
+- Complete private documents.
+- Unnecessary personal information.
 
-Distinguish between:
+### 20.3 Audit Events
 
-**Liveness:** Determines whether the process is running and able to continue.
+Where appropriate, record:
 
-**Readiness:** Determines whether the service is ready to receive production traffic, including required dependency checks.
+- Authentication events.
+- Role changes.
+- Administrative actions.
+- Application status changes.
+- Document access.
+- Payment state changes.
+- Refund operations.
+- Subscription cancellation.
+- Data exports.
+- Account deactivation.
 
-A health endpoint should not expose credentials, internal secrets, private records, or detailed infrastructure information.
+### 20.4 Audit Record Integrity
 
-Verify actual health-check paths and response behavior before configuring the hosting platform.
+Audit records must be protected against unauthorized alteration or deletion.
+
+### 20.5 Log Retention
+
+Define:
+
+- Retention duration.
+- Access permissions.
+- Rotation.
+- Storage capacity.
+- Sensitive-data handling.
+- Secure deletion.
+- Backup treatment.
+
+Do not retain personal information in logs longer than necessary.
 
 —
 
-## 15. Backups and Disaster Recovery
+## 21. Backup and Disaster Recovery
 
 Define recovery requirements before launch.
 
-Document:
+### 21.1 Recovery Objectives
 
-- **Recovery Point Objective (RPO):** The maximum acceptable amount of data loss, expressed as a time interval.
-- **Recovery Time Objective (RTO):** The target time to restore service after an incident.
+**Recovery Point Objective (RPO):** Maximum acceptable data loss expressed as a time interval.
 
-Back up the database and any required private file storage.
+**Recovery Time Objective (RTO):** Target time to restore service after an incident.
 
-Keep recovery copies protected from the primary environment and encrypt them where appropriate.
+Targets must be established based on business impact and actual recovery capabilities.
 
-### 15.1 Recovery Requirements
+### 21.2 Backup Scope
 
-1. Monitor scheduled backup jobs.
-2. Alert on backup failures or excessive backup age.
-3. Restrict access to backup files and recovery credentials.
-4. Keep copies separate from the primary failure domain where feasible.
-5. Test restoration in an isolated environment.
-6. Verify restored data, application compatibility, and access controls.
-7. Document restoration order, required secrets, DNS changes, and validation steps.
-8. Record restore-test dates, results, and corrective actions.
-9. Verify backup integrity and retention.
-10. Protect backup deletion and modification permissions.
+Consider:
 
-A successful backup job does not prove recoverability. A tested restore is required.
+- PostgreSQL database.
+- Private document storage.
+- Application configuration.
+- Required operational metadata.
+- Approved infrastructure configuration.
+- Relevant release artifacts.
 
-Do not select RPO or RTO targets without considering business impact, storage capacity, recovery tooling, and operational resources.
+Do not back up unnecessary temporary files or uncontrolled secret copies.
 
-### 15.2 Recovery Test Record
+### 21.3 Backup Requirements
 
-Maintain a record containing:
+1. Monitor backup jobs.
+2. Alert on backup failure.
+3. Restrict backup access.
+4. Encrypt backup data where appropriate.
+5. Keep copies separate from the primary failure domain where feasible.
+6. Protect against unauthorized deletion.
+7. Test restoration.
+8. Record restoration evidence.
+9. Verify restored data.
+10. Review retention.
+
+### 21.4 Restoration Procedure
+
+1. Obtain recovery authorization.
+2. Identify the selected backup.
+3. Confirm backup integrity.
+4. Prepare an isolated recovery environment.
+5. Restore the database.
+6. Restore private storage.
+7. Restore required configuration.
+8. Validate application compatibility.
+9. Test critical workflows.
+10. Verify access controls.
+11. Record actual recovery time.
+12. Obtain approval before restoring public traffic.
+
+### 21.5 Recovery Test Record
 
 | Field | Description |
 |—|—|
-| Test date | Date of restoration test |
-| Environment | Isolated recovery environment |
-| Backup identifier | Source backup or snapshot |
-| Database restoration | Result and verification |
-| File restoration | Result and verification |
-| Application validation | Critical workflow results |
-| Actual recovery time | Measured restoration duration |
-| Data recovery point | Actual restored data timestamp |
+| Test date | Restoration test date |
+| Environment | Recovery environment |
+| Backup identifier | Source backup |
+| Database restoration | Result |
+| File restoration | Result |
+| Application validation | Test results |
+| Actual recovery time | Measured duration |
+| Data recovery point | Restored data timestamp |
 | Issues | Failures and corrective actions |
 | Approval | Responsible operator |
 
-—
-
-## 16. Rollback and Incident Response
-
-Before deployment, identify a known-good application artifact and determine whether it remains compatible with the current database schema.
-
-### 16.1 Failed Release Procedure
-
-1. Assess impact and stop further rollout.
-2. Follow the approved platform-specific rollback procedure.
-3. Restore the previous application artifact if compatible with the database state.
-4. Do not blindly reverse destructive migrations.
-5. Evaluate data-loss implications before restoring a backup.
-6. Verify health checks and critical workflows.
-7. Preserve relevant logs and release metadata.
-8. Document the incident, user impact, root cause, corrective actions, and follow-up owner.
-9. Notify affected stakeholders where appropriate.
-10. Obtain approval before resuming normal deployment activity.
-
-### 16.2 Suspected Security Incidents
-
-- Contain the affected access or service.
-- Rotate exposed credentials and revoke compromised sessions where appropriate.
-- Preserve relevant evidence.
-- Assess affected systems and information.
-- Follow `SECURITY.md` and applicable incident-response procedures.
-- Determine notification obligations with qualified guidance where necessary.
-- Document containment, remediation, and recovery actions.
-
-Do not delete potentially relevant incident evidence before the investigation has been completed or authorized.
+A successful backup job does not prove recoverability. A tested restore is required.
 
 —
 
-## 17. Frontend, Accessibility, and SEO
+## 22. Rollback and Recovery
+
+### 22.1 Rollback Preparation
+
+Before deployment, identify:
+
+- Previous application artifact.
+- Previous runtime configuration.
+- Database migration state.
+- Storage compatibility.
+- External integration compatibility.
+- Rollback authorization.
+- Recovery owner.
+
+### 22.2 Application Rollback
+
+If a release fails:
+
+1. Assess the impact.
+2. Stop further rollout.
+3. Follow the approved platform procedure.
+4. Restore the previous application artifact if compatible.
+5. Verify application startup.
+6. Verify database connectivity.
+7. Run smoke tests.
+8. Monitor error rates.
+9. Record the rollback.
+
+### 22.3 Database Rollback
+
+Do not blindly reverse destructive migrations.
+
+If the previous application is incompatible with the current schema, consider:
+
+- A forward-fix release.
+- A compatibility patch.
+- Controlled restoration.
+- A separately approved recovery plan.
+
+### 22.4 Data Restoration
+
+Before restoring a backup, assess:
+
+- Data loss.
+- Financial consequences.
+- User impact.
+- Document consistency.
+- Audit record continuity.
+- Recovery point.
+
+Restoration requires explicit authorization.
+
+### 22.5 Rollback Completion
+
+A rollback is not complete until:
+
+- Service health is verified.
+- Critical workflows work.
+- Data consistency is checked.
+- Monitoring is active.
+- The incident is recorded.
+
+—
+
+## 23. Incident Response
+
+### 23.1 Incident Categories
+
+Examples include:
+
+- Application outage.
+- Database outage.
+- Storage failure.
+- Credential compromise.
+- Unauthorized account access.
+- Private document exposure.
+- Payment processing incident.
+- Malicious deployment.
+- Dependency compromise.
+- Data corruption.
+
+### 23.2 Incident Lifecycle
+
+| Phase | Action |
+|—|—|
+| Preparation | Maintain procedures and access controls |
+| Identification | Detect and validate incidents |
+| Containment | Restrict ongoing impact |
+| Eradication | Remove the underlying cause |
+| Recovery | Restore trusted operation |
+| Verification | Confirm service integrity |
+| Review | Document lessons and corrective actions |
+
+### 23.3 Incident Documentation
+
+Record:
+
+- Incident identifier.
+- Detection time.
+- Affected services.
+- Severity.
+- Impact.
+- Responsible owner.
+- Timeline.
+- Containment.
+- Remediation.
+- Recovery.
+- Communication.
+- Follow-up actions.
+
+### 23.4 Evidence Preservation
+
+Preserve relevant logs, audit records, deployment history and system information where practical.
+
+Do not unnecessarily copy private user records into incident documentation.
+
+### 23.5 Security Incidents
+
+Follow `SECURITY.md` and the approved vulnerability-handling process.
+
+Assess applicable legal and contractual notification obligations when personal information may be affected.
+
+—
+
+## 24. Capacity and Performance Management
+
+Production capacity must be monitored and reviewed.
+
+### 24.1 Application Capacity
+
+Monitor:
+
+- CPU.
+- Memory.
+- Process count.
+- Event-loop delay where available.
+- Request volume.
+- Latency.
+- Error rates.
+- Restart frequency.
+
+### 24.2 Database Capacity
+
+Monitor:
+
+- Connection pool utilization.
+- Query latency.
+- Lock contention.
+- Storage utilization.
+- Index health.
+- Slow queries.
+- Transaction failures.
+
+### 24.3 Storage Capacity
+
+Monitor:
+
+- Total storage.
+- Available storage.
+- Upload volume.
+- File-processing backlog.
+- Temporary storage.
+- Backup storage.
+
+### 24.4 Scaling
+
+Scaling changes must consider:
+
+- Database connection limits.
+- Session storage.
+- Rate-limit storage.
+- Background job concurrency.
+- Shared file storage.
+- Idempotency.
+- Deployment compatibility.
+
+Do not assume that adding application instances automatically improves reliability.
+
+### 24.5 Resource Limits
+
+Set appropriate:
+
+- Request timeouts.
+- Request-body limits.
+- Upload limits.
+- Worker concurrency.
+- Database pool sizes.
+- Memory limits.
+- CPU limits.
+- Queue retry limits.
+
+Values must be determined from actual workload and infrastructure capacity.
+
+—
+
+## 25. Frontend, Accessibility and SEO
 
 Before release, verify:
 
-- [ ] The canonical domain and allowed origins are correct.
-- [ ] HTTPS and certificate renewal are working.
-- [ ] `robots.txt`, `sitemap.xml`, web manifests, and security contact files are accurate where present.
-- [ ] Staging and preview environments are not unintentionally indexed.
-- [ ] Page titles, descriptions, headings, and canonical links are appropriate.
-- [ ] CSS, JavaScript, JSON, images, and fonts load from the intended paths.
-- [ ] Mobile navigation, forms, and interactive controls work.
-- [ ] Keyboard navigation and visible focus are preserved.
-- [ ] Forms have meaningful labels and accessible validation messages.
-- [ ] Text and controls meet applicable contrast expectations.
-- [ ] Reduced-motion preferences are respected where relevant.
-- [ ] Error and offline pages work where supported by the architecture.
-- [ ] Public JSON does not expose secrets or private user data.
+- [ ] Canonical domain and allowed origins are correct.
+- [ ] HTTPS and certificate renewal work.
+- [ ] `robots.txt` is accurate.
+- [ ] `sitemap.xml` is accurate where present.
+- [ ] Staging is not unintentionally indexed.
+- [ ] Page titles and descriptions are appropriate.
+- [ ] CSS and JavaScript load from intended paths.
+- [ ] Images and fonts load correctly.
+- [ ] Mobile navigation works.
+- [ ] Forms provide accessible labels.
+- [ ] Validation messages are understandable.
+- [ ] Keyboard navigation works.
+- [ ] Focus indicators are visible.
+- [ ] Text and controls have appropriate contrast.
+- [ ] Reduced-motion preferences are respected where applicable.
+- [ ] Error and offline pages work where supported.
+- [ ] Public JSON does not expose private data.
 - [ ] Browser console errors have been reviewed.
-- [ ] Source maps do not expose secrets or sensitive implementation information.
+- [ ] Source maps do not expose secrets or sensitive information.
 
-Automated accessibility tests should be supplemented with manual keyboard and interaction checks.
+Automated accessibility checks should be supplemented with manual testing.
+
+### 25.1 Public Data Review
+
+Public educational datasets must be checked for:
+
+- Accuracy.
+- Source attribution.
+- Academic-year relevance.
+- Verification date.
+- Sensitive information.
+- Licensing restrictions.
 
 —
 
-## 18. Production Smoke Tests
+## 26. Production Smoke Tests
 
-Run smoke tests against the deployed environment after every release.
+Run smoke tests after every release.
+
+### 26.1 Public Pages
 
 - [ ] Homepage loads over HTTPS.
-- [ ] Navigation and footer work across supported screen sizes.
-- [ ] Education, admissions, course, college, and university pages load where implemented.
-- [ ] Career, job, internship, and employer pages load where implemented.
-- [ ] Search and filters return expected results.
-- [ ] Registration, login, logout, verification, and password recovery work where implemented.
-- [ ] Account and administrative endpoints enforce authorization.
-- [ ] Forms validate input and display appropriate success or error states.
-- [ ] Private uploads and downloads enforce access checks.
-- [ ] Email workflows work where enabled.
-- [ ] Payment and subscription flows work where enabled.
-- [ ] Database reads, writes, and migration state are healthy.
-- [ ] Health endpoints and alerts behave as expected.
-- [ ] No unresolved critical application, browser, or accessibility errors remain.
+- [ ] Navigation works.
+- [ ] Footer works.
+- [ ] Responsive layouts work.
+- [ ] Education pages load where implemented.
+- [ ] Admissions pages load where implemented.
+- [ ] Career and recruitment pages load where implemented.
+- [ ] Search and filters work.
+
+### 26.2 Authentication
+
+- [ ] Registration works where implemented.
+- [ ] Login works.
+- [ ] Logout works.
+- [ ] Account verification works where enabled.
+- [ ] Password recovery works.
+- [ ] Protected endpoints enforce authentication.
+- [ ] Administrative routes enforce authorization.
+
+### 26.3 Applications and Documents
+
+- [ ] Application forms validate input.
+- [ ] Application submission works.
+- [ ] Application ownership is enforced.
+- [ ] Private upload works.
+- [ ] Private download works.
+- [ ] Unauthorized document access is denied.
+
+### 26.4 Integrations
+
+- [ ] Email works where enabled.
+- [ ] Payment operations work where enabled.
+- [ ] Webhooks are verified where enabled.
+- [ ] Subscription state is consistent where enabled.
+- [ ] Background jobs process correctly where enabled.
+
+### 26.5 Operations
+
+- [ ] Database reads and writes work.
+- [ ] Health endpoints return expected results.
+- [ ] Logs are available.
+- [ ] Monitoring alerts work.
+- [ ] No unexpected service restarts occur.
+- [ ] Critical errors have been reviewed.
 
 Do not perform destructive tests against real users or live payment transactions without an approved procedure.
 
-### 18.1 Post-Deployment Monitoring Window
+### 26.6 Post-Deployment Monitoring
 
 After deployment:
 
-1. Monitor application error rates.
-2. Verify database connection stability.
-3. Check storage and upload functionality.
+1. Monitor application errors.
+2. Verify database stability.
+3. Check storage access.
 4. Review external-service failures.
-5. Verify payment and email workflows where enabled.
-6. Review alert delivery.
-7. Confirm there are no unexpected service restarts.
-8. Record the final deployment result.
+5. Verify critical workflows.
+6. Check alert delivery.
+7. Review service restarts.
+8. Record final deployment status.
 
-The release owner should determine the monitoring period based on the change risk and operational requirements.
+The monitoring period must be appropriate to the release risk.
 
 —
 
-## 19. Change Management and Release Records
+## 27. Change Management and Release Records
 
 Each production release should have:
 
-- A reviewed pull request or change record.
-- Passing required automated checks.
-- A commit hash and identifiable build artifact.
-- A documented migration plan where applicable.
-- Staging verification and approval.
-- A rollback plan and known-good artifact.
+- Reviewed source changes.
+- Required CI evidence.
+- Commit hash.
+- Build identifier.
+- Database migration plan.
+- Staging verification.
+- Release authorization.
+- Backup verification.
+- Rollback artifact.
 - Post-deployment smoke-test results.
-- Updated documentation and changelog entries where appropriate.
-- An identified release owner.
-- A record of unresolved risks and accepted exceptions.
+- Outstanding risk assessment.
 
-Emergency changes should be documented and reviewed after the immediate incident has been contained.
+### 27.1 Emergency Changes
 
-### 19.1 Release Record Template
+Emergency changes must be:
+
+- Authorized.
+- Limited to the necessary scope.
+- Recorded.
+- Tested as safely as circumstances permit.
+- Reviewed after immediate incident containment.
+
+Emergency status does not automatically authorize unrelated changes.
+
+### 27.2 Release Record Template
 
 | Field | Value |
 |—|—|
@@ -867,9 +1830,10 @@ Emergency changes should be documented and reviewed after the immediate incident
 | Release date | |
 | Commit hash | |
 | Build identifier | |
-| Deployment environment | Production |
+| Artifact digest | |
+| Environment | Production |
 | Release owner | |
-| Database migration | |
+| Migration identifier | |
 | CI verification | |
 | Staging approval | |
 | Backup verification | |
@@ -878,90 +1842,345 @@ Emergency changes should be documented and reviewed after the immediate incident
 | Outstanding risks | |
 | Final status | |
 
+### 27.3 Release Status
+
+Use clear release states:
+
+| Status | Meaning |
+|—|—|
+| Prepared | Candidate identified |
+| Validated | Required checks completed |
+| Approved | Authorized for deployment |
+| Deploying | Deployment in progress |
+| Deployed | Artifact released to environment |
+| Verified | Post-deployment checks completed |
+| Rolled back | Previous artifact restored |
+| Failed | Deployment unsuccessful |
+
+Do not mark a release verified merely because deployment completed.
+
 —
 
-## 20. Operational Ownership
+## 28. Operational Ownership and Access Management
 
-Assign a responsible owner for each critical operational function.
+Assign responsible owners for critical operational functions.
 
 | Function | Responsibility |
 |—|—|
-| Application releases | Release approval, deployment, and rollback |
-| Database | Migrations, capacity, backups, and recovery |
-| Security | Vulnerability handling, access review, and incident response |
-| Storage | Private files, retention, capacity, and recovery |
-| Payments | Reconciliation and provider incident handling, if enabled |
-| Monitoring | Alert configuration, triage, and escalation |
-| Privacy and support | User requests, data handling, and applicable communication |
-| Infrastructure | Hosting, networking, scaling, and platform configuration |
-| Background processing | Queue operations, scheduled jobs, and failure recovery |
+| Application releases | Approval, deployment and rollback |
+| Database | Migrations, capacity and recovery |
+| Security | Vulnerability and incident handling |
+| Storage | Private files and retention |
+| Payments | Reconciliation and provider incidents |
+| Monitoring | Alerting and escalation |
+| Privacy and support | Data requests and communication |
+| Infrastructure | Hosting, networking and scaling |
+| Background processing | Queues and scheduled tasks |
 
-Document the actual people or teams responsible in the private operational runbook. Do not publish personal contact details unnecessarily.
+### 28.1 Production Access
 
-### 20.1 Access Management
-
-- Grant production access only to authorized personnel.
-- Use individual accounts rather than shared operator accounts where possible.
+- Grant access only to authorized personnel.
+- Use individual accounts where possible.
 - Apply least privilege.
 - Require stronger authentication for privileged access.
 - Review access periodically.
-- Revoke access promptly when responsibilities change.
-- Record sensitive administrative actions.
-- Keep emergency access procedures documented and controlled.
+- Revoke obsolete access.
+- Record sensitive administrative operations.
+- Protect emergency access procedures.
+
+### 28.2 Ownership Records
+
+Maintain an access-controlled operations record with:
+
+- Service owner.
+- Backup owner.
+- Incident escalation owner.
+- Release approver.
+- Database operator.
+- Infrastructure operator.
+- Recovery authority.
+
+Do not publish private personal contact information unnecessarily.
 
 —
 
-## 21. Final Production Approval
+## 29. Business Continuity
+
+### 29.1 Critical Services
+
+Identify critical business functions, such as:
+
+- Account authentication.
+- Student application submission.
+- Document access.
+- Payment processing.
+- Support communication.
+- Essential educational information.
+
+### 29.2 Service Dependency Review
+
+For each critical function, identify:
+
+- Required application service.
+- Database dependency.
+- Storage dependency.
+- External provider.
+- Recovery priority.
+- Failure mode.
+- Alternative process.
+
+### 29.3 Degraded Operation
+
+Where possible, define safe degraded behavior.
+
+Examples may include:
+
+- Read-only access during a controlled maintenance window.
+- Temporarily disabling non-essential integrations.
+- Queuing non-critical notifications.
+- Displaying clear service-unavailable messages.
+
+Never degrade by bypassing authorization, payment verification or privacy controls.
+
+### 29.4 Continuity Testing
+
+Recovery exercises should verify:
+
+- Operator access.
+- Recovery documentation.
+- Backup availability.
+- Service restoration.
+- Data consistency.
+- Communication procedures.
+
+—
+
+## 30. Production Approval and Release Gate
 
 Use this checklist before declaring MedOrbits production-ready.
 
-### 21.1 Release Readiness Checklist
+### 30.1 Application
 
-- [ ] Production configuration and secrets have been verified.
-- [ ] Authentication, authorization, and private document access have been tested.
-- [ ] Critical automated tests and release checks have passed.
-- [ ] Database migrations have been reviewed and staged.
-- [ ] Backup restoration has been demonstrated.
-- [ ] Health checks, logs, alerts, and ownership are in place.
-- [ ] A compatible rollback artifact and procedure are available.
-- [ ] Critical user journeys have passed production smoke tests.
-- [ ] Privacy, licensing, and public-facing claims have been reviewed.
-- [ ] Release identifier and verification results have been recorded.
-- [ ] Production access has been reviewed.
-- [ ] Outstanding critical risks have been resolved or explicitly rejected by the authorized release owner.
+- [ ] Production entry points are verified.
+- [ ] Runtime requirements are consistent.
+- [ ] Production build is reproducible.
+- [ ] Required tests pass.
+- [ ] Required application services start correctly.
+- [ ] Critical workflows are verified.
 
-Marking these items is an operational record, not an automated verification. Retain supporting evidence for each critical requirement.
+### 30.2 Security
 
-Do not declare MedOrbits production-ready until the deployed implementation has passed the required security, functional, recovery, monitoring, and operational checks.
+- [ ] Authentication is verified.
+- [ ] Authorization is verified.
+- [ ] Private document access is verified.
+- [ ] Secrets are protected.
+- [ ] CORS and security headers are reviewed.
+- [ ] Rate limits are reviewed.
+- [ ] Sensitive logs are redacted.
+- [ ] Dependency findings are assessed.
+- [ ] Administrative access is restricted.
+
+### 30.3 Data and Recovery
+
+- [ ] Database engine and configuration are confirmed.
+- [ ] Migrations are reviewed.
+- [ ] Backup has completed.
+- [ ] Restoration has been tested.
+- [ ] Private storage recovery is documented.
+- [ ] Rollback compatibility is assessed.
+- [ ] Data retention requirements are reviewed.
+
+### 30.4 Operations
+
+- [ ] Health checks work.
+- [ ] Monitoring is active.
+- [ ] Alerts reach a responsible operator.
+- [ ] Resource limits are configured.
+- [ ] Background processing is verified where applicable.
+- [ ] Incident ownership is assigned.
+- [ ] Recovery documentation is available.
+
+### 30.5 Release
+
+- [ ] Commit and artifact are identified.
+- [ ] CI evidence is retained.
+- [ ] Staging approval is recorded.
+- [ ] Production deployment is authorized.
+- [ ] Smoke tests pass.
+- [ ] Outstanding risks are documented.
+- [ ] Final release status is recorded.
+
+### 30.6 Final Approval Rule
+
+Do not declare production readiness until the deployed implementation has passed the required security, functional, recovery, monitoring and operational checks.
 
 Any unresolved critical risk must have an explicit decision from the authorized release owner.
 
-—
-
-## 22. Document Maintenance
-
-Review this guide whenever the following changes occur:
-
-- Hosting platform or deployment architecture.
-- Node.js runtime or dependency management.
-- Database engine, schema, or migration system.
-- Authentication, session, or authorization design.
-- Private file storage or retention policies.
-- Payment provider or subscription behavior.
-- Backup, monitoring, or recovery procedures.
-- Production release and rollback processes.
-- External service integrations.
-- Legal or privacy obligations.
-
-Keep this document consistent with the actual implementation.
-
-Remove obsolete instructions, identify unimplemented controls, and do not describe proposed infrastructure as deployed infrastructure.
-
-Review this document at least before major releases and whenever a significant production architecture change occurs.
+A checked box must correspond to actual verification evidence.
 
 —
 
-## 23. Related Repository Documents
+## 31. Routine Operations and Maintenance
+
+### 31.1 Routine Review
+
+Operational reviews should consider:
+
+- Application errors.
+- Database health.
+- Storage utilization.
+- Backup status.
+- Dependency updates.
+- Security alerts.
+- Authentication anomalies.
+- Failed background jobs.
+- Payment reconciliation.
+- Access permissions.
+- Certificate validity.
+- Monitoring coverage.
+
+### 31.2 Maintenance Activities
+
+Where applicable:
+
+- Apply reviewed security updates.
+- Review database capacity.
+- Review indexes and slow queries.
+- Test backup restoration.
+- Review storage retention.
+- Remove obsolete credentials.
+- Review administrative access.
+- Verify integration health.
+- Update runbooks.
+- Review alert thresholds.
+
+### 31.3 Maintenance Windows
+
+Where maintenance can affect users:
+
+1. Assess expected impact.
+2. Obtain authorization.
+3. Notify relevant stakeholders where appropriate.
+4. Confirm recovery readiness.
+5. Execute the approved change.
+6. Verify service restoration.
+7. Record the result.
+
+### 31.4 Documentation Maintenance
+
+Keep operational documentation synchronized with the actual deployment.
+
+Remove obsolete commands and unimplemented assumptions.
+
+—
+
+## 32. Troubleshooting and Operational Diagnostics
+
+### 32.1 Application Fails to Start
+
+Check:
+
+- Runtime version.
+- Startup command.
+- Missing dependencies.
+- Required environment variables.
+- Database connectivity.
+- Module import failures.
+- Route mounting errors.
+- Port conflicts.
+- File permissions.
+
+Do not expose secret values when sharing logs.
+
+### 32.2 Database Connection Failure
+
+Check:
+
+- Database availability.
+- Host and port configuration.
+- Credentials.
+- TLS configuration.
+- Network restrictions.
+- Connection pool limits.
+- Database resource exhaustion.
+- Migration state.
+
+Avoid repeatedly restarting services without diagnosing the underlying failure.
+
+### 32.3 Application Returns HTTP 5xx
+
+Check:
+
+- Application logs.
+- Error classification.
+- Database health.
+- External integrations.
+- Recent deployments.
+- Resource exhaustion.
+- Configuration changes.
+
+Do not return raw internal exceptions to public users.
+
+### 32.4 File Upload Failure
+
+Check:
+
+- Request size limits.
+- Multipart middleware.
+- File type validation.
+- Storage permissions.
+- Available disk or bucket capacity.
+- Malware scanning.
+- Database metadata operations.
+
+Do not bypass file validation to restore upload functionality.
+
+### 32.5 Payment Failure
+
+Check:
+
+- Provider status.
+- Order identity.
+- Payment amount.
+- Currency.
+- Signature verification.
+- Webhook processing.
+- Idempotency records.
+- Internal transaction state.
+
+Do not manually mark a payment successful without trusted provider verification and authorized reconciliation.
+
+### 32.6 Deployment Failure
+
+Check:
+
+- Build artifact.
+- Runtime compatibility.
+- Environment configuration.
+- Startup logs.
+- Health checks.
+- Migration results.
+- Platform deployment events.
+
+Use the approved rollback procedure when necessary.
+
+### 32.7 Diagnostic Evidence
+
+Retain relevant:
+
+- Timestamp.
+- Request identifier.
+- Release identifier.
+- Environment.
+- Error code.
+- Service name.
+- Relevant sanitized logs.
+
+Do not include credentials or unnecessary personal information in diagnostic reports.
+
+—
+
+## 33. Related Repository Documents
 
 Where present and current, consult:
 
@@ -969,67 +2188,101 @@ Where present and current, consult:
 |—|—|
 | `README.md` | Project overview and development setup |
 | `CHANGELOG.md` | Release and change history |
-| `CONTRIBUTING.md` | Contribution authorization and review requirements |
+| `CONTRIBUTING.md` | Contribution authorization and review |
 | `LICENSE` | Primary software license |
-| `NOTICE` | Copyright and third-party attribution information |
+| `NOTICE` | Copyright and third-party attribution |
 | `SECURITY.md` | Vulnerability reporting and security policy |
-| `API.md` | API documentation |
-| `package.json` | Runtime, dependencies, and available scripts |
-| `package-lock.json` | Locked npm dependency tree |
-| `.env.example` | Environment-variable documentation |
-| `.nvmrc` | Node.js runtime version |
-| `Dockerfile` | Container build instructions, if used |
-| `docker-compose.yml` | Container orchestration, if used |
+| `API.md` | API contract and endpoint documentation |
+| `package.json` | Runtime, dependencies and scripts |
+| `package-lock.json` | Locked dependency tree |
+| `.env.example` | Environment configuration template |
+| `.nvmrc` | Node.js runtime declaration |
+| `Dockerfile` | Container build instructions |
+| `docker-compose.yml` | Container orchestration |
+| Database migration documentation | Schema management |
+| Backup and recovery documentation | Data protection and restoration |
 
-The presence of a referenced document does not establish that its content is current or that its requirements have been implemented.
+The presence of a referenced document does not establish that its content is current or its requirements have been implemented.
 
 —
 
-## 24. Limitations and Operational Disclaimer
+## 34. Limitations and Operational Disclaimer
 
-This document provides general production deployment and operations guidance.
+This document provides production deployment and operations guidance.
 
 It is not proof of:
 
 - A successful production deployment.
 - A verified hosting configuration.
-- Implemented authentication or authorization controls.
+- Implemented authentication controls.
+- Implemented authorization controls.
 - Completed database migrations.
 - Successful backup restoration.
 - Active monitoring or alerting.
 - Tested disaster recovery.
 - Legal or regulatory compliance.
 - Security certification.
+- Availability or uptime guarantees.
 
-Actual implementation, configuration, testing, and operational evidence must be reviewed independently.
+Actual implementation, configuration, testing and operational evidence must be reviewed independently.
 
 No production-readiness claim should be made solely on the basis of this document.
 
 —
 
-## PROJECT INFORMATION
+## 35. Document Control
 
-| Field | Information |
+| Property | Value |
 |—|—|
-| Project | MedOrbits |
-| Project Version Reference | 3.2.2 |
+| Project | MedOrbits Global |
 | Document | `README-PRODUCTION.md` |
-| Document Version | 1.0.0 |
+| Document Version | 2.0.0 |
+| Project Version Reference | 3.2.2 |
+| API Contract Reference | v1 |
+| Runtime Baseline | Node.js >=22.19.0 |
+| Package Manager | npm >=10.9.0 |
+| Module System | ESM |
+| Backend Framework Reference | Express 4 |
+| Database Architecture Reference | PostgreSQL |
 | Document Type | Production Deployment and Operations Runbook |
 | Owner | MedOrbits Maintainers |
 | Website | https://medorbits.in |
-| Primary Software License | MIT License |
-| Last Updated | 2026-12-18 |
+| Primary Software License | MIT, subject to repository verification |
+| Last Updated | 2026-12-22 |
 | Review Frequency | Before major releases and architecture changes |
+| Operational Approval | Requires maintainer confirmation |
+
+### Final Operational Requirement
+
+Before using this document as the authoritative production runbook, verify it against:
+
+1. Actual application entry points.
+2. Current package scripts.
+3. Runtime and deployment configuration.
+4. Active database architecture.
+5. Database migration tooling.
+6. Authentication and authorization implementation.
+7. Private document storage.
+8. Payment and external integrations.
+9. Background workers and scheduled jobs.
+10. Health and readiness endpoints.
+11. Backup and restoration procedures.
+12. Production monitoring and alerting.
+13. Release and rollback workflows.
+14. Current repository security policies.
+
+Remove or revise instructions that do not match the active implementation.
+
+Do not represent proposed infrastructure, untested recovery procedures or unimplemented security controls as operational capabilities.
 
 —
 
-**END OF PRODUCTION DEPLOYMENT GUIDE**
+**MEDORBITS GLOBAL**
 
-**MEDORBITS**
+Education | Admissions | Student Services | Careers | Recruitment
 
-*Education · Admissions · Careers · Recruitment*
-
-**STUDY · WORK · GROW**
+**STUDY | WORK | GROW**
 
 © 2026 MedOrbits. All rights reserved where applicable.
+
+**END OF PRODUCTION DEPLOYMENT AND OPERATIONS GUIDE**

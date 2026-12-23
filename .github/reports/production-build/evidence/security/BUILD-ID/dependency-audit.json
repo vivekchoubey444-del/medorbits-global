@@ -1,0 +1,196 @@
+{
+  "evidenceType": "dependency-security-audit",
+  "schemaVersion": "1.0.0",
+  "project": {
+    "name": "MedOrbits Global",
+    "version": "3.2.3",
+    "repository": "https://github.com/vivekchoubey444-del/medorbits-global"
+  },
+  "build": {
+    "id": "BUILD-ID",
+    "commit": null,
+    "branch": null,
+    "runId": null,
+    "runAttempt": null,
+    "runUrl": null,
+    "createdAt": null,
+    "environment": null
+  },
+  "execution": {
+    "status": "NOT_RUN",
+    "command": "npm audit --json",
+    "packageManager": "npm",
+    "packageManagerVersion": null,
+    "startedAt": null,
+    "completedAt": null,
+    "durationSeconds": null,
+    "exitCode": null,
+    "workingDirectory": ".",
+    "lockfile": "package-lock.json",
+    "lockfilePresent": null,
+    "lockfileSha256": null
+  },
+  "runtime": {
+    "nodeVersion": null,
+    "npmVersion": null,
+    "operatingSystem": null,
+    "architecture": null
+  },
+  "auditConfiguration": {
+    "auditLevel": null,
+    "productionDependenciesOnly": false,
+    "includeDevelopmentDependencies": true,
+    "includeOptionalDependencies": true,
+    "includePeerDependencies": true,
+    "registry": null,
+    "registryAuthenticationExposed": false,
+    "auditCommandArguments": [],
+    "ignorePolicy": {
+      "enabled": false,
+      "policyFile": null,
+      "exceptions": [],
+      "approvalRequired": true
+    }
+  },
+  "dependencyInventory": {
+    "directDependencies": null,
+    "transitiveDependencies": null,
+    "productionDependencies": null,
+    "developmentDependencies": null,
+    "optionalDependencies": null,
+    "peerDependencies": null,
+    "totalInstalledPackages": null,
+    "outdatedPackages": null,
+    "deprecatedPackages": null,
+    "unmaintainedPackages": null
+  },
+  "vulnerabilitySummary": {
+    "critical": null,
+    "high": null,
+    "moderate": null,
+    "low": null,
+    "info": null,
+    "total": null,
+    "directDependencyFindings": null,
+    "transitiveDependencyFindings": null,
+    "fixAvailable": null,
+    "fixUnavailable": null
+  },
+  "vulnerabilities": [],
+  "dependencyFindings": {
+    "deprecatedPackages": [],
+    "unmaintainedPackages": [],
+    "licenseConcerns": [],
+    "versionConflicts": [],
+    "unresolvedPeerDependencies": [],
+    "unexpectedPackages": []
+  },
+  "workspaceAudit": {
+    "enabled": null,
+    "workspaces": [
+      {
+        "name": "@medorbits/web",
+        "path": "apps/web",
+        "status": "NOT_RUN",
+        "findings": null,
+        "notes": []
+      }
+    ],
+    "notes": [
+      "Run the audit from the repository root so npm can evaluate the configured workspace dependency graph.",
+      "Do not assume that a workspace-specific audit is equivalent to a complete repository audit."
+    ]
+  },
+  "remediation": {
+    "required": false,
+    "status": "NOT_EVALUATED",
+    "actions": [],
+    "fixesApplied": [],
+    "packagesUpdated": [],
+    "breakingChangesIntroduced": [],
+    "regressionTestsExecuted": [],
+    "retestRequired": true,
+    "retestStatus": "NOT_RUN"
+  },
+  "supplyChainSecurity": {
+    "lockfileIntegrity": {
+      "status": "NOT_VERIFIED",
+      "details": null
+    },
+    "registryIntegrity": {
+      "status": "NOT_VERIFIED",
+      "details": null
+    },
+    "packageProvenance": {
+      "status": "NOT_VERIFIED",
+      "details": null
+    },
+    "dependencyPinning": {
+      "status": "NOT_VERIFIED",
+      "details": null
+    },
+    "lifecycleScriptsReviewed": {
+      "status": "NOT_VERIFIED",
+      "details": null
+    },
+    "unexpectedDependencyChanges": {
+      "status": "NOT_VERIFIED",
+      "details": null
+    }
+  },
+  "qualityGate": {
+    "status": "NOT_EVALUATED",
+    "policy": {
+      "criticalVulnerabilitiesAllowed": false,
+      "highVulnerabilitiesAllowed": false,
+      "unapprovedExceptionsAllowed": false,
+      "unresolvedRegistryIntegrityIssuesAllowed": false,
+      "missingLockfileAllowed": false
+    },
+    "criteria": {
+      "auditCompleted": false,
+      "lockfilePresent": false,
+      "lockfileIntegrityVerified": false,
+      "noUnresolvedCriticalVulnerabilities": false,
+      "noUnresolvedHighVulnerabilities": false,
+      "exceptionsApproved": false,
+      "remediationRetested": false
+    },
+    "failedCriteria": [],
+    "approvalRequired": true
+  },
+  "artifacts": {
+    "rawAuditOutput": null,
+    "jsonReport": null,
+    "packageInventory": null,
+    "lockfile": "package-lock.json",
+    "npmLogReference": null,
+    "sha256": null
+  },
+  "provenance": {
+    "workflow": null,
+    "workflowFile": null,
+    "workflowRunUrl": null,
+    "sourceCommit": null,
+    "packageJsonSha256": null,
+    "packageLockSha256": null,
+    "npmConfigurationSha256": null
+  },
+  "verification": {
+    "status": "NOT_VERIFIED",
+    "verifiedBy": null,
+    "verifiedAt": null,
+    "verificationMethod": null,
+    "evidenceReferences": [],
+    "limitations": [
+      "This file is a template until populated from an actual npm audit execution.",
+      "The audit covers vulnerabilities known to the configured npm registry at execution time.",
+      "A clean npm audit does not prove that dependencies are free of malicious or compromised packages.",
+      "Audit results must be associated with the exact package-lock.json and source commit.",
+      "Do not run npm audit fix --force automatically as part of evidence generation.",
+      "Do not record authentication tokens, private registry credentials, or sensitive environment variables.",
+      "Workspace dependency coverage must be confirmed against the actual root package configuration.",
+      "All remediation changes require regression testing and a new dependency audit."
+    ]
+  }
+}

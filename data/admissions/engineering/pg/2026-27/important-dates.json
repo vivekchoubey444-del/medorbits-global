@@ -1,0 +1,354 @@
+{
+  "$schema": "../../../../schemas/engineering-pg-important-dates.schema.json",
+  "version": "2.0.0",
+  "metadata": {
+    "dataset_id": "ENGINEERING-PG-IMPORTANT-DATES-2026-27",
+    "project": "MedOrbits Global",
+    "category": "engineering",
+    "level": "postgraduate",
+    "academic_year": "2026-2027",
+    "status": "current_cycle",
+    "verification_status": "pending",
+    "last_updated": null,
+    "timezone": "Asia/Kolkata",
+    "language": "en",
+    "description": "Official postgraduate engineering entrance examination, application, result, counselling, admission and reporting schedules for the 2026-27 academic cycle."
+  },
+  "supported_courses": [
+    "MTECH",
+    "ME",
+    "MS_ENGINEERING",
+    "INTEGRATED_MTECH",
+    "MTECH_RESEARCH",
+    "PG_DIPLOMA_ENGINEERING",
+    "OTHER"
+  ],
+  "entrance_examinations": [
+    "GATE",
+    "CEED",
+    "CUET_PG",
+    "TANCET",
+    "AP_PGECET",
+    "TS_PGECET",
+    "KARNATAKA_PGCET",
+    "WBUT_PGET",
+    "OJEE_PG",
+    "UNIVERSITY_ENTRANCE_EXAM",
+    "INSTITUTIONAL_EXAM",
+    "MERIT_BASED",
+    "OTHER"
+  ],
+  "date_policy": {
+    "date_format": "YYYY-MM-DD",
+    "datetime_format": "YYYY-MM-DDTHH:mm:ss+05:30",
+    "timezone": "Asia/Kolkata",
+    "official_source_required": true,
+    "unannounced_dates_must_be_null": true,
+    "tentative_dates_must_be_labelled": true,
+    "revised_dates_must_preserve_history": true,
+    "date_range_endpoints_required": true,
+    "historical_dates_must_not_be_represented_as_upcoming": true
+  },
+  "examination_calendars": [
+    {
+      "exam_id": "GATE",
+      "name": "Graduate Aptitude Test in Engineering",
+      "conducting_authority": "Indian Institute of Science or designated Indian Institutes of Technology",
+      "official_website": "https://gate2026.iisc.ac.in",
+      "events": [],
+      "verification_status": "pending",
+      "source_urls": []
+    },
+    {
+      "exam_id": "CEED",
+      "name": "Common Entrance Examination for Design",
+      "conducting_authority": "Indian Institute of Technology Bombay",
+      "official_website": "https://www.ceed.iitb.ac.in",
+      "events": [],
+      "verification_status": "pending",
+      "source_urls": []
+    },
+    {
+      "exam_id": "CUET_PG",
+      "name": "Common University Entrance Test - Postgraduate",
+      "conducting_authority": "National Testing Agency",
+      "official_website": "https://exams.nta.ac.in/CUET-PG",
+      "events": [],
+      "verification_status": "pending",
+      "source_urls": []
+    },
+    {
+      "exam_id": "TANCET",
+      "name": "Tamil Nadu Common Entrance Test",
+      "conducting_authority": "Anna University",
+      "official_website": "https://www.annauniv.edu",
+      "events": [],
+      "verification_status": "pending",
+      "source_urls": []
+    },
+    {
+      "exam_id": "AP_PGECET",
+      "name": "Andhra Pradesh Post Graduate Engineering Common Entrance Test",
+      "conducting_authority": "Andhra Pradesh State Council of Higher Education",
+      "official_website": "https://cets.apsche.ap.gov.in",
+      "events": [],
+      "verification_status": "pending",
+      "source_urls": []
+    },
+    {
+      "exam_id": "TS_PGECET",
+      "name": "Telangana Post Graduate Engineering Common Entrance Test",
+      "conducting_authority": "Telangana Council of Higher Education",
+      "official_website": "https://pgecet.tgche.ac.in",
+      "events": [],
+      "verification_status": "pending",
+      "source_urls": []
+    },
+    {
+      "exam_id": "KARNATAKA_PGCET",
+      "name": "Karnataka Postgraduate Common Entrance Test",
+      "conducting_authority": "Karnataka Examinations Authority",
+      "official_website": "https://cetonline.karnataka.gov.in/kea",
+      "events": [],
+      "verification_status": "pending",
+      "source_urls": []
+    },
+    {
+      "exam_id": "WBUT_PGET",
+      "name": "West Bengal University of Technology Post Graduate Entrance Test",
+      "conducting_authority": "Maulana Abul Kalam Azad University of Technology or designated authority",
+      "official_website": "https://makautwb.ac.in",
+      "events": [],
+      "verification_status": "pending",
+      "source_urls": []
+    },
+    {
+      "exam_id": "OJEE_PG",
+      "name": "Odisha Joint Entrance Examination - Postgraduate",
+      "conducting_authority": "Odisha Joint Entrance Examination Committee",
+      "official_website": "https://ojee.nic.in",
+      "events": [],
+      "verification_status": "pending",
+      "source_urls": []
+    },
+    {
+      "exam_id": "UNIVERSITY_ENTRANCE_EXAM",
+      "name": "University Entrance Examination",
+      "conducting_authority": null,
+      "official_website": null,
+      "events": [],
+      "verification_status": "pending",
+      "source_urls": []
+    },
+    {
+      "exam_id": "INSTITUTIONAL_EXAM",
+      "name": "Institutional Entrance Examination",
+      "conducting_authority": null,
+      "official_website": null,
+      "events": [],
+      "verification_status": "pending",
+      "source_urls": []
+    }
+  ],
+  "event_types": [
+    "INFORMATION_BULLETIN",
+    "APPLICATION_START",
+    "APPLICATION_END",
+    "APPLICATION_CORRECTION_START",
+    "APPLICATION_CORRECTION_END",
+    "LATE_APPLICATION_START",
+    "LATE_APPLICATION_END",
+    "ADMIT_CARD_RELEASE",
+    "EXAM_CITY_INTIMATION",
+    "EXAM_DATE",
+    "ANSWER_KEY_RELEASE",
+    "ANSWER_KEY_OBJECTION_START",
+    "ANSWER_KEY_OBJECTION_END",
+    "RESULT_DECLARATION",
+    "SCORECARD_RELEASE",
+    "RANK_LIST_RELEASE",
+    "COUNSELLING_REGISTRATION_START",
+    "COUNSELLING_REGISTRATION_END",
+    "CHOICE_FILLING_START",
+    "CHOICE_FILLING_END",
+    "CHOICE_LOCKING_DEADLINE",
+    "MOCK_ALLOTMENT",
+    "SEAT_ALLOTMENT",
+    "SEAT_ACCEPTANCE_PAYMENT",
+    "DOCUMENT_VERIFICATION",
+    "INSTITUTE_REPORTING_START",
+    "INSTITUTE_REPORTING_END",
+    "CLASS_COMMENCEMENT",
+    "WITHDRAWAL_DEADLINE",
+    "SPOT_ROUND",
+    "SPECIAL_ROUND",
+    "OTHER"
+  ],
+  "important_dates": {
+    "application_dates": [],
+    "examination_dates": [],
+    "admit_card_dates": [],
+    "answer_key_dates": [],
+    "result_dates": [],
+    "scorecard_dates": [],
+    "rank_list_dates": [],
+    "counselling_dates": [],
+    "choice_filling_dates": [],
+    "allotment_dates": [],
+    "document_verification_dates": [],
+    "reporting_dates": [],
+    "academic_session_dates": [],
+    "withdrawal_dates": [],
+    "other_dates": []
+  },
+  "counselling_calendars": [
+    {
+      "authority_id": "CENTRAL_COUNSELLING",
+      "authority_name": null,
+      "process": "Centralized postgraduate engineering counselling",
+      "applicable_examinations": [
+        "GATE"
+      ],
+      "events": [],
+      "official_website": null,
+      "source_urls": [],
+      "verification_status": "pending"
+    },
+    {
+      "authority_id": "STATE_COUNSELLING",
+      "authority_name": null,
+      "process": "State-level postgraduate engineering counselling",
+      "applicable_examinations": [
+        "TANCET",
+        "AP_PGECET",
+        "TS_PGECET",
+        "KARNATAKA_PGCET",
+        "WBUT_PGET",
+        "OJEE_PG",
+        "OTHER"
+      ],
+      "events": [],
+      "official_website": null,
+      "source_urls": [],
+      "verification_status": "pending"
+    },
+    {
+      "authority_id": "INSTITUTIONAL_COUNSELLING",
+      "authority_name": null,
+      "process": "University and institution-level postgraduate engineering admissions",
+      "applicable_examinations": [
+        "GATE",
+        "UNIVERSITY_ENTRANCE_EXAM",
+        "INSTITUTIONAL_EXAM",
+        "MERIT_BASED",
+        "OTHER"
+      ],
+      "events": [],
+      "official_website": null,
+      "source_urls": [],
+      "verification_status": "pending"
+    }
+  ],
+  "event_record_schema": {
+    "required_fields": [
+      "event_id",
+      "event_type",
+      "title",
+      "start_date",
+      "end_date",
+      "authority",
+      "source_url",
+      "verification_status"
+    ],
+    "fields": {
+      "event_id": null,
+      "event_type": null,
+      "title": null,
+      "description": null,
+      "academic_year": "2026-2027",
+      "entrance_examination": null,
+      "course": null,
+      "institution": null,
+      "specialization": null,
+      "authority": null,
+      "start_date": null,
+      "end_date": null,
+      "start_datetime": null,
+      "end_datetime": null,
+      "timezone": "Asia/Kolkata",
+      "date_status": "unannounced",
+      "tentative": null,
+      "revised": false,
+      "previous_start_date": null,
+      "previous_end_date": null,
+      "publication_date": null,
+      "source_url": null,
+      "source_document": null,
+      "verification_status": "pending",
+      "last_verified_at": null,
+      "notes": []
+    }
+  },
+  "date_statuses": [
+    "unannounced",
+    "tentative",
+    "announced",
+    "revised",
+    "postponed",
+    "completed",
+    "cancelled"
+  ],
+  "notification_tracking": {
+    "track_official_calendar_releases": true,
+    "track_corrigenda": true,
+    "track_postponements": true,
+    "track_extension_notices": true,
+    "track_revised_counselling_schedules": true,
+    "track_institution_specific_deadlines": true,
+    "notification_records": []
+  },
+  "display_configuration": {
+    "show_academic_year": true,
+    "show_event_type": true,
+    "show_authority": true,
+    "show_entrance_examination": true,
+    "show_start_and_end_dates": true,
+    "show_timezone": true,
+    "show_tentative_status": true,
+    "show_revision_history": true,
+    "show_source_link": true,
+    "show_verification_status": true,
+    "allow_calendar_view": true,
+    "allow_list_view": true,
+    "allow_exam_wise_filtering": true,
+    "allow_authority_wise_filtering": true,
+    "allow_date_sorting": true
+  },
+  "data_quality": {
+    "official_source_required": true,
+    "source_url_required": true,
+    "source_publication_date_required_when_available": true,
+    "date_verification_required": true,
+    "timezone_required": true,
+    "revision_history_required": true,
+    "duplicate_event_detection_required": true,
+    "unverified_dates_publishable": false,
+    "last_verified_at": null,
+    "review_notes": [
+      "Do not populate dates from unofficial websites or previous admission cycles.",
+      "GATE examination dates and postgraduate counselling dates must be maintained separately.",
+      "State-level entrance examination calendars must not be treated as a single national schedule.",
+      "Institutional admission deadlines may differ from centralized counselling schedules.",
+      "Revised dates must retain their original values and official correction source.",
+      "Do not mark an unannounced event as upcoming with an invented date.",
+      "Do not assume that every listed entrance examination or counselling process operates in this academic cycle."
+    ]
+  },
+  "sources": [],
+  "integrity": {
+    "checksum_algorithm": "SHA-256",
+    "checksum": null,
+    "revision": 1,
+    "previous_revision": null
+  }
+}

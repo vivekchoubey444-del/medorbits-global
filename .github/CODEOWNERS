@@ -1,5 +1,5 @@
 # =============================================================================
-# MEDORBITS
+# MEDORBITS GLOBAL
 # REPOSITORY OWNERSHIP & CODE REVIEW GOVERNANCE
 # =============================================================================
 #
@@ -8,7 +8,7 @@
 # Document Title    : Repository Code Ownership Policy
 # File              : .github/CODEOWNERS
 # Policy ID         : MO-GOV-CODEOWNERS-001
-# Policy Version    : 5.0.0
+# Policy Version    : 6.0.0
 # Policy Status     : ACTIVE
 # Classification    : INTERNAL | ENGINEERING GOVERNANCE
 # Policy Authority  : MedOrbits Engineering
@@ -24,15 +24,18 @@
 #
 # Its objectives are to:
 #
-#   01. Establish a clear repository-wide review authority.
+#   01. Establish clear repository-wide review responsibility.
 #   02. Assign sensitive engineering domains to accountable reviewers.
 #   03. Protect security, infrastructure and deployment configuration.
 #   04. Ensure ownership-policy changes receive designated review.
 #   05. Support consistent engineering governance and auditability.
+#   06. Include all active application and engineering workspaces.
+#   07. Protect security-sensitive automation and repository policies.
+#   08. Support future expansion of authorized domain ownership.
 #
 # GOVERNANCE NOTICE
 #
-# CODEOWNERS identifies reviewers for matching file changes.
+# CODEOWNERS identifies owners for matching file changes.
 # It does not independently:
 #
 #   - Grant repository permissions.
@@ -40,6 +43,7 @@
 #   - Prevent direct pushes.
 #   - Replace branch protection or repository rulesets.
 #   - Guarantee that a requested review is approved.
+#   - Establish independent review where all owners are identical.
 #
 # Mandatory enforcement must be configured separately in GitHub.
 #
@@ -59,12 +63,14 @@
 #   Security-sensitive change review
 #   Release and deployment configuration review
 #   Ownership-policy maintenance
+#   Repository access governance
 #
 # OWNERSHIP STRATEGY
 #
 #   Repository-wide default ownership is enabled.
-#   Domain-specific ownership is assigned to the same verified owner.
-#   Additional maintainers can be introduced after authorization.
+#   Domain-specific ownership is explicitly documented.
+#   All current domain assignments resolve to the primary owner.
+#   Additional maintainers require prior authorization and verification.
 #
 # =============================================================================
 # 02 | GLOBAL REPOSITORY OWNERSHIP
@@ -88,6 +94,7 @@
 #   Static data and application configuration
 #   Infrastructure and deployment definitions
 #   CI/CD workflows and repository automation
+#   CodeQL queries, packs and security policies
 #
 # =============================================================================
 
@@ -101,11 +108,14 @@
 # The following rules make critical review responsibilities explicit.
 # All assignments currently resolve to the primary repository owner.
 #
-# 03.01 | APPLICATION ARCHITECTURE
+# =============================================================================
+# 03.01 | APPLICATION ARCHITECTURE AND FRONTEND
 # =============================================================================
 
 /app/                         @vivekchoubey444-del
 /src/                         @vivekchoubey444-del
+/apps/                        @vivekchoubey444-del
+/apps/web/                    @vivekchoubey444-del
 /pages/                       @vivekchoubey444-del
 /components/                  @vivekchoubey444-del
 /modules/                     @vivekchoubey444-del
@@ -113,6 +123,12 @@
 /controllers/                 @vivekchoubey444-del
 /models/                      @vivekchoubey444-del
 /routes/                      @vivekchoubey444-del
+/assets/                      @vivekchoubey444-del
+/public/                      @vivekchoubey444-del
+/education/                   @vivekchoubey444-del
+/career/                      @vivekchoubey444-del
+/support/                     @vivekchoubey444-del
+/legal/                       @vivekchoubey444-del
 
 
 # =============================================================================
@@ -122,9 +138,12 @@
 /api/                         @vivekchoubey444-del
 /server/                      @vivekchoubey444-del
 /server.js                    @vivekchoubey444-del
-/api/**                       @vivekchoubey444-del
 /webhooks/                    @vivekchoubey444-del
 /integrations/                @vivekchoubey444-del
+/functions/                   @vivekchoubey444-del
+/workers/                     @vivekchoubey444-del
+/jobs/                        @vivekchoubey444-del
+/events/                      @vivekchoubey444-del
 
 
 # =============================================================================
@@ -134,10 +153,8 @@
 /security/                    @vivekchoubey444-del
 /auth/                        @vivekchoubey444-del
 /middleware/                  @vivekchoubey444-del
-/.github/workflows/           @vivekchoubey444-del
-/.github/actions/             @vivekchoubey444-del
-/.github/scripts/             @vivekchoubey444-del
 /SECURITY.md                  @vivekchoubey444-del
+/PRIVACY.md                   @vivekchoubey444-del
 /.npmrc                       @vivekchoubey444-del
 
 
@@ -151,6 +168,8 @@
 /seeds/                       @vivekchoubey444-del
 /schemas/                     @vivekchoubey444-del
 /data/                        @vivekchoubey444-del
+/repositories/                @vivekchoubey444-del
+/config/database/             @vivekchoubey444-del
 
 
 # =============================================================================
@@ -189,6 +208,7 @@ wrangler.toml                 @vivekchoubey444-del
 /e2e/                         @vivekchoubey444-del
 /playwright/                  @vivekchoubey444-del
 /jest/                        @vivekchoubey444-del
+/fixtures/                    @vivekchoubey444-del
 
 
 # =============================================================================
@@ -207,6 +227,73 @@ next.config.js                @vivekchoubey444-del
 next.config.ts                @vivekchoubey444-del
 eslint.config.js              @vivekchoubey444-del
 .prettierrc                   @vivekchoubey444-del
+.prettierrc.json              @vivekchoubey444-del
+.nvmrc                        @vivekchoubey444-del
+.npmrc                        @vivekchoubey444-del
+
+
+# =============================================================================
+# 03.09 | PYTHON AND AUXILIARY ENGINEERING
+# =============================================================================
+
+/python/                      @vivekchoubey444-del
+/requirements/                @vivekchoubey444-del
+pyproject.toml                @vivekchoubey444-del
+requirements.txt              @vivekchoubey444-del
+requirements-dev.txt          @vivekchoubey444-del
+pytest.ini                    @vivekchoubey444-del
+ruff.toml                     @vivekchoubey444-del
+.python-version               @vivekchoubey444-del
+
+
+# =============================================================================
+# 03.10 | CI/CD AND REPOSITORY AUTOMATION
+# =============================================================================
+
+/.github/workflows/           @vivekchoubey444-del
+/.github/actions/             @vivekchoubey444-del
+/.github/scripts/             @vivekchoubey444-del
+/.github/ISSUE_TEMPLATE/      @vivekchoubey444-del
+/.github/PULL_REQUEST_TEMPLATE/ @vivekchoubey444-del
+/.github/dependabot.yml       @vivekchoubey444-del
+/.github/labeler.yml          @vivekchoubey444-del
+/.github/renovate.json        @vivekchoubey444-del
+
+
+# =============================================================================
+# 03.11 | CODEQL AND STATIC SECURITY ANALYSIS
+# =============================================================================
+
+/.github/codeql/              @vivekchoubey444-del
+/.github/codeql-config.yml    @vivekchoubey444-del
+/.github/secret_scanning.yml  @vivekchoubey444-del
+
+
+# =============================================================================
+# 03.12 | DOCUMENTATION AND ENGINEERING GOVERNANCE
+# =============================================================================
+
+/docs/                        @vivekchoubey444-del
+/documentation/               @vivekchoubey444-del
+/.github/reports/             @vivekchoubey444-del
+/.github/policies/            @vivekchoubey444-del
+/CONTRIBUTING.md              @vivekchoubey444-del
+/CODE_OF_CONDUCT.md           @vivekchoubey444-del
+/SUPPORT.md                   @vivekchoubey444-del
+/README.md                    @vivekchoubey444-del
+/CHANGELOG.md                 @vivekchoubey444-del
+/LICENSE                      @vivekchoubey444-del
+
+
+# =============================================================================
+# 03.13 | RELEASE AND VERSION GOVERNANCE
+# =============================================================================
+
+/releases/                    @vivekchoubey444-del
+/.changeset/                  @vivekchoubey444-del
+/.release/                    @vivekchoubey444-del
+/.github/release.yml          @vivekchoubey444-del
+/.github/release-drafter.yml  @vivekchoubey444-del
 
 
 # =============================================================================
@@ -216,14 +303,14 @@ eslint.config.js              @vivekchoubey444-del
 # Ownership configuration must remain under the authority of the designated
 # repository owner.
 #
-# Keep these rules after the global ownership rule.
+# These rules are deliberately retained after the global ownership rule.
 #
 # =============================================================================
 
-/.github/CODEOWNERS            @vivekchoubey444-del
-/.github/                      @vivekchoubey444-del
-/CODEOWNERS                    @vivekchoubey444-del
-/docs/CODEOWNERS               @vivekchoubey444-del
+/.github/CODEOWNERS           @vivekchoubey444-del
+/.github/                     @vivekchoubey444-del
+/CODEOWNERS                   @vivekchoubey444-del
+/docs/CODEOWNERS              @vivekchoubey444-del
 
 
 # =============================================================================
@@ -262,7 +349,7 @@ eslint.config.js              @vivekchoubey444-del
 #   02. Have sufficient repository access to be requested as a reviewer.
 #   03. Be authorized to review the assigned engineering domain.
 #
-# The current owner account is:
+# CURRENT OWNER
 #
 #   @vivekchoubey444-del
 #
@@ -284,6 +371,8 @@ eslint.config.js              @vivekchoubey444-del
 #   - Owners must have appropriate repository access.
 #   - Invalid ownership entries may be ignored by GitHub.
 #   - Keep the file below GitHub's 3 MB size limit.
+#   - Use one owner or multiple valid owner identifiers per rule.
+#   - Use valid GitHub usernames or organization team slugs.
 #
 # SUPPORTED FILE LOCATIONS
 #
@@ -310,7 +399,9 @@ eslint.config.js              @vivekchoubey444-del
 #   05. Open a controlled test pull request.
 #   06. Confirm that the expected owner is requested.
 #   07. Confirm branch protection or ruleset enforcement.
-#   08. Record material ownership changes in the project history.
+#   08. Record material ownership changes in project history.
+#   09. Confirm that sensitive paths have an explicit owner.
+#   10. Verify that the file is in GitHub's recognized location.
 #
 # =============================================================================
 # 09 | CURRENT OWNERSHIP REGISTER
@@ -325,14 +416,17 @@ eslint.config.js              @vivekchoubey444-del
 # DOMAIN OWNERSHIP
 #
 #   Application          : PRIMARY OWNER
+#   Frontend             : PRIMARY OWNER
 #   Backend and APIs     : PRIMARY OWNER
 #   Security             : PRIMARY OWNER
+#   CodeQL               : PRIMARY OWNER
 #   Database             : PRIMARY OWNER
 #   Payments             : PRIMARY OWNER
-#   Infrastructure      : PRIMARY OWNER
+#   Infrastructure       : PRIMARY OWNER
 #   CI/CD                : PRIMARY OWNER
-#   Quality Engineering : PRIMARY OWNER
-#   Documentation       : PRIMARY OWNER
+#   Quality Engineering  : PRIMARY OWNER
+#   Documentation        : PRIMARY OWNER
+#   Release Governance   : PRIMARY OWNER
 #
 # CURRENT GOVERNANCE STATE
 #
@@ -340,8 +434,8 @@ eslint.config.js              @vivekchoubey444-del
 #   Specialized Ownership     : ASSIGNED TO PRIMARY OWNER
 #   Additional Maintainers    : NOT CONFIGURED
 #   Multiple-Owner Review     : NOT CONFIGURED
-#   Mandatory Approval       : GITHUB SETTINGS REQUIRED
-#   Direct Push Restriction  : GITHUB SETTINGS REQUIRED
+#   Mandatory Approval        : GITHUB SETTINGS REQUIRED
+#   Direct Push Restriction   : GITHUB SETTINGS REQUIRED
 #
 # =============================================================================
 # 10 | POLICY CHANGE MANAGEMENT
@@ -358,11 +452,47 @@ eslint.config.js              @vivekchoubey444-del
 # Removed maintainers should be removed from all applicable ownership rules.
 #
 # =============================================================================
+# 11 | OWNERSHIP EXPANSION AND SUCCESSION
+# =============================================================================
+#
+# Additional owners may be introduced when:
+#
+#   01. Their GitHub identity is verified.
+#   02. Their repository access is approved.
+#   03. Their review responsibilities are documented.
+#   04. Their assigned technical domain is defined.
+#   05. Any relevant conflict of interest is considered.
+#
+# Ownership changes should be reviewed when a maintainer:
+#
+#   - Changes responsibilities.
+#   - Loses repository access.
+#   - Leaves the project.
+#   - Is temporarily suspended from project duties.
+#   - No longer has the required technical authority.
+#
+# This file must not be treated as a substitute for access revocation.
+#
+# =============================================================================
+# 12 | CURRENT GOVERNANCE LIMITATIONS
+# =============================================================================
+#
+#   - All ownership rules currently point to one GitHub account.
+#   - Independent domain review is not configured.
+#   - Multiple-owner approval is not configured.
+#   - Required review enforcement depends on GitHub repository settings.
+#   - CODEOWNERS matching does not prove that a review was completed.
+#   - A CODEOWNERS entry does not independently prevent unauthorized pushes.
+#
+# These limitations must be considered when assessing review independence
+# and repository governance readiness.
+#
+# =============================================================================
 # END OF GOVERNANCE POLICY
 #
-# MEDORBITS
+# MEDORBITS GLOBAL
 # MO-GOV-CODEOWNERS-001
-# VERSION 5.0.0
+# VERSION 6.0.0
 # STATUS: ACTIVE
 #
 # =============================================================================

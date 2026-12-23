@@ -1,35 +1,278 @@
 {
-  "package": {
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "manifestVersion": "2.0.0",
+  "kind": "project",
+  "schemaVersion": "2.0.0",
+
+  "project": {
     "name": "medorbits",
-    "version": "3.2.3",
+    "displayName": "MedOrbits Global",
+    "version": "4.2.0",
+    "status": "active",
     "private": true,
     "license": "UNLICENSED",
+
     "description": "MedOrbits Global - Medical Education, Admissions, Student Services, Career Guidance and Recruitment Platform",
-    "engines": {
-      "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
-      "npm": ">=10.9.0"
+
+    "homepage": "https://medorbits.in",
+
+    "author": {
+      "name": "MedOrbits Team"
     },
+
     "repository": {
       "type": "git",
-      "url": "https://github.com/vivekchoubey444-del/medorbits-global.git"
+      "url": "https://github.com/vivekchoubey444-del/medorbits-global.git",
+      "defaultBranch": "main"
     },
-    "packageManager": "npm",
-    "packageManagerVersion": "10.9.0",
-    "type": "module"
+
+    "bugs": {
+      "url": "https://github.com/vivekchoubey444-del/medorbits-global/issues"
+    },
+
+    "runtime": {
+      "type": "node",
+      "moduleSystem": "esm",
+      "engines": {
+        "node": ">=22.19.0",
+        "npm": ">=10.9.0"
+      },
+      "packageManager": {
+        "name": "npm",
+        "version": "10.9.0",
+        "specification": "npm@10.9.0",
+        "lockfile": "package-lock.json"
+      },
+      "python": {
+        "minimumVersion": "3.12",
+        "requiredFor": [
+          "repository-automation",
+          "python-validation",
+          "security-auditing",
+          "local-agent"
+        ]
+      }
+    },
+
+    "entrypoints": {
+      "server": "server.js",
+      "frontendWorkspace": "apps/web"
+    },
+
+    "workspaces": [
+      {
+        "path": "apps/web",
+        "type": "application",
+        "description": "MedOrbits frontend application"
+      }
+    ]
   },
-  "manifestVersion": "1.0.0",
-  "name": "medorbits",
-  "version": "3.2.3",
-  "private": true,
-  "license": "UNLICENSED",
-  "description": "MedOrbits Global - Medical Education, Admissions, Student Services, Career Guidance and Recruitment Platform",
-  "engines": {
-    "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
-    "npm": ">=10.9.0"
+
+  "metadata": {
+    "category": [
+      "medical-education",
+      "education",
+      "admissions",
+      "student-services",
+      "career-guidance",
+      "recruitment"
+    ],
+
+    "keywords": [
+      "medical",
+      "medical-education",
+      "healthcare-education",
+      "education-technology",
+      "education-platform",
+      "college-discovery",
+      "college-admissions",
+      "admission-management",
+      "mbbs-admissions",
+      "bds-admissions",
+      "medical-counselling",
+      "student-portal",
+      "student-services",
+      "student-guidance",
+      "career-guidance",
+      "career-support",
+      "recruitment",
+      "education-consultancy",
+      "subscriptions",
+      "payment-integration"
+    ],
+
+    "maintainer": "MedOrbits Global",
+    "website": "https://medorbits.in",
+    "platform": "web",
+    "applicationType": "full-stack-web-application",
+    "deploymentModel": "private-managed-deployment"
   },
-  "repository": {
-    "type": "git",
-    "url": "https://github.com/vivekchoubey444-del/medorbits-global.git"
+
+  "capabilities": {
+    "backend": {
+      "enabled": true,
+      "runtime": "node",
+      "framework": "express",
+      "moduleSystem": "esm",
+      "database": "postgresql"
+    },
+
+    "frontend": {
+      "enabled": true,
+      "workspace": "apps/web",
+      "framework": "react",
+      "buildTool": "vite"
+    },
+
+    "education": {
+      "enabled": true,
+      "services": [
+        "medical-education",
+        "college-discovery",
+        "admission-guidance",
+        "student-services",
+        "career-guidance",
+        "recruitment"
+      ]
+    },
+
+    "payments": {
+      "enabled": true,
+      "provider": "razorpay"
+    },
+
+    "email": {
+      "enabled": true,
+      "provider": "nodemailer"
+    },
+
+    "automation": {
+      "enabled": true,
+      "siteAutobot": true,
+      "localAgent": true
+    }
   },
-  "packageManager": "npm@10.9.0"
+
+  "tooling": {
+    "packageScripts": {
+      "start": "node server.js",
+      "development": "npm run dev",
+      "build": "npm run build",
+      "productionBuild": "npm run build:production",
+      "fullBuild": "npm run build:all",
+      "lint": "npm run lint",
+      "lintStrict": "npm run lint:check",
+      "formatCheck": "npm run format:check",
+      "formatWrite": "npm run format:write",
+      "test": "npm test",
+      "validate": "npm run validate",
+      "strictValidation": "npm run validate:strict:all"
+    },
+
+    "quality": {
+      "eslint": {
+        "enabled": true,
+        "configuration": "eslint.config.js",
+        "format": "flat-config"
+      },
+
+      "prettier": {
+        "enabled": true,
+        "configuration": ".prettierrc"
+      },
+
+      "editorConfig": {
+        "enabled": true,
+        "configuration": ".editorconfig"
+      },
+
+      "typescript": {
+        "enabled": true
+      },
+
+      "python": {
+        "enabled": true,
+        "formatter": "ruff",
+        "typeChecker": "mypy"
+      },
+
+      "security": {
+        "enabled": true,
+        "repositorySecretScanning": true,
+        "dependencyAuditing": true,
+        "pythonDependencyAuditing": true
+      }
+    },
+
+    "testing": {
+      "nodeTestRunner": true,
+      "vitest": true,
+      "playwright": true,
+      "databaseTests": true,
+      "coverage": true
+    }
+  },
+
+  "infrastructure": {
+    "database": {
+      "engine": "postgresql",
+      "configuration": "environment"
+    },
+
+    "deployment": {
+      "containerization": "docker",
+      "orchestration": "docker-compose",
+      "configuration": "environment"
+    },
+
+    "staticAssets": {
+      "frontendWorkspace": "apps/web"
+    }
+  },
+
+  "environment": {
+    "configurationSource": "environment-variables",
+    "secretsPolicy": "never-commit-secrets",
+    "environmentFiles": [
+      ".env.example"
+    ],
+    "productionRequiresExplicitConfiguration": true
+  },
+
+  "policies": {
+    "proprietary": true,
+    "publicDistribution": false,
+    "sourceLicense": "UNLICENSED",
+    "privateRepository": true,
+    "requireCodeReview": true,
+    "requireValidationBeforeRelease": true,
+    "requireDependencyAudit": true,
+    "requireLockfileConsistency": true,
+    "requireEnvironmentSecretProtection": true,
+    "prohibitCommittedCredentials": true
+  },
+
+  "consistency": {
+    "sourceOfTruth": "package.json",
+    "requiredMatches": {
+      "project.name": "package.json:name",
+      "project.version": "package.json:version",
+      "project.private": "package.json:private",
+      "project.license": "package.json:license",
+      "project.description": "package.json:description",
+      "project.homepage": "package.json:homepage",
+      "project.repository.url": "package.json:repository.url",
+      "project.bugs.url": "package.json:bugs.url",
+      "project.runtime.moduleSystem": "package.json:type",
+      "project.runtime.engines.node": "package.json:engines.node",
+      "project.runtime.engines.npm": "package.json:engines.npm",
+      "project.runtime.packageManager.specification": "package.json:packageManager",
+      "project.workspaces": "package.json:workspaces"
+    },
+    "validation": {
+      "enabled": true,
+      "failOnMismatch": true,
+      "allowUnmappedPackageFields": true
+    }
+  }
 }

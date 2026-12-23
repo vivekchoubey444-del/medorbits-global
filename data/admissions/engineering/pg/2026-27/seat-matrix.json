@@ -1,0 +1,359 @@
+{
+  "$schema": "../../../../schemas/engineering-pg-seat-matrix.schema.json",
+  "version": "2.0.0",
+  "metadata": {
+    "dataset_id": "ENGINEERING-PG-SEAT-MATRIX-2026-27",
+    "project": "MedOrbits Global",
+    "category": "engineering",
+    "level": "postgraduate",
+    "academic_year": "2026-2027",
+    "status": "current_cycle",
+    "verification_status": "pending",
+    "last_updated": null,
+    "timezone": "Asia/Kolkata",
+    "language": "en",
+    "description": "Postgraduate engineering admission seat matrix covering institution-wise, programme-wise, specialization-wise, category-wise and quota-wise sanctioned intake, available seats, allotments, occupancy and vacancies."
+  },
+  "supported_courses": [
+    "MTECH",
+    "ME",
+    "MS_ENGINEERING",
+    "INTEGRATED_MTECH",
+    "MTECH_RESEARCH",
+    "PG_DIPLOMA_ENGINEERING",
+    "OTHER"
+  ],
+  "entrance_examinations": [
+    "GATE",
+    "CEED",
+    "CUET_PG",
+    "TANCET",
+    "AP_PGECET",
+    "TS_PGECET",
+    "KARNATAKA_PGCET",
+    "WBUT_PGET",
+    "OJEE_PG",
+    "UNIVERSITY_ENTRANCE_EXAM",
+    "INSTITUTIONAL_EXAM",
+    "MERIT_BASED",
+    "OTHER"
+  ],
+  "institution_types": [
+    "IIT",
+    "NIT",
+    "IIIT",
+    "GFTI",
+    "CENTRAL_UNIVERSITY",
+    "STATE_UNIVERSITY",
+    "DEEMED_UNIVERSITY",
+    "PRIVATE_UNIVERSITY",
+    "AUTONOMOUS_INSTITUTION",
+    "OTHER"
+  ],
+  "seat_types": [
+    "SANCTIONED_INTAKE",
+    "APPROVED_INTAKE",
+    "COUNSELLING_SEATS",
+    "AVAILABLE_SEATS",
+    "GENERAL",
+    "EWS",
+    "OBC_NCL",
+    "SC",
+    "ST",
+    "PWD",
+    "STATE_QUOTA",
+    "ALL_INDIA_QUOTA",
+    "HOME_STATE",
+    "OTHER_STATE",
+    "INSTITUTIONAL_QUOTA",
+    "SPONSORED_QUOTA",
+    "PART_TIME",
+    "INDUSTRY_SPONSORED",
+    "INTERNATIONAL",
+    "NRI",
+    "FEMALE_SUPERNUMERARY",
+    "OTHER_SUPERNUMERARY",
+    "ALLOTTED",
+    "OCCUPIED",
+    "VACANT",
+    "WITHDRAWN"
+  ],
+  "reservation_categories": [
+    "GENERAL",
+    "EWS",
+    "OBC_NCL",
+    "SC",
+    "ST",
+    "PWD",
+    "STATE_CATEGORY",
+    "INSTITUTIONAL_CATEGORY",
+    "OTHER"
+  ],
+  "quota_types": [
+    "ALL_INDIA",
+    "STATE_QUOTA",
+    "HOME_STATE",
+    "OTHER_STATE",
+    "INSTITUTIONAL",
+    "SPONSORED",
+    "PART_TIME",
+    "INDUSTRY_SPONSORED",
+    "INTERNATIONAL",
+    "NRI",
+    "OTHER"
+  ],
+  "seat_matrix_overview": {
+    "total_institutions": null,
+    "total_programmes": null,
+    "total_specializations": null,
+    "total_sanctioned_intake": null,
+    "total_counselling_seats": null,
+    "total_available_seats": null,
+    "total_allotted_seats": null,
+    "total_occupied_seats": null,
+    "total_vacant_seats": null,
+    "currency": "INR",
+    "verification_status": "pending"
+  },
+  "counselling_systems": [
+    {
+      "system_id": "CENTRAL",
+      "name": "Centralized Postgraduate Engineering Admissions",
+      "authorities": [],
+      "entrance_examinations": [
+        "GATE"
+      ],
+      "participating_institutions": [],
+      "seat_records": [],
+      "source_urls": [],
+      "verification_status": "pending"
+    },
+    {
+      "system_id": "STATE",
+      "name": "State-Level Postgraduate Engineering Admissions",
+      "authorities": [],
+      "entrance_examinations": [
+        "TANCET",
+        "AP_PGECET",
+        "TS_PGECET",
+        "KARNATAKA_PGCET",
+        "WBUT_PGET",
+        "OJEE_PG",
+        "OTHER"
+      ],
+      "participating_institutions": [],
+      "seat_records": [],
+      "source_urls": [],
+      "verification_status": "pending"
+    },
+    {
+      "system_id": "INSTITUTIONAL",
+      "name": "University and Institution-Level Admissions",
+      "authorities": [],
+      "entrance_examinations": [
+        "GATE",
+        "UNIVERSITY_ENTRANCE_EXAM",
+        "INSTITUTIONAL_EXAM",
+        "MERIT_BASED",
+        "OTHER"
+      ],
+      "participating_institutions": [],
+      "seat_records": [],
+      "source_urls": [],
+      "verification_status": "pending"
+    }
+  ],
+  "institutions": [],
+  "programmes": [],
+  "specializations": [],
+  "seat_records": [],
+  "seat_record_schema": {
+    "required_fields": [
+      "record_id",
+      "academic_year",
+      "institution",
+      "course",
+      "specialization",
+      "seat_type",
+      "seat_count",
+      "source",
+      "verification_status"
+    ],
+    "fields": {
+      "record_id": null,
+      "academic_year": "2026-2027",
+      "institution": {
+        "institution_id": null,
+        "name": null,
+        "institution_type": null,
+        "campus": null,
+        "state": null,
+        "city": null,
+        "official_website": null
+      },
+      "admission_authority": {
+        "authority_id": null,
+        "name": null,
+        "official_website": null
+      },
+      "counselling_system": null,
+      "entrance_examination": null,
+      "course": null,
+      "programme_name": null,
+      "department": null,
+      "specialization": null,
+      "degree_type": null,
+      "seat_type": null,
+      "quota": null,
+      "category": null,
+      "gender": null,
+      "domicile": null,
+      "seat_count": null,
+      "sanctioned_intake": null,
+      "approved_intake": null,
+      "counselling_available": null,
+      "allotted": null,
+      "occupied": null,
+      "vacant": null,
+      "withdrawn": null,
+      "supernumerary": null,
+      "round": null,
+      "effective_date": null,
+      "publication_date": null,
+      "source": {
+        "authority": null,
+        "title": null,
+        "url": null,
+        "document_date": null,
+        "page_number": null
+      },
+      "verification_status": "pending",
+      "notes": []
+    }
+  },
+  "round_wise_seat_matrices": {
+    "records": [],
+    "round_types": [
+      "ROUND_1",
+      "ROUND_2",
+      "ROUND_3",
+      "ROUND_4",
+      "ROUND_5",
+      "SPECIAL_ROUND",
+      "SPOT_ROUND",
+      "INSTITUTIONAL_ROUND",
+      "OTHER"
+    ]
+  },
+  "category_wise_seat_matrices": {
+    "records": [],
+    "categories": [
+      "GENERAL",
+      "EWS",
+      "OBC_NCL",
+      "SC",
+      "ST",
+      "PWD",
+      "STATE_CATEGORY",
+      "OTHER"
+    ]
+  },
+  "quota_wise_seat_matrices": {
+    "records": [],
+    "quotas": [
+      "ALL_INDIA",
+      "STATE_QUOTA",
+      "HOME_STATE",
+      "OTHER_STATE",
+      "INSTITUTIONAL",
+      "SPONSORED",
+      "PART_TIME",
+      "INDUSTRY_SPONSORED",
+      "INTERNATIONAL",
+      "NRI",
+      "OTHER"
+    ]
+  },
+  "special_admission_seats": {
+    "sponsored_seats": [],
+    "part_time_seats": [],
+    "industry_sponsored_seats": [],
+    "international_seats": [],
+    "nri_seats": [],
+    "supernumerary_seats": [],
+    "research_programme_seats": []
+  },
+  "seat_counting_rules": {
+    "sanctioned_intake_is_distinct_from_available_seats": true,
+    "approved_intake_is_distinct_from_counselling_seats": true,
+    "available_seats_are_distinct_from_allotted_seats": true,
+    "allotted_seats_are_distinct_from_occupied_seats": true,
+    "vacant_seats_must_be_source_verified": true,
+    "category_totals_must_not_double_count": true,
+    "quota_totals_must_not_double_count": true,
+    "round_wise_records_must_not_be_summed_as_unique_seats": true,
+    "supernumerary_seats_must_be_identified_separately": true,
+    "institutional_and_central_counselling_must_remain_separate": true,
+    "withdrawn_seats_must_be_tracked_separately": true,
+    "unknown_counts_must_remain_null": true
+  },
+  "comparison_configuration": {
+    "allow_institution_comparison": true,
+    "allow_course_comparison": true,
+    "allow_specialization_comparison": true,
+    "allow_category_comparison": true,
+    "allow_quota_comparison": true,
+    "allow_round_comparison": true,
+    "compare_same_academic_year": true,
+    "compare_same_seat_type": true,
+    "compare_same_counselling_system": true,
+    "require_source_verification": true
+  },
+  "display_configuration": {
+    "show_institution": true,
+    "show_institution_type": true,
+    "show_state": true,
+    "show_course": true,
+    "show_specialization": true,
+    "show_seat_type": true,
+    "show_category": true,
+    "show_quota": true,
+    "show_counselling_round": true,
+    "show_seat_count": true,
+    "show_source": true,
+    "show_verification_status": true,
+    "allow_search": true,
+    "allow_filters": true,
+    "allow_sorting": true,
+    "allow_comparison": true
+  },
+  "data_quality": {
+    "official_source_required": true,
+    "institutional_source_preferred": true,
+    "source_url_required": true,
+    "source_document_required_when_available": true,
+    "seat_count_verification_required": true,
+    "institution_and_specialization_verification_required": true,
+    "category_and_quota_verification_required": true,
+    "round_specific_verification_required": true,
+    "duplicate_detection_required": true,
+    "unverified_records_publishable": false,
+    "last_verified_at": null,
+    "review_notes": [
+      "Do not invent institution-wise or specialization-wise seat counts.",
+      "Sanctioned intake, approved intake and counselling availability are separate measures.",
+      "Do not sum the same seats across multiple counselling rounds.",
+      "Keep centralized, state-level and institutional seat matrices separate.",
+      "Sponsored, part-time, international and supernumerary seats require separate classification.",
+      "Category and quota totals must be reconciled against the official published matrix.",
+      "Vacancies must be updated only from official allotment or vacancy notices."
+    ]
+  },
+  "sources": [],
+  "integrity": {
+    "checksum_algorithm": "SHA-256",
+    "checksum": null,
+    "revision": 1,
+    "previous_revision": null
+  }
+}

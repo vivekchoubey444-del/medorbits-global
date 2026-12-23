@@ -1,0 +1,30 @@
+# MEDORBITS GLOBAL
+# PostgreSQL Backup Manifest Storage
+
+Policy: MO-POSTGRESQL-MANIFEST-001
+Version: 1.0.0
+Classification: Internal
+
+PURPOSE
+Reserved for PostgreSQL backup manifest records describing backup artifacts and their recovery metadata.
+
+GOVERNANCE
+- Generate manifests only for finalized backup artifacts.
+- Assign unique backup identifiers.
+- Record UTC timestamps and exact artifact filenames.
+- Include backup format, size, and integrity references.
+- Maintain consistency with associated checksum records.
+- Validate manifest structure before acceptance.
+- Never fabricate backup metadata or verification results.
+
+SECURITY
+- Restrict access to authorized backup services.
+- Protect manifests against unauthorized modification.
+- Never store credentials, tokens, or private keys.
+
+GIT POLICY
+- Never commit production manifest records.
+- Track this directory marker only.
+
+IMPLEMENTATION
+Manifest generation, validation, integrity association, and retention are responsibilities of the PostgreSQL backup service.

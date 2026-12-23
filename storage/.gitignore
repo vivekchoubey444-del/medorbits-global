@@ -1,138 +1,278 @@
 # =============================================================================
-# MEDORBITS -- STORAGE DIRECTORY GIT IGNORE
-# File: /storage/.gitignore
-# Version: 2.0.0
+# MEDORBITS GLOBAL
+# CENTRAL STORAGE DIRECTORY PROTECTION
+#
+# File: storage/.gitignore
+# Version: 5.0.0
+# Policy: MO-STORAGE-GITIGNORE-005
+# Classification: INTERNAL
+# Status: ACTIVE
 #
 # PURPOSE
-#   Prevent private, temporary, generated, and operational storage data
-#   from being committed to the Git repository.
+#   Prevent sensitive, private, generated, temporary and operational
+#   storage artifacts from entering Git version control.
 #
-# POLICY
-#   - Track approved README.md documentation.
-#   - Track .gitkeep directory placeholders.
-#   - Never track real user uploads or private documents.
-#   - Never track backups, database dumps, credentials, or runtime artifacts.
+# TRACKING POLICY
+#   - Preserve approved README.md documentation.
+#   - Preserve .gitkeep directory markers.
+#   - Exclude production uploads and private documents.
+#   - Exclude database dumps and backup artifacts.
+#   - Exclude logs, caches and temporary processing files.
+#   - Exclude credentials, encryption keys and secret material.
+#   - Exclude generated exports and operational metadata.
+#   - Do not use Git ignore rules as an access-control mechanism.
+#
+# SCOPE
+#   All patterns are relative to the storage/ directory.
 # =============================================================================
 
 
 # -----------------------------------------------------------------------------
-# 1. TEMPORARY UPLOADS
+# 01. GLOBAL TEMPORARY AND INCOMPLETE FILES
 # -----------------------------------------------------------------------------
 
-uploads/temp/**
-!uploads/temp/README.md
-!uploads/temp/.gitkeep
+*.tmp
+*.temp
+*.part
+*.partial
+*.incomplete
+*.pending-upload
+*.uploading
+*.multipart
+*.chunk
+*.object-part
+*.conversion-temp
+*.download
+*.upload
+*.processing
 
-uploads/temp/incoming/**
-uploads/temp/validation/**
-uploads/temp/scanning/**
-uploads/temp/processing/**
-uploads/temp/conversion/**
-uploads/temp/ready/**
-uploads/temp/failed/**
-uploads/temp/quarantine/**
-uploads/temp/manifests/**
+# Temporary database artifacts.
+*.tmp.db
+*.temp.db
+*.sqlite.tmp
+*.sqlite3.tmp
+*.lock.db
+*.pid.db
+
+# Temporary manifests and locks.
+*.manifest.tmp
+*.manifest.lock
+*.upload-manifest
+*.processing-manifest
+
+# Backup and legacy artifacts.
+*.bak
+*.backup
+*.old
+*.orig
+*.rej
+*.swp
+*.swo
+*.swn
+*.un~
+*.save
+*.cache.tmp
 
 
 # -----------------------------------------------------------------------------
-# 2. PERMANENT UPLOADS AND USER DOCUMENTS
+# 02. LOGS AND DIAGNOSTICS
 # -----------------------------------------------------------------------------
 
-uploads/documents/**
-uploads/private/**
-uploads/identity/**
-uploads/academic/**
-uploads/admission/**
-uploads/counselling/**
-uploads/scholarships/**
-uploads/employment/**
-uploads/internships/**
+*.log
+*.log.*
+*.trace
+*.trace.*
+*.pid
+*.stackdump
+*.core
+core
+core.*
 
-# Preserve approved directory documentation.
-!uploads/documents/README.md
-!uploads/documents/.gitkeep
-!uploads/documents/**/README.md
-!uploads/documents/**/.gitkeep
+# Structured operational logs.
+*.jsonl
+*.ndjson
+
+# Runtime diagnostics.
+*.debug
+*.diagnostic
+*.dump.log
 
 
 # -----------------------------------------------------------------------------
-# 3. BACKUPS
+# 03. CHECKSUMS AND INTEGRITY ARTIFACTS
+# -----------------------------------------------------------------------------
+
+*.sha1
+*.sha256
+*.sha384
+*.sha512
+*.md5
+*.checksum
+*.checksums
+
+# Operational signatures.
+*.signature
+*.sig
+
+
+# -----------------------------------------------------------------------------
+# 04. UPLOAD STORAGE
+# -----------------------------------------------------------------------------
+
+# Exclude all operational upload content.
+uploads/**
+
+# Restore directory traversal and approved documentation.
+!uploads/**/
+!uploads/README.md
+!uploads/.gitkeep
+!uploads/**/README.md
+!uploads/**/.gitkeep
+
+
+# -----------------------------------------------------------------------------
+# 05. BACKUPS, ARCHIVES AND SNAPSHOTS
 # -----------------------------------------------------------------------------
 
 backups/**
+archives/**
+snapshots/**
+
+# Preserve directory structure.
+!backups/**/
+!archives/**/
+!snapshots/**/
+
+# Preserve approved documentation and placeholders.
 !backups/README.md
 !backups/.gitkeep
 !backups/**/README.md
 !backups/**/.gitkeep
 
-# Backup archives and database exports.
-*.bak
-*.backup
-*.dump
-*.sql
-*.sql.gz
-*.sql.zip
+!archives/README.md
+!archives/.gitkeep
+!archives/**/README.md
+!archives/**/.gitkeep
+
+!snapshots/README.md
+!snapshots/.gitkeep
+!snapshots/**/README.md
+!snapshots/**/.gitkeep
+
+# Backup and archive formats.
+*.7z
+*.rar
+*.zip
 *.tar
 *.tar.gz
 *.tgz
-*.7z
-*.zip
+*.gz
+*.bz2
+*.xz
+*.zst
+*.lz4
 
-# PostgreSQL backup artifacts.
+# Generic archive artifacts.
+*.archive
+*.snapshot
+*.backup
+
+
+# -----------------------------------------------------------------------------
+# 06. DATABASE FILES AND EXPORTS
+# -----------------------------------------------------------------------------
+
+# SQL exports.
+*.sql
+*.sql.gz
+*.sql.zip
+*.sql.tar
+*.sql.tar.gz
+*.dump
+*.psql
+*.dmp
 *.pgdump
+
+# PostgreSQL WAL and recovery artifacts.
 *.wal
 *.history
 
-# MySQL backup artifacts.
-*.ibd
-*.ibdata
-*.myd
-*.myi
-
-
-# -----------------------------------------------------------------------------
-# 4. DATABASE AND RUNTIME FILES
-# -----------------------------------------------------------------------------
-
+# SQLite.
 *.sqlite
 *.sqlite3
 *.db
+*.db3
 *.db-journal
 *.db-wal
 *.db-shm
 
-# Database temporary files.
-*.tmp.db
-*.temp.db
+# MySQL and MariaDB.
+*.ibd
+*.ibdata
+*.myd
+*.myi
+*.frm
+*.sdi
+
+# Database runtime files.
+*.pid.db
+*.lock.db
 
 
 # -----------------------------------------------------------------------------
-# 5. GENERATED EXPORTS
+# 07. GENERATED EXPORTS AND REPORTS
 # -----------------------------------------------------------------------------
 
 exports/**
 generated/**
 reports/**
+
+!exports/**/
+!generated/**/
+!reports/**/
+
 !exports/README.md
 !exports/.gitkeep
+!exports/**/README.md
+!exports/**/.gitkeep
+
 !generated/README.md
 !generated/.gitkeep
+!generated/**/README.md
+!generated/**/.gitkeep
+
 !reports/README.md
 !reports/.gitkeep
+!reports/**/README.md
+!reports/**/.gitkeep
 
-# Generated spreadsheet and document exports.
+# Generated documents and spreadsheets.
 *.xlsx
 *.xls
+*.xlsm
+*.xlsb
 *.csv
+*.tsv
 *.pdf
+*.doc
 *.docx
+*.ppt
 *.pptx
 *.odt
 *.ods
+*.odp
+*.rtf
+
+# Generated media derivatives.
+*.thumbnail
+*.thumb
+*.preview
+*.transcoded
+*.optimized
 
 
 # -----------------------------------------------------------------------------
-# 6. CACHE AND TEMPORARY PROCESSING
+# 08. TEMPORARY AND RUNTIME DIRECTORIES
 # -----------------------------------------------------------------------------
 
 cache/**
@@ -143,43 +283,113 @@ staging/**
 sessions/**
 locks/**
 
+!cache/**/
+!temp/**/
+!tmp/**/
+!processing/**/
+!staging/**/
+!sessions/**/
+!locks/**/
+
+# Preserve documentation and directory markers.
 !cache/README.md
 !cache/.gitkeep
+!cache/**/README.md
+!cache/**/.gitkeep
+
 !temp/README.md
 !temp/.gitkeep
+!temp/**/README.md
+!temp/**/.gitkeep
+
 !tmp/README.md
 !tmp/.gitkeep
+!tmp/**/README.md
+!tmp/**/.gitkeep
+
 !processing/README.md
 !processing/.gitkeep
+!processing/**/README.md
+!processing/**/.gitkeep
+
 !staging/README.md
 !staging/.gitkeep
+!staging/**/README.md
+!staging/**/.gitkeep
+
+!sessions/README.md
+!sessions/.gitkeep
+!sessions/**/README.md
+!sessions/**/.gitkeep
+
+!locks/README.md
+!locks/.gitkeep
+!locks/**/README.md
+!locks/**/.gitkeep
 
 
 # -----------------------------------------------------------------------------
-# 7. LOGS AND DIAGNOSTICS
+# 09. CENTRAL OPERATIONAL LOG STORAGE
 # -----------------------------------------------------------------------------
 
 logs/**
-*.log
-*.log.*
-*.log.*
-*.log.jsonl
-*.trace
-*.pid
-*.stackdump
 
+!logs/**/
 !logs/README.md
 !logs/.gitkeep
+!logs/**/README.md
+!logs/**/.gitkeep
 
 
 # -----------------------------------------------------------------------------
-# 8. ENVIRONMENT AND SECRET FILES
+# 10. SECRETS AND CREDENTIALS
 # -----------------------------------------------------------------------------
 
 .env
 .env.*
 !.env.example
 
+# Explicit local environments.
+.env.local
+.env.development
+.env.production
+.env.staging
+.env.testing
+.env.test.local
+
+# Sensitive storage directories.
+secrets/**
+credentials/**
+private-keys/**
+tokens/**
+
+!secrets/**/
+!credentials/**/
+!private-keys/**/
+!tokens/**/
+
+# Preserve governance documentation only.
+!secrets/README.md
+!secrets/.gitkeep
+!secrets/**/README.md
+!secrets/**/.gitkeep
+
+!credentials/README.md
+!credentials/.gitkeep
+!credentials/**/README.md
+!credentials/**/.gitkeep
+
+!private-keys/README.md
+!private-keys/.gitkeep
+!private-keys/**/README.md
+!private-keys/**/.gitkeep
+
+!tokens/README.md
+!tokens/.gitkeep
+!tokens/**/README.md
+!tokens/**/.gitkeep
+
+# Private keys and certificate containers.
 *.pem
 *.key
 *.p12
@@ -189,65 +399,178 @@ logs/**
 *.der
 *.jks
 *.keystore
+*.keytab
+*.asc
+*.gpg
+*.pgp
 
-secrets/
-credentials/
-private-keys/
-tokens/
+# Common credential filenames.
+service-account*.json
+*-credentials.json
+*-secrets.json
+credentials.json
+secrets.json
+client-secret.json
+oauth-token.json
+access-token.json
+refresh-token.json
 
 
 # -----------------------------------------------------------------------------
-# 9. CHECKSUMS AND OPERATIONAL MANIFESTS
+# 11. MANIFESTS AND METADATA
 # -----------------------------------------------------------------------------
-
-*.sha256
-*.sha512
-*.md5
-*.checksum
 
 manifests/**
+metadata/**
+
+!manifests/**/
+!metadata/**/
+
 !manifests/README.md
 !manifests/.gitkeep
+!manifests/**/README.md
+!manifests/**/.gitkeep
+
+!metadata/README.md
+!metadata/.gitkeep
+!metadata/**/README.md
+!metadata/**/.gitkeep
 
 
 # -----------------------------------------------------------------------------
-# 10. TEMPORARY FILE EXTENSIONS
+# 12. PRIVATE, QUARANTINED AND RESTRICTED STORAGE
 # -----------------------------------------------------------------------------
 
-*.tmp
-*.temp
-*.part
-*.partial
-*.upload
-*.download
-*.swp
-*.swo
-*.orig
-*.rej
-*~
+private/**
+quarantine/**
+identity/**
+documents/**
+temporary/**
+
+!private/**/
+!quarantine/**/
+!identity/**/
+!documents/**/
+!temporary/**/
+
+!private/README.md
+!private/.gitkeep
+!private/**/README.md
+!private/**/.gitkeep
+
+!quarantine/README.md
+!quarantine/.gitkeep
+!quarantine/**/README.md
+!quarantine/**/.gitkeep
+
+!identity/README.md
+!identity/.gitkeep
+!identity/**/README.md
+!identity/**/.gitkeep
+
+!documents/README.md
+!documents/.gitkeep
+!documents/**/README.md
+!documents/**/.gitkeep
+
+!temporary/README.md
+!temporary/.gitkeep
+!temporary/**/README.md
+!temporary/**/.gitkeep
 
 
 # -----------------------------------------------------------------------------
-# 11. OPERATING SYSTEM AND EDITOR FILES
+# 13. PUBLIC STORAGE
+# -----------------------------------------------------------------------------
+
+# Public accessibility does not authorize automatic Git tracking.
+public/**
+
+!public/**/
+!public/README.md
+!public/.gitkeep
+!public/**/README.md
+!public/**/.gitkeep
+
+
+# -----------------------------------------------------------------------------
+# 14. CLOUD STORAGE AND MULTIPART ARTIFACTS
+# -----------------------------------------------------------------------------
+
+.sync/
+.syncthing.*
+.dropbox.attr
+.dropbox
+.drivefs/
+
+# Multipart upload fragments.
+*.multipart
+*.chunk
+*.uploading
+*.object-part
+
+# Temporary encryption and decryption artifacts.
+*.enc.tmp
+*.encrypted.tmp
+*.decrypted.tmp
+
+
+# -----------------------------------------------------------------------------
+# 15. OPERATING SYSTEM AND EDITOR ARTIFACTS
 # -----------------------------------------------------------------------------
 
 .DS_Store
+.AppleDouble
+.LSOverride
+._*
 Thumbs.db
-desktop.ini
+Thumbs.db:encryptable
 ehthumbs.db
+desktop.ini
+
+$RECYCLE.BIN/
+.Trashes/
+.Trash-*/
+.Spotlight-V100/
+.fseventsd/
 
 .vscode/
 .idea/
+*.code-workspace
+*.sublime-workspace
+*.sublime-project
+
+*~
+*.bak~
+*.swp
+*.swo
+*.swn
 
 
 # -----------------------------------------------------------------------------
-# 12. DEFAULT STORAGE POLICY
+# 16. FINAL STORAGE GOVERNANCE
 # -----------------------------------------------------------------------------
 
-# Preserve explicit documentation and placeholders.
-# Never use this file as the only access-control mechanism.
-# Application-level authorization and filesystem permissions remain required.
-
+# Approved tracking:
+#   README.md
+#   .gitkeep
+#   Explicitly reviewed and authorized storage documentation.
+#
+# Excluded:
+#   User uploads and private documents.
+#   Production database and application backups.
+#   Runtime logs and operational metadata.
+#   Generated reports and exports.
+#   Credentials and secret material.
+#   Temporary, incomplete and quarantined artifacts.
+#
+# IMPORTANT:
+#   1. Ignore rules do not remove files already tracked by Git.
+#   2. Review existing tracked files before using git rm --cached.
+#   3. Ignore rules do not provide encryption or access control.
+#   4. Enforce filesystem permissions and application authorization.
+#   5. Review exceptions before introducing new storage categories.
+#
 # =============================================================================
 # END OF FILE
 # =============================================================================

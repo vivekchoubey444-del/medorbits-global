@@ -1,272 +1,309 @@
 {
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "metadata": {
-    "application": "MedOrbits Global",
-    "dataset": "current-fees",
-    "version": "1.0.0",
-    "academic_year": "2026-2027",
-    "status": "draft",
-    "last_updated": null,
-    "timezone": "Asia/Kolkata",
-    "currency": "INR",
-    "currency_symbol": "₹",
-    "locale": "en-IN"
+  "$schema": "../schemas/fees-current.schema.json",
+  "version": "2.0.0",
+  "dataset": "fees-current",
+  "title": "MedOrbits Global Current Fee Data Registry",
+  "description": "Central registry for current academic-year fee datasets across medical, engineering, law and management programmes.",
+  "status": "active",
+  "current_academic_year": "2026-27",
+  "previous_academic_year": "2025-26",
+  "timezone": "Asia/Kolkata",
+  "currency": "INR",
+  "last_updated": null,
+  "verification": {
+    "status": "pending",
+    "verified_at": null,
+    "verified_by": null,
+    "review_required": true
   },
-  "settings": {
-    "enabled": true,
-    "show_verified_fees_only": true,
-    "show_unverified_fees": false,
-    "show_historical_fees": false,
-    "require_official_source": true,
-    "require_last_verified_date": true,
-    "require_academic_year": true,
-    "allow_null_amounts": true,
-    "display_currency": "INR",
-    "default_sort": "course",
-    "default_order": "asc"
+  "academic_years": {
+    "2026-27": {
+      "status": "current_cycle",
+      "is_current": true,
+      "directory": "2026-27"
+    },
+    "2025-26": {
+      "status": "historical",
+      "is_current": false,
+      "directory": "2025-26"
+    }
   },
-  "fee_categories": [
+  "supported_categories": [
+    "medical",
+    "engineering",
+    "law",
+    "management"
+  ],
+  "supported_levels": [
+    "ug",
+    "pg"
+  ],
+  "supported_datasets": [
+    "counselling",
+    "cutoffs",
+    "eligibility",
+    "important-dates",
+    "official-notifications",
+    "seat-matrix"
+  ],
+  "category_registry": [
     {
-      "id": "tuition",
-      "name": "Tuition Fee",
-      "description": "Academic tuition charged by the institution."
+      "category": "medical",
+      "levels": [
+        {
+          "level": "pg",
+          "programmes": [
+            "neet-pg"
+          ],
+          "data_root": "data/fees/medical/pg/neet-pg",
+          "manifest": "data/fees/medical/pg/neet-pg/manifest.json",
+          "package": "data/fees/medical/pg/neet-pg/package.json",
+          "academic_years": {
+            "2025-26": {
+              "status": "historical",
+              "directory": "2025-26"
+            },
+            "2026-27": {
+              "status": "current_cycle",
+              "directory": "2026-27"
+            }
+          },
+          "datasets": [
+            "counselling",
+            "cutoffs",
+            "eligibility",
+            "seat-matrix"
+          ]
+        }
+      ]
     },
     {
-      "id": "admission",
-      "name": "Admission Fee",
-      "description": "One-time admission and enrolment charges."
+      "category": "engineering",
+      "levels": [
+        {
+          "level": "ug",
+          "programmes": [
+            "engineering"
+          ],
+          "data_root": "data/fees/engineering/ug",
+          "manifest": "data/fees/engineering/ug/manifest.json",
+          "package": "data/fees/engineering/ug/package.json",
+          "academic_years": {
+            "2025-26": {
+              "status": "historical",
+              "directory": "2025-26"
+            },
+            "2026-27": {
+              "status": "current_cycle",
+              "directory": "2026-27"
+            }
+          },
+          "datasets": [
+            "counselling",
+            "cutoffs",
+            "eligibility",
+            "important-dates",
+            "official-notifications",
+            "seat-matrix"
+          ]
+        },
+        {
+          "level": "pg",
+          "programmes": [
+            "engineering"
+          ],
+          "data_root": "data/fees/engineering/pg",
+          "manifest": "data/fees/engineering/pg/manifest.json",
+          "package": "data/fees/engineering/pg/package.json",
+          "academic_years": {
+            "2025-26": {
+              "status": "historical",
+              "directory": "2025-26"
+            },
+            "2026-27": {
+              "status": "current_cycle",
+              "directory": "2026-27"
+            }
+          },
+          "datasets": [
+            "counselling",
+            "cutoffs",
+            "eligibility",
+            "important-dates",
+            "official-notifications",
+            "seat-matrix"
+          ]
+        }
+      ]
     },
     {
-      "id": "registration",
-      "name": "Registration Fee",
-      "description": "Registration and institutional enrolment charges."
+      "category": "law",
+      "levels": [
+        {
+          "level": "ug",
+          "programmes": [
+            "law"
+          ],
+          "data_root": "data/fees/law/ug",
+          "manifest": "data/fees/law/ug/manifest.json",
+          "package": "data/fees/law/ug/package.json",
+          "academic_years": {
+            "2025-26": {
+              "status": "historical",
+              "directory": "2025-26"
+            },
+            "2026-27": {
+              "status": "current_cycle",
+              "directory": "2026-27"
+            }
+          },
+          "datasets": [
+            "counselling",
+            "cutoffs",
+            "eligibility",
+            "important-dates",
+            "official-notifications",
+            "seat-matrix"
+          ]
+        },
+        {
+          "level": "pg",
+          "programmes": [
+            "law"
+          ],
+          "data_root": "data/fees/law/pg",
+          "manifest": "data/fees/law/pg/manifest.json",
+          "package": "data/fees/law/pg/package.json",
+          "academic_years": {
+            "2025-26": {
+              "status": "historical",
+              "directory": "2025-26"
+            },
+            "2026-27": {
+              "status": "current_cycle",
+              "directory": "2026-27"
+            }
+          },
+          "datasets": [
+            "counselling",
+            "cutoffs",
+            "eligibility",
+            "important-dates",
+            "official-notifications",
+            "seat-matrix"
+          ]
+        }
+      ]
     },
     {
-      "id": "counselling",
-      "name": "Counselling Fee",
-      "description": "Official counselling registration and processing charges."
-    },
-    {
-      "id": "security-deposit",
-      "name": "Security Deposit",
-      "description": "Refundable or conditionally refundable deposits."
-    },
-    {
-      "id": "hostel",
-      "name": "Hostel Fee",
-      "description": "Residential accommodation charges."
-    },
-    {
-      "id": "mess",
-      "name": "Mess Fee",
-      "description": "Food and dining charges."
-    },
-    {
-      "id": "examination",
-      "name": "Examination Fee",
-      "description": "University and examination-related charges."
-    },
-    {
-      "id": "library",
-      "name": "Library Fee",
-      "description": "Library and academic resource charges."
-    },
-    {
-      "id": "laboratory",
-      "name": "Laboratory Fee",
-      "description": "Laboratory, practical and equipment charges."
-    },
-    {
-      "id": "development",
-      "name": "Development Fee",
-      "description": "Institutional infrastructure and development charges."
-    },
-    {
-      "id": "other",
-      "name": "Other Charges",
-      "description": "Additional institution-approved charges."
+      "category": "management",
+      "levels": [
+        {
+          "level": "ug",
+          "programmes": [
+            "management"
+          ],
+          "data_root": "data/fees/management/ug",
+          "manifest": "data/fees/management/ug/manifest.json",
+          "package": "data/fees/management/ug/package.json",
+          "academic_years": {
+            "2025-26": {
+              "status": "historical",
+              "directory": "2025-26"
+            },
+            "2026-27": {
+              "status": "current_cycle",
+              "directory": "2026-27"
+            }
+          },
+          "datasets": [
+            "counselling",
+            "cutoffs",
+            "eligibility",
+            "important-dates",
+            "official-notifications",
+            "seat-matrix"
+          ]
+        },
+        {
+          "level": "pg",
+          "programmes": [
+            "management"
+          ],
+          "data_root": "data/fees/management/pg",
+          "manifest": "data/fees/management/pg/manifest.json",
+          "package": "data/fees/management/pg/package.json",
+          "academic_years": {
+            "2025-26": {
+              "status": "historical",
+              "directory": "2025-26"
+            },
+            "2026-27": {
+              "status": "current_cycle",
+              "directory": "2026-27"
+            }
+          },
+          "datasets": [
+            "counselling",
+            "cutoffs",
+            "eligibility",
+            "important-dates",
+            "official-notifications",
+            "seat-matrix"
+          ]
+        }
+      ]
     }
   ],
-  "payment_frequencies": [
-    "one_time",
-    "per_semester",
-    "per_year",
-    "per_month",
-    "per_course",
-    "per_installment"
-  ],
-  "refund_types": [
-    "refundable",
-    "non_refundable",
-    "partially_refundable",
-    "conditional",
-    "not_applicable"
-  ],
-  "fee_records": [],
-  "course_fee_summaries": [],
-  "institution_fee_summaries": [],
-  "counselling_fees": [
-    {
-      "id": "counselling-fee-template",
-      "name": "Counselling Registration Fee",
-      "course": null,
-      "state": null,
-      "counselling_authority": null,
-      "academic_year": "2026-2027",
-      "category": "counselling",
-      "amount": null,
-      "currency": "INR",
-      "refund_type": "non_refundable",
-      "applicable_categories": [],
-      "payment_frequency": "one_time",
-      "official_source": null,
-      "last_verified": null,
-      "status": "under_verification",
-      "notes": "Populate only from the relevant official counselling information bulletin."
-    }
-  ],
-  "scholarships": [],
-  "payment_schedules": [],
-  "refund_policies": [],
-  "financial_aid": {
-    "enabled": true,
-    "categories": [
-      {
-        "id": "merit",
-        "name": "Merit-Based Scholarship"
-      },
-      {
-        "id": "need-based",
-        "name": "Need-Based Financial Assistance"
-      },
-      {
-        "id": "government",
-        "name": "Government Scholarship"
-      },
-      {
-        "id": "institutional",
-        "name": "Institutional Scholarship"
-      },
-      {
-        "id": "education-loan",
-        "name": "Education Loan Assistance"
-      }
-    ],
-    "records": []
+  "data_governance": {
+    "official_sources_required": true,
+    "academic_year_required": true,
+    "institution_identification_required": true,
+    "programme_identification_required": true,
+    "financial_amount_verification_required": true,
+    "quota_verification_required": true,
+    "refund_policy_verification_required": true,
+    "unverified_amounts_publishable": false,
+    "estimated_amounts_publishable_as_official": false,
+    "actual_seat_counts_stored_in_fee_data": false,
+    "admission_ranks_stored_in_fee_data": false,
+    "academic_eligibility_stored_in_fee_data": false,
+    "examination_fees_must_be_separated": true
   },
-  "comparison": {
-    "enabled": true,
-    "compare_by": [
-      "course",
-      "institution",
-      "state",
-      "ownership",
-      "fee_category",
-      "academic_year"
-    ],
-    "show_total_course_cost": true,
-    "show_annual_cost": true,
-    "show_hostel_cost_separately": true,
-    "show_refundable_deposits_separately": true,
-    "exclude_unverified_records": true
-  },
-  "display": {
-    "show_fee_breakdown": true,
-    "show_payment_frequency": true,
-    "show_refund_status": true,
-    "show_academic_year": true,
-    "show_verification_date": true,
-    "show_official_source": true,
-    "show_disclaimer": true,
-    "disclaimer": "Fees are subject to official institutional and counselling notifications. Verify the applicable academic year, category, course and payment conditions with the relevant authority before making any payment."
+  "cross_dataset_relationships": {
+    "education_root": "data/education",
+    "fees_root": "data/fees",
+    "rules": [
+      "Academic admission eligibility belongs in education datasets.",
+      "Financial eligibility belongs in fee datasets.",
+      "Academic cutoffs and admission ranks belong in education datasets.",
+      "Financial thresholds and income limits belong in fee datasets.",
+      "Actual seat counts and vacancies belong in education datasets.",
+      "Quota-specific fee structures belong in fee datasets.",
+      "Counselling schedules belong in education datasets.",
+      "Counselling payment deadlines belong in fee datasets.",
+      "Official financial notifications belong in fee notification datasets.",
+      "Entrance examination application fees must remain distinct from counselling and institutional admission charges."
+    ]
   },
   "validation": {
-    "required_fields": [
-      "id",
-      "institution_id",
-      "course_id",
-      "academic_year",
-      "fee_category",
-      "amount",
-      "currency",
-      "payment_frequency",
-      "refund_type",
-      "status",
-      "official_source",
-      "last_verified"
-    ],
-    "allowed_statuses": [
-      "verified",
-      "under_verification",
-      "provisional",
-      "superseded",
-      "withdrawn"
-    ],
-    "rules": {
-      "amount_must_be_non_negative": true,
-      "currency_must_be_valid": true,
-      "academic_year_required": true,
-      "official_source_required_for_verified_records": true,
-      "last_verified_required_for_verified_records": true,
-      "duplicate_fee_records_not_allowed": true,
-      "refund_policy_must_be_explicit": true,
-      "unverified_records_must_not_be_public": true
-    }
+    "required_category_manifests": true,
+    "required_package_files": true,
+    "required_dataset_schemas": true,
+    "required_json_validation": true,
+    "required_academic_year_consistency": true,
+    "required_cross_dataset_consistency": true,
+    "allow_empty_unverified_datasets": true,
+    "allow_pending_verification": true
   },
-  "statistics": {
-    "total_records": 0,
-    "verified_records": 0,
-    "provisional_records": 0,
-    "under_verification_records": 0,
-    "superseded_records": 0,
-    "withdrawn_records": 0,
-    "institutions_covered": 0,
-    "courses_covered": 0
-  },
-  "data_sources": [
-    {
-      "id": "nmc",
-      "name": "National Medical Commission",
-      "url": "https://www.nmc.org.in/",
-      "scope": "Medical education and regulatory information"
-    },
-    {
-      "id": "nta",
-      "name": "National Testing Agency",
-      "url": "https://nta.ac.in/",
-      "scope": "Entrance examination and official examination information"
-    },
-    {
-      "id": "mcc",
-      "name": "Medical Counselling Committee",
-      "url": "https://mcc.nic.in/",
-      "scope": "All India medical counselling notices and fee information"
-    },
-    {
-      "id": "wbu",
-      "name": "West Bengal University of Health Sciences",
-      "url": "https://wbuhs.ac.in/",
-      "scope": "University academic and examination information"
-    },
-    {
-      "id": "pci",
-      "name": "Pharmacy Council of India",
-      "url": "https://pci.nic.in/",
-      "scope": "Pharmacy education regulatory information"
-    },
-    {
-      "id": "inc",
-      "name": "Indian Nursing Council",
-      "url": "https://indiannursingcouncil.org/",
-      "scope": "Nursing education regulatory information"
-    }
-  ],
-  "integrity": {
-    "preserve_historical_fee_records": true,
-    "never_overwrite_verified_records_without_audit": true,
-    "record_source_changes": true,
-    "record_verification_history": true,
-    "require_admin_approval_for_publication": true,
-    "prevent_unverified_fee_display": true
-  }
+  "sources": [],
+  "change_history": [],
+  "notes": [
+    "The 2026-27 academic year is the current configured fee-data cycle.",
+    "The 2025-26 academic year is retained for historical reference.",
+    "Individual programme datasets must maintain their own verification status.",
+    "An empty dataset does not indicate that no fees or financial assistance exist.",
+    "Category registry entries identify configured data locations and do not certify that every referenced file has been validated.",
+    "Programme-specific fee information must be verified against original official sources before publication."
+  ]
 }

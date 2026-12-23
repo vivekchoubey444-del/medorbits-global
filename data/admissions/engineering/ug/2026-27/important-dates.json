@@ -1,0 +1,213 @@
+{
+  "$schema": "../../../../schemas/engineering-ug-important-dates.schema.json",
+  "version": "2.0.0",
+  "metadata": {
+    "dataset_id": "ENGINEERING-UG-IMPORTANT-DATES-2026-27",
+    "academic_year": "2026-2027",
+    "status": "current_cycle",
+    "verification_status": "pending",
+    "last_updated": null
+  },
+  "supported_examinations": [
+    "JEE_MAIN",
+    "JEE_ADVANCED",
+    "BITSAT",
+    "VITEEE",
+    "SRMJEEE",
+    "MET",
+    "COMEDK_UGET",
+    "MHT_CET",
+    "KCET",
+    "WBJEE",
+    "AP_EAPCET",
+    "TS_EAPCET",
+    "KEAM",
+    "OJEE",
+    "ASSAM_CEE",
+    "UNIVERSITY_ENTRANCE_EXAM",
+    "INSTITUTIONAL_EXAM",
+    "MERIT_BASED",
+    "OTHER"
+  ],
+  "event_categories": [
+    "notification_release",
+    "application_start",
+    "application_deadline",
+    "application_correction",
+    "admit_card_release",
+    "examination",
+    "answer_key_release",
+    "objection_window",
+    "result_declaration",
+    "rank_card_release",
+    "counselling_registration",
+    "choice_filling",
+    "mock_allotment",
+    "seat_allotment",
+    "document_verification",
+    "fee_payment",
+    "seat_acceptance",
+    "reporting_deadline",
+    "spot_round",
+    "class_commencement",
+    "other"
+  ],
+  "calendars": [],
+  "date_record_structure": {
+    "event_id": null,
+    "academic_year": "2026-2027",
+    "examination": null,
+    "institution_id": null,
+    "institution_name": null,
+    "university": null,
+    "course": null,
+    "branch": null,
+    "event_category": null,
+    "event_name": null,
+    "event_description": null,
+    "session": null,
+    "round": null,
+    "start_date": null,
+    "end_date": null,
+    "start_time": null,
+    "end_time": null,
+    "timezone": "Asia/Kolkata",
+    "mode": null,
+    "application_portal": null,
+    "official_notification_url": null,
+    "status": "unverified",
+    "is_extended": false,
+    "original_deadline": null,
+    "revised_deadline": null,
+    "source_authority": null,
+    "source_document": null,
+    "last_verified": null,
+    "remarks": []
+  },
+  "examination_calendars": {
+    "JEE_MAIN": {
+      "conducting_authority": "National Testing Agency",
+      "events": []
+    },
+    "JEE_ADVANCED": {
+      "conducting_authority": "Joint Admission Board",
+      "events": []
+    },
+    "BITSAT": {
+      "conducting_authority": "Birla Institute of Technology and Science",
+      "events": []
+    },
+    "VITEEE": {
+      "conducting_authority": "Vellore Institute of Technology",
+      "events": []
+    },
+    "SRMJEEE": {
+      "conducting_authority": "SRM Institute of Science and Technology",
+      "events": []
+    },
+    "MET": {
+      "conducting_authority": "Manipal Academy of Higher Education",
+      "events": []
+    },
+    "COMEDK_UGET": {
+      "conducting_authority": "Consortium of Medical, Engineering and Dental Colleges of Karnataka",
+      "events": []
+    },
+    "MHT_CET": {
+      "conducting_authority": "State Common Entrance Test Cell, Maharashtra",
+      "events": []
+    },
+    "KCET": {
+      "conducting_authority": "Karnataka Examinations Authority",
+      "events": []
+    },
+    "WBJEE": {
+      "conducting_authority": "West Bengal Joint Entrance Examinations Board",
+      "events": []
+    },
+    "AP_EAPCET": {
+      "conducting_authority": "Andhra Pradesh State Council of Higher Education",
+      "events": []
+    },
+    "TS_EAPCET": {
+      "conducting_authority": "Telangana Council of Higher Education",
+      "events": []
+    },
+    "KEAM": {
+      "conducting_authority": "Commissioner for Entrance Examinations, Kerala",
+      "events": []
+    },
+    "OJEE": {
+      "conducting_authority": "Odisha Joint Entrance Examination Committee",
+      "events": []
+    },
+    "ASSAM_CEE": {
+      "conducting_authority": "Assam Science and Technology University",
+      "events": []
+    },
+    "UNIVERSITY_ENTRANCE_EXAM": {
+      "conducting_authority": null,
+      "events": []
+    },
+    "INSTITUTIONAL_EXAM": {
+      "conducting_authority": null,
+      "events": []
+    },
+    "MERIT_BASED": {
+      "conducting_authority": null,
+      "events": []
+    },
+    "OTHER": {
+      "conducting_authority": null,
+      "events": []
+    }
+  },
+  "counselling_calendars": {
+    "JOSAA": {
+      "conducting_authority": "Joint Seat Allocation Authority",
+      "events": []
+    },
+    "CSAB": {
+      "conducting_authority": "Central Seat Allocation Board",
+      "events": []
+    },
+    "STATE_COUNSELLING": {
+      "conducting_authority": null,
+      "events": []
+    },
+    "INSTITUTIONAL_COUNSELLING": {
+      "conducting_authority": null,
+      "events": []
+    },
+    "OTHER": {
+      "conducting_authority": null,
+      "events": []
+    }
+  },
+  "reminders": {
+    "enabled": false,
+    "default_timezone": "Asia/Kolkata",
+    "reminder_intervals_days": [
+      30,
+      14,
+      7,
+      3,
+      1
+    ]
+  },
+  "verification_policy": {
+    "official_source_required": true,
+    "verify_revised_dates": true,
+    "preserve_original_deadlines": true,
+    "record_corrigenda": true,
+    "record_timezone": true,
+    "preserve_session_wise_schedules": true,
+    "preserve_round_wise_counselling_schedules": true,
+    "allow_unverified_publication": false
+  },
+  "publication": {
+    "status": "draft",
+    "verified": false
+  },
+  "disclaimer": "Engineering examination and counselling schedules differ by examination authority, state, institution and admission route. JEE Main sessions, JEE Advanced, JoSAA, CSAB and state counselling schedules must be maintained independently. Verify every date and subsequent revision against official 2026-27 notifications."
+}

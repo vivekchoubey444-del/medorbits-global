@@ -1,0 +1,332 @@
+{
+  "$schema": "https://json.schemastore.org/package.json",
+  "manifest_type": "medorbits_reports_directory",
+  "manifest_version": "1.0.0",
+  "project": {
+    "name": "MedOrbits Global",
+    "package_name": "@medorbits/reports",
+    "version": "3.2.3",
+    "repository": "https://github.com/vivekchoubey444-del/medorbits-global",
+    "repository_owner": "vivekchoubey444-del",
+    "repository_name": "medorbits-global"
+  },
+  "directory": {
+    "path": ".github/reports",
+    "purpose": "Centralized build reporting, deployment records, release assessments and production evidence management.",
+    "classification": "INTERNAL",
+    "visibility": "REPOSITORY_CONTROLLED",
+    "status": "ACTIVE",
+    "owner": "MedOrbits Global Release Operations",
+    "created_at": null,
+    "updated_at": null
+  },
+  "governance": {
+    "policy_id": "MO-REPORTS-001",
+    "document_version": "1.0.0",
+    "reporting_policy": "EVIDENCE_BASED",
+    "approval_required_for_release": true,
+    "preserve_historical_records": true,
+    "require_unique_execution_ids": true,
+    "require_evidence_traceability": true,
+    "require_integrity_verification": true,
+    "require_sensitive_data_redaction": true,
+    "allow_unverified_release_authorization": false,
+    "allow_fabricated_execution_results": false,
+    "retention_policy_reference": "",
+    "access_control_policy_reference": "",
+    "notes": "All execution and approval statuses must reflect actual recorded evidence."
+  },
+  "runtime": {
+    "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
+    "npm": ">=10.9.0",
+    "package_manager": "npm@10.9.0",
+    "module_system": "ESM",
+    "independent_runtime_required": false,
+    "root_project_controls_dependency_installation": true
+  },
+  "directory_structure": {
+    "templates": {
+      "path": "templates",
+      "description": "Reusable build, deployment and release assessment templates.",
+      "required": true
+    },
+    "production_build": {
+      "path": "production-build",
+      "description": "Production build documentation, readiness assessments and supporting evidence.",
+      "required": true
+    }
+  },
+  "templates": {
+    "status": "REGISTERED",
+    "items": [
+      {
+        "id": "BUILD-REPORT-TEMPLATE",
+        "path": "templates/build-report.template.md",
+        "type": "build_report",
+        "version": "1.0.0",
+        "status": "TEMPLATE"
+      },
+      {
+        "id": "DEPLOYMENT-RECORD-TEMPLATE",
+        "path": "templates/deployment-record.template.md",
+        "type": "deployment_record",
+        "version": "1.0.0",
+        "status": "TEMPLATE"
+      },
+      {
+        "id": "RELEASE-ASSESSMENT-TEMPLATE",
+        "path": "templates/release-assessment.template.md",
+        "type": "release_assessment",
+        "version": "1.0.0",
+        "status": "TEMPLATE"
+      }
+    ]
+  },
+  "production_build": {
+    "path": "production-build",
+    "status": "DOCUMENTED",
+    "project_version": "3.2.3",
+    "documentation_version": "1.0.0",
+    "documents": [
+      {
+        "id": "PRODUCTION-BUILD-REPORT",
+        "path": "production-build/production-build.md",
+        "type": "production_build_report",
+        "version": "2.0.0",
+        "status": "DOCUMENTED"
+      },
+      {
+        "id": "PRODUCTION-BUILD-README",
+        "path": "production-build/README.md",
+        "type": "documentation",
+        "version": "1.0.0",
+        "status": "DOCUMENTED"
+      },
+      {
+        "id": "VALIDATION-MATRIX",
+        "path": "production-build/validation-matrix.md",
+        "type": "validation_matrix",
+        "version": "1.0.0",
+        "status": "DOCUMENTED"
+      },
+      {
+        "id": "SECURITY-ASSESSMENT",
+        "path": "production-build/security-assessment.md",
+        "type": "security_assessment",
+        "version": "1.0.0",
+        "status": "DOCUMENTED"
+      },
+      {
+        "id": "ROLLBACK-RECORD",
+        "path": "production-build/rollback-record.md",
+        "type": "rollback_procedure",
+        "version": "1.0.0",
+        "status": "DOCUMENTED"
+      },
+      {
+        "id": "DEPLOYMENT-READINESS",
+        "path": "production-build/deployment-readiness.md",
+        "type": "deployment_readiness",
+        "version": "1.0.0",
+        "status": "DOCUMENTED"
+      },
+      {
+        "id": "BUILD-HISTORY",
+        "path": "production-build/build-history.md",
+        "type": "build_history",
+        "version": "1.0.0",
+        "status": "DOCUMENTED"
+      },
+      {
+        "id": "ARTIFACT-INTEGRITY",
+        "path": "production-build/artifact-integrity.md",
+        "type": "artifact_integrity_policy",
+        "version": "1.0.0",
+        "status": "DOCUMENTED"
+      }
+    ]
+  },
+  "evidence": {
+    "path": "production-build/evidence",
+    "status": "STRUCTURE_DEFINED",
+    "readme": "production-build/evidence/README.md",
+    "categories": [
+      {
+        "id": "BUILDS",
+        "path": "production-build/evidence/builds",
+        "description": "Build execution logs, metadata, source revision and execution summaries."
+      },
+      {
+        "id": "TESTS",
+        "path": "production-build/evidence/tests",
+        "description": "Unit, integration, end-to-end and coverage evidence."
+      },
+      {
+        "id": "SECURITY",
+        "path": "production-build/evidence/security",
+        "description": "Security scans, dependency audits, static analysis and security summaries."
+      },
+      {
+        "id": "ARTIFACTS",
+        "path": "production-build/evidence/artifacts",
+        "description": "Artifact manifests, checksums, provenance, SBOM and verification results."
+      },
+      {
+        "id": "DATABASE",
+        "path": "production-build/evidence/database",
+        "description": "Database migration, backup, restore and integrity evidence."
+      },
+      {
+        "id": "CONTAINERS",
+        "path": "production-build/evidence/containers",
+        "description": "Container image metadata, digests, SBOM references and scan evidence."
+      },
+      {
+        "id": "DEPLOYMENT",
+        "path": "production-build/evidence/deployment",
+        "description": "Deployment approvals, execution summaries, health checks and smoke tests."
+      },
+      {
+        "id": "RELEASES",
+        "path": "production-build/evidence/releases",
+        "description": "Release metadata, validation and approval records."
+      },
+      {
+        "id": "ROLLBACK",
+        "path": "production-build/evidence/rollback",
+        "description": "Rollback decisions, incident records, database recovery and health checks."
+      }
+    ]
+  },
+  "artifact_registry": {
+    "status": "REGISTERED",
+    "items": [
+      {
+        "id": "SHA256-CHECKSUMS",
+        "path": "production-build/evidence/artifacts/checksums/SHA256SUMS",
+        "type": "checksum_manifest",
+        "algorithm": "SHA-256",
+        "status": "TEMPLATE"
+      },
+      {
+        "id": "RELEASE-MANIFEST",
+        "path": "production-build/evidence/artifacts/manifests/release-manifest.json",
+        "type": "release_artifact_manifest",
+        "version": "1.0.0",
+        "status": "TEMPLATE"
+      },
+      {
+        "id": "PROVENANCE-REFERENCE",
+        "path": "production-build/evidence/artifacts/provenance/provenance-reference.json",
+        "type": "artifact_provenance_reference",
+        "version": "1.0.0",
+        "status": "TEMPLATE"
+      },
+      {
+        "id": "SBOM-REFERENCE",
+        "path": "production-build/evidence/artifacts/sbom/sbom-reference.json",
+        "type": "software_bill_of_materials_reference",
+        "version": "1.0.0",
+        "status": "TEMPLATE"
+      },
+      {
+        "id": "VERIFICATION-RESULTS",
+        "path": "production-build/evidence/artifacts/verification/verification-results.json",
+        "type": "release_artifact_verification_results",
+        "version": "1.0.0",
+        "status": "TEMPLATE"
+      },
+      {
+        "id": "INTEGRITY-INCIDENT",
+        "path": "production-build/evidence/artifacts/incidents/integrity-incident.json",
+        "type": "artifact_integrity_incident",
+        "version": "1.0.0",
+        "status": "TEMPLATE"
+      }
+    ]
+  },
+  "execution_policy": {
+    "build_id_format": "BUILD-YYYYMMDD-NNN",
+    "deployment_id_format": "DEPLOYMENT-YYYYMMDD-NNN",
+    "release_id_format": "RELEASE-YYYYMMDD-NNN",
+    "assessment_id_format": "ASSESSMENT-YYYYMMDD-NNN",
+    "rollback_id_format": "ROLLBACK-YYYYMMDD-NNN",
+    "unique_ids_required": true,
+    "execution_timestamp_timezone": "UTC",
+    "preserve_failed_executions": true,
+    "preserve_original_logs": true,
+    "record_skipped_checks": true,
+    "record_blocking_findings": true,
+    "require_reverification_after_remediation": true
+  },
+  "status_definitions": {
+    "NOT_RUN": "The activity has not been executed.",
+    "NOT_VERIFIED": "The activity or evidence has not been independently verified.",
+    "NOT_EVALUATED": "The assessment has not been completed.",
+    "NOT_GENERATED": "The expected artifact has not been generated.",
+    "PENDING": "The activity or approval is awaiting completion.",
+    "PASS": "The requirement was completed successfully with supporting evidence.",
+    "FAIL": "The requirement was executed and failed its acceptance criteria.",
+    "BLOCKED": "The activity cannot proceed because of an unresolved dependency or issue.",
+    "NOT_APPLICABLE": "The requirement does not apply, with documented justification.",
+    "APPROVED": "The required authorized reviewer formally approved the activity.",
+    "REJECTED": "The authorized reviewer rejected the activity.",
+    "TEMPLATE": "Reusable structure that has not been populated with actual execution evidence.",
+    "DOCUMENTED": "Documentation has been authored; this does not imply operational execution."
+  },
+  "release_governance": {
+    "mandatory_release_gates": [
+      "source_verification",
+      "build_validation",
+      "runtime_compatibility",
+      "automated_testing",
+      "security_assessment",
+      "artifact_integrity",
+      "sbom_validation",
+      "provenance_verification",
+      "deployment_readiness",
+      "rollback_readiness",
+      "formal_approval"
+    ],
+    "release_authorization_requires_evidence": true,
+    "release_authorization_requires_approval": true,
+    "unresolved_blocking_findings_allowed": false,
+    "risk_exceptions_require_approval": true,
+    "release_decision_default": "PENDING"
+  },
+  "security": {
+    "secrets_must_not_be_committed": true,
+    "private_keys_must_not_be_committed": true,
+    "personal_data_requires_protection": true,
+    "credentials_must_be_redacted": true,
+    "evidence_access_control_required": true,
+    "artifact_integrity_verification_required": true,
+    "sensitive_incident_records_require_restricted_access": true
+  },
+  "retention": {
+    "policy_status": "NOT_CONFIGURED",
+    "retention_policy_reference": "",
+    "retention_period": "",
+    "historical_records_preserved": true,
+    "deletion_requires_authorization": true,
+    "legal_hold_supported": true
+  },
+  "validation": {
+    "manifest_validation_status": "NOT_RUN",
+    "directory_structure_validation_status": "NOT_RUN",
+    "referenced_file_validation_status": "NOT_RUN",
+    "duplicate_identifier_validation_status": "NOT_RUN",
+    "evidence_integrity_validation_status": "NOT_RUN",
+    "last_validation_timestamp": null,
+    "validation_report_reference": ""
+  },
+  "metadata": {
+    "owner": "MedOrbits Global Release Operations",
+    "maintainer": "MedOrbits Global Engineering",
+    "status": "ACTIVE",
+    "schema_validation": "JSON",
+    "last_reviewed_at": null,
+    "last_reviewed_by_role": "",
+    "notes": "Registry metadata does not establish that every listed file exists. Validate file references against the repository before treating the manifest as an inventory of actual files."
+  }
+}

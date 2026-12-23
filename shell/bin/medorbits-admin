@@ -2,18 +2,168 @@
 # =============================================================================
 # MEDORBITS GLOBAL
 # File: shell/bin/medorbits-admin
-# Version: 3.0.8
-# Purpose: Administrative and operational command launcher.
+# Version: 4.0.0
+# Project version: 4.1.0
+#
+# Purpose:
+#   Administrative and operational command launcher.
+#
+# Runtime:
+#   Bash >=4.0
+#
+# Policy:
+#   - Resolve command implementations relative to this launcher.
+#   - Preserve caller arguments without shell re-evaluation.
+#   - Do not execute missing command implementations.
+#   - Do not perform implicit database or filesystem modifications.
+#   - Delegate privileged operations to reviewed command scripts.
+#   - Return the delegated command's exit status.
 # =============================================================================
 
 set -Eeuo pipefail
 
-BIN_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-SHELL_DIR="$(cd -- "$BIN_DIR/.." && pwd)"
-PROJECT_ROOT="$(cd -- "$SHELL_DIR/.." && pwd)"
+# -----------------------------------------------------------------------------
+# 01. CONSTANTS AND PATHS
+# -----------------------------------------------------------------------------
+
+readonly CLI_NAME="medorbits-admin"
+readonly CLI_VERSION="4.0.0"
+readonly DEFAULT_PROJECT_VERSION="4.1.0"
+
+readonly BIN_DIR="$(
+  cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &&
+  pwd -P
+)"
+
+readonly SHELL_DIR="$(
+  cd -- "$BIN_DIR/.." &&
+  pwd -P
+)"
+
+readonly PROJECT_ROOT="$(
+  cd -- "$SHELL_DIR/.." &&
+  pwd -P
+)"
+
+readonly COMMAND_DIR="$SHELL_DIR/commands"
+
+# -----------------------------------------------------------------------------
+# 02. ENVIRONMENT
+# -----------------------------------------------------------------------------
 
 export MEDORBITS_PROJECT_ROOT="$PROJECT_ROOT"
 export MEDORBITS_SHELL_ROOT="$SHELL_DIR"
+export MEDORBITS_BIN_DIR="$BIN_DIR"
+
+export MEDORBITS_CLI_NAME="$CLI_NAME"
+export MEDORBITS_CLI_VERSION="$CLI_VERSION"
+export MEDORBITS_PROJECT_VERSION="${MEDORBITS_PROJECT_VERSION:-$DEFAULT_PROJECT_VERSION}"
+
+# -----------------------------------------------------------------------------
+# 03. TERMINAL COLORS
+# -----------------------------------------------------------------------------
+
+if [[ -t 1 ]]; then
+  readonly COLOR_RESET=$'\033[0m'
+  readonly COLOR_RED=$'\033[31m'
+  readonly COLOR_GREEN=$'\033[32m'
+  readonly COLOR_YELLOW=$'\033[33m'
+  readonly COLOR_BLUE=$'\033[34m'
+else
+  readonly COLOR_RESET=""
+  readonly COLOR_RED=""
+  readonly COLOR_GREEN=""
+  readonly COLOR_YELLOW=""
+  readonly COLOR_BLUE=""
+fi
+
+# -----------------------------------------------------------------------------
+# 04. LOGGING
+# -----------------------------------------------------------------------------
+
+log_info() {
+  printf '%s[INFO]%s %s\n' \
+    "$COLOR_BLUE" "$COLOR_RESET" "$*"
+}
+
+log_success() {
+  printf '%s[OK]%s %s\n' \
+    "$COLOR_GREEN" "$COLOR_RESET" "$*"
+}
+
+log_warning() {
+  printf '%s[WARN]%s %s\n' \
+    "$COLOR_YELLOW" "$COLOR_RESET" "$*" >&2
+}
+
+log_error() {
+  printf '%s[ERROR]%s %s\n' \
+    "$COLOR_RED" "$COLOR_RESET" "$*" >&2
+}
+
+# -----------------------------------------------------------------------------
+# 05. ERROR HANDLING
+# -----------------------------------------------------------------------------
+
+on_error() {
+  local exit_code="$1"
+  local line_number="$2"
+  local command_text="$3"
+
+  log_error "Administrative CLI command failed."
+  log_error "Exit code: $exit_code"
+  log_error "Line: $line_number"
+
+  if [[ -n "$command_text" ]]; then
+    log_error "Command: $command_text"
+  fi
+
+  exit "$exit_code"
+}
+
+trap 'on_error "$?" "$LINENO" "$BASH_COMMAND"' ERR
+
+# -----------------------------------------------------------------------------
+# 06. RUNTIME VALIDATION
+# -----------------------------------------------------------------------------
+
+validate_runtime() {
+  if ((BASH_VERSINFO[0] < 4)); then
+    log_error "Bash >=4.0 is required."
+    log_error "Current version: $BASH_VERSION"
+    return 1
+  fi
+
+  if [[ ! -d "$PROJECT_ROOT" ]]; then
+    log_error "Project root does not exist: $PROJECT_ROOT"
+    return 1
+  fi
+
+  if [[ ! -d "$COMMAND_DIR" ]]; then
+    log_error "Administrative command directory does not exist: $COMMAND_DIR"
+    return 1
+  fi
+
+  if ! command -v bash >/dev/null 2>&1; then
+    log_error "Bash executable was not found in PATH."
+    return 1
+  fi
+}
+
+validate_project_version() {
+  local version="$MEDORBITS_PROJECT_VERSION"
+
+  local semver_pattern='^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$'
+
+  if [[ ! "$version" =~ $semver_pattern ]]; then
+    log_error "Invalid MEDORBITS_PROJECT_VERSION: $version"
+    return 1
+  fi
+}
+
+# -----------------------------------------------------------------------------
+# 07. HELP
+# -----------------------------------------------------------------------------
 
 usage() {
   cat <<'EOF'
@@ -29,61 +179,226 @@ Commands:
   maintenance    Maintenance operations
   migrations     Database migration operations
   security       Security checks
+  version        Display CLI and project versions
   help           Display help
+
+Aliases:
+  health-check   Alias for health
+  security-check Alias for security
+
+Global options:
+  -h, --help     Display help
+  -v, --version  Display version information
 
 Examples:
   medorbits-admin database
+  medorbits-admin database status
   medorbits-admin diagnostics
   medorbits-admin health
+  medorbits-admin maintenance
+  medorbits-admin migrations
   medorbits-admin security
+  medorbits-admin version
+
+Environment:
+  MEDORBITS_PROJECT_VERSION
+      Project version displayed by this CLI.
+
+  MEDORBITS_PROJECT_ROOT
+      Absolute project root.
+
+  MEDORBITS_SHELL_ROOT
+      Absolute shell directory.
+
+  MEDORBITS_BIN_DIR
+      Absolute administrative CLI directory.
+
+Notes:
+  - Commands delegate to shell/commands/*.sh.
+  - Database migrations are never executed implicitly.
+  - Destructive operations must be explicitly requested by their command.
+  - Arguments are forwarded without shell re-evaluation.
 EOF
 }
 
+# -----------------------------------------------------------------------------
+# 08. VERSION INFORMATION
+# -----------------------------------------------------------------------------
+
+show_version() {
+  printf '%s\n' \
+    "MedOrbits Administrative CLI" \
+    "CLI version:     $CLI_VERSION" \
+    "Project version: $MEDORBITS_PROJECT_VERSION" \
+    "Bash version:    $BASH_VERSION" \
+    "Project root:    $PROJECT_ROOT"
+}
+
+# -----------------------------------------------------------------------------
+# 09. COMMAND IMPLEMENTATION VALIDATION
+# -----------------------------------------------------------------------------
+
+validate_command_name() {
+  local script_name="$1"
+
+  if [[ ! "$script_name" =~ ^[a-z0-9][a-z0-9-]*\.sh$ ]]; then
+    log_error "Invalid administrative command implementation name."
+    return 1
+  fi
+}
+
+# -----------------------------------------------------------------------------
+# 10. COMMAND EXECUTION
+# -----------------------------------------------------------------------------
+
 run_command() {
-  local script="$1"
+  local script_name="$1"
   shift
 
-  local target="$SHELL_DIR/commands/$script"
+  validate_command_name "$script_name"
 
-  [[ -f "$target" ]] || {
-    printf '[ERROR] Command implementation not found: %s\n' "$target" >&2
-    exit 1
-  }
+  local target="$COMMAND_DIR/$script_name"
+
+  if [[ ! -f "$target" ]]; then
+    log_error "Command implementation not found: $target"
+    return 1
+  fi
+
+  if [[ ! -r "$target" ]]; then
+    log_error "Command implementation is not readable: $target"
+    return 1
+  fi
+
+  if [[ -L "$target" ]]; then
+    local resolved_target
+    local resolved_command_dir
+
+    resolved_target="$(
+      cd -- "$(dirname -- "$target")" &&
+      pwd -P
+    )/$(basename -- "$target")"
+
+    resolved_command_dir="$(
+      cd -- "$COMMAND_DIR" &&
+      pwd -P
+    )"
+
+    if [[ ! -f "$resolved_target" ]]; then
+      log_error "Invalid command implementation symlink."
+      return 1
+    fi
+
+    if [[ "$resolved_target" != "$resolved_command_dir/"* ]]; then
+      log_error "Command symlink resolves outside command directory."
+      return 1
+    fi
+  fi
+
+  log_info "Executing administrative command: $script_name"
 
   exec bash "$target" "$@"
 }
 
-command_name="${1:-help}"
+# -----------------------------------------------------------------------------
+# 11. ADMINISTRATIVE COMMAND ROUTING
+# -----------------------------------------------------------------------------
 
-if (($#)); then
-  shift
-fi
+run_database() {
+  run_command database.sh "$@"
+}
 
-case "$command_name" in
-  database)
-    run_command database.sh "$@"
-    ;;
-  diagnostics)
-    run_command diagnostics.sh "$@"
-    ;;
-  health|health-check)
-    run_command health-check.sh "$@"
-    ;;
-  maintenance)
-    run_command maintenance.sh "$@"
-    ;;
-  migrations)
-    run_command migrations.sh "$@"
-    ;;
-  security|security-check)
-    run_command security-check.sh "$@"
-    ;;
-  help|--help|-h)
-    usage
-    ;;
-  *)
-    printf '[ERROR] Unknown administrative command: %s\n\n' "$command_name" >&2
-    usage >&2
-    exit 2
-    ;;
-esac
+run_diagnostics() {
+  run_command diagnostics.sh "$@"
+}
+
+run_health() {
+  run_command health-check.sh "$@"
+}
+
+run_maintenance() {
+  run_command maintenance.sh "$@"
+}
+
+run_migrations() {
+  run_command migrations.sh "$@"
+}
+
+run_security() {
+  run_command security-check.sh "$@"
+}
+
+# -----------------------------------------------------------------------------
+# 12. COMMAND DISPATCH
+# -----------------------------------------------------------------------------
+
+main() {
+  validate_runtime
+  validate_project_version
+
+  local command_name="${1:-help}"
+
+  if (($# > 0)); then
+    shift
+  fi
+
+  case "$command_name" in
+    database)
+      run_database "$@"
+      ;;
+
+    diagnostics)
+      run_diagnostics "$@"
+      ;;
+
+    health|health-check)
+      run_health "$@"
+      ;;
+
+    maintenance)
+      run_maintenance "$@"
+      ;;
+
+    migrations)
+      run_migrations "$@"
+      ;;
+
+    security|security-check)
+      run_security "$@"
+      ;;
+
+    version|--version|-v)
+      if (($# > 0)); then
+        log_error "Version command does not accept additional arguments."
+        return 2
+      fi
+
+      show_version
+      ;;
+
+    help|--help|-h)
+      if (($# > 0)); then
+        log_error "Help command does not accept additional arguments."
+        return 2
+      fi
+
+      usage
+      ;;
+
+    *)
+      log_error "Unknown administrative command: $command_name"
+      printf '\n' >&2
+      usage >&2
+      return 2
+      ;;
+  esac
+}
+
+# -----------------------------------------------------------------------------
+# 13. ENTRY POINT
+# -----------------------------------------------------------------------------
+
+main "$@"
+
+# =============================================================================
+# END OF FILE
+# =============================================================================

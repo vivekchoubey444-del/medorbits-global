@@ -1,0 +1,71 @@
+===============================================================================
+MEDORBITS GLOBAL | PRIVATE IDENTITY DOCUMENT STORAGE
+===============================================================================
+
+DIRECTORY       : /storage/uploads/documents/identity/
+POLICY ID       : MO-STORAGE-IDENTITY-001
+VERSION         : 1.0.0
+CLASSIFICATION  : HIGHLY RESTRICTED / CONFIDENTIAL
+STORAGE MODEL   : PRIVATE ENCRYPTED FILESYSTEM
+ACCESS          : STRICTLY AUTHENTICATED AND AUTHORIZED SERVICES
+GIT POLICY      : TRACK DIRECTORY PLACEHOLDER ONLY
+
+PURPOSE
+------------------------------------------------------------------------------
+Stores applicant, student, candidate and authorized user identity documents
+for identity verification, admission, recruitment and account validation.
+
+DOCUMENT CATEGORIES
+------------------------------------------------------------------------------
+- Government identity documents
+- Passport and visa documents
+- Aadhaar-related documents
+- PAN and tax identity documents
+- Voter identity documents
+- Driving licences
+- Birth and identity certificates
+- Nationality and citizenship documents
+- Identity verification evidence
+- Other approved identity records
+
+SECURITY REQUIREMENTS
+------------------------------------------------------------------------------
+- Keep files outside the public web root.
+- Prohibit public access and directory listing.
+- Enforce strict role and ownership-based authorization.
+- Apply least-privilege access controls.
+- Encrypt documents at rest using managed encryption keys.
+- Validate file signatures, formats and upload sizes.
+- Scan all uploads for malware.
+- Generate random server-side filenames.
+- Verify integrity using SHA-256.
+- Audit every upload, view, download and deletion.
+- Mask sensitive identity values in application logs.
+- Apply applicable privacy, consent and retention requirements.
+
+DATA PROTECTION
+------------------------------------------------------------------------------
+- Collect only identity documents necessary for the stated purpose.
+- Avoid storing unnecessary identity numbers or document copies.
+- Never expose identity documents through public URLs.
+- Restrict previews and downloads to authorized workflows.
+- Do not log document contents, passwords or full identity numbers.
+- Enforce legal holds and approved deletion procedures.
+
+GIT AND DATA PROTECTION
+------------------------------------------------------------------------------
+- This file exists only to preserve the directory in Git.
+- Never commit actual identity documents or personal information.
+- Never store encryption keys, credentials or tokens here.
+- Exclude runtime uploads, temporary files and quarantine contents.
+- Keep only approved source configuration and placeholder files tracked.
+
+OPERATIONAL NOTICE
+------------------------------------------------------------------------------
+This placeholder does not enforce encryption, authorization, privacy,
+malware scanning or retention. These controls must be implemented by the
+MedOrbits backend, private storage service and infrastructure.
+
+===============================================================================
+MEDORBITS GLOBAL | END OF DIRECTORY PLACEHOLDER
+===============================================================================

@@ -1,0 +1,101 @@
+{
+  "$schema": "../../../../schemas/management-ug-cutoffs.schema.json",
+  "version": "2.0.0",
+  "metadata": {
+    "dataset_id": "MANAGEMENT-UG-CUTOFFS-2025-26",
+    "academic_year": "2025-2026",
+    "status": "historical",
+    "verification_status": "pending",
+    "last_updated": null
+  },
+  "supported_courses": [
+    "BBA",
+    "BMS",
+    "BBM",
+    "BHM",
+    "BCA",
+    "INTEGRATED_MBA",
+    "INTEGRATED_MCA",
+    "OTHER"
+  ],
+  "entrance_exams": [
+    "CUET_UG",
+    "IPMAT",
+    "JIPMAT",
+    "NPAT",
+    "SET",
+    "AIMA_UGAT",
+    "INSTITUTIONAL_EXAM",
+    "MERIT_BASED",
+    "OTHER"
+  ],
+  "cutoff_types": [
+    "minimum_percentage",
+    "minimum_marks",
+    "overall_percentile",
+    "sectional_percentile",
+    "entrance_score",
+    "opening_rank",
+    "closing_rank",
+    "merit_position"
+  ],
+  "categories": [
+    "general",
+    "ews",
+    "obc_ncl",
+    "sc",
+    "st",
+    "pwd",
+    "state_category",
+    "other"
+  ],
+  "cutoff_records": [],
+  "record_structure": {
+    "cutoff_id": null,
+    "academic_year": "2025-2026",
+    "institution_id": null,
+    "institution_name": null,
+    "course": null,
+    "specialisation": null,
+    "campus": null,
+    "entrance_exam": null,
+    "admission_mode": null,
+    "round": null,
+    "category": null,
+    "cutoff_type": null,
+    "opening_rank": null,
+    "closing_rank": null,
+    "score": null,
+    "maximum_score": null,
+    "percentage": null,
+    "percentile": null,
+    "merit_position": null,
+    "section": null,
+    "quota": null,
+    "source_url": null,
+    "source_notification": null,
+    "verification_status": "unverified",
+    "last_verified": null
+  },
+  "measurement_rules": {
+    "distinguish_percentage_and_percentile": true,
+    "distinguish_score_and_rank": true,
+    "record_exam_specific_scales": true,
+    "preserve_sectional_and_overall_cutoffs": true,
+    "preserve_category_and_quota": true,
+    "preserve_counselling_round": true,
+    "do_not_compare_different_exam_scales": true
+  },
+  "verification": {
+    "official_source_required": true,
+    "require_institution_and_course": true,
+    "require_exam_reference_when_applicable": true,
+    "require_admin_approval": true,
+    "allow_unverified_publication": false
+  },
+  "publication": {
+    "status": "draft",
+    "verified": false
+  },
+  "disclaimer": "Management undergraduate admission cutoffs vary by institution, course, entrance examination, category, campus and admission round. Do not treat minimum eligibility marks as admission cutoffs. Historical figures must be verified against official merit lists and admission notices."
+}

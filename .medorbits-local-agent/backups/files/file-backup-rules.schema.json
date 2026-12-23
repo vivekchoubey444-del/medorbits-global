@@ -1,0 +1,1721 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://medorbits.in/schemas/local-agent/backups/files/file-backup-rules.schema.json",
+  "title": "MedOrbits File Backup Rules",
+  "description": "Strict security and operational policy schema for file backup selection, processing, encryption, integrity, verification, transaction management, authorization, retention and recovery.",
+  "schema_version": "3.0.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "rules_version",
+    "policy",
+    "policy_version",
+    "project",
+    "description",
+    "enabled",
+    "execution_mode",
+    "policy_enforcement",
+    "defaults",
+    "source_selection",
+    "file_size_rules",
+    "backup_rules",
+    "metadata_rules",
+    "integrity_rules",
+    "destination_rules",
+    "permission_rules",
+    "encryption_rules",
+    "secret_detection",
+    "authorization_rules",
+    "processing_rules",
+    "manifest_rules",
+    "verification_rules",
+    "transaction_rules",
+    "failure_handling",
+    "audit_rules",
+    "retention",
+    "recovery_rules",
+    "limits",
+    "security",
+    "observability",
+    "error_codes",
+    "result_status",
+    "activation_requirements",
+    "metadata"
+  ],
+  "properties": {
+    "$schema": {
+      "const": "https://json-schema.org/draft/2020-12/schema"
+    },
+    "schema_version": {
+      "const": "3.0.0"
+    },
+    "rules_version": {
+      "const": "3.0.0"
+    },
+    "policy": {
+      "const": "MO-FILE-BACKUP-RULES-001"
+    },
+    "policy_version": {
+      "const": "3.0.0"
+    },
+    "project": {
+      "$ref": "#/$defs/project"
+    },
+    "description": {
+      "type": "string",
+      "minLength": 20,
+      "maxLength": 2000
+    },
+    "enabled": {
+      "const": false
+    },
+    "execution_mode": {
+      "const": "explicit_authorization_required"
+    },
+    "policy_enforcement": {
+      "$ref": "#/$defs/policyEnforcement"
+    },
+    "defaults": {
+      "$ref": "#/$defs/defaults"
+    },
+    "source_selection": {
+      "$ref": "#/$defs/sourceSelection"
+    },
+    "file_size_rules": {
+      "$ref": "#/$defs/fileSizeRules"
+    },
+    "backup_rules": {
+      "$ref": "#/$defs/backupRules"
+    },
+    "metadata_rules": {
+      "$ref": "#/$defs/metadataRules"
+    },
+    "integrity_rules": {
+      "$ref": "#/$defs/integrityRules"
+    },
+    "destination_rules": {
+      "$ref": "#/$defs/destinationRules"
+    },
+    "permission_rules": {
+      "$ref": "#/$defs/permissionRules"
+    },
+    "encryption_rules": {
+      "$ref": "#/$defs/encryptionRules"
+    },
+    "secret_detection": {
+      "$ref": "#/$defs/secretDetection"
+    },
+    "authorization_rules": {
+      "$ref": "#/$defs/authorizationRules"
+    },
+    "processing_rules": {
+      "$ref": "#/$defs/processingRules"
+    },
+    "manifest_rules": {
+      "$ref": "#/$defs/manifestRules"
+    },
+    "verification_rules": {
+      "$ref": "#/$defs/verificationRules"
+    },
+    "transaction_rules": {
+      "$ref": "#/$defs/transactionRules"
+    },
+    "failure_handling": {
+      "$ref": "#/$defs/failureHandling"
+    },
+    "audit_rules": {
+      "$ref": "#/$defs/auditRules"
+    },
+    "retention": {
+      "$ref": "#/$defs/retention"
+    },
+    "recovery_rules": {
+      "$ref": "#/$defs/recoveryRules"
+    },
+    "limits": {
+      "$ref": "#/$defs/limits"
+    },
+    "security": {
+      "$ref": "#/$defs/security"
+    },
+    "observability": {
+      "$ref": "#/$defs/observability"
+    },
+    "error_codes": {
+      "$ref": "#/$defs/errorCodes"
+    },
+    "result_status": {
+      "$ref": "#/$defs/resultStatus"
+    },
+    "activation_requirements": {
+      "$ref": "#/$defs/activationRequirements"
+    },
+    "metadata": {
+      "$ref": "#/$defs/metadata"
+    }
+  },
+  "$defs": {
+    "identifier": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 160,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+    },
+    "positiveInteger": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "nonNegativeInteger": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "percentage": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "relativePath": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4096,
+      "pattern": "^(?!/)(?![A-Za-z]:)(?!.*(?:^|/)\\.\\.?(/|$))(?!.*\\\\)(?!.*//).+$"
+    },
+    "nullableString": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 1000
+    },
+    "project": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "version",
+        "repository"
+      ],
+      "properties": {
+        "id": {
+          "const": "medorbits"
+        },
+        "name": {
+          "const": "MedOrbits Global"
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "repository": {
+          "type": "string",
+          "format": "uri",
+          "maxLength": 500
+        }
+      }
+    },
+    "policyEnforcement": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "fail_closed",
+        "deny_unknown_properties",
+        "require_schema_validation",
+        "require_policy_validation",
+        "prevent_policy_downgrade",
+        "reject_unknown_policy_versions",
+        "require_runtime_enforcement"
+      ],
+      "properties": {
+        "fail_closed": {
+          "const": true
+        },
+        "deny_unknown_properties": {
+          "const": true
+        },
+        "require_schema_validation": {
+          "const": true
+        },
+        "require_policy_validation": {
+          "const": true
+        },
+        "prevent_policy_downgrade": {
+          "const": true
+        },
+        "reject_unknown_policy_versions": {
+          "const": true
+        },
+        "require_runtime_enforcement": {
+          "const": true
+        },
+        "enforcement_mode": {
+          "enum": [
+            "strict",
+            "strict_with_audit"
+          ]
+        }
+      }
+    },
+    "defaults": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "include_unlisted_files",
+        "follow_symlinks",
+        "follow_hard_links",
+        "include_hidden_files",
+        "include_system_files",
+        "include_special_files",
+        "preserve_source",
+        "overwrite_existing",
+        "allow_partial_backup",
+        "allow_plaintext_fallback"
+      ],
+      "properties": {
+        "include_unlisted_files": {
+          "const": false
+        },
+        "follow_symlinks": {
+          "const": false
+        },
+        "follow_hard_links": {
+          "const": false
+        },
+        "include_hidden_files": {
+          "type": "boolean"
+        },
+        "include_system_files": {
+          "const": false
+        },
+        "include_special_files": {
+          "const": false
+        },
+        "preserve_source": {
+          "const": true
+        },
+        "overwrite_existing": {
+          "const": false
+        },
+        "allow_partial_backup": {
+          "const": false
+        },
+        "allow_plaintext_fallback": {
+          "const": false
+        }
+      }
+    },
+    "sourceSelection": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "allowed_roots",
+        "denied_roots",
+        "allowed_file_types",
+        "require_absolute_root_resolution",
+        "require_realpath_containment",
+        "reject_symlink_components",
+        "reject_path_traversal",
+        "revalidate_before_read",
+        "revalidate_after_read"
+      ],
+      "properties": {
+        "allowed_roots": {
+          "type": "array",
+          "uniqueItems": true,
+          "maxItems": 100,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4096
+          }
+        },
+        "denied_roots": {
+          "type": "array",
+          "uniqueItems": true,
+          "maxItems": 1000,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4096
+          }
+        },
+        "allowed_file_types": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "const": "regular_file"
+          },
+          "minItems": 1
+        },
+        "require_absolute_root_resolution": {
+          "const": true
+        },
+        "require_realpath_containment": {
+          "const": true
+        },
+        "reject_symlink_components": {
+          "const": true
+        },
+        "reject_path_traversal": {
+          "const": true
+        },
+        "revalidate_before_read": {
+          "const": true
+        },
+        "revalidate_after_read": {
+          "const": true
+        },
+        "maximum_depth": {
+          "$ref": "#/$defs/positiveInteger"
+        },
+        "maximum_files": {
+          "$ref": "#/$defs/positiveInteger"
+        }
+      }
+    },
+    "fileSizeRules": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "maximum_file_size_bytes",
+        "maximum_total_size_bytes",
+        "reject_zero_byte_files",
+        "reject_sparse_files",
+        "reject_unstable_files",
+        "enforce_size_before_read",
+        "enforce_size_during_read"
+      ],
+      "properties": {
+        "maximum_file_size_bytes": {
+          "$ref": "#/$defs/positiveInteger"
+        },
+        "maximum_total_size_bytes": {
+          "$ref": "#/$defs/positiveInteger"
+        },
+        "reject_zero_byte_files": {
+          "type": "boolean"
+        },
+        "reject_sparse_files": {
+          "type": "boolean"
+        },
+        "reject_unstable_files": {
+          "const": true
+        },
+        "enforce_size_before_read": {
+          "const": true
+        },
+        "enforce_size_during_read": {
+          "const": true
+        },
+        "maximum_file_count": {
+          "$ref": "#/$defs/positiveInteger"
+        }
+      }
+    },
+    "backupRules": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "backup_type",
+        "preserve_relative_paths",
+        "preserve_file_metadata",
+        "preserve_permissions",
+        "preserve_timestamps",
+        "reject_duplicate_paths",
+        "reject_duplicate_entries",
+        "require_complete_file_reads",
+        "require_source_immutability",
+        "require_backup_isolation"
+      ],
+      "properties": {
+        "backup_type": {
+          "enum": [
+            "manual",
+            "full",
+            "incremental",
+            "differential",
+            "snapshot"
+          ]
+        },
+        "preserve_relative_paths": {
+          "const": true
+        },
+        "preserve_file_metadata": {
+          "type": "boolean"
+        },
+        "preserve_permissions": {
+          "type": "boolean"
+        },
+        "preserve_timestamps": {
+          "type": "boolean"
+        },
+        "reject_duplicate_paths": {
+          "const": true
+        },
+        "reject_duplicate_entries": {
+          "const": true
+        },
+        "require_complete_file_reads": {
+          "const": true
+        },
+        "require_source_immutability": {
+          "const": true
+        },
+        "require_backup_isolation": {
+          "const": true
+        },
+        "allow_empty_backup": {
+          "const": false
+        }
+      }
+    },
+    "metadataRules": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "record_source_identity",
+        "record_file_size",
+        "record_modified_time",
+        "record_file_type",
+        "record_checksum",
+        "exclude_secret_values",
+        "redact_sensitive_metadata",
+        "record_backup_identity"
+      ],
+      "properties": {
+        "record_source_identity": {
+          "const": true
+        },
+        "record_file_size": {
+          "const": true
+        },
+        "record_modified_time": {
+          "type": "boolean"
+        },
+        "record_file_type": {
+          "const": true
+        },
+        "record_checksum": {
+          "const": true
+        },
+        "exclude_secret_values": {
+          "const": true
+        },
+        "redact_sensitive_metadata": {
+          "const": true
+        },
+        "record_backup_identity": {
+          "const": true
+        },
+        "metadata_allowlist": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          }
+        }
+      }
+    },
+    "integrityRules": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "algorithm",
+        "checksum_encoding",
+        "checksum_case",
+        "verify_source_checksum",
+        "verify_backup_checksum",
+        "verify_manifest_checksum",
+        "verify_inventory_checksum",
+        "require_checksum_match",
+        "fail_on_checksum_mismatch"
+      ],
+      "properties": {
+        "algorithm": {
+          "const": "SHA-256"
+        },
+        "checksum_encoding": {
+          "const": "hex"
+        },
+        "checksum_case": {
+          "const": "lowercase"
+        },
+        "verify_source_checksum": {
+          "const": true
+        },
+        "verify_backup_checksum": {
+          "const": true
+        },
+        "verify_manifest_checksum": {
+          "const": true
+        },
+        "verify_inventory_checksum": {
+          "const": true
+        },
+        "require_checksum_match": {
+          "const": true
+        },
+        "fail_on_checksum_mismatch": {
+          "const": true
+        },
+        "streaming_checksums": {
+          "const": true
+        },
+        "manifest_canonicalization_required": {
+          "const": true
+        }
+      }
+    },
+    "destinationRules": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "allowed_roots",
+        "require_absolute_destination",
+        "require_realpath_containment",
+        "reject_symlink_destination",
+        "reject_source_destination_overlap",
+        "prevent_source_overwrite",
+        "prevent_existing_backup_overwrite",
+        "require_destination_isolation",
+        "reject_network_destination_by_default"
+      ],
+      "properties": {
+        "allowed_roots": {
+          "type": "array",
+          "uniqueItems": true,
+          "maxItems": 100,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4096
+          }
+        },
+        "require_absolute_destination": {
+          "const": true
+        },
+        "require_realpath_containment": {
+          "const": true
+        },
+        "reject_symlink_destination": {
+          "const": true
+        },
+        "reject_source_destination_overlap": {
+          "const": true
+        },
+        "prevent_source_overwrite": {
+          "const": true
+        },
+        "prevent_existing_backup_overwrite": {
+          "const": true
+        },
+        "require_destination_isolation": {
+          "const": true
+        },
+        "reject_network_destination_by_default": {
+          "const": true
+        },
+        "require_private_destination_permissions": {
+          "const": true
+        }
+      }
+    },
+    "permissionRules": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "restrict_backup_permissions",
+        "restrict_manifest_permissions",
+        "restrict_inventory_permissions",
+        "reject_world_writable_destination",
+        "reject_untrusted_owner",
+        "preserve_source_permissions",
+        "audit_permission_changes"
+      ],
+      "properties": {
+        "restrict_backup_permissions": {
+          "const": true
+        },
+        "restrict_manifest_permissions": {
+          "const": true
+        },
+        "restrict_inventory_permissions": {
+          "const": true
+        },
+        "reject_world_writable_destination": {
+          "const": true
+        },
+        "reject_untrusted_owner": {
+          "const": true
+        },
+        "preserve_source_permissions": {
+          "type": "boolean"
+        },
+        "audit_permission_changes": {
+          "const": true
+        },
+        "maximum_directory_mode": {
+          "type": "string",
+          "pattern": "^[0-7]{3,4}$"
+        },
+        "maximum_file_mode": {
+          "type": "string",
+          "pattern": "^[0-7]{3,4}$"
+        }
+      }
+    },
+    "encryptionRules": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "required_for_sensitive_data",
+        "required_for_confidential_data",
+        "approved_algorithms",
+        "key_management",
+        "allow_plaintext_fallback",
+        "allow_embedded_key_material",
+        "require_encryption_preflight",
+        "require_encryption_verification",
+        "fail_if_encryption_unavailable"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "required_for_sensitive_data": {
+          "const": true
+        },
+        "required_for_confidential_data": {
+          "const": true
+        },
+        "approved_algorithms": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "AES-256-GCM",
+              "ChaCha20-Poly1305"
+            ]
+          }
+        },
+        "key_management": {
+          "const": "external_key_management"
+        },
+        "allow_plaintext_fallback": {
+          "const": false
+        },
+        "allow_embedded_key_material": {
+          "const": false
+        },
+        "require_encryption_preflight": {
+          "const": true
+        },
+        "require_encryption_verification": {
+          "const": true
+        },
+        "fail_if_encryption_unavailable": {
+          "const": true
+        },
+        "key_rotation_required": {
+          "type": "boolean"
+        },
+        "minimum_key_length_bits": {
+          "const": 256
+        }
+      }
+    },
+    "secretDetection": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "scan_file_names",
+        "scan_file_contents",
+        "scan_before_backup",
+        "scan_after_backup",
+        "exclude_detected_secrets",
+        "redact_findings",
+        "fail_on_scanner_error",
+        "fail_on_uncertain_result",
+        "allow_secret_override"
+      ],
+      "properties": {
+        "enabled": {
+          "const": true
+        },
+        "scan_file_names": {
+          "const": true
+        },
+        "scan_file_contents": {
+          "type": "boolean"
+        },
+        "scan_before_backup": {
+          "const": true
+        },
+        "scan_after_backup": {
+          "const": true
+        },
+        "exclude_detected_secrets": {
+          "const": true
+        },
+        "redact_findings": {
+          "const": true
+        },
+        "fail_on_scanner_error": {
+          "const": true
+        },
+        "fail_on_uncertain_result": {
+          "const": true
+        },
+        "allow_secret_override": {
+          "const": false
+        },
+        "maximum_findings": {
+          "$ref": "#/$defs/positiveInteger"
+        }
+      }
+    },
+    "authorizationRules": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "require_explicit_authorization",
+        "require_authorized_operator",
+        "require_approved_source_scope",
+        "require_approved_destination_scope",
+        "bind_approval_to_operation",
+        "bind_approval_to_policy_version",
+        "reject_expired_approval",
+        "reject_reused_approval",
+        "require_separate_restore_authorization",
+        "require_separate_deletion_authorization"
+      ],
+      "properties": {
+        "require_explicit_authorization": {
+          "const": true
+        },
+        "require_authorized_operator": {
+          "const": true
+        },
+        "require_approved_source_scope": {
+          "const": true
+        },
+        "require_approved_destination_scope": {
+          "const": true
+        },
+        "bind_approval_to_operation": {
+          "const": true
+        },
+        "bind_approval_to_policy_version": {
+          "const": true
+        },
+        "reject_expired_approval": {
+          "const": true
+        },
+        "reject_reused_approval": {
+          "const": true
+        },
+        "require_separate_restore_authorization": {
+          "const": true
+        },
+        "require_separate_deletion_authorization": {
+          "const": true
+        },
+        "approval_expiry_minutes": {
+          "$ref": "#/$defs/positiveInteger"
+        },
+        "minimum_approvers": {
+          "$ref": "#/$defs/positiveInteger"
+        }
+      }
+    },
+    "processingRules": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "stream_file_reads",
+        "limit_memory_usage",
+        "limit_cpu_usage",
+        "reject_file_identity_changes",
+        "reject_file_size_changes",
+        "reject_file_timestamp_changes",
+        "prevent_concurrent_conflicting_operations",
+        "sanitize_archive_paths",
+        "reject_archive_traversal",
+        "reject_archive_symlinks",
+        "reject_archive_special_files",
+        "reject_archive_duplicate_entries"
+      ],
+      "properties": {
+        "stream_file_reads": {
+          "const": true
+        },
+        "limit_memory_usage": {
+          "const": true
+        },
+        "limit_cpu_usage": {
+          "const": true
+        },
+        "reject_file_identity_changes": {
+          "const": true
+        },
+        "reject_file_size_changes": {
+          "const": true
+        },
+        "reject_file_timestamp_changes": {
+          "const": true
+        },
+        "prevent_concurrent_conflicting_operations": {
+          "const": true
+        },
+        "sanitize_archive_paths": {
+          "const": true
+        },
+        "reject_archive_traversal": {
+          "const": true
+        },
+        "reject_archive_symlinks": {
+          "const": true
+        },
+        "reject_archive_special_files": {
+          "const": true
+        },
+        "reject_archive_duplicate_entries": {
+          "const": true
+        },
+        "maximum_archive_entries": {
+          "$ref": "#/$defs/positiveInteger"
+        },
+        "maximum_archive_nesting": {
+          "$ref": "#/$defs/positiveInteger"
+        },
+        "maximum_compression_ratio": {
+          "type": "number",
+          "minimum": 1
+        }
+      }
+    },
+    "manifestRules": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "required",
+        "schema",
+        "require_unique_manifest_id",
+        "require_backup_id",
+        "require_inventory_reference",
+        "require_source_reference",
+        "require_creation_timestamp",
+        "require_checksum",
+        "require_atomic_write",
+        "prevent_manifest_overwrite",
+        "canonicalization_required"
+      ],
+      "properties": {
+        "required": {
+          "const": true
+        },
+        "schema": {
+          "const": "./file-manifest.schema.json"
+        },
+        "require_unique_manifest_id": {
+          "const": true
+        },
+        "require_backup_id": {
+          "const": true
+        },
+        "require_inventory_reference": {
+          "const": true
+        },
+        "require_source_reference": {
+          "const": true
+        },
+        "require_creation_timestamp": {
+          "const": true
+        },
+        "require_checksum": {
+          "const": true
+        },
+        "require_atomic_write": {
+          "const": true
+        },
+        "prevent_manifest_overwrite": {
+          "const": true
+        },
+        "canonicalization_required": {
+          "const": true
+        }
+      }
+    },
+    "verificationRules": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "required",
+        "verify_source_before_backup",
+        "verify_backup_after_write",
+        "verify_all_checksums",
+        "verify_inventory",
+        "verify_manifest",
+        "verify_archive_structure",
+        "verify_encryption",
+        "verify_permissions",
+        "verify_audit_integrity",
+        "require_complete_verification",
+        "fail_on_any_verification_error",
+        "minimum_verification_percentage"
+      ],
+      "properties": {
+        "required": {
+          "const": true
+        },
+        "verify_source_before_backup": {
+          "const": true
+        },
+        "verify_backup_after_write": {
+          "const": true
+        },
+        "verify_all_checksums": {
+          "const": true
+        },
+        "verify_inventory": {
+          "const": true
+        },
+        "verify_manifest": {
+          "const": true
+        },
+        "verify_archive_structure": {
+          "const": true
+        },
+        "verify_encryption": {
+          "const": true
+        },
+        "verify_permissions": {
+          "const": true
+        },
+        "verify_audit_integrity": {
+          "const": true
+        },
+        "require_complete_verification": {
+          "const": true
+        },
+        "fail_on_any_verification_error": {
+          "const": true
+        },
+        "minimum_verification_percentage": {
+          "const": 100
+        },
+        "allow_unverified_success": {
+          "const": false
+        }
+      }
+    },
+    "transactionRules": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "use_staging_directory",
+        "staging_isolation_required",
+        "atomic_promotion_required",
+        "verify_before_commit",
+        "rollback_on_failure",
+        "cleanup_uncommitted_staging",
+        "prevent_partial_commit",
+        "prevent_overwrite",
+        "commit_requires_authorization"
+      ],
+      "properties": {
+        "enabled": {
+          "const": true
+        },
+        "use_staging_directory": {
+          "const": true
+        },
+        "staging_isolation_required": {
+          "const": true
+        },
+        "atomic_promotion_required": {
+          "const": true
+        },
+        "verify_before_commit": {
+          "const": true
+        },
+        "rollback_on_failure": {
+          "const": true
+        },
+        "cleanup_uncommitted_staging": {
+          "const": true
+        },
+        "prevent_partial_commit": {
+          "const": true
+        },
+        "prevent_overwrite": {
+          "const": true
+        },
+        "commit_requires_authorization": {
+          "const": true
+        },
+        "preserve_failed_staging_for_forensic_review": {
+          "const": false
+        },
+        "maximum_transaction_duration_seconds": {
+          "$ref": "#/$defs/positiveInteger"
+        }
+      }
+    },
+    "failureHandling": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "fail_closed",
+        "stop_on_integrity_failure",
+        "stop_on_authorization_failure",
+        "stop_on_encryption_failure",
+        "stop_on_path_violation",
+        "stop_on_secret_detection_failure",
+        "rollback_on_transaction_failure",
+        "record_failure_reason",
+        "redact_sensitive_error_details",
+        "never_report_failed_operation_as_success"
+      ],
+      "properties": {
+        "fail_closed": {
+          "const": true
+        },
+        "stop_on_integrity_failure": {
+          "const": true
+        },
+        "stop_on_authorization_failure": {
+          "const": true
+        },
+        "stop_on_encryption_failure": {
+          "const": true
+        },
+        "stop_on_path_violation": {
+          "const": true
+        },
+        "stop_on_secret_detection_failure": {
+          "const": true
+        },
+        "rollback_on_transaction_failure": {
+          "const": true
+        },
+        "record_failure_reason": {
+          "const": true
+        },
+        "redact_sensitive_error_details": {
+          "const": true
+        },
+        "never_report_failed_operation_as_success": {
+          "const": true
+        },
+        "maximum_retry_attempts": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10
+        }
+      }
+    },
+    "auditRules": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "record_authorization",
+        "record_source_selection",
+        "record_destination_selection",
+        "record_backup_start",
+        "record_backup_completion",
+        "record_verification",
+        "record_failure",
+        "record_rollback",
+        "tamper_evident",
+        "protect_audit_records",
+        "exclude_secret_values"
+      ],
+      "properties": {
+        "enabled": {
+          "const": true
+        },
+        "record_authorization": {
+          "const": true
+        },
+        "record_source_selection": {
+          "const": true
+        },
+        "record_destination_selection": {
+          "const": true
+        },
+        "record_backup_start": {
+          "const": true
+        },
+        "record_backup_completion": {
+          "const": true
+        },
+        "record_verification": {
+          "const": true
+        },
+        "record_failure": {
+          "const": true
+        },
+        "record_rollback": {
+          "const": true
+        },
+        "tamper_evident": {
+          "const": true
+        },
+        "protect_audit_records": {
+          "const": true
+        },
+        "exclude_secret_values": {
+          "const": true
+        },
+        "audit_checksum_algorithm": {
+          "const": "SHA-256"
+        }
+      }
+    },
+    "retention": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "automatic_deletion",
+        "require_deletion_authorization",
+        "require_retention_review",
+        "preserve_legal_hold",
+        "prevent_deletion_of_unverified_records"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "automatic_deletion": {
+          "const": false
+        },
+        "require_deletion_authorization": {
+          "const": true
+        },
+        "require_retention_review": {
+          "const": true
+        },
+        "preserve_legal_hold": {
+          "const": true
+        },
+        "prevent_deletion_of_unverified_records": {
+          "const": true
+        },
+        "default_retention_days": {
+          "$ref": "#/$defs/positiveInteger"
+        },
+        "maximum_retention_days": {
+          "$ref": "#/$defs/positiveInteger"
+        }
+      }
+    },
+    "recoveryRules": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "restore_enabled",
+        "require_separate_authorization",
+        "verify_before_restore",
+        "verify_after_restore",
+        "prevent_source_overwrite",
+        "require_destination_allowlist",
+        "require_restore_audit",
+        "fail_on_partial_restore"
+      ],
+      "properties": {
+        "restore_enabled": {
+          "const": false
+        },
+        "require_separate_authorization": {
+          "const": true
+        },
+        "verify_before_restore": {
+          "const": true
+        },
+        "verify_after_restore": {
+          "const": true
+        },
+        "prevent_source_overwrite": {
+          "const": true
+        },
+        "require_destination_allowlist": {
+          "const": true
+        },
+        "require_restore_audit": {
+          "const": true
+        },
+        "fail_on_partial_restore": {
+          "const": true
+        },
+        "require_restore_dry_run": {
+          "const": true
+        }
+      }
+    },
+    "limits": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "maximum_files",
+        "maximum_total_bytes",
+        "maximum_file_bytes",
+        "maximum_path_length",
+        "maximum_directory_depth",
+        "maximum_parallel_workers",
+        "maximum_memory_bytes",
+        "maximum_processing_seconds",
+        "maximum_manifest_entries",
+        "maximum_audit_events"
+      ],
+      "properties": {
+        "maximum_files": {
+          "$ref": "#/$defs/positiveInteger"
+        },
+        "maximum_total_bytes": {
+          "$ref": "#/$defs/positiveInteger"
+        },
+        "maximum_file_bytes": {
+          "$ref": "#/$defs/positiveInteger"
+        },
+        "maximum_path_length": {
+          "$ref": "#/$defs/positiveInteger"
+        },
+        "maximum_directory_depth": {
+          "$ref": "#/$defs/positiveInteger"
+        },
+        "maximum_parallel_workers": {
+          "$ref": "#/$defs/positiveInteger"
+        },
+        "maximum_memory_bytes": {
+          "$ref": "#/$defs/positiveInteger"
+        },
+        "maximum_processing_seconds": {
+          "$ref": "#/$defs/positiveInteger"
+        },
+        "maximum_manifest_entries": {
+          "$ref": "#/$defs/positiveInteger"
+        },
+        "maximum_audit_events": {
+          "$ref": "#/$defs/positiveInteger"
+        }
+      }
+    },
+    "security": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "strict_path_validation",
+        "prevent_path_traversal",
+        "prevent_symlink_escape",
+        "prevent_race_conditions",
+        "prevent_archive_bombs",
+        "prevent_resource_exhaustion",
+        "prevent_unauthorized_access",
+        "prevent_secret_disclosure",
+        "prevent_policy_tampering",
+        "prevent_manifest_tampering",
+        "prevent_inventory_tampering",
+        "require_secure_random_identifiers",
+        "require_secure_temporary_files"
+      ],
+      "properties": {
+        "strict_path_validation": {
+          "const": true
+        },
+        "prevent_path_traversal": {
+          "const": true
+        },
+        "prevent_symlink_escape": {
+          "const": true
+        },
+        "prevent_race_conditions": {
+          "const": true
+        },
+        "prevent_archive_bombs": {
+          "const": true
+        },
+        "prevent_resource_exhaustion": {
+          "const": true
+        },
+        "prevent_unauthorized_access": {
+          "const": true
+        },
+        "prevent_secret_disclosure": {
+          "const": true
+        },
+        "prevent_policy_tampering": {
+          "const": true
+        },
+        "prevent_manifest_tampering": {
+          "const": true
+        },
+        "prevent_inventory_tampering": {
+          "const": true
+        },
+        "require_secure_random_identifiers": {
+          "const": true
+        },
+        "require_secure_temporary_files": {
+          "const": true
+        },
+        "minimum_tls_version": {
+          "enum": [
+            "TLSv1.2",
+            "TLSv1.3"
+          ]
+        }
+      }
+    },
+    "observability": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "structured_logging",
+        "record_operation_duration",
+        "record_file_counts",
+        "record_byte_counts",
+        "record_verification_results",
+        "redact_sensitive_values",
+        "never_log_secret_material",
+        "never_log_key_material"
+      ],
+      "properties": {
+        "enabled": {
+          "const": true
+        },
+        "structured_logging": {
+          "const": true
+        },
+        "record_operation_duration": {
+          "const": true
+        },
+        "record_file_counts": {
+          "const": true
+        },
+        "record_byte_counts": {
+          "const": true
+        },
+        "record_verification_results": {
+          "const": true
+        },
+        "redact_sensitive_values": {
+          "const": true
+        },
+        "never_log_secret_material": {
+          "const": true
+        },
+        "never_log_key_material": {
+          "const": true
+        },
+        "metrics_enabled": {
+          "type": "boolean"
+        }
+      }
+    },
+    "errorCodes": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^MO_BACKUP_[A-Z0-9_]+$"
+      }
+    },
+    "resultStatus": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "success",
+        "partial",
+        "failed",
+        "rejected",
+        "unverified"
+      ],
+      "properties": {
+        "success": {
+          "const": "completed"
+        },
+        "partial": {
+          "const": "partial"
+        },
+        "failed": {
+          "const": "failed"
+        },
+        "rejected": {
+          "const": "rejected"
+        },
+        "unverified": {
+          "const": "unverified"
+        }
+      }
+    },
+    "activationRequirements": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "require_implementation_complete",
+        "require_schema_validation",
+        "require_unit_tests",
+        "require_integration_tests",
+        "require_security_tests",
+        "require_failure_injection_tests",
+        "require_restore_tests",
+        "require_approved_source_roots",
+        "require_approved_destination_roots",
+        "require_encryption_backend",
+        "require_audit_backend",
+        "require_operator_approval",
+        "require_policy_review",
+        "activation_approved"
+      ],
+      "properties": {
+        "require_implementation_complete": {
+          "const": true
+        },
+        "require_schema_validation": {
+          "const": true
+        },
+        "require_unit_tests": {
+          "const": true
+        },
+        "require_integration_tests": {
+          "const": true
+        },
+        "require_security_tests": {
+          "const": true
+        },
+        "require_failure_injection_tests": {
+          "const": true
+        },
+        "require_restore_tests": {
+          "const": true
+        },
+        "require_approved_source_roots": {
+          "const": true
+        },
+        "require_approved_destination_roots": {
+          "const": true
+        },
+        "require_encryption_backend": {
+          "const": true
+        },
+        "require_audit_backend": {
+          "const": true
+        },
+        "require_operator_approval": {
+          "const": true
+        },
+        "require_policy_review": {
+          "const": true
+        },
+        "activation_approved": {
+          "const": false
+        },
+        "activation_approved_by": {
+          "type": "null"
+        },
+        "activation_approved_at": {
+          "type": "null"
+        }
+      }
+    },
+    "metadata": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "owner",
+        "maintainer",
+        "classification",
+        "environment",
+        "status",
+        "created_at",
+        "updated_at",
+        "tags",
+        "notes"
+      ],
+      "properties": {
+        "owner": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "maintainer": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "classification": {
+          "enum": [
+            "internal",
+            "confidential",
+            "restricted"
+          ]
+        },
+        "environment": {
+          "enum": [
+            "local",
+            "development",
+            "staging",
+            "production"
+          ]
+        },
+        "status": {
+          "enum": [
+            "draft",
+            "pending_review",
+            "approved",
+            "deprecated",
+            "archived"
+          ]
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updated_at": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        },
+        "tags": {
+          "type": "array",
+          "uniqueItems": true,
+          "maxItems": 100,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          }
+        },
+        "notes": {
+          "type": "array",
+          "maxItems": 1000,
+          "items": {
+            "type": "string",
+            "maxLength": 4000
+          }
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "enabled": {
+            "const": true
+          }
+        },
+        "required": [
+          "enabled"
+        ]
+      },
+      "then": {
+        "properties": {
+          "activation_requirements": {
+            "properties": {
+              "activation_approved": {
+                "const": true
+              }
+            }
+          },
+          "source_selection": {
+            "properties": {
+              "allowed_roots": {
+                "minItems": 1
+              }
+            }
+          },
+          "destination_rules": {
+            "properties": {
+              "allowed_roots": {
+                "minItems": 1
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "encryption_rules": {
+            "properties": {
+              "enabled": {
+                "const": true
+              }
+            },
+            "required": [
+              "enabled"
+            ]
+          }
+        },
+        "required": [
+          "encryption_rules"
+        ]
+      },
+      "then": {
+        "properties": {
+          "encryption_rules": {
+            "properties": {
+              "approved_algorithms": {
+                "minItems": 1
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "retention": {
+            "properties": {
+              "enabled": {
+                "const": true
+              }
+            },
+            "required": [
+              "enabled"
+            ]
+          }
+        },
+        "required": [
+          "retention"
+        ]
+      },
+      "then": {
+        "properties": {
+          "retention": {
+            "properties": {
+              "default_retention_days": {
+                "$ref": "#/$defs/positiveInteger"
+              },
+              "maximum_retention_days": {
+                "$ref": "#/$defs/positiveInteger"
+              }
+            },
+            "required": [
+              "default_retention_days",
+              "maximum_retention_days"
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

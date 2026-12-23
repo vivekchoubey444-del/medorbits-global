@@ -1,0 +1,401 @@
+{
+  "$schema": "../../../../../schemas/engineering-ug-cutoffs.schema.json",
+  "version": "2.0.0",
+  "metadata": {
+    "dataset_id": "ENGINEERING-UG-CUTOFFS-2026-27",
+    "project": "MedOrbits Global",
+    "category": "engineering",
+    "level": "undergraduate",
+    "academic_year": "2026-27",
+    "status": "current_cycle",
+    "verification_status": "pending",
+    "last_updated": null,
+    "timezone": "Asia/Kolkata",
+    "language": "en",
+    "description": "Official-source-driven undergraduate engineering examination qualifying thresholds, institution admission cutoffs, branch-wise opening and closing ranks, category-wise cutoffs and counselling round records."
+  },
+  "supported_courses": [
+    "BE",
+    "BTECH",
+    "INTEGRATED_BTECH",
+    "DUAL_DEGREE",
+    "BTECH_MTECH",
+    "OTHER"
+  ],
+  "entrance_examinations": [
+    "JEE_MAIN",
+    "JEE_ADVANCED",
+    "BITSAT",
+    "VITEEE",
+    "SRMJEEE",
+    "MET",
+    "COMEDK_UGET",
+    "MHT_CET",
+    "KCET",
+    "WBJEE",
+    "AP_EAPCET",
+    "TS_EAPCET",
+    "KEAM",
+    "OJEE",
+    "ASSAM_CEE",
+    "UNIVERSITY_ENTRANCE_EXAM",
+    "INSTITUTIONAL_EXAM",
+    "MERIT_BASED",
+    "OTHER"
+  ],
+  "cutoff_types": [
+    "QUALIFYING_MARKS",
+    "QUALIFYING_PERCENTILE",
+    "JEE_MAIN_PERCENTILE",
+    "JEE_ADVANCED_QUALIFYING_MARKS",
+    "ENTRANCE_SCORE",
+    "RAW_MARKS",
+    "NORMALIZED_SCORE",
+    "PERCENTAGE",
+    "PERCENTILE",
+    "RANK",
+    "OPENING_RANK",
+    "CLOSING_RANK",
+    "OPENING_MARKS",
+    "CLOSING_MARKS",
+    "INSTITUTION_ADMISSION_CUTOFF",
+    "BRANCH_ADMISSION_CUTOFF",
+    "CATEGORY_CUTOFF",
+    "QUOTA_CUTOFF",
+    "ROUND_WISE_CUTOFF",
+    "OTHER"
+  ],
+  "candidate_categories": [
+    "GENERAL",
+    "EWS",
+    "OBC_NCL",
+    "SC",
+    "ST",
+    "PWD",
+    "GENERAL_EWS",
+    "STATE_CATEGORY",
+    "HOME_STATE",
+    "OTHER_STATE",
+    "FEMALE",
+    "NRI",
+    "FOREIGN_NATIONAL",
+    "OTHER"
+  ],
+  "quota_types": [
+    "ALL_INDIA",
+    "HOME_STATE",
+    "OTHER_STATE",
+    "STATE_QUOTA",
+    "OPEN",
+    "GENERAL",
+    "EWS",
+    "OBC_NCL",
+    "SC",
+    "ST",
+    "PWD",
+    "FEMALE_ONLY",
+    "NRI",
+    "FOREIGN_NATIONAL",
+    "MANAGEMENT",
+    "INSTITUTIONAL",
+    "OTHER"
+  ],
+  "supported_branches": [
+    "COMPUTER_SCIENCE_AND_ENGINEERING",
+    "INFORMATION_TECHNOLOGY",
+    "ARTIFICIAL_INTELLIGENCE",
+    "MACHINE_LEARNING",
+    "DATA_SCIENCE",
+    "CYBER_SECURITY",
+    "ELECTRONICS_AND_COMMUNICATION",
+    "ELECTRICAL_ENGINEERING",
+    "MECHANICAL_ENGINEERING",
+    "CIVIL_ENGINEERING",
+    "CHEMICAL_ENGINEERING",
+    "BIOTECHNOLOGY",
+    "AEROSPACE_ENGINEERING",
+    "AUTOMOBILE_ENGINEERING",
+    "INSTRUMENTATION_ENGINEERING",
+    "METALLURGICAL_ENGINEERING",
+    "PRODUCTION_ENGINEERING",
+    "INDUSTRIAL_ENGINEERING",
+    "MINING_ENGINEERING",
+    "PETROLEUM_ENGINEERING",
+    "ENVIRONMENTAL_ENGINEERING",
+    "ARCHITECTURE",
+    "OTHER"
+  ],
+  "examination_cutoffs": {
+    "JEE_MAIN": {
+      "authority": "NTA",
+      "description": "JEE Main qualifying thresholds, NTA score and examination rank information.",
+      "cutoff_units": [
+        "PERCENTILE",
+        "MARKS",
+        "RANK"
+      ],
+      "category_wise_cutoffs": [],
+      "paper_wise_cutoffs": [],
+      "source_urls": [
+        "https://jeemain.nta.nic.in"
+      ],
+      "verification_status": "pending",
+      "notes": [
+        "JEE Main qualifying percentile is not the same as an institution's admission closing rank.",
+        "Paper 1 and Paper 2 cutoff information must be stored separately.",
+        "NTA percentile, raw marks and rank must not be mixed."
+      ]
+    },
+    "JEE_ADVANCED": {
+      "authority": "JAB",
+      "description": "JEE Advanced subject-wise and aggregate qualifying marks and rank information.",
+      "cutoff_units": [
+        "MARKS",
+        "RANK"
+      ],
+      "subject_wise_cutoffs": [],
+      "category_wise_cutoffs": [],
+      "source_urls": [
+        "https://jeeadv.ac.in"
+      ],
+      "verification_status": "pending",
+      "notes": [
+        "JEE Advanced qualifying marks and IIT admission closing ranks are separate datasets.",
+        "Subject-wise minimum marks and aggregate qualifying marks must be recorded independently."
+      ]
+    },
+    "STATE_ENTRANCE_EXAMINATIONS": {
+      "authority": "STATE_AUTHORITIES",
+      "description": "State-level engineering entrance examination qualifying thresholds and rank information.",
+      "cutoff_units": [
+        "MARKS",
+        "PERCENTAGE",
+        "PERCENTILE",
+        "RANK"
+      ],
+      "examinations": [
+        "MHT_CET",
+        "KCET",
+        "WBJEE",
+        "AP_EAPCET",
+        "TS_EAPCET",
+        "KEAM",
+        "OJEE",
+        "ASSAM_CEE"
+      ],
+      "cutoff_records": [],
+      "source_urls": [],
+      "verification_status": "pending"
+    },
+    "PRIVATE_AND_UNIVERSITY_EXAMINATIONS": {
+      "authority": "INSTITUTIONS",
+      "description": "Private university and institution-specific entrance examination cutoffs.",
+      "cutoff_units": [
+        "MARKS",
+        "SCORE",
+        "PERCENTILE",
+        "RANK"
+      ],
+      "examinations": [
+        "BITSAT",
+        "VITEEE",
+        "SRMJEEE",
+        "MET",
+        "COMEDK_UGET",
+        "UNIVERSITY_ENTRANCE_EXAM",
+        "INSTITUTIONAL_EXAM"
+      ],
+      "cutoff_records": [],
+      "source_urls": [],
+      "verification_status": "pending"
+    }
+  },
+  "cutoff_records": [],
+  "institution_wise_cutoffs": [],
+  "branch_wise_cutoffs": [],
+  "category_wise_cutoffs": [],
+  "quota_wise_cutoffs": [],
+  "round_wise_cutoffs": [],
+  "cutoff_record_schema": {
+    "required_fields": [
+      "cutoff_id",
+      "academic_year",
+      "institution_id",
+      "course",
+      "branch",
+      "entrance_examination",
+      "cutoff_type",
+      "cutoff_value",
+      "cutoff_unit",
+      "source",
+      "verification_status"
+    ],
+    "fields": {
+      "cutoff_id": null,
+      "academic_year": "2026-27",
+      "institution_id": null,
+      "institution_name": null,
+      "institution_type": null,
+      "state": null,
+      "city": null,
+      "course": null,
+      "branch": null,
+      "department": null,
+      "entrance_examination": null,
+      "examination_paper": null,
+      "examination_year": 2026,
+      "cutoff_type": null,
+      "cutoff_value": null,
+      "cutoff_unit": null,
+      "candidate_category": null,
+      "quota": null,
+      "gender_category": null,
+      "counselling_authority": null,
+      "counselling_round": null,
+      "opening_rank": null,
+      "closing_rank": null,
+      "opening_marks": null,
+      "closing_marks": null,
+      "qualifying_marks": null,
+      "normalized_score": null,
+      "percentile": null,
+      "maximum_score": null,
+      "seat_type": null,
+      "allotted_seats": null,
+      "publication_date": null,
+      "source": {
+        "authority": null,
+        "title": null,
+        "url": null,
+        "publication_date": null,
+        "page_number": null,
+        "document_checksum": null
+      },
+      "verification_status": "pending",
+      "notes": []
+    }
+  },
+  "cutoff_interpretation": {
+    "qualifying_cutoff": {
+      "description": "Minimum examination performance required to qualify for an entrance examination or admission process.",
+      "is_admission_guarantee": false
+    },
+    "admission_cutoff": {
+      "description": "Institution, course, branch, category, quota and counselling round-specific admission threshold.",
+      "is_admission_guarantee": false
+    },
+    "opening_rank": {
+      "description": "Best rank recorded for a defined institution, programme, category, quota and counselling round."
+    },
+    "closing_rank": {
+      "description": "Last rank recorded for a defined institution, programme, category, quota and counselling round."
+    },
+    "percentile": {
+      "description": "A relative examination performance measure; it must not be treated as percentage or raw marks."
+    },
+    "normalized_score": {
+      "description": "A score adjusted under the examination authority's prescribed normalization methodology."
+    }
+  },
+  "comparison_rules": {
+    "comparison_dimensions": [
+      "academic_year",
+      "entrance_examination",
+      "examination_paper",
+      "institution",
+      "course",
+      "branch",
+      "candidate_category",
+      "quota",
+      "gender_category",
+      "counselling_authority",
+      "counselling_round",
+      "cutoff_type",
+      "cutoff_unit"
+    ],
+    "allow_cross_year_comparison": false,
+    "allow_cross_exam_comparison": false,
+    "allow_cross_branch_comparison": false,
+    "allow_cross_category_comparison": false,
+    "allow_cross_quota_comparison": false,
+    "allow_cross_round_comparison": false,
+    "allow_mixed_cutoff_units": false,
+    "allow_qualifying_vs_admission_comparison": false,
+    "require_source_attribution": true
+  },
+  "official_sources": [
+    {
+      "source_id": "SRC-NTA-JEE",
+      "authority": "NTA",
+      "title": "JEE Main Official Portal",
+      "url": "https://jeemain.nta.nic.in",
+      "source_type": "examination_qualifying_cutoff"
+    },
+    {
+      "source_id": "SRC-JAB",
+      "authority": "JAB",
+      "title": "JEE Advanced Official Portal",
+      "url": "https://jeeadv.ac.in",
+      "source_type": "examination_qualifying_cutoff"
+    },
+    {
+      "source_id": "SRC-JOSAA",
+      "authority": "JOSAA",
+      "title": "JoSAA Counselling Portal",
+      "url": "https://josaa.nic.in",
+      "source_type": "institution_admission_cutoff"
+    },
+    {
+      "source_id": "SRC-CSAB",
+      "authority": "CSAB",
+      "title": "CSAB Counselling Portal",
+      "url": "https://csab.nic.in",
+      "source_type": "special_round_admission_cutoff"
+    },
+    {
+      "source_id": "SRC-COMEDK",
+      "authority": "COMEDK",
+      "title": "COMEDK Official Portal",
+      "url": "https://www.comedk.org",
+      "source_type": "state_and_institution_admission_cutoff"
+    },
+    {
+      "source_id": "SRC-AICTE",
+      "authority": "AICTE",
+      "title": "All India Council for Technical Education",
+      "url": "https://www.aicte-india.org",
+      "source_type": "regulatory_information"
+    }
+  ],
+  "data_quality": {
+    "historical_data": false,
+    "verification_status": "pending",
+    "last_verified_at": null,
+    "official_source_required": true,
+    "source_document_required": true,
+    "cutoff_unit_validation_required": true,
+    "examination_paper_validation_required": true,
+    "institution_and_branch_verification_required": true,
+    "category_and_quota_verification_required": true,
+    "round_wise_verification_required": true,
+    "unverified_records_publishable": false,
+    "review_notes": [
+      "No unverified numerical cutoff values are included.",
+      "JEE Main qualifying percentile must not be represented as an admission closing rank.",
+      "JEE Advanced qualifying thresholds must be separated from IIT programme closing ranks.",
+      "JoSAA and CSAB cutoff records must remain separate.",
+      "State counselling cutoff records must identify the applicable state and admission authority.",
+      "Private university cutoffs must be sourced from official institutional notices.",
+      "Record rank type, category, quota, gender pool and counselling round where applicable.",
+      "Do not mix raw marks, normalized scores, percentiles and ranks.",
+      "Do not infer 2026-27 cutoff values from previous admission cycles."
+    ]
+  },
+  "sources": [],
+  "integrity": {
+    "checksum_algorithm": "SHA-256",
+    "checksum": null,
+    "revision": 1,
+    "previous_revision": null
+  }
+}

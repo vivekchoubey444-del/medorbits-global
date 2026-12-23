@@ -1,0 +1,127 @@
+{
+  "$schema": "https://json.schemastore.org/package.json",
+  "name": "@medorbits/law-pg-fees",
+  "version": "3.2.2",
+  "private": true,
+  "license": "UNLICENSED",
+  "type": "module",
+  "description": "MedOrbits Global postgraduate law financial data management, counselling payments, fee cutoffs, scholarship eligibility, financial deadlines, official notifications and institutional fee structures.",
+  "packageManager": "npm@10.9.0",
+  "engines": {
+    "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
+    "npm": ">=10.9.0"
+  },
+  "scripts": {
+    "validate": "npm run validate:json && npm run validate:schemas && npm run validate:fees",
+    "validate:json": "node ../../../../tools/validate-json.js data/fees/law/pg",
+    "validate:schemas": "node ../../../../tools/validate-schemas.js data/fees/law/pg",
+    "validate:fees": "node ../../../../tools/validate-fees.js data/fees/law/pg",
+    "validate:2026-27": "node ../../../../tools/validate-fees.js data/fees/law/pg/2026-27",
+    "format": "prettier --write \"2026-27/**/*.json\" \"*.json\"",
+    "format:check": "prettier --check \"2026-27/**/*.json\" \"*.json\"",
+    "audit": "npm audit",
+    "audit:production": "npm audit --omit=dev",
+    "check": "npm run format:check && npm run validate"
+  },
+  "medorbits": {
+    "module": "law-pg-fees",
+    "moduleVersion": "3.2.2",
+    "moduleType": "fee-data",
+    "project": "MedOrbits Global",
+    "dataRoot": "data/fees/law/pg",
+    "schemaRoot": "data/schemas",
+    "academicYears": {
+      "2025-26": {
+        "status": "historical",
+        "directory": "2025-26"
+      },
+      "2026-27": {
+        "status": "current_cycle",
+        "directory": "2026-27"
+      }
+    },
+    "datasets": [
+      {
+        "name": "counselling",
+        "file": "counselling.json",
+        "schema": "law-pg-fee-counselling.schema.json",
+        "description": "Postgraduate law counselling registration fees, admission deposits, security deposits, seat acceptance payments and refund conditions."
+      },
+      {
+        "name": "cutoffs",
+        "file": "cutoffs.json",
+        "schema": "law-pg-fee-cutoffs.schema.json",
+        "description": "Financial thresholds, family income limits, scholarship cutoffs, fee concessions and reimbursement ceilings."
+      },
+      {
+        "name": "eligibility",
+        "file": "eligibility.json",
+        "schema": "law-pg-fee-eligibility.schema.json",
+        "description": "Financial eligibility criteria for postgraduate law scholarships, fee waivers, reimbursements and financial assistance."
+      },
+      {
+        "name": "important-dates",
+        "file": "important-dates.json",
+        "schema": "law-pg-fee-important-dates.schema.json",
+        "description": "Financial payment deadlines, scholarship application dates, reimbursement deadlines, withdrawals and refunds."
+      },
+      {
+        "name": "official-notifications",
+        "file": "official-notifications.json",
+        "schema": "law-pg-fee-official-notifications.schema.json",
+        "description": "Official postgraduate law financial notifications, admission payments, tuition fee schedules, scholarships and refund policies."
+      },
+      {
+        "name": "seat-matrix",
+        "file": "seat-matrix.json",
+        "schema": "law-pg-fee-seat-matrix.schema.json",
+        "description": "Financial information associated with postgraduate law seat categories, quotas and institutional fee structures."
+      }
+    ],
+    "supportedCourses": [
+      "LLM",
+      "LLM_SPECIALISATION",
+      "POSTGRADUATE_DIPLOMA_LAW",
+      "OTHER"
+    ],
+    "supportedExaminations": [
+      "CLAT_PG",
+      "AILET_PG",
+      "CUET_PG",
+      "UNIVERSITY_ENTRANCE_EXAM",
+      "INSTITUTIONAL_EXAM",
+      "MERIT_BASED",
+      "OTHER"
+    ],
+    "currency": "INR",
+    "timezone": "Asia/Kolkata",
+    "governance": {
+      "officialSourcesRequired": true,
+      "academicYearVerificationRequired": true,
+      "institutionVerificationRequired": true,
+      "manualReviewRequired": true,
+      "documentChecksumRequired": true,
+      "preserveOriginalNotifications": true,
+      "preserveRevisionHistory": true,
+      "allowInventedFeeAmounts": false,
+      "allowEstimatedFeePublication": false,
+      "allowUnverifiedPublication": false
+    },
+    "dataSeparation": {
+      "educationDataRoot": "data/education/law/pg",
+      "feeDataRoot": "data/fees/law/pg",
+      "academicEligibilityLocation": "data/education/law/pg",
+      "admissionCutoffsLocation": "data/education/law/pg",
+      "actualSeatCountsLocation": "data/education/law/pg",
+      "financialEligibilityLocation": "data/fees/law/pg",
+      "financialCutoffsLocation": "data/fees/law/pg",
+      "financialSeatStructuresLocation": "data/fees/law/pg"
+    }
+  },
+  "devDependencies": {
+    "ajv": "^8.17.1",
+    "ajv-formats": "^3.0.1",
+    "check-jsonschema": "^0.33.0",
+    "prettier": "^3.6.2"
+  }
+}

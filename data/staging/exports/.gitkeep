@@ -1,0 +1,4 @@
+# MedOrbits Global
+# Preserves the reports staging directory in version control.
+# Generated reports and temporary artifacts belong in this directory.
+# Do not commit confidential data, credentials, or personal information.

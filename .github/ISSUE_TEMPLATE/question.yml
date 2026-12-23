@@ -1,16 +1,53 @@
 # =============================================================================
-# MEDORBITS -- GENERAL QUESTION / READ / WRITE / CORRECTION MAKER
+# MEDORBITS GLOBAL
+# ADVANCED REPOSITORY READ / WRITE / CORRECTION REQUEST SYSTEM
 # =============================================================================
-# File: .github/ISSUE_TEMPLATE/question.yml
-# Version: 2.0.0
-# Project: MedOrbits
+# File        : .github/ISSUE_TEMPLATE/question.yml
+# Project     : MedOrbits Global
+# Platform    : GitHub Issue Forms
+# Version     : 3.0.0
+# Policy      : MO-REPOSITORY-REQUEST-001
+# Status      : Proposed Replacement -- Maintainer Verification Required
+#
+# PURPOSE
+#   Provide a structured entry point for repository assistance, technical
+#   analysis, source-code generation, documentation, configuration updates,
+#   defect correction and validation requests.
+#
+# OPERATIONS
+#   READ       - Inspect, analyze, explain and review existing resources.
+#   WRITE      - Create files, source code, configurations and documentation.
+#   CORRECT    - Identify defects and prepare corrected implementations.
+#   VALIDATE   - Define and perform applicable validation checks.
+#   CHANGE     - Define permitted scope and compatibility constraints.
+#
+# PROJECT TECHNOLOGY CONTEXT
+#   - Backend: Node.js / Express
+#   - Frontend workspace: React / Vite
+#   - Database: PostgreSQL
+#   - Module system: ECMAScript Modules
+#   - Repository automation: GitHub Actions
+#
+# SECURITY
+#   - Never submit credentials, secrets or access tokens.
+#   - Never submit private keys or database connection strings.
+#   - Sanitize logs, screenshots and configuration examples.
+#   - Never expose applicant, student or other personal records.
+#   - Do not request unauthorized production changes.
+#
+# AUTOMATION
+#   Requested automation is not a guarantee of execution.
+#   Actual operations depend on available workflows, permissions,
+#   configured integrations, required approvals and repository policy.
+#
 # =============================================================================
 
-name: "❓ Question / Read / Write / Correction Maker"
+name: "🛠️ Advanced Repository Question / Read / Write / Correction"
 
 description: >
-  Ask questions, request repository file analysis, propose new content,
-  or request corrections to code, configuration, documentation and data.
+  Request repository analysis, technical explanations, complete file
+  generation, implementation updates, configuration corrections,
+  documentation improvements, testing guidance and structured changes.
 
 title: "[QUESTION]: "
 
@@ -23,36 +60,64 @@ assignees: []
 body:
 
   # ---------------------------------------------------------------------------
-  # SECTION 01 -- INTRODUCTION
+  # SECTION 01 -- INTRODUCTION AND REQUEST BOUNDARIES
   # ---------------------------------------------------------------------------
 
   - type: markdown
     attributes:
       value: |
-        # MedOrbits -- Repository Assistance
+        # MEDORBITS GLOBAL
+        ## Advanced Repository Assistance
 
-        This form supports:
+        This request form supports structured repository operations.
 
-        **READ**
+        ### READ -- Repository Analysis
+
         - Examine existing repository files.
-        - Explain code and configurations.
+        - Explain source code and configurations.
         - Review architecture and dependencies.
-        - Identify problems and inconsistencies.
+        - Identify implementation problems and inconsistencies.
+        - Analyze errors, logs and technical behavior.
+        - Review compatibility and maintenance concerns.
 
-        **WRITE**
-        - Request new files or content.
-        - Request implementation examples.
-        - Propose configuration and documentation changes.
-        - Specify expected output and destination paths.
+        ### WRITE -- File and Content Generation
 
-        **CORRECT**
-        - Identify defective or outdated code.
+        - Request new files and complete source code.
+        - Generate documentation and technical specifications.
+        - Propose configuration and workflow changes.
+        - Define structured data and schema examples.
+        - Request tests and validation utilities.
+        - Specify exact output paths and formats.
+
+        ### CORRECT -- Defect and Configuration Correction
+
+        - Identify defective or outdated implementation.
         - Request complete file replacements.
-        - Propose fixes for workflows and configurations.
-        - Request corrections to admission datasets.
+        - Correct syntax, runtime and configuration problems.
+        - Improve workflows and repository automation.
+        - Correct data inconsistencies using authoritative sources.
+        - Improve tests and regression coverage.
 
-        Automated repository changes are proposed through pull
-        requests, subject to the configured workflow and permissions.
+        ### VALIDATE -- Quality and Compatibility
+
+        - Define required validation checks.
+        - Identify relevant test suites.
+        - Review compatibility and migration risks.
+        - Specify expected behavior and acceptance criteria.
+
+        ### Important operating boundaries
+
+        - Repository changes must be reviewed before merging.
+        - Automated changes require configured workflows and permissions.
+        - A requested pull request is not proof that one was created.
+        - A requested test run is not proof that tests were executed.
+        - Production changes require appropriate authorization.
+        - Existing interfaces and functionality should be preserved
+          unless the request explicitly authorizes changing them.
+
+        **Security warning:** Never submit passwords, API keys, access tokens,
+        private keys, confidential production records, applicant information
+        or unredacted sensitive logs.
 
   # ---------------------------------------------------------------------------
   # SECTION 02 -- REQUEST CLASSIFICATION
@@ -62,23 +127,34 @@ body:
     id: operation
     attributes:
       label: "01. Requested Operation"
-      description: "Select the primary operation."
+      description: "Select the primary operation or combined workflow."
       options:
         - READ - Analyze Existing Files
         - READ - Explain Implementation
         - READ - Review Repository Structure
+        - READ - Review Architecture
+        - READ - Review Dependencies
+        - READ - Investigate Error or Failure
         - WRITE - Create New File
         - WRITE - Update Existing File
         - WRITE - Generate Documentation
+        - WRITE - Generate Configuration
+        - WRITE - Generate Tests
+        - WRITE - Generate Structured Data
         - CORRECT - Fix Existing Code
         - CORRECT - Fix Configuration
         - CORRECT - Fix GitHub Workflow
         - CORRECT - Fix Admission Data
         - CORRECT - Fix Documentation
         - CORRECT - Replace Complete File
+        - VALIDATE - Verify Existing Implementation
         - READ + WRITE
         - READ + CORRECT
+        - READ + VALIDATE
         - READ + WRITE + CORRECT
+        - READ + CORRECT + VALIDATE
+        - WRITE + VALIDATE
+        - CORRECT + VALIDATE
         - General Question
     validations:
       required: true
@@ -114,6 +190,9 @@ body:
         - Deployment and Hosting
         - Performance Optimization
         - Accessibility
+        - Internationalization / Localization
+        - Career / Recruitment Services
+        - Monitoring / Observability
         - Documentation
         - Contribution Guidelines
         - Other
@@ -131,13 +210,16 @@ body:
         - Architecture Explanation
         - Implementation Guidance
         - Troubleshooting Guidance
+        - Root-Cause Analysis
         - Documentation Clarification
         - Code Review
         - File Generation
         - Automated Correction Request
         - Complete Replacement Request
         - Best Practice Recommendation
-        - Compatibility Question
+        - Compatibility Assessment
+        - Migration Guidance
+        - Test and Validation Guidance
         - General Enquiry
         - Other
     validations:
@@ -147,11 +229,15 @@ body:
     id: priority
     attributes:
       label: "04. Request Priority"
+      description: >
+        Select the urgency of this repository request.
+        This is not a security severity classification or an incident SLA.
       options:
-        - Critical
-        - High
-        - Normal
-        - Low
+        - Critical - Work Blocked / Immediate Maintainer Attention
+        - High - Important Functional or Delivery Blocker
+        - Normal - Standard Development Request
+        - Low - Improvement / Documentation / General Enquiry
+      default: 2
     validations:
       required: true
 
@@ -163,7 +249,8 @@ body:
     id: question_title
     attributes:
       label: "05. Question / Task Title"
-      placeholder: "Example: Correct API route configuration"
+      description: "Provide a concise, specific request title."
+      placeholder: "Example: Correct backend authentication route configuration"
     validations:
       required: true
 
@@ -171,13 +258,24 @@ body:
     id: question_description
     attributes:
       label: "06. Complete Request"
-      description: "Describe the question or requested change."
+      description: >
+        Explain the objective, current behavior, required behavior
+        and expected deliverables. Be specific enough to support review.
       placeholder: |
         Objective:
+
         Current behavior:
+
         Required behavior:
+
         Affected components:
+
+        Technical requirements:
+
         Expected output:
+
+        Verification requirements:
+      render: markdown
     validations:
       required: true
 
@@ -185,11 +283,20 @@ body:
     id: background_context
     attributes:
       label: "07. Background / Context"
+      description: "Provide relevant implementation and architectural context."
       placeholder: |
         Current implementation:
+
         Relevant architecture:
-        Dependencies:
+
+        Existing dependencies:
+
+        Related functionality:
+
+        Previous design decisions:
+
         Intended outcome:
+      render: markdown
     validations:
       required: false
 
@@ -197,11 +304,22 @@ body:
     id: attempted_solutions
     attributes:
       label: "08. Previous Attempts"
+      description: >
+        Describe previous troubleshooting or implementation attempts.
+        Include sanitized commands and results only.
       placeholder: |
         Attempted fixes:
+
         Commands executed:
+
         Documentation reviewed:
-        Results:
+
+        Relevant test results:
+
+        Observed outcome:
+
+        Remaining problem:
+      render: text
     validations:
       required: false
 
@@ -213,6 +331,7 @@ body:
     id: affected_module
     attributes:
       label: "09. Relevant MedOrbits Module"
+      description: "Select all relevant modules."
       multiple: true
       options:
         - Root Configuration
@@ -242,6 +361,7 @@ body:
         - GitHub Workflows
         - Docker / Deployment
         - Documentation
+        - Security Infrastructure
         - Other
     validations:
       required: true
@@ -250,8 +370,10 @@ body:
     id: related_file
     attributes:
       label: "10. Primary Repository File"
-      description: "Use a repository-relative file path."
-      placeholder: "Example: app/api/auth/route.js"
+      description: >
+        Use an exact repository-relative path where possible.
+        Do not provide local paths containing private user information.
+      placeholder: "Example: server.js"
     validations:
       required: false
 
@@ -261,9 +383,12 @@ body:
       label: "11. Additional Files / Directories"
       description: "Enter one repository-relative path per line."
       placeholder: |
-        server.js
         package.json
-        app/api/auth/route.js
+        server.js
+        apps/web/package.json
+        apps/web/src/
+        .github/workflows/
+      render: text
     validations:
       required: false
 
@@ -271,6 +396,7 @@ body:
     id: related_issue
     attributes:
       label: "12. Related Issue / Pull Request"
+      description: "Provide an existing GitHub issue or pull request reference."
       placeholder: "#123"
     validations:
       required: false
@@ -283,6 +409,7 @@ body:
     id: read_scope
     attributes:
       label: "13. Read Scope"
+      description: "Select the scope of repository inspection."
       options:
         - Selected File
         - Selected Directory
@@ -290,7 +417,10 @@ body:
         - Project Configuration
         - Repository Architecture
         - Dependency Information
+        - Workflow and Automation
+        - Database Schema
         - Documentation
+        - Repository-Wide Review
         - Not Applicable
     validations:
       required: true
@@ -299,11 +429,20 @@ body:
     id: read_instructions
     attributes:
       label: "14. Read / Analysis Instructions"
+      description: "Specify the inspection and analysis requirements."
       placeholder: |
         Files to inspect:
+
         Questions to answer:
+
         Required checks:
+
+        Dependencies to examine:
+
         Expected analysis:
+
+        Findings format:
+      render: markdown
     validations:
       required: false
 
@@ -324,6 +463,8 @@ body:
         - Generate Configuration
         - Generate Tests
         - Generate Data Records
+        - Generate Schema / Migration
+        - Generate Workflow
         - Not Applicable
     validations:
       required: true
@@ -332,6 +473,7 @@ body:
     id: output_file
     attributes:
       label: "16. Target Output File"
+      description: "Specify the exact repository-relative destination."
       placeholder: "Example: src/modules/example/index.js"
     validations:
       required: false
@@ -340,12 +482,24 @@ body:
     id: write_instructions
     attributes:
       label: "17. Write Instructions"
+      description: >
+        Describe the required implementation and existing interfaces
+        that must remain compatible.
       placeholder: |
         Required implementation:
+
         File format:
+
         Dependencies:
+
         Existing interfaces to preserve:
+
+        Required exports / APIs:
+
         Expected content:
+
+        Documentation requirements:
+      render: markdown
     validations:
       required: false
 
@@ -368,7 +522,11 @@ body:
         - Correct Workflow Errors
         - Correct Data Inconsistencies
         - Correct Documentation
+        - Correct Compatibility Problems
         - Add Missing Tests
+        - Improve Error Handling
+        - Improve Performance
+        - Improve Security
         - Not Applicable
     validations:
       required: true
@@ -377,12 +535,24 @@ body:
     id: correction_details
     attributes:
       label: "19. Correction Requirements"
+      description: >
+        Describe the defect, suspected cause and expected correction.
+        Distinguish confirmed observations from suspected causes.
       placeholder: |
         Existing problem:
+
+        Observed behavior:
+
         Root cause, if known:
+
         Required correction:
+
         Files affected:
+
         Expected behavior after correction:
+
+        Potential regression risks:
+      render: markdown
     validations:
       required: false
 
@@ -390,11 +560,19 @@ body:
     id: acceptance_criteria
     attributes:
       label: "20. Acceptance Criteria"
+      description: >
+        Define measurable conditions that establish whether
+        the requested change is complete.
       placeholder: |
         - Existing functionality remains operational.
         - Required behavior is implemented.
+        - Existing interfaces remain compatible.
         - Relevant tests pass.
         - Configuration remains valid.
+        - No unrelated files are modified.
+        - Documentation is updated where required.
+        - No secrets or confidential data are introduced.
+      render: markdown
     validations:
       required: false
 
@@ -414,6 +592,7 @@ body:
         - Preview Deployment
         - Local Environment
         - GitHub Actions
+        - Repository Configuration
         - Multiple Environments
         - Not Applicable
     validations:
@@ -431,7 +610,8 @@ body:
     id: runtime
     attributes:
       label: "23. Runtime / Framework"
-      placeholder: "Node.js 22 / Express / React"
+      description: "Include relevant runtime or framework versions."
+      placeholder: "Node.js 22 / Express 4 / React 19 / Vite"
     validations:
       required: false
 
@@ -439,7 +619,7 @@ body:
     id: database
     attributes:
       label: "24. Database"
-      placeholder: "PostgreSQL / MySQL / SQLite"
+      placeholder: "PostgreSQL / MySQL / SQLite / Not Applicable"
     validations:
       required: false
 
@@ -455,7 +635,8 @@ body:
     id: application_version
     attributes:
       label: "26. Application Version / Branch"
-      placeholder: "main / develop / v3.0.6"
+      description: "Include a version, branch or commit reference if known."
+      placeholder: "main / develop / v3.2.3"
     validations:
       required: false
 
@@ -467,8 +648,13 @@ body:
     id: code_example
     attributes:
       label: "27. Relevant Code / Configuration"
-      description: "Include sanitized examples."
+      description: >
+        Provide only the relevant sanitized source or configuration.
+        Remove credentials, tokens, private URLs and confidential data.
       render: text
+      placeholder: |
+        // Sanitized code or configuration example.
+        // Remove all credentials and confidential values.
     validations:
       required: false
 
@@ -476,7 +662,19 @@ body:
     id: error_details
     attributes:
       label: "28. Error Messages / Logs"
+      description: >
+        Provide relevant sanitized error messages only.
+        Remove secrets, personal data, connection strings, internal
+        addresses and confidential production information.
       render: text
+      placeholder: |
+        Error message:
+
+        Execution context:
+
+        Expected behavior:
+
+        Actual behavior:
     validations:
       required: false
 
@@ -484,10 +682,18 @@ body:
     id: documentation_references
     attributes:
       label: "29. Documentation / References"
+      description: "Provide relevant public documentation and issue references."
       placeholder: |
         Official documentation:
+
         Repository documentation:
+
         Related issues:
+
+        Relevant standards:
+
+        Public technical references:
+      render: markdown
     validations:
       required: false
 
@@ -499,6 +705,7 @@ body:
     id: expected_response
     attributes:
       label: "30. Expected Output"
+      description: "Select all deliverables required."
       multiple: true
       options:
         - Technical Explanation
@@ -513,7 +720,10 @@ body:
         - Debugging Guidance
         - Documentation
         - Test Cases
-        - Pull Request
+        - Validation Commands
+        - Migration Plan
+        - Compatibility Assessment
+        - Pull Request Proposal
         - Other
     validations:
       required: true
@@ -522,9 +732,18 @@ body:
     id: expected_outcome
     attributes:
       label: "31. Expected Outcome"
+      description: "Describe the completed result and how success is verified."
       placeholder: |
-        Describe the completed result.
-        Specify how success should be verified.
+        Expected final result:
+
+        Required deliverables:
+
+        Expected behavior:
+
+        Verification method:
+
+        Completion conditions:
+      render: markdown
     validations:
       required: false
 
@@ -536,13 +755,17 @@ body:
     id: automation_mode
     attributes:
       label: "32. Requested Automation"
-      description: "Actual execution depends on installed GitHub workflows."
+      description: >
+        This records the requested automation only.
+        Actual execution depends on installed workflows, permissions,
+        integrations and required approvals.
       options:
         - Analysis Only
         - Generate Correction Proposal
         - Generate Pull Request
         - Run Relevant Tests
         - Analyze and Generate Pull Request
+        - Validate Before Pull Request
         - No Automation
     validations:
       required: true
@@ -551,11 +774,15 @@ body:
     id: change_scope
     attributes:
       label: "33. Allowed Change Scope"
+      description: >
+        Specify the permitted scope. Broader changes require
+        appropriate review and authorization.
       options:
         - Primary File Only
         - Listed Files Only
         - Selected Directory
         - Related Tests and Documentation
+        - Related Configuration and Dependencies
         - Repository-Wide Analysis Only
     validations:
       required: true
@@ -564,29 +791,204 @@ body:
     id: validation_level
     attributes:
       label: "34. Requested Validation"
+      description: "Select the required validation scope."
       options:
         - Syntax Validation
         - Unit Tests
         - Integration Tests
+        - End-to-End Tests
         - Lint and Format
+        - Type Checking
         - Configuration Validation
+        - Security Analysis
+        - Dependency Audit
+        - Build Validation
         - All Relevant Available Tests
         - No Specific Validation Requested
     validations:
       required: true
 
   # ---------------------------------------------------------------------------
-  # SECTION 12 -- ADDITIONAL INFORMATION
+  # SECTION 12 -- ADDITIONAL TECHNICAL REQUIREMENTS
   # ---------------------------------------------------------------------------
 
   - type: textarea
     id: additional_context
     attributes:
       label: "35. Additional Context"
+      description: "Include relevant non-sensitive implementation information."
       placeholder: |
         Additional requirements:
+
         Related files:
+
         Implementation notes:
+
+        Constraints:
+
+        Expected deliverables:
+      render: markdown
+    validations:
+      required: false
+
+  - type: textarea
+    id: request_scope
+    attributes:
+      label: "37. Detailed Request Scope"
+      description: >
+        Define what is included and excluded from the requested work.
+        Identify any areas that must not be changed.
+      placeholder: |
+        Included:
+
+        Excluded:
+
+        Files or modules that must remain untouched:
+
+        Permitted modifications:
+
+        Scope boundaries:
+      render: markdown
+    validations:
+      required: false
+
+  - type: textarea
+    id: compatibility_constraints
+    attributes:
+      label: "38. Compatibility Requirements"
+      description: >
+        Specify compatibility requirements for existing consumers,
+        APIs, database schemas, runtimes and deployment environments.
+      placeholder: |
+        Runtime requirements:
+
+        Existing API compatibility:
+
+        Database compatibility:
+
+        Browser compatibility:
+
+        Backward compatibility:
+
+        Required migration or deprecation handling:
+      render: markdown
+    validations:
+      required: false
+
+  - type: textarea
+    id: dependency_requirements
+    attributes:
+      label: "39. Dependency Requirements"
+      description: >
+        Identify required, prohibited or existing dependencies.
+        Do not provide private registry credentials.
+      placeholder: |
+        Existing dependencies to preserve:
+
+        New dependencies requested:
+
+        Dependencies to avoid:
+
+        Required version constraints:
+
+        Lockfile requirements:
+
+        Licensing or maintenance considerations:
+      render: markdown
+    validations:
+      required: false
+
+  - type: dropdown
+    id: risk_assessment
+    attributes:
+      label: "40. Expected Change Risk"
+      description: >
+        Select the anticipated implementation impact.
+        Maintainers may independently reassess the actual risk.
+      options:
+        - Low - Documentation or Isolated Change
+        - Moderate - Existing Component Modification
+        - High - Cross-Module or Interface Change
+        - Critical - Authentication, Payments, Data or Infrastructure
+        - Unknown - Assessment Required
+    validations:
+      required: true
+
+  - type: dropdown
+    id: data_impact
+    attributes:
+      label: "41. Data / Database Impact"
+      description: "Identify whether the request affects stored or processed data."
+      options:
+        - No Data Impact
+        - Read-Only Data Access
+        - Data Validation or Transformation
+        - JSON Dataset Changes
+        - Database Schema Change
+        - Database Migration Required
+        - Data Import / Export
+        - Personal Data Processing
+        - Unknown - Assessment Required
+        - Not Applicable
+    validations:
+      required: true
+
+  - type: textarea
+    id: test_results
+    attributes:
+      label: "42. Existing Test Results"
+      description: >
+        Provide actual test results if tests have already been executed.
+        Clearly distinguish executed checks from planned checks.
+        Do not report unexecuted tests as passing.
+      placeholder: |
+        Test command:
+
+        Execution date:
+
+        Actual result:
+
+        Failed checks:
+
+        Known limitations:
+
+        Planned checks not yet executed:
+      render: text
+    validations:
+      required: false
+
+  - type: input
+    id: git_reference
+    attributes:
+      label: "43. Git Commit / Branch Reference"
+      description: >
+        Provide a public branch name or commit hash if relevant.
+        Never include access tokens or private clone URLs.
+      placeholder: "main / 0123456789abcdef"
+    validations:
+      required: false
+
+  - type: textarea
+    id: output_constraints
+    attributes:
+      label: "44. Output and Delivery Constraints"
+      description: >
+        Specify formatting, delivery, naming and implementation constraints.
+      placeholder: |
+        Required output format:
+
+        File naming requirements:
+
+        Complete file or patch:
+
+        Documentation style:
+
+        Code formatting:
+
+        Required comments or metadata:
+
+        Delivery constraints:
+      render: markdown
     validations:
       required: false
 
@@ -598,6 +1000,9 @@ body:
     id: confirmation
     attributes:
       label: "36. Submission Confirmation"
+      description: >
+        Confirm that the request is sufficiently clear and does not
+        expose confidential information.
       options:
         - label: The request describes the intended operation.
           required: true
@@ -611,11 +1016,20 @@ body:
         - label: Code and logs do not contain credentials or confidential data.
           required: true
 
+        - label: Personal, student, applicant and production records have not been exposed.
+          required: true
+
         - label: I understand that automated changes require a configured workflow.
           required: true
 
+        - label: I understand that proposed changes require appropriate review before merging.
+          required: true
+
+        - label: I have distinguished actual test results from planned validation.
+          required: true
+
   # ---------------------------------------------------------------------------
-  # SECTION 14 -- CLOSING
+  # SECTION 14 -- CLOSING AND PROCESSING INFORMATION
   # ---------------------------------------------------------------------------
 
   - type: markdown
@@ -625,19 +1039,34 @@ body:
 
         ## MedOrbits Request Processing
 
-        **READ** → Inspect files and report findings.
+        **READ** → Inspect repository resources and report findings.
 
         **WRITE** → Prepare new or updated content.
 
-        **CORRECT** → Analyze existing content and propose a fix.
+        **CORRECT** → Analyze defects and propose corrected implementations.
 
-        **VALIDATE** → Execute applicable automated checks.
+        **VALIDATE** → Perform applicable checks when execution is available.
 
-        **PULL REQUEST** → Submit proposed changes for review.
+        **REVIEW** → Assess compatibility, scope, risks and acceptance criteria.
 
-        The automation workflow determines which operations can
-        execute automatically.
+        **PULL REQUEST** → Submit proposed changes for authorized review
+        when the required automation and permissions are configured.
+
+        ### Processing limitations
+
+        - Submission does not guarantee implementation.
+        - Priority selection does not establish a response SLA.
+        - Requested automation may not be configured or available.
+        - Test results must reflect actual execution.
+        - Data corrections require appropriate source verification.
+        - Production modifications require appropriate authorization.
+        - Changes are not approved merely because an issue is submitted.
+
+        Thank you for contributing to the quality, maintainability,
+        reliability and security of MedOrbits Global.
 
 # =============================================================================
-# END -- MEDORBITS GENERAL QUESTION / CORRECTION MAKER
+# END -- MEDORBITS ADVANCED REPOSITORY REQUEST SYSTEM
+# POLICY: MO-REPOSITORY-REQUEST-001
+# VERSION: 3.0.0
 # =============================================================================

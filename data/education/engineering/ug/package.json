@@ -1,0 +1,111 @@
+{
+  "$schema": "https://json.schemastore.org/package.json",
+  "name": "@medorbits/engineering-ug-data",
+  "version": "3.2.2",
+  "private": true,
+  "license": "UNLICENSED",
+  "type": "module",
+  "description": "MedOrbits Global undergraduate engineering admissions datasets, eligibility, counselling, cutoffs, important dates, official notifications and seat matrices.",
+  "engines": {
+    "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
+    "npm": ">=10.9.0"
+  },
+  "packageManager": "npm@10.9.0",
+  "scripts": {
+    "validate": "npm run validate:json && npm run validate:schemas && npm run validate:admissions",
+    "validate:json": "node ../../../../tools/validate-json.js data/education/engineering/ug",
+    "validate:schemas": "node ../../../../tools/validate-json-schemas.js data/education/engineering/ug",
+    "validate:admissions": "node ../../../../tools/validate-admission-data.js data/education/engineering/ug",
+    "validate:2026-27": "npm run validate:json -- --year=2026-27 && npm run validate:schemas -- --year=2026-27 && npm run validate:admissions -- --year=2026-27",
+    "format": "prettier --write \"data/education/engineering/ug/**/*.json\"",
+    "format:check": "prettier --check \"data/education/engineering/ug/**/*.json\"",
+    "audit": "npm audit --audit-level=high",
+    "check": "npm run validate && npm run format:check && npm audit --audit-level=high"
+  },
+  "devDependencies": {
+    "ajv": "^8.17.1",
+    "ajv-formats": "^3.0.1",
+    "check-jsonschema": "^0.34.0",
+    "prettier": "^3.6.2"
+  },
+  "medorbits": {
+    "dataRoot": "data/education/engineering/ug",
+    "schemaRoot": "data/schemas",
+    "academicYears": {
+      "2025-26": {
+        "status": "historical",
+        "directory": "2025-26"
+      },
+      "2026-27": {
+        "status": "current_cycle",
+        "directory": "2026-27"
+      }
+    },
+    "datasets": [
+      "counselling.json",
+      "cutoffs.json",
+      "eligibility.json",
+      "important-dates.json",
+      "official-notifications.json",
+      "seat-matrix.json"
+    ],
+    "courses": [
+      "BE",
+      "BTECH",
+      "INTEGRATED_BTECH",
+      "DUAL_DEGREE",
+      "BTECH_MTECH",
+      "OTHER"
+    ],
+    "entranceExaminations": [
+      "JEE_MAIN",
+      "JEE_ADVANCED",
+      "BITSAT",
+      "VITEEE",
+      "SRMJEEE",
+      "MET",
+      "COMEDK_UGET",
+      "MHT_CET",
+      "KCET",
+      "WBJEE",
+      "AP_EAPCET",
+      "TS_EAPCET",
+      "KEAM",
+      "OJEE",
+      "ASSAM_CEE",
+      "UNIVERSITY_ENTRANCE_EXAM",
+      "INSTITUTIONAL_EXAM",
+      "MERIT_BASED",
+      "OTHER"
+    ],
+    "authorities": [
+      "NTA",
+      "JAB",
+      "JOSAA",
+      "CSAB",
+      "BITS",
+      "VIT",
+      "SRM",
+      "MANIPAL",
+      "COMEDK",
+      "STATE_CET_AUTHORITIES",
+      "AICTE",
+      "UGC",
+      "UNIVERSITIES",
+      "INSTITUTIONS"
+    ],
+    "dataPolicy": {
+      "requireOfficialSources": true,
+      "requireSourceVerification": true,
+      "preserveOriginalNotifications": true,
+      "preserveRevisionHistory": true,
+      "allowUnverifiedPublication": false,
+      "unknownNumericValues": null,
+      "prohibitInventedDates": true,
+      "prohibitInventedCutoffs": true,
+      "prohibitInventedSeatCounts": true,
+      "separateExaminationAndCounselling": true,
+      "preventDuplicateSeatCounting": true
+    }
+  }
+}

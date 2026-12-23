@@ -1,822 +1,395 @@
 {
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "metadata": {
-    "application": "MedOrbits Global",
-    "dataset": "qualification-levels",
-    "version": "1.0.0",
-    "policy_id": "MO-REFERENCE-QUALIFICATION-LEVELS-001",
-    "classification": "Academic Reference Data",
-    "status": "active",
-    "country": "India",
-    "country_code": "IN",
-    "academic_year": "2026-2027",
-    "maintained_by": "MedOrbits Global Data Governance",
-    "last_updated": null
-  },
-  "settings": {
-    "enabled": true,
-    "require_recognized_qualification": true,
-    "require_authority_verification": true,
-    "require_course_specific_eligibility": true,
-    "require_academic_year_validation": true,
-    "allow_unverified_publication": false,
-    "allow_equivalent_qualifications": true,
-    "require_equivalence_review": true,
-    "preserve_historical_definitions": true
-  },
-  "qualification_framework": {
-    "framework_name": "Indian Education and Professional Qualification Reference",
-    "framework_scope": [
-      "School education",
-      "Higher secondary education",
-      "Undergraduate education",
-      "Postgraduate education",
-      "Diploma education",
-      "Certificate education",
-      "Doctoral education",
-      "Professional qualifications",
-      "Vocational qualifications"
-    ],
-    "mapping_policy": "Qualification levels are reference classifications. Formal equivalence, recognition and admission eligibility must be determined by the competent authority and applicable regulations.",
-    "reference_frameworks": [
-      {
-        "id": "nheqf",
-        "name": "National Higher Education Qualifications Framework",
-        "authority": "University Grants Commission",
-        "official_url": "https://www.ugc.gov.in/",
-        "verification_status": "pending_verification"
-      },
-      {
-        "id": "nscqf",
-        "name": "National Skills Qualifications Framework",
-        "authority": "National Council for Vocational Education and Training",
-        "official_url": "https://ncvet.gov.in/",
-        "verification_status": "pending_verification"
-      },
-      {
-        "id": "ncrf",
-        "name": "National Credit Framework",
-        "authority": "Government of India",
-        "official_url": "https://www.education.gov.in/",
-        "verification_status": "pending_verification"
-      }
-    ]
-  },
-  "qualification_categories": [
+  "$schema": "../schemas/qualification-levels.schema.json",
+  "version": "2.0.0",
+  "id": "MO-REFERENCE-QUALIFICATION-LEVELS-001",
+  "name": "MedOrbits Global Qualification Levels Registry",
+  "description": "Standardized classification of academic, vocational, professional and research qualification levels for education, admissions, career guidance and recruitment workflows.",
+  "status": "configured",
+  "last_updated": null,
+  "qualification_levels": [
     {
-      "id": "school",
-      "name": "School Education",
-      "description": "Qualifications obtained through recognized school education boards."
+      "id": "primary",
+      "name": "Primary Education",
+      "short_name": "Primary",
+      "sequence": 1,
+      "category": "school_education",
+      "description": "Foundational school education preceding secondary education.",
+      "typical_entry_requirements": [],
+      "typical_completion_award": "Primary school completion record",
+      "progression_levels": ["lower_secondary"],
+      "country_specific": true
     },
     {
-      "id": "undergraduate",
-      "name": "Undergraduate",
-      "description": "First-cycle higher education and bachelor's-level qualifications."
+      "id": "lower_secondary",
+      "name": "Lower Secondary Education",
+      "short_name": "Lower Secondary",
+      "sequence": 2,
+      "category": "school_education",
+      "description": "School education following primary education and preceding upper secondary education.",
+      "typical_entry_requirements": ["primary"],
+      "typical_completion_award": "Lower secondary completion record",
+      "progression_levels": ["upper_secondary"],
+      "country_specific": true
     },
     {
-      "id": "postgraduate",
-      "name": "Postgraduate",
-      "description": "Advanced higher education qualifications following an eligible undergraduate qualification."
-    },
-    {
-      "id": "diploma",
-      "name": "Diploma",
-      "description": "Diploma qualifications offered by recognized institutions under applicable regulations."
+      "id": "upper_secondary",
+      "name": "Upper Secondary Education",
+      "short_name": "Upper Secondary",
+      "sequence": 3,
+      "category": "school_education",
+      "description": "Senior school education that may provide eligibility for undergraduate and vocational programmes.",
+      "typical_entry_requirements": ["lower_secondary"],
+      "typical_completion_award": "Upper secondary school certificate",
+      "progression_levels": ["certificate", "diploma", "undergraduate"],
+      "country_specific": true
     },
     {
       "id": "certificate",
       "name": "Certificate",
-      "description": "Short-duration or specialized academic and professional certificate qualifications."
-    },
-    {
-      "id": "doctoral",
-      "name": "Doctoral",
-      "description": "Research-oriented doctoral qualifications."
-    },
-    {
-      "id": "professional",
-      "name": "Professional",
-      "description": "Regulated or professionally recognized qualifications."
-    },
-    {
-      "id": "vocational",
-      "name": "Vocational",
-      "description": "Skill-based and occupational qualifications."
-    },
-    {
-      "id": "fellowship",
-      "name": "Fellowship",
-      "description": "Advanced clinical, academic or professional training programmes."
-    }
-  ],
-  "qualification_levels": [
-    {
-      "id": "primary-education",
-      "code": "L1",
-      "name": "Primary Education",
-      "category": "school",
-      "sequence": 1,
-      "description": "Foundational school education.",
-      "typical_completion": "Classes 1-5",
-      "entry_requirement": null,
-      "progression": [
-        "upper-primary-education"
-      ],
-      "verification_status": "pending_verification",
-      "status": "active"
-    },
-    {
-      "id": "upper-primary-education",
-      "code": "L2",
-      "name": "Upper Primary Education",
-      "category": "school",
-      "sequence": 2,
-      "description": "Middle-stage school education.",
-      "typical_completion": "Classes 6-8",
-      "entry_requirement": "Primary education or equivalent",
-      "progression": [
-        "secondary-education"
-      ],
-      "verification_status": "pending_verification",
-      "status": "active"
-    },
-    {
-      "id": "secondary-education",
-      "code": "L3",
-      "name": "Secondary Education",
-      "category": "school",
-      "sequence": 3,
-      "description": "Secondary school qualification.",
-      "typical_completion": "Class 10 or equivalent",
-      "entry_requirement": "Recognized upper-primary education",
-      "progression": [
-        "higher-secondary-education",
-        "vocational-education"
-      ],
-      "verification_status": "pending_verification",
-      "status": "active"
-    },
-    {
-      "id": "higher-secondary-education",
-      "code": "L4",
-      "name": "Higher Secondary Education",
-      "category": "school",
+      "short_name": "Certificate",
       "sequence": 4,
-      "description": "Senior secondary qualification required for many undergraduate professional courses.",
-      "typical_completion": "Class 12 or equivalent",
-      "entry_requirement": "Recognized secondary qualification",
-      "subject_streams": [
-        "Science",
-        "Commerce",
-        "Arts",
-        "Vocational",
-        "Other"
-      ],
-      "progression": [
-        "undergraduate",
-        "diploma",
-        "certificate",
-        "vocational-education"
-      ],
-      "verification_status": "pending_verification",
-      "status": "active"
+      "category": "vocational_and_professional",
+      "description": "A formal certificate awarded after completion of a defined academic, vocational, professional or skills programme.",
+      "typical_entry_requirements": [],
+      "typical_completion_award": "Certificate",
+      "progression_levels": ["diploma", "undergraduate", "professional"],
+      "country_specific": true
+    },
+    {
+      "id": "advanced_certificate",
+      "name": "Advanced Certificate",
+      "short_name": "Advanced Certificate",
+      "sequence": 5,
+      "category": "vocational_and_professional",
+      "description": "An advanced certificate representing specialized learning beyond a basic certificate programme.",
+      "typical_entry_requirements": ["certificate"],
+      "typical_completion_award": "Advanced Certificate",
+      "progression_levels": ["diploma", "undergraduate", "professional"],
+      "country_specific": true
+    },
+    {
+      "id": "diploma",
+      "name": "Diploma",
+      "short_name": "Diploma",
+      "sequence": 6,
+      "category": "vocational_and_professional",
+      "description": "A structured qualification awarded after completion of a diploma-level academic or vocational programme.",
+      "typical_entry_requirements": ["upper_secondary"],
+      "typical_completion_award": "Diploma",
+      "progression_levels": ["advanced_diploma", "undergraduate", "professional"],
+      "country_specific": true
+    },
+    {
+      "id": "advanced_diploma",
+      "name": "Advanced Diploma",
+      "short_name": "Advanced Diploma",
+      "sequence": 7,
+      "category": "vocational_and_professional",
+      "description": "An advanced diploma qualification involving specialized or higher-level vocational or professional study.",
+      "typical_entry_requirements": ["diploma"],
+      "typical_completion_award": "Advanced Diploma",
+      "progression_levels": ["undergraduate", "postgraduate_diploma", "professional"],
+      "country_specific": true
     },
     {
       "id": "undergraduate",
-      "code": "L5",
-      "name": "Undergraduate Qualification",
-      "category": "undergraduate",
-      "sequence": 5,
-      "description": "Bachelor's-level or equivalent undergraduate qualification.",
-      "typical_completion": "Course dependent",
-      "entry_requirement": "Higher secondary qualification or an officially accepted equivalent",
-      "progression": [
-        "postgraduate",
-        "professional",
-        "doctoral-eligibility"
-      ],
-      "verification_status": "pending_verification",
-      "status": "active"
+      "name": "Undergraduate Degree",
+      "short_name": "UG",
+      "sequence": 8,
+      "category": "higher_education",
+      "description": "A first-cycle higher education qualification, including bachelor's degrees and equivalent qualifications.",
+      "typical_entry_requirements": ["upper_secondary", "diploma"],
+      "typical_completion_award": "Bachelor's Degree",
+      "progression_levels": ["postgraduate_diploma", "postgraduate", "professional"],
+      "country_specific": true
+    },
+    {
+      "id": "integrated_undergraduate",
+      "name": "Integrated Undergraduate Programme",
+      "short_name": "Integrated UG",
+      "sequence": 9,
+      "category": "higher_education",
+      "description": "An integrated programme combining multiple stages of higher education within a single structured course.",
+      "typical_entry_requirements": ["upper_secondary"],
+      "typical_completion_award": "Integrated Degree",
+      "progression_levels": ["postgraduate", "professional"],
+      "country_specific": true
+    },
+    {
+      "id": "postgraduate_certificate",
+      "name": "Postgraduate Certificate",
+      "short_name": "PG Certificate",
+      "sequence": 10,
+      "category": "higher_education",
+      "description": "A postgraduate-level certificate awarded after specialized study, generally following an undergraduate qualification.",
+      "typical_entry_requirements": ["undergraduate"],
+      "typical_completion_award": "Postgraduate Certificate",
+      "progression_levels": ["postgraduate_diploma", "postgraduate", "professional"],
+      "country_specific": true
+    },
+    {
+      "id": "postgraduate_diploma",
+      "name": "Postgraduate Diploma",
+      "short_name": "PG Diploma",
+      "sequence": 11,
+      "category": "higher_education",
+      "description": "A postgraduate-level diploma awarded after specialized study beyond an undergraduate qualification.",
+      "typical_entry_requirements": ["undergraduate"],
+      "typical_completion_award": "Postgraduate Diploma",
+      "progression_levels": ["postgraduate", "professional"],
+      "country_specific": true
     },
     {
       "id": "postgraduate",
-      "code": "L6",
-      "name": "Postgraduate Qualification",
-      "category": "postgraduate",
-      "sequence": 6,
-      "description": "Advanced qualification following an eligible undergraduate or professional qualification.",
-      "typical_completion": "Course dependent",
-      "entry_requirement": "Relevant undergraduate or recognized professional qualification",
-      "progression": [
-        "doctoral",
-        "fellowship",
-        "advanced-professional"
-      ],
-      "verification_status": "pending_verification",
-      "status": "active"
+      "name": "Postgraduate Degree",
+      "short_name": "PG",
+      "sequence": 12,
+      "category": "higher_education",
+      "description": "A second-cycle higher education qualification, including master's degrees and equivalent qualifications.",
+      "typical_entry_requirements": ["undergraduate"],
+      "typical_completion_award": "Master's Degree",
+      "progression_levels": ["doctoral", "postgraduate_research", "professional"],
+      "country_specific": true
+    },
+    {
+      "id": "integrated_postgraduate",
+      "name": "Integrated Postgraduate Programme",
+      "short_name": "Integrated PG",
+      "sequence": 13,
+      "category": "higher_education",
+      "description": "An integrated higher education programme combining undergraduate and postgraduate study.",
+      "typical_entry_requirements": ["upper_secondary"],
+      "typical_completion_award": "Integrated Master's Degree",
+      "progression_levels": ["doctoral", "professional"],
+      "country_specific": true
+    },
+    {
+      "id": "professional",
+      "name": "Professional Qualification",
+      "short_name": "Professional",
+      "sequence": 14,
+      "category": "professional_education",
+      "description": "A qualification awarded through a recognized professional education, licensing or certification pathway.",
+      "typical_entry_requirements": [],
+      "typical_completion_award": "Professional Qualification or Certification",
+      "progression_levels": ["postgraduate", "doctoral", "continuing_education"],
+      "country_specific": true
+    },
+    {
+      "id": "postgraduate_research",
+      "name": "Postgraduate Research Qualification",
+      "short_name": "PG Research",
+      "sequence": 15,
+      "category": "research_education",
+      "description": "A research-oriented qualification undertaken after or alongside postgraduate-level study, depending on the education system.",
+      "typical_entry_requirements": ["postgraduate"],
+      "typical_completion_award": "Research Qualification",
+      "progression_levels": ["doctoral"],
+      "country_specific": true
     },
     {
       "id": "doctoral",
-      "code": "L7",
-      "name": "Doctoral Qualification",
-      "category": "doctoral",
-      "sequence": 7,
-      "description": "Research-oriented doctoral qualification.",
-      "typical_completion": "Research and institution dependent",
-      "entry_requirement": "Eligible postgraduate or other officially permitted qualification",
-      "progression": [
-        "postdoctoral-research",
-        "academic-research"
-      ],
-      "verification_status": "pending_verification",
-      "status": "active"
+      "name": "Doctoral Degree",
+      "short_name": "Doctoral",
+      "sequence": 16,
+      "category": "research_education",
+      "description": "An advanced research qualification involving original research and a doctoral-level award.",
+      "typical_entry_requirements": ["postgraduate"],
+      "typical_completion_award": "Doctoral Degree",
+      "progression_levels": ["postdoctoral"],
+      "country_specific": true
+    },
+    {
+      "id": "postdoctoral",
+      "name": "Postdoctoral Research",
+      "short_name": "Postdoctoral",
+      "sequence": 17,
+      "category": "research_education",
+      "description": "Advanced research activity undertaken after a doctoral degree. It is generally a research appointment or experience rather than a separate academic degree.",
+      "typical_entry_requirements": ["doctoral"],
+      "typical_completion_award": null,
+      "progression_levels": [],
+      "country_specific": true
+    },
+    {
+      "id": "continuing_education",
+      "name": "Continuing Education",
+      "short_name": "Continuing Education",
+      "sequence": 18,
+      "category": "lifelong_learning",
+      "description": "Structured learning and professional development undertaken throughout a person's career or educational journey.",
+      "typical_entry_requirements": [],
+      "typical_completion_award": "Course Completion Certificate or Continuing Education Credit",
+      "progression_levels": ["professional"],
+      "country_specific": true
+    },
+    {
+      "id": "vocational",
+      "name": "Vocational Qualification",
+      "short_name": "Vocational",
+      "sequence": 19,
+      "category": "vocational_and_professional",
+      "description": "A skills-oriented qualification focused on occupational competencies and practical training.",
+      "typical_entry_requirements": [],
+      "typical_completion_award": "Vocational Qualification",
+      "progression_levels": ["certificate", "diploma", "advanced_diploma", "professional"],
+      "country_specific": true
+    },
+    {
+      "id": "other",
+      "name": "Other Qualification",
+      "short_name": "Other",
+      "sequence": 20,
+      "category": "other",
+      "description": "A qualification that cannot be accurately classified using the available standard levels.",
+      "typical_entry_requirements": [],
+      "typical_completion_award": null,
+      "progression_levels": [],
+      "country_specific": true
     }
   ],
-  "qualification_types": [
+  "qualification_categories": [
     {
-      "id": "class-10",
-      "name": "Class 10",
-      "level_id": "secondary-education",
-      "category": "school",
-      "description": "Secondary school examination qualification.",
-      "awarding_body": "Recognized School Education Board",
-      "typical_duration_years": 10,
-      "minimum_entry_level": null,
-      "recognized_equivalents": [
-        "Secondary School Certificate",
-        "Matriculation",
-        "Equivalent recognized board qualification"
-      ],
-      "verification_status": "pending_verification",
-      "status": "active"
+      "id": "school_education",
+      "name": "School Education"
     },
     {
-      "id": "class-12-science",
-      "name": "Class 12 Science",
-      "level_id": "higher-secondary-education",
-      "category": "school",
-      "description": "Higher secondary science qualification.",
-      "awarding_body": "Recognized School Education Board",
-      "typical_duration_years": 12,
-      "minimum_entry_level": "class-10",
-      "subject_streams": [
-        "Physics",
-        "Chemistry",
-        "Biology",
-        "Mathematics",
-        "English"
-      ],
-      "recognized_equivalents": [
-        "Higher Secondary Certificate",
-        "Senior School Certificate",
-        "Intermediate Science",
-        "Equivalent recognized qualification"
-      ],
-      "verification_status": "pending_verification",
-      "status": "active"
+      "id": "vocational_and_professional",
+      "name": "Vocational and Professional Education"
     },
     {
-      "id": "class-12-commerce",
-      "name": "Class 12 Commerce",
-      "level_id": "higher-secondary-education",
-      "category": "school",
-      "description": "Higher secondary commerce qualification.",
-      "awarding_body": "Recognized School Education Board",
-      "typical_duration_years": 12,
-      "minimum_entry_level": "class-10",
-      "verification_status": "pending_verification",
-      "status": "active"
+      "id": "higher_education",
+      "name": "Higher Education"
     },
     {
-      "id": "class-12-arts",
-      "name": "Class 12 Arts",
-      "level_id": "higher-secondary-education",
-      "category": "school",
-      "description": "Higher secondary humanities or arts qualification.",
-      "awarding_body": "Recognized School Education Board",
-      "typical_duration_years": 12,
-      "minimum_entry_level": "class-10",
-      "verification_status": "pending_verification",
-      "status": "active"
+      "id": "professional_education",
+      "name": "Professional Education"
     },
     {
-      "id": "mbbs",
-      "name": "Bachelor of Medicine and Bachelor of Surgery",
-      "abbreviation": "MBBS",
-      "level_id": "undergraduate",
-      "category": "professional",
-      "discipline": "medicine",
-      "typical_duration_years": 5.5,
-      "academic_duration_years": 4.5,
-      "internship_duration_years": 1,
-      "minimum_entry_level": "class-12-science",
-      "entrance_examination": [
-        "NEET UG"
-      ],
-      "regulatory_authority": "National Medical Commission",
-      "recognition_requirements": [
-        "Institutional recognition",
-        "Applicable course and admission approval",
-        "Mandatory internship completion"
-      ],
-      "verification_status": "pending_verification",
-      "status": "active"
+      "id": "research_education",
+      "name": "Research Education"
     },
     {
-      "id": "bds",
-      "name": "Bachelor of Dental Surgery",
-      "abbreviation": "BDS",
-      "level_id": "undergraduate",
-      "category": "professional",
-      "discipline": "dentistry",
-      "typical_duration_years": 5,
-      "academic_duration_years": 4,
-      "internship_duration_years": 1,
-      "minimum_entry_level": "class-12-science",
-      "entrance_examination": [
-        "NEET UG"
-      ],
-      "regulatory_authority": "National Dental Commission",
-      "verification_status": "pending_verification",
-      "status": "active"
+      "id": "lifelong_learning",
+      "name": "Lifelong Learning"
     },
     {
-      "id": "bams",
-      "name": "Bachelor of Ayurvedic Medicine and Surgery",
-      "abbreviation": "BAMS",
-      "level_id": "undergraduate",
-      "category": "professional",
-      "discipline": "ayurveda",
-      "typical_duration_years": 5.5,
-      "minimum_entry_level": "class-12-science",
-      "entrance_examination": [
-        "NEET UG"
-      ],
-      "regulatory_authority": "National Commission for Indian System of Medicine",
-      "verification_status": "pending_verification",
-      "status": "active"
-    },
-    {
-      "id": "bhms",
-      "name": "Bachelor of Homoeopathic Medicine and Surgery",
-      "abbreviation": "BHMS",
-      "level_id": "undergraduate",
-      "category": "professional",
-      "discipline": "homoeopathy",
-      "typical_duration_years": 5.5,
-      "minimum_entry_level": "class-12-science",
-      "entrance_examination": [
-        "NEET UG"
-      ],
-      "regulatory_authority": "National Commission for Homoeopathy",
-      "verification_status": "pending_verification",
-      "status": "active"
-    },
-    {
-      "id": "bums",
-      "name": "Bachelor of Unani Medicine and Surgery",
-      "abbreviation": "BUMS",
-      "level_id": "undergraduate",
-      "category": "professional",
-      "discipline": "unani",
-      "typical_duration_years": null,
-      "minimum_entry_level": "class-12-science",
-      "entrance_examination": [
-        "NEET UG"
-      ],
-      "regulatory_authority": "National Commission for Indian System of Medicine",
-      "verification_status": "pending_verification",
-      "status": "active"
-    },
-    {
-      "id": "bsms",
-      "name": "Bachelor of Siddha Medicine and Surgery",
-      "abbreviation": "BSMS",
-      "level_id": "undergraduate",
-      "category": "professional",
-      "discipline": "siddha",
-      "typical_duration_years": null,
-      "minimum_entry_level": "class-12-science",
-      "entrance_examination": [
-        "NEET UG"
-      ],
-      "regulatory_authority": "National Commission for Indian System of Medicine",
-      "verification_status": "pending_verification",
-      "status": "active"
-    },
-    {
-      "id": "bnys",
-      "name": "Bachelor of Naturopathy and Yogic Sciences",
-      "abbreviation": "BNYS",
-      "level_id": "undergraduate",
-      "category": "professional",
-      "discipline": "naturopathy",
-      "typical_duration_years": null,
-      "minimum_entry_level": "class-12-science",
-      "entrance_examination": [],
-      "regulatory_authority": null,
-      "verification_status": "under_review",
-      "status": "active"
-    },
-    {
-      "id": "bsc-nursing",
-      "name": "Bachelor of Science in Nursing",
-      "abbreviation": "BSc Nursing",
-      "level_id": "undergraduate",
-      "category": "professional",
-      "discipline": "nursing",
-      "typical_duration_years": 4,
-      "minimum_entry_level": "class-12-science",
-      "entrance_examination": [],
-      "regulatory_authority": "Indian Nursing Council",
-      "verification_status": "pending_verification",
-      "status": "active"
-    },
-    {
-      "id": "gnm",
-      "name": "General Nursing and Midwifery",
-      "abbreviation": "GNM",
-      "level_id": "diploma",
-      "category": "professional",
-      "discipline": "nursing",
-      "typical_duration_years": null,
-      "minimum_entry_level": "higher-secondary-education",
-      "entrance_examination": [],
-      "regulatory_authority": "Indian Nursing Council",
-      "verification_status": "pending_verification",
-      "status": "active"
-    },
-    {
-      "id": "anm",
-      "name": "Auxiliary Nurse Midwifery",
-      "abbreviation": "ANM",
-      "level_id": "certificate",
-      "category": "professional",
-      "discipline": "nursing",
-      "typical_duration_years": null,
-      "minimum_entry_level": "higher-secondary-education",
-      "entrance_examination": [],
-      "regulatory_authority": "Indian Nursing Council",
-      "verification_status": "pending_verification",
-      "status": "active"
-    },
-    {
-      "id": "bpt",
-      "name": "Bachelor of Physiotherapy",
-      "abbreviation": "BPT",
-      "level_id": "undergraduate",
-      "category": "professional",
-      "discipline": "physiotherapy",
-      "typical_duration_years": null,
-      "minimum_entry_level": "class-12-science",
-      "entrance_examination": [],
-      "regulatory_authority": "Relevant Allied Health Regulatory Framework",
-      "verification_status": "under_review",
-      "status": "active"
-    },
-    {
-      "id": "bpharm",
-      "name": "Bachelor of Pharmacy",
-      "abbreviation": "BPharm",
-      "level_id": "undergraduate",
-      "category": "professional",
-      "discipline": "pharmacy",
-      "typical_duration_years": 4,
-      "minimum_entry_level": "class-12-science",
-      "entrance_examination": [],
-      "regulatory_authority": "Pharmacy Council of India",
-      "verification_status": "pending_verification",
-      "status": "active"
-    },
-    {
-      "id": "pharmd",
-      "name": "Doctor of Pharmacy",
-      "abbreviation": "PharmD",
-      "level_id": "professional",
-      "category": "professional",
-      "discipline": "pharmacy",
-      "typical_duration_years": 6,
-      "minimum_entry_level": "class-12-science",
-      "entrance_examination": [],
-      "regulatory_authority": "Pharmacy Council of India",
-      "verification_status": "pending_verification",
-      "status": "active"
-    },
-    {
-      "id": "md",
-      "name": "Doctor of Medicine",
-      "abbreviation": "MD",
-      "level_id": "postgraduate",
-      "category": "professional",
-      "discipline": "medicine",
-      "typical_duration_years": 3,
-      "minimum_entry_level": "mbbs",
-      "entrance_examination": [
-        "NEET PG"
-      ],
-      "regulatory_authority": "National Medical Commission",
-      "verification_status": "pending_verification",
-      "status": "active"
-    },
-    {
-      "id": "ms",
-      "name": "Master of Surgery",
-      "abbreviation": "MS",
-      "level_id": "postgraduate",
-      "category": "professional",
-      "discipline": "medicine",
-      "typical_duration_years": 3,
-      "minimum_entry_level": "mbbs",
-      "entrance_examination": [
-        "NEET PG"
-      ],
-      "regulatory_authority": "National Medical Commission",
-      "verification_status": "pending_verification",
-      "status": "active"
-    },
-    {
-      "id": "mds",
-      "name": "Master of Dental Surgery",
-      "abbreviation": "MDS",
-      "level_id": "postgraduate",
-      "category": "professional",
-      "discipline": "dentistry",
-      "typical_duration_years": 3,
-      "minimum_entry_level": "bds",
-      "entrance_examination": [
-        "NEET MDS"
-      ],
-      "regulatory_authority": "National Dental Commission",
-      "verification_status": "pending_verification",
-      "status": "active"
-    },
-    {
-      "id": "msc",
-      "name": "Master of Science",
-      "abbreviation": "MSc",
-      "level_id": "postgraduate",
-      "category": "postgraduate",
-      "discipline": "science",
-      "typical_duration_years": 2,
-      "minimum_entry_level": "undergraduate",
-      "entrance_examination": [],
-      "regulatory_authority": "Relevant University",
-      "verification_status": "pending_verification",
-      "status": "active"
-    },
-    {
-      "id": "mph",
-      "name": "Master of Public Health",
-      "abbreviation": "MPH",
-      "level_id": "postgraduate",
-      "category": "postgraduate",
-      "discipline": "public-health",
-      "typical_duration_years": null,
-      "minimum_entry_level": "undergraduate",
-      "entrance_examination": [],
-      "regulatory_authority": "Relevant University",
-      "verification_status": "pending_verification",
-      "status": "active"
-    },
-    {
-      "id": "mba",
-      "name": "Master of Business Administration",
-      "abbreviation": "MBA",
-      "level_id": "postgraduate",
-      "category": "postgraduate",
-      "discipline": "management",
-      "typical_duration_years": 2,
-      "minimum_entry_level": "undergraduate",
-      "entrance_examination": [],
-      "regulatory_authority": "Relevant University or Approved Institution",
-      "verification_status": "pending_verification",
-      "status": "active"
-    },
-    {
-      "id": "phd",
-      "name": "Doctor of Philosophy",
-      "abbreviation": "PhD",
-      "level_id": "doctoral",
-      "category": "doctoral",
-      "discipline": "research",
-      "typical_duration_years": null,
-      "minimum_entry_level": "postgraduate",
-      "entrance_examination": [],
-      "regulatory_authority": "Relevant University",
-      "verification_status": "pending_verification",
-      "status": "active"
-    },
-    {
-      "id": "fellowship",
-      "name": "Professional Fellowship",
-      "abbreviation": "Fellowship",
-      "level_id": "fellowship",
-      "category": "fellowship",
-      "discipline": "medical-specialty",
-      "typical_duration_years": null,
-      "minimum_entry_level": "postgraduate",
-      "entrance_examination": [],
-      "regulatory_authority": "Relevant Professional or Academic Authority",
-      "verification_status": "pending_verification",
-      "status": "active"
+      "id": "other",
+      "name": "Other"
     }
   ],
-  "qualification_equivalencies": {
-    "policy": "Equivalency must be established by the competent authority. Similar course names or durations do not establish equivalence.",
-    "records": [],
-    "approval_required": true,
-    "require_issuing_authority": true,
-    "require_recognition_evidence": true,
-    "require_documented_decision": true
-  },
-  "eligibility_mapping": {
-    "medical-undergraduate": {
-      "target_courses": [
-        "mbbs",
-        "bds",
-        "bams",
-        "bhms",
-        "bums",
-        "bsms"
-      ],
-      "minimum_qualification": "class-12-science",
-      "subject_requirements": [
-        "Physics",
-        "Chemistry",
-        "Biology or Biotechnology",
-        "English"
-      ],
-      "entrance_examination": "NEET UG",
-      "rule": "Subject combination, aggregate marks, age and other eligibility requirements must be validated against the current official regulations."
-    },
-    "nursing-undergraduate": {
-      "target_courses": [
-        "bsc-nursing"
-      ],
-      "minimum_qualification": "class-12-science",
-      "rule": "Validate subject requirements, minimum marks, entrance requirements and institution-specific conditions."
-    },
-    "medical-postgraduate": {
-      "target_courses": [
-        "md",
-        "ms"
-      ],
-      "minimum_qualification": "mbbs",
-      "additional_requirements": [
-        "Applicable internship completion",
-        "Valid registration where required",
-        "Current entrance examination eligibility"
-      ],
-      "entrance_examination": "NEET PG"
-    },
-    "dental-postgraduate": {
-      "target_courses": [
-        "mds"
-      ],
-      "minimum_qualification": "bds",
-      "additional_requirements": [
-        "Applicable internship completion",
-        "Valid registration where required"
-      ],
-      "entrance_examination": "NEET MDS"
-    },
-    "general-postgraduate": {
-      "target_courses": [
-        "msc",
-        "mph",
-        "mba"
-      ],
-      "minimum_qualification": "undergraduate",
-      "rule": "The accepted bachelor's discipline and minimum marks are determined by the institution and programme."
-    },
-    "doctoral": {
-      "target_courses": [
-        "phd"
-      ],
-      "minimum_qualification": "postgraduate",
-      "rule": "Validate the applicable university regulations and doctoral admission requirements."
-    }
-  },
-  "verification_policy": {
-    "require_official_qualification_recognition": true,
-    "require_current_regulatory_reference": true,
-    "require_institutional_recognition": true,
-    "require_course_specific_approval": true,
-    "require_equivalency_approval": true,
-    "require_manual_review_for_uncertain_qualifications": true,
-    "prevent_unverified_eligibility_publication": true,
-    "verification_frequency_days": 90
-  },
-  "data_sources": [
-    {
-      "id": "SRC-UGC-001",
-      "name": "University Grants Commission",
-      "url": "https://www.ugc.gov.in/",
-      "scope": [
-        "Higher education",
-        "University recognition",
-        "Qualification framework"
-      ],
-      "verification_status": "pending_verification"
-    },
-    {
-      "id": "SRC-NMC-001",
-      "name": "National Medical Commission",
-      "url": "https://www.nmc.org.in/",
-      "scope": [
-        "Medical education",
-        "MBBS",
-        "MD",
-        "MS"
-      ],
-      "verification_status": "pending_verification"
-    },
-    {
-      "id": "SRC-NDC-001",
-      "name": "National Dental Commission",
-      "url": null,
-      "scope": [
-        "Dental education",
-        "BDS",
-        "MDS"
-      ],
-      "verification_status": "pending_verification"
-    },
-    {
-      "id": "SRC-NCISM-001",
-      "name": "National Commission for Indian System of Medicine",
-      "url": "https://ncismindia.org/",
-      "scope": [
-        "Ayurveda",
-        "Unani",
-        "Siddha"
-      ],
-      "verification_status": "pending_verification"
-    },
-    {
-      "id": "SRC-NCH-001",
-      "name": "National Commission for Homoeopathy",
-      "url": "https://nch.org.in/",
-      "scope": [
-        "Homoeopathy education"
-      ],
-      "verification_status": "pending_verification"
-    },
-    {
-      "id": "SRC-INC-001",
-      "name": "Indian Nursing Council",
-      "url": "https://indiannursingcouncil.org/",
-      "scope": [
-        "Nursing education"
-      ],
-      "verification_status": "pending_verification"
-    },
-    {
-      "id": "SRC-PCI-001",
-      "name": "Pharmacy Council of India",
-      "url": "https://www.pci.nic.in/",
-      "scope": [
-        "Pharmacy education"
-      ],
-      "verification_status": "pending_verification"
-    },
-    {
-      "id": "SRC-NTA-001",
-      "name": "National Testing Agency",
-      "url": "https://nta.ac.in/",
-      "scope": [
-        "Entrance examination administration"
-      ],
-      "verification_status": "pending_verification"
-    },
-    {
-      "id": "SRC-NCVET-001",
-      "name": "National Council for Vocational Education and Training",
-      "url": "https://ncvet.gov.in/",
-      "scope": [
-        "Vocational qualifications",
-        "Skills framework"
-      ],
-      "verification_status": "pending_verification"
-    }
+  "qualification_award_types": [
+    "school_certificate",
+    "certificate",
+    "advanced_certificate",
+    "diploma",
+    "advanced_diploma",
+    "bachelors_degree",
+    "integrated_degree",
+    "postgraduate_certificate",
+    "postgraduate_diploma",
+    "masters_degree",
+    "professional_qualification",
+    "research_qualification",
+    "doctoral_degree",
+    "continuing_education_certificate",
+    "vocational_qualification",
+    "other"
   ],
-  "statistics": {
-    "total_qualification_levels": 7,
-    "total_qualification_types": 27,
-    "total_equivalency_records": 0,
-    "verified_qualifications": 0,
-    "pending_verification": 27,
-    "last_verified": null
+  "grading_systems": [
+    "percentage",
+    "cgpa",
+    "gpa",
+    "letter_grade",
+    "classification",
+    "pass_fail",
+    "credit_based",
+    "other"
+  ],
+  "study_modes": [
+    "regular",
+    "full_time",
+    "part_time",
+    "distance",
+    "online",
+    "open_learning",
+    "hybrid",
+    "correspondence",
+    "other"
+  ],
+  "completion_statuses": [
+    "not_started",
+    "in_progress",
+    "completed",
+    "passed",
+    "failed",
+    "withdrawn",
+    "discontinued",
+    "awaiting_result",
+    "equivalence_pending",
+    "not_applicable"
+  ],
+  "recognition_statuses": [
+    "recognized",
+    "provisionally_recognized",
+    "equivalence_pending",
+    "not_recognized",
+    "not_assessed",
+    "requires_manual_review"
+  ],
+  "classification_rules": {
+    "qualification_level_is_not_course_type": true,
+    "qualification_level_is_not_admission_route": true,
+    "qualification_level_is_not_exam_authority": true,
+    "qualification_level_is_not_regulatory_approval": true,
+    "qualification_level_is_not_professional_license": true,
+    "country_specific_equivalence_required": true,
+    "institutional_entry_requirements_take_precedence": true,
+    "professional_licensing_requirements_must_be_checked_separately": true,
+    "integrated_programmes_must_preserve_award_structure": true,
+    "postdoctoral_research_is_not_a_degree": true,
+    "qualification_recognition_must_not_be_assumed": true
   },
-  "integrity": {
-    "unique_level_ids": true,
-    "unique_qualification_ids": true,
-    "valid_level_references": true,
-    "valid_progression_references": true,
-    "valid_minimum_qualification_references": true,
-    "valid_regulatory_authority_references": true,
-    "require_official_source_for_publication": true,
-    "prevent_unverified_equivalency": true,
-    "prevent_unverified_eligibility_publication": true
+  "international_qualification_mapping": {
+    "enabled": true,
+    "frameworks": [
+      {
+        "id": "isced",
+        "name": "International Standard Classification of Education",
+        "mapping_status": "not_assessed",
+        "mapped_levels": []
+      },
+      {
+        "id": "national_qualification_frameworks",
+        "name": "National Qualification Frameworks",
+        "mapping_status": "not_assessed",
+        "mapped_levels": []
+      }
+    ],
+    "equivalence_requires_authorized_assessment": true
+  },
+  "source_registry": {
+    "source_authorities": [],
+    "sources": [],
+    "verification_status": "pending"
+  },
+  "validation_rules": {
+    "unique_qualification_level_ids": true,
+    "unique_qualification_category_ids": true,
+    "unique_sequence_numbers": true,
+    "qualification_name_required": true,
+    "qualification_category_required": true,
+    "progression_references_must_exist": true,
+    "entry_requirement_references_must_exist": true,
+    "unknown_qualifications_require_manual_review": true,
+    "equivalence_must_not_be_assumed": true
+  },
+  "audit": {
+    "enabled": true,
+    "record_creation": true,
+    "record_modification": true,
+    "record_import": true,
+    "record_equivalence_assessment": true,
+    "record_manual_review": true
   }
 }

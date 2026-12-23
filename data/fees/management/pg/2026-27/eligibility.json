@@ -1,0 +1,292 @@
+{
+  "$schema": "../../../../../schemas/management-pg-fee-eligibility.schema.json",
+  "version": "2.0.0",
+  "dataset": "management-pg-fee-eligibility",
+  "academic_year": "2026-27",
+  "status": "current_cycle",
+  "category": "management",
+  "level": "pg",
+  "currency": "INR",
+  "timezone": "Asia/Kolkata",
+  "last_updated": null,
+  "verification": {
+    "status": "pending",
+    "verified_at": null,
+    "verified_by": null,
+    "review_required": true,
+    "notes": "Financial eligibility conditions must be verified against official 2026-27 government scheme guidelines, scholarship notifications or institutional financial assistance policies before publication."
+  },
+  "scope": {
+    "description": "Financial eligibility requirements for postgraduate management students seeking scholarships, tuition fee waivers, fee concessions, reimbursements and other financial assistance.",
+    "included_programmes": [
+      "MBA",
+      "PGDM",
+      "MMS",
+      "EXECUTIVE_MBA",
+      "MCA",
+      "MA",
+      "MSC",
+      "MCOM",
+      "PG_DIPLOMA",
+      "OTHER"
+    ],
+    "included_examinations": [
+      "CAT",
+      "MAT",
+      "CMAT",
+      "XAT",
+      "GMAT",
+      "ATMA",
+      "NMAT",
+      "SNAP",
+      "CUET_PG",
+      "INSTITUTIONAL_EXAM",
+      "MERIT_BASED",
+      "OTHER"
+    ],
+    "included_assistance_types": [
+      "GOVERNMENT_SCHOLARSHIP",
+      "PRIVATE_SCHOLARSHIP",
+      "MERIT_SCHOLARSHIP",
+      "MEANS_BASED_SCHOLARSHIP",
+      "CATEGORY_BASED_SCHOLARSHIP",
+      "MINORITY_SCHOLARSHIP",
+      "TUITION_FEE_WAIVER",
+      "FEE_CONCESSION",
+      "FEE_REIMBURSEMENT",
+      "NEED_BASED_FINANCIAL_AID",
+      "INSTITUTIONAL_FINANCIAL_ASSISTANCE",
+      "EDUCATION_LOAN_INTEREST_ASSISTANCE",
+      "OTHER"
+    ],
+    "excluded_criteria": [
+      "Graduation minimum admission percentage",
+      "Entrance examination qualifying marks",
+      "CAT percentile",
+      "MAT score",
+      "CMAT score",
+      "XAT percentile",
+      "GMAT score",
+      "NMAT score",
+      "SNAP score",
+      "CUET PG score",
+      "Admission merit-list position",
+      "Work experience requirement for admission",
+      "Academic subject prerequisites"
+    ]
+  },
+  "authorities": [
+    {
+      "id": "MINISTRY_SOCIAL_JUSTICE",
+      "name": "Ministry of Social Justice and Empowerment",
+      "scope": "Applicable central scholarship and financial assistance schemes",
+      "official_website": "https://socialjustice.gov.in/",
+      "verification_status": "pending"
+    },
+    {
+      "id": "MINISTRY_TRIBAL_AFFAIRS",
+      "name": "Ministry of Tribal Affairs",
+      "scope": "Applicable scholarship and financial assistance schemes",
+      "official_website": "https://tribal.nic.in/",
+      "verification_status": "pending"
+    },
+    {
+      "id": "MINISTRY_EDUCATION",
+      "name": "Ministry of Education",
+      "scope": "Applicable central education scholarship schemes",
+      "official_website": "https://www.education.gov.in/",
+      "verification_status": "pending"
+    },
+    {
+      "id": "NATIONAL_SCHOLARSHIP_PORTAL",
+      "name": "National Scholarship Portal",
+      "scope": "Central scholarship applications and scheme-specific financial eligibility conditions",
+      "official_website": "https://scholarships.gov.in/",
+      "verification_status": "pending"
+    },
+    {
+      "id": "STATE_AUTHORITIES",
+      "name": "State scholarship and fee reimbursement authorities",
+      "scope": "State-specific financial assistance and reimbursement schemes",
+      "official_website": null,
+      "verification_status": "pending"
+    },
+    {
+      "id": "UNIVERSITIES_AND_INSTITUTIONS",
+      "name": "Universities, IIMs, business schools and management institutions",
+      "scope": "Institution-specific scholarships, fee waivers, concessions and financial aid",
+      "official_website": null,
+      "verification_status": "pending"
+    }
+  ],
+  "eligibility_categories": [
+    {
+      "id": "INCOME_BASED",
+      "name": "Income-based eligibility",
+      "description": "Eligibility determined by verified family, parental or individual income limits."
+    },
+    {
+      "id": "CATEGORY_BASED",
+      "name": "Category-based financial assistance",
+      "description": "Financial benefits subject to applicable government scheme rules and valid category documentation."
+    },
+    {
+      "id": "MINORITY_BASED",
+      "name": "Minority scholarship eligibility",
+      "description": "Eligibility under applicable minority scholarship schemes and their published financial conditions."
+    },
+    {
+      "id": "MERIT_BASED",
+      "name": "Merit-based financial assistance",
+      "description": "Scholarships or concessions based on academic performance criteria specified by the provider."
+    },
+    {
+      "id": "NEED_BASED",
+      "name": "Need-based financial assistance",
+      "description": "Assistance determined by documented financial need and scheme-specific assessment."
+    },
+    {
+      "id": "DISABILITY_BASED",
+      "name": "Disability-related financial assistance",
+      "description": "Applicable assistance subject to relevant scheme rules and required certification."
+    },
+    {
+      "id": "INSTITUTIONAL",
+      "name": "Institution-specific financial assistance",
+      "description": "Scholarships, waivers and concessions established by individual universities or institutions."
+    },
+    {
+      "id": "EXECUTIVE_PROGRAMME",
+      "name": "Executive programme financial assistance",
+      "description": "Financial assistance for executive management programmes subject to the specific programme and institution rules."
+    },
+    {
+      "id": "OTHER",
+      "name": "Other financial eligibility",
+      "description": "Other verified financial assistance conditions."
+    }
+  ],
+  "eligibility_records": [],
+  "scheme_records": [],
+  "financial_requirements": {
+    "possible_income_documents": [
+      "INCOME_CERTIFICATE",
+      "PARENTAL_INCOME_CERTIFICATE",
+      "FAMILY_INCOME_DECLARATION",
+      "TAX_RETURN_WHERE_REQUIRED",
+      "OTHER_AUTHORITY_ACCEPTED_PROOF"
+    ],
+    "possible_category_documents": [
+      "SC_CERTIFICATE",
+      "ST_CERTIFICATE",
+      "OBC_CERTIFICATE",
+      "EWS_CERTIFICATE",
+      "MINORITY_CERTIFICATE_WHERE_REQUIRED",
+      "OTHER_VALID_CATEGORY_DOCUMENT"
+    ],
+    "possible_disability_documents": [
+      "DISABILITY_CERTIFICATE",
+      "UNIQUE_DISABILITY_ID_WHERE_REQUIRED",
+      "OTHER_AUTHORITY_ACCEPTED_DOCUMENT"
+    ],
+    "possible_academic_documents": [
+      "GRADUATION_MARKSHEETS",
+      "DEGREE_CERTIFICATE",
+      "PREVIOUS_YEAR_MARKSHEET",
+      "CURRENT_ENROLMENT_CERTIFICATE"
+    ],
+    "possible_financial_documents": [
+      "BANK_ACCOUNT_PROOF",
+      "BANK_PASSBOOK",
+      "FEE_RECEIPT",
+      "INSTITUTION_FEE_STRUCTURE",
+      "TUITION_PAYMENT_PROOF",
+      "EDUCATION_LOAN_DOCUMENTS_WHERE_REQUIRED"
+    ],
+    "possible_identity_documents": [
+      "IDENTITY_PROOF",
+      "ADDRESS_PROOF",
+      "STUDENT_PHOTOGRAPH"
+    ],
+    "possible_employment_documents": [
+      "EMPLOYMENT_CERTIFICATE_WHERE_REQUIRED",
+      "EMPLOYER_SPONSORSHIP_LETTER_WHERE_REQUIRED",
+      "SALARY_STATEMENT_WHERE_REQUIRED",
+      "WORK_EXPERIENCE_DOCUMENT_WHERE_REQUIRED"
+    ],
+    "document_rules": "The exact documents, validity period, issuing authority and upload format must be taken from the relevant official scheme or institutional notification."
+  },
+  "assessment_rules": {
+    "income_period_must_be_verified": true,
+    "income_certificate_issuing_authority_must_be_verified": true,
+    "category_document_validity_must_be_verified": true,
+    "domicile_requirements_must_be_scheme_specific": true,
+    "institution_recognition_requirements_must_be_verified": true,
+    "programme_approval_requirements_must_be_verified": true,
+    "full_time_and_part_time_rules_must_be_distinguished": true,
+    "executive_and_regular_programme_rules_must_be_distinguished": true,
+    "renewal_conditions_must_be_separately_recorded": true,
+    "attendance_and_academic_progress_conditions_must_be_scheme_specific": true,
+    "employment_and_sponsorship_rules_must_be_verified": true,
+    "other_scholarship_restrictions_must_be_verified": true,
+    "double_benefit_restrictions_must_be_disclosed": true
+  },
+  "benefit_types": [
+    "FULL_TUITION_FEE_WAIVER",
+    "PARTIAL_TUITION_FEE_WAIVER",
+    "FULL_FEE_REIMBURSEMENT",
+    "PARTIAL_FEE_REIMBURSEMENT",
+    "MERIT_SCHOLARSHIP",
+    "NEED_BASED_SCHOLARSHIP",
+    "MAINTENANCE_ALLOWANCE",
+    "BOOK_ALLOWANCE",
+    "HOSTEL_ASSISTANCE",
+    "TRANSPORT_ASSISTANCE",
+    "EDUCATION_LOAN_INTEREST_SUBSIDY",
+    "OTHER"
+  ],
+  "renewal_requirements": {
+    "renewal_applicability": "scheme_specific",
+    "possible_conditions": [
+      "CONTINUED_ENROLMENT",
+      "MINIMUM_ACADEMIC_PERFORMANCE",
+      "ATTENDANCE_REQUIREMENT",
+      "UPDATED_INCOME_CERTIFICATE",
+      "VALID_CATEGORY_DOCUMENT",
+      "FEE_PAYMENT_EVIDENCE",
+      "RENEWAL_APPLICATION",
+      "EMPLOYMENT_STATUS_WHERE_REQUIRED",
+      "OTHER"
+    ],
+    "minimum_marks": null,
+    "minimum_attendance": null,
+    "renewal_deadline": null,
+    "verification_status": "pending"
+  },
+  "publication_rules": {
+    "academic_admission_eligibility_must_be_excluded": true,
+    "financial_eligibility_must_be_scheme_specific": true,
+    "no_universal_income_limit_must_be_assumed": true,
+    "no_universal_category_benefit_must_be_assumed": true,
+    "executive_programme_rules_must_be_separately_verified": true,
+    "part_time_programme_rules_must_be_separately_verified": true,
+    "unverified_requirements_must_not_be_published_as_facts": true,
+    "source_document_required": true,
+    "academic_year_must_be_explicit": true,
+    "institution_and_programme_applicability_must_be_explicit": true
+  },
+  "sources": [],
+  "change_history": [],
+  "notes": [
+    "This dataset describes financial eligibility only and does not determine admission eligibility.",
+    "MBA, PGDM, MMS, Executive MBA and other postgraduate programme financial assistance rules may differ.",
+    "Scholarship and fee-waiver conditions vary by scheme, state, institution, programme and academic year.",
+    "Income limits, domicile rules, category requirements and renewal conditions must be verified independently for each scheme.",
+    "Possession of a category certificate does not automatically establish eligibility for every scholarship.",
+    "Institution recognition and programme approval requirements must be checked against relevant scheme guidelines.",
+    "Executive MBA and part-time programme students may be excluded from certain schemes; verify the actual rules.",
+    "Do not assume that two scholarships can be combined; verify restrictions on simultaneous benefits.",
+    "Do not invent minimum marks, attendance thresholds, income limits or application deadlines.",
+    "Every published eligibility record must retain its official source and verification history."
+  ]
+}

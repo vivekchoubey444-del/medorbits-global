@@ -1,39 +1,60 @@
 <!—
-============================================================
+===============================================================================
 MEDORBITS — GITHUB ISSUE TEMPLATE GOVERNANCE
-File: /.github/ISSUE_TEMPLATE/README.md
-Version: 2.1.0
+===============================================================================
 
-Purpose:
-  Define the official issue-reporting workflow, template
-  selection rules, triage responsibilities, contributor
-  expectations and governance standards for MedOrbits.
+File             : .github/ISSUE_TEMPLATE/README.md
+Document ID      : MO-GOV-ISSUE-001
+Version          : 3.0.0
+Status           : MAINTAINED DOCUMENTATION - IMPLEMENTATION VERIFICATION REQUIRED
+Classification   : PUBLIC REPOSITORY DOCUMENTATION
+Policy Owner     : MedOrbits Repository Maintainers
+Project          : MedOrbits
+Repository       : https://github.com/vivekchoubey366-dot/MedOrbits
+Website          : https://medorbits.in
+Last Updated     : 2026-12-22
+Review Cycle     : Annual and following material changes
 
-Governance:
-  - Structured issue reporting
-  - Security-first vulnerability disclosure
-  - Verified admission information
-  - Reproducible technical reports
-  - Privacy-conscious communication
-  - Consistent issue triage
-  - Transparent issue lifecycle
-  - Maintainable repository documentation
+PURPOSE
+-——————————————————————————
+Define the official issue-reporting workflow, template selection rules,
+triage responsibilities, contributor expectations and governance standards.
 
-Important:
-  This document provides repository guidance.
-  GitHub Issue Forms are configured independently
-  through YAML files in this directory.
+GOVERNANCE
+-——————————————————————————
+- Structured issue reporting
+- Security-first vulnerability disclosure
+- Verified admission information
+- Reproducible technical reports
+- Privacy-conscious communication
+- Consistent issue triage
+- Transparent issue lifecycle
+- Maintainable repository documentation
+- Traceable issue resolution
+- Appropriate maintainer authorization
 
-============================================================
+IMPORTANT
+-——————————————————————————
+This document provides repository guidance.
+
+GitHub Issue Forms are configured independently through YAML files in this
+directory. Documentation does not prove that a listed form exists, is valid,
+or is enabled in the repository.
+
+===============================================================================
+END OF DOCUMENT CONTROL
+===============================================================================
 —>
 
 # MedOrbits — Issue Reporting & Governance
 
-**Directory:** `/.github/ISSUE_TEMPLATE/`  
+**Directory:** `.github/ISSUE_TEMPLATE/`  
 **Project:** MedOrbits  
 **Repository:** [MedOrbits](https://github.com/vivekchoubey366-dot/MedOrbits)  
 **Website:** [https://medorbits.in](https://medorbits.in)  
-**Document Version:** 2.1.0  
+**Document ID:** `MO-GOV-ISSUE-001`  
+**Document Version:** `3.0.0`  
+**Status:** Maintained documentation — implementation verification required  
 **Purpose:** Structured issue reporting, review, triage and resolution.
 
 —
@@ -54,10 +75,12 @@ The issue-reporting system is designed to:
 - Make project maintenance and prioritization more transparent.
 - Improve collaboration between contributors and maintainers.
 - Maintain an auditable record of reported problems and proposed changes.
+- Support responsible handling of security-sensitive reports.
+- Provide clear expectations for reporters and maintainers.
 
 All submissions should be factual, relevant, respectful and actionable.
 
-### Governance principles
+### 1.1 Governance principles
 
 | Principle | Requirement |
 |—|—|
@@ -69,6 +92,31 @@ All submissions should be factual, relevant, respectful and actionable.
 | Accountability | Changes should be reviewable and traceable. |
 | Accessibility | Reports and proposed improvements should consider inclusive access. |
 | Maintainability | Issue templates and governance documentation must remain consistent. |
+| Transparency | Decisions and relevant status changes should be explained. |
+| Proportionality | Requests for information should be appropriate to the issue. |
+
+### 1.2 Scope
+
+This guidance applies to issues concerning:
+
+- MedOrbits repository code and configuration.
+- Website functionality and user experience.
+- Educational and admission information published by MedOrbits.
+- Documentation and developer experience.
+- Accessibility and performance.
+- Supported integrations and external services.
+- Repository governance and maintenance.
+- Security and privacy concerns.
+
+Issues concerning unrelated third-party services may need to be directed to the responsible provider.
+
+### 1.3 Documentation versus implementation
+
+This README describes the intended reporting process.
+
+The actual availability of templates, labels, private reporting features and automated triage depends on the repository configuration.
+
+Do not treat a documented feature as operational until its implementation has been verified.
 
 —
 
@@ -80,8 +128,8 @@ Select the template that most closely matches the subject of your report.
 |—|—|—|
 | Bug Report | `bug_report.yml` | Report software defects, errors and unexpected behaviour. |
 | Feature Request | `feature_request.yml` | Propose new functionality or improvements. |
-| Security Report | `security_report.yml` | Obtain general security-reporting guidance and private disclosure instructions. |
-| Security Vulnerability | `security_vulnerability.yml` | Direct vulnerability reporters to approved private disclosure channels. |
+| Security Report | `security_report.yml` | Provide general security-reporting guidance and private disclosure instructions. |
+| Security Vulnerability | `security_vulnerability.yml` | Direct vulnerability reporters to approved private disclosure channels without collecting exploit details publicly. |
 | Accessibility Issue | `accessibility_issue.yml` | Report accessibility barriers and WCAG-related problems. |
 | Admission Data Correction | `admission_data_correction.yml` | Report inaccurate, outdated or incomplete admission information. |
 | Documentation | `documentation.yml` | Report documentation errors, missing instructions or unclear content. |
@@ -89,7 +137,9 @@ Select the template that most closely matches the subject of your report.
 | Performance Issue | `performance_issue.yml` | Report slow pages, API latency, resource usage or scalability problems. |
 | Question | `question.yml` | Ask general technical, operational or project-related questions. |
 
-### Template selection guidance
+**Implementation status:** Verify that each listed YAML file exists and is valid before treating the corresponding template as available.
+
+### 2.1 Template selection guidance
 
 - Use **Bug Report** for existing functionality that is broken.
 - Use **Feature Request** for functionality that does not currently exist or requires enhancement.
@@ -103,6 +153,14 @@ Select the template that most closely matches the subject of your report.
 - Use **Security Vulnerability** only to access private vulnerability disclosure instructions.
 
 **Security notice:** Never disclose vulnerability details, exploit instructions, credentials or sensitive security evidence in a public issue.
+
+### 2.2 Blank issues
+
+Blank issue creation should follow the repository’s `.github/ISSUE_TEMPLATE/config.yml` configuration.
+
+If blank issues are disabled, users should select an appropriate template.
+
+If blank issues are enabled, the same security, privacy and reporting requirements still apply.
 
 —
 
@@ -120,8 +178,11 @@ Before submitting a new issue:
 8. Verify that the report is submitted to the correct repository.
 9. Include the applicable application version or academic session where relevant.
 10. Confirm that external references are accessible and authoritative.
+11. Distinguish observed behaviour from assumptions.
+12. Identify whether the issue is reproducible.
+13. Avoid publishing information that belongs in a private security report.
 
-### Recommended title conventions
+### 3.1 Recommended title conventions
 
 Use clear prefixes where appropriate.
 
@@ -130,7 +191,7 @@ Use clear prefixes where appropriate.
 | `BUG:` | `BUG: Admission search returns incorrect results` |
 | `FEATURE:` | `FEATURE: Add college comparison functionality` |
 | `ACCESSIBILITY:` | `ACCESSIBILITY: Keyboard focus is not visible` |
-| `DATA:` | `DATA: Incorrect MBBS fee information for 2026–27` |
+| `DATA:` | `DATA: Incorrect MBBS fee information for 2026-27` |
 | `DOCS:` | `DOCS: Update local development instructions` |
 | `INTEGRATION:` | `INTEGRATION: Add supported payment gateway` |
 | `PERFORMANCE:` | `PERFORMANCE: College listing page loads slowly` |
@@ -140,6 +201,17 @@ Use clear prefixes where appropriate.
 These prefixes are recommendations, not mandatory GitHub syntax.
 
 The YAML templates may define their own default title prefixes.
+
+### 3.2 Avoid misleading titles
+
+Issue titles should not:
+
+- Claim a vulnerability is confirmed when it has not been verified.
+- Include credentials or personal information.
+- Present an unverified admission claim as established fact.
+- Contain unnecessary promotional content.
+- Use abusive or discriminatory language.
+- Exaggerate impact without supporting evidence.
 
 —
 
@@ -156,6 +228,8 @@ Every issue should follow these standards.
 - Distinguish observed behaviour from expected behaviour.
 - Identify the applicable version or academic session.
 - Avoid unsupported claims and misleading descriptions.
+- Identify whether the issue affects all users or a limited environment.
+- State whether the problem is consistently reproducible.
 
 ### 4.2 Reproducibility
 
@@ -169,6 +243,8 @@ For technical reports, include:
 - Application version or commit reference, where available.
 - Relevant sanitized logs.
 - Testing conditions and measurements, where applicable.
+- Frequency of occurrence.
+- Any known workaround.
 
 Reports should contain enough information for another contributor to understand and investigate the problem.
 
@@ -185,10 +261,23 @@ Useful evidence may include:
 - Accessibility testing results.
 - Official admission notifications.
 - Database execution plans with sensitive information removed.
+- Relevant workflow or test references.
 
 Do not upload confidential documents or personal information.
 
-### 4.4 Respectful communication
+### 4.4 Evidence integrity
+
+Evidence must:
+
+- Relate to the reported issue.
+- Be accurately described.
+- Avoid unnecessary personal information.
+- Avoid exposing credentials or private system details.
+- Identify its source where relevant.
+- Distinguish original evidence from edited or annotated material.
+- Avoid misleading cropping or alteration.
+
+### 4.5 Respectful communication
 
 All participants must:
 
@@ -198,12 +287,16 @@ All participants must:
 - Keep discussions focused on the issue.
 - Provide constructive feedback.
 - Follow the repository Code of Conduct.
+- Avoid repeated demands for immediate resolution.
+- Respect reasonable requests for additional information.
 
 —
 
 ## 5. Security and Privacy Requirements
 
 Security issues require special handling.
+
+<badge color=“danger”>Do not disclose vulnerability details publicly</badge>
 
 **Never publish sensitive vulnerability details in a public GitHub issue.**
 
@@ -221,10 +314,11 @@ Examples of information that must not be publicly disclosed include:
 - Internal infrastructure secrets.
 - Private configuration files.
 - Unredacted production logs.
+- Details that could enable unauthorized access or exploitation.
 
-### Private vulnerability reporting
+### 5.1 Private vulnerability reporting
 
-Use GitHub’s private vulnerability reporting facility:
+Use GitHub’s private vulnerability reporting facility where it is enabled:
 
 [Report a vulnerability privately](https://github.com/vivekchoubey366-dot/MedOrbits/security/advisories/new)
 
@@ -235,13 +329,17 @@ For additional guidance, consult:
 
 The repository owner should enable private vulnerability reporting in repository settings.
 
-### Privacy principle
+**Availability limitation:** The private reporting URL may not work if the repository has not enabled the feature or the visitor lacks the required access.
+
+If private reporting is unavailable, follow the alternative contact instructions published in `SECURITY.md`. Do not submit exploit details through a public issue as a workaround.
+
+### 5.2 Privacy principle
 
 Only collect and share the minimum information necessary to investigate an issue.
 
 Never publish personally identifiable information belonging to students, applicants, employees, customers or other individuals.
 
-### Security report handling
+### 5.3 Security report handling
 
 1. Identify whether the submission contains sensitive vulnerability details.
 2. Avoid reproducing sensitive information in public comments.
@@ -249,6 +347,27 @@ Never publish personally identifiable information belonging to students, applica
 4. Restrict access to confidential security evidence.
 5. Follow the repository security policy.
 6. Coordinate disclosure and remediation through the appropriate private process.
+7. Avoid exposing exploit details in public labels, titles or notifications.
+8. Record the issue’s disposition without disclosing restricted information.
+
+### 5.4 Security Issue Form requirements
+
+A public security-related Issue Form must not request:
+
+- Exploit payloads.
+- Credentials.
+- Private keys.
+- Live target information.
+- Sensitive proof-of-concept files.
+- Detailed vulnerability reproduction instructions.
+
+A public form intended to direct users to private disclosure should collect only the minimum information needed to display instructions.
+
+The existence of a file named `security_vulnerability.yml` does not make the form a private reporting channel.
+
+### 5.5 Security incident escalation
+
+If a report indicates active exploitation, credential compromise, unauthorized access or material data exposure, maintainers should follow the applicable incident-response procedures rather than treating the matter as an ordinary feature or bug request.
 
 —
 
@@ -272,7 +391,7 @@ This includes information about:
 - Scholarships and financial assistance.
 - Admission documents and application procedures.
 
-### Acceptable supporting sources
+### 6.1 Acceptable supporting sources
 
 Prefer primary and official sources, such as:
 
@@ -286,7 +405,7 @@ Prefer primary and official sources, such as:
 
 Secondary websites may help identify a discrepancy but should not replace authoritative verification.
 
-### Data correction requirements
+### 6.2 Data correction requirements
 
 Where possible, provide:
 
@@ -299,8 +418,22 @@ Where possible, provide:
 - Relevant document or page reference.
 - Reason for the proposed correction.
 - Applicable counselling round or quota, where relevant.
+- Date the source was accessed.
+- Any relevant correction or superseding notification.
 
-### Publication restrictions
+### 6.3 Source hierarchy
+
+When sources conflict, reviewers should consider:
+
+1. The latest applicable official notification.
+2. The issuing authority’s published correction or clarification.
+3. The applicable prospectus or counselling document.
+4. Official institutional publication.
+5. Secondary sources for context only.
+
+The latest publication is not automatically controlling if it applies to a different course, session, quota or counselling authority.
+
+### 6.4 Publication restrictions
 
 Submitting an admission-data correction does not automatically change production data.
 
@@ -317,6 +450,12 @@ All proposed changes must undergo:
 Unverified admission information must not be represented as confirmed.
 
 Admission information must be interpreted in the context of its applicable academic session and issuing authority.
+
+### 6.5 Admission information disclaimer
+
+A correction submitted through GitHub is a request for review, not an official admission decision.
+
+MedOrbits issue review does not replace the instructions, notifications or decisions of the responsible examination, counselling, university or government authority.
 
 —
 
@@ -346,11 +485,24 @@ Recommended labels include:
 | `good first issue` | Suitable for a new contributor. |
 | `help wanted` | Additional contributor assistance is welcome. |
 
+### 7.1 Label governance
+
 Labels are organizational metadata.
 
 They do not independently establish severity, approval, implementation status or completion.
 
 The repository must contain the applicable labels or intentionally manage them through its configured workflows.
+
+### 7.2 Label consistency
+
+Maintainers should:
+
+- Use consistent naming and capitalization.
+- Avoid unnecessary duplicate labels.
+- Remove obsolete labels where appropriate.
+- Keep label descriptions meaningful.
+- Avoid using priority labels as a substitute for severity assessment.
+- Avoid publicly labeling sensitive vulnerability details.
 
 —
 
@@ -358,7 +510,7 @@ The repository must contain the applicable labels or intentionally manage them t
 
 Priority and severity should be assessed separately.
 
-### Suggested priority levels
+### 8.1 Suggested priority levels
 
 | Priority | Description |
 |—|—|
@@ -368,7 +520,7 @@ Priority and severity should be assessed separately.
 | `P3 — Low` | Minor defect or limited improvement. |
 | `P4 — Backlog` | Optional enhancement or future consideration. |
 
-### Suggested severity levels
+### 8.2 Suggested severity levels
 
 | Severity | Description |
 |—|—|
@@ -378,9 +530,28 @@ Priority and severity should be assessed separately.
 | Low | Minor inconvenience or cosmetic defect. |
 | Informational | Question, suggestion or non-defect observation. |
 
+### 8.3 Assessment requirements
+
 Maintainers determine final priority and severity after reviewing the available evidence.
 
 A reporter’s suggested priority is not an automatic implementation commitment.
+
+Assessments should consider:
+
+- Impacted users and systems.
+- Scope and reproducibility.
+- Security implications.
+- Data integrity and privacy.
+- Availability and service continuity.
+- Availability of a workaround.
+- Operational dependencies.
+- Applicable admission or academic-session deadlines.
+
+### 8.4 Security severity
+
+Security vulnerability severity must follow the applicable security assessment process.
+
+Public issue labels should not be used to disclose restricted vulnerability details.
 
 —
 
@@ -397,15 +568,15 @@ INITIAL REVIEW
     v
 TRIAGE
     |
-    +—————————+
-    |                          |
-    v                          v
-NEEDS INFORMATION           ACCEPTED
-    |                          |
-    v                          v
+    +-————————+
+    |                         |
+    v                         v
+NEEDS INFORMATION          ACCEPTED
+    |                         |
+    v                         v
 REPORTER RESPONSE          ASSIGNED / PLANNED
-    |                          |
-    +————+-————+
+    |                         |
+    +————+————+
                  |
                  v
              IN PROGRESS
@@ -422,10 +593,10 @@ REPORTER RESPONSE          ASSIGNED / PLANNED
            PASSED  FAILED
              |       |
              v       v
-           CLOSED REOPENED
+           CLOSED  REOPENED
 ```
 
-### Lifecycle definitions
+### 9.1 Lifecycle definitions
 
 | State | Meaning |
 |—|—|
@@ -447,6 +618,18 @@ Actual GitHub issue states and project-board statuses depend on repository confi
 
 An issue may also be closed as duplicate, invalid, out of scope or not planned, with an explanation where practical.
 
+### 9.2 Closure requirements
+
+Where practical, closure should identify:
+
+- The reason for closure.
+- The related pull request or commit, if applicable.
+- The validation evidence, if resolved through implementation.
+- Any remaining limitations.
+- A relevant alternative support or reporting channel where appropriate.
+
+An issue should not be marked resolved solely because a proposed change was committed.
+
 —
 
 ## 10. Maintainer Responsibilities
@@ -466,12 +649,14 @@ Maintainers are responsible for:
 - Keeping issue discussions professional.
 - Maintaining consistency across issue templates.
 - Reviewing changes to repository governance documentation.
+- Escalating security and privacy concerns appropriately.
+- Maintaining accurate issue status information.
 
 Maintainers should not mark an issue as resolved solely because a proposed change has been committed.
 
 Appropriate validation is required.
 
-### Triage expectations
+### 10.1 Triage expectations
 
 Initial review should determine:
 
@@ -482,6 +667,19 @@ Initial review should determine:
 5. Whether the report duplicates an existing issue.
 6. Whether additional technical or factual verification is necessary.
 7. Whether the issue requires escalation or private handling.
+8. Whether the reported impact justifies priority escalation.
+9. Whether an external authority or service provider must be involved.
+
+### 10.2 Maintainer communication
+
+Maintainers should:
+
+- Provide clear requests for missing information.
+- Avoid requesting unnecessary personal information.
+- Explain major triage decisions where practical.
+- Avoid making unsupported completion promises.
+- Keep confidential security discussions private.
+- Update documentation when reporting procedures materially change.
 
 —
 
@@ -499,14 +697,17 @@ Contributors should:
 - Update issue discussions when relevant progress occurs.
 - Avoid making unsupported claims about completion.
 - Protect confidential information.
+- Avoid publishing security-sensitive material.
+- Respect repository scope and maintainer decisions.
 
 Before beginning substantial implementation work, contributors should seek maintainer confirmation to avoid duplicated effort or incompatible changes.
 
-### Related repository guidance
+### 11.1 Related repository guidance
 
 - [`CONTRIBUTING.md`](../../CONTRIBUTING.md)
 - [`CODE_OF_CONDUCT.md`](../../CODE_OF_CONDUCT.md)
 - [`SECURITY.md`](../../SECURITY.md)
+- [`SUPPORT.md`](../../SUPPORT.md)
 
 —
 
@@ -526,6 +727,10 @@ Before submitting, verify the following:
 - [ ] The applicable academic session is identified where relevant.
 - [ ] The proposed feature includes acceptance criteria where applicable.
 - [ ] The request is within the scope of MedOrbits.
+- [ ] External references are relevant and accessible.
+- [ ] Security concerns are submitted through an appropriate private channel.
+
+This checklist is guidance for reporters. It does not replace maintainer review.
 
 —
 
@@ -543,10 +748,25 @@ Issues may be closed or redirected when they:
 - Request individualized admission guarantees or unsupported promises.
 - Seek publication of unverified admission information as confirmed fact.
 - Do not provide a reasonable basis for investigation.
+- Request access to confidential records without authorization.
+- Are submitted to the wrong repository.
 
 A closure should include a brief explanation whenever practical.
 
 Where a report contains sensitive information, maintainers should avoid repeating that information in public comments.
+
+### 13.1 Handling personal or confidential information
+
+If sensitive information is accidentally published:
+
+1. Avoid quoting or reproducing it.
+2. Restrict further disclosure where possible.
+3. Follow the applicable repository and platform procedures.
+4. Assess whether credential rotation or incident escalation is necessary.
+5. Direct the reporter to an appropriate private channel.
+6. Document the handling decision without exposing the information again.
+
+Removing a public issue or comment does not guarantee that previously exposed information has been erased from all copies, notifications or logs.
 
 —
 
@@ -575,7 +795,7 @@ Every YAML template should be maintained independently and validated against Git
 
 The README documents the workflow; it does not replace GitHub’s template configuration.
 
-### Template configuration responsibilities
+### 14.1 Template configuration responsibilities
 
 | File | Responsibility |
 |—|—|
@@ -591,6 +811,35 @@ The README documents the workflow; it does not replace GitHub’s template confi
 | `integration_request.yml` | Collects integration proposals. |
 | `performance_issue.yml` | Collects performance and scalability reports. |
 | `question.yml` | Collects general questions. |
+
+### 14.2 Issue Form implementation requirements
+
+Each YAML form should:
+
+- Use a supported GitHub Issue Forms structure.
+- Have a descriptive `name`.
+- Have a concise `description`.
+- Use a unique and stable filename.
+- Use unique field IDs within the form.
+- Make required fields genuinely necessary.
+- Avoid collecting sensitive information.
+- Use meaningful dropdown options.
+- Avoid excessively long forms.
+- Include appropriate instructions and placeholders.
+- Use valid labels where labels are configured.
+- Avoid implying that a form submission is an approval.
+
+### 14.3 Issue template configuration
+
+The `config.yml` file may control:
+
+- Whether blank issues are enabled.
+- Additional contact links.
+- Descriptions and destinations for external reporting channels.
+
+Any configured external link must be verified before publication.
+
+Security reporting links must not direct reporters to public channels for confidential vulnerability details.
 
 —
 
@@ -611,8 +860,9 @@ Before merging changes to this directory, maintainers should verify:
 - All documented templates actually exist.
 - Links to repository policies resolve correctly.
 - README instructions match the current template configuration.
+- The template directory contains no obsolete or conflicting forms.
 
-### Recommended maintenance checks
+### 15.1 Recommended maintenance checks
 
 | Check | Recommended timing |
 |—|—|
@@ -625,7 +875,7 @@ Before merging changes to this directory, maintainers should verify:
 | Documentation review | When templates change |
 | Repository structure review | During major repository changes |
 
-### Validation requirements
+### 15.2 Validation requirements
 
 A successful validation process should confirm both:
 
@@ -633,6 +883,55 @@ A successful validation process should confirm both:
 2. The forms conform to GitHub Issue Forms requirements.
 
 Valid YAML alone does not guarantee that GitHub will accept every form field or configuration property.
+
+### 15.3 Suggested local checks
+
+From the repository root:
+
+```bash
+# Check that the directory exists.
+test -d .github/ISSUE_TEMPLATE
+
+# Check that the governance document exists.
+test -s .github/ISSUE_TEMPLATE/README.md
+
+# Check the documented template files.
+for file in \
+  config.yml \
+  bug_report.yml \
+  feature_request.yml \
+  security_report.yml \
+  security_vulnerability.yml \
+  accessibility_issue.yml \
+  admission_data_correction.yml \
+  documentation.yml \
+  integration_request.yml \
+  performance_issue.yml \
+  question.yml
+do
+  if [ -f “.github/ISSUE_TEMPLATE/$file” ]; then
+    printf ‘FOUND   %s\n’ “$file”
+  else
+    printf ‘MISSING %s\n’ “$file”
+  fi
+done
+```
+
+The file-existence check is an inventory check, not proof of GitHub compatibility.
+
+### 15.4 Formatting and documentation checks
+
+```bash
+npx prettier —check .github/ISSUE_TEMPLATE/README.md
+
+npx markdownlint-cli2 .github/ISSUE_TEMPLATE/README.md
+
+git diff —check — .github/ISSUE_TEMPLATE/README.md
+```
+
+Run YAML validation against the actual Issue Form files using the repository’s configured YAML validation tooling.
+
+Do not silently skip a required template because its validation tool is unavailable.
 
 —
 
@@ -659,6 +958,14 @@ Valid YAML alone does not guarantee that GitHub will accept every form field or 
 
 Official admission notifications and applicable counselling-authority publications should take precedence over secondary information sources.
 
+### 16.1 External reference handling
+
+External references should be reviewed periodically.
+
+A linked authority or documentation page may change its URL, content or applicability.
+
+Maintainers should not assume that an external page remains current merely because the link resolves.
+
 —
 
 ## 17. Final Governance Statement
@@ -677,19 +984,55 @@ Every issue should contribute to one or more of the following objectives:
 - Transparent project governance.
 - Responsible handling of admission information.
 - Effective collaboration between maintainers and contributors.
+- Reproducible investigation and validation.
+- Appropriate security and privacy incident handling.
 
 All issues remain subject to maintainer review, project scope, security requirements and applicable laws and policies.
+
+The issue-reporting system must remain accessible, understandable and proportionate to the needs of users and contributors.
+
+—
+
+## DOCUMENT CONTROL
+
+| Field | Value |
+|—|—|
+| Document | Issue Reporting & Governance |
+| Document ID | `MO-GOV-ISSUE-001` |
+| Location | `.github/ISSUE_TEMPLATE/README.md` |
+| Version | `3.0.0` |
+| Status | Maintained documentation — implementation verification required |
+| Owner | MedOrbits Repository Maintainers |
+| Classification | Public Repository Documentation |
+| Effective date | Upon adoption |
+| Last updated | 22 December 2026 |
+| Review cycle | Annual and following material changes |
+| Supersedes | Version 2.1.0 |
+
+### Revision history
+
+| Version | Date | Description |
+|—|—|—|
+| 2.1.0 | Previous version | Original issue reporting and governance documentation. |
+| 3.0.0 | 2026-12-22 | Retained the original 17-section structure; expanded security disclosure, privacy, admission verification, template governance, triage, severity, issue lifecycle and validation requirements. |
+
+### Approval register
+
+| Approval role | Status | Reference |
+|—|—|—|
+| Repository maintainer | Pending review | <!— Approval reference —> |
+| Engineering owner | Pending review | <!— Approval reference —> |
+| Security reviewer, where required | Pending review | <!— Approval reference —> |
 
 —
 
 **Maintained by:** MedOrbits Repository Maintainers  
 **Document:** Issue Reporting & Governance  
-**Location:** `/.github/ISSUE_TEMPLATE/README.md`  
-**Version:** 2.1.0  
-**Status:** Repository Documentation
+**Location:** `.github/ISSUE_TEMPLATE/README.md`  
+**Version:** `3.0.0`
 
-<!—
-============================================================
-END OF MEDORBITS ISSUE REPORTING & GOVERNANCE
-============================================================
-—>
+**MEDORBITS GLOBAL**
+
+*Education · Admissions · Careers · Recruitment · Technology*
+
+**END OF MEDORBITS ISSUE REPORTING & GOVERNANCE**

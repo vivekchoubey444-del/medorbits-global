@@ -1,0 +1,297 @@
+{
+  "$schema": "../../../../../schemas/management-pg-important-dates.schema.json",
+  "version": "2.0.0",
+  "metadata": {
+    "dataset_id": "MANAGEMENT-PG-IMPORTANT-DATES-2026-27",
+    "project": "MedOrbits Global",
+    "category": "management",
+    "level": "postgraduate",
+    "academic_year": "2026-27",
+    "status": "current_cycle",
+    "verification_status": "pending",
+    "last_updated": null,
+    "timezone": "Asia/Kolkata",
+    "description": "Official examination, application, registration, shortlisting, selection, counselling, admission and reporting schedules for postgraduate management programmes."
+  },
+  "supported_courses": [
+    "MBA",
+    "PGDM",
+    "MMS",
+    "EXECUTIVE_MBA",
+    "MCA",
+    "MA",
+    "MSC",
+    "MCOM",
+    "PG_DIPLOMA",
+    "OTHER"
+  ],
+  "entrance_examinations": [
+    "CAT",
+    "MAT",
+    "CMAT",
+    "XAT",
+    "GMAT",
+    "ATMA",
+    "NMAT",
+    "SNAP",
+    "CUET_PG",
+    "INSTITUTIONAL_EXAM",
+    "MERIT_BASED",
+    "OTHER"
+  ],
+  "date_policy": {
+    "timezone": "Asia/Kolkata",
+    "date_format": "YYYY-MM-DD",
+    "datetime_format": "YYYY-MM-DDTHH:mm:ss+05:30",
+    "official_source_required": true,
+    "revised_dates_override_original_dates": true,
+    "original_dates_must_be_preserved": true,
+    "tentative_dates_must_be_labelled": true,
+    "unannounced_dates_must_be_null": true,
+    "institution_specific_schedules_must_be_separated": true,
+    "examination_dates_and_admission_dates_must_be_separated": true
+  },
+  "examination_calendars": [
+    {
+      "examination": "CAT",
+      "full_name": "Common Admission Test",
+      "authority": "IIM CAT",
+      "official_url": "https://www.iimcat.ac.in",
+      "events": [],
+      "verification_status": "pending"
+    },
+    {
+      "examination": "MAT",
+      "full_name": "Management Aptitude Test",
+      "authority": "AIMA",
+      "official_url": "https://mat.aima.in",
+      "events": [],
+      "verification_status": "pending"
+    },
+    {
+      "examination": "CMAT",
+      "full_name": "Common Management Admission Test",
+      "authority": "NTA",
+      "official_url": "https://exams.nta.nic.in",
+      "events": [],
+      "verification_status": "pending"
+    },
+    {
+      "examination": "XAT",
+      "full_name": "Xavier Aptitude Test",
+      "authority": "XLRI",
+      "official_url": "https://xatonline.in",
+      "events": [],
+      "verification_status": "pending"
+    },
+    {
+      "examination": "GMAT",
+      "full_name": "Graduate Management Admission Test",
+      "authority": "GMAC",
+      "official_url": "https://www.mba.com",
+      "events": [],
+      "verification_status": "pending"
+    },
+    {
+      "examination": "ATMA",
+      "full_name": "AIMS Test for Management Admissions",
+      "authority": "AIMS",
+      "official_url": "https://www.atmaaims.com",
+      "events": [],
+      "verification_status": "pending"
+    },
+    {
+      "examination": "NMAT",
+      "full_name": "NMAT by GMAC",
+      "authority": "GMAC",
+      "official_url": "https://www.mba.com/exams/nmat",
+      "events": [],
+      "verification_status": "pending"
+    },
+    {
+      "examination": "SNAP",
+      "full_name": "Symbiosis National Aptitude Test",
+      "authority": "Symbiosis International University",
+      "official_url": "https://www.snaptest.org",
+      "events": [],
+      "verification_status": "pending"
+    },
+    {
+      "examination": "CUET_PG",
+      "full_name": "Common University Entrance Test PG",
+      "authority": "NTA",
+      "official_url": "https://exams.nta.nic.in/cuet-pg/",
+      "events": [],
+      "verification_status": "pending"
+    }
+  ],
+  "admission_event_types": [
+    "APPLICATION_START",
+    "APPLICATION_DEADLINE",
+    "APPLICATION_CORRECTION_WINDOW",
+    "ENTRANCE_EXAM_REGISTRATION",
+    "ENTRANCE_EXAM_ADMIT_CARD",
+    "ENTRANCE_EXAM_DATE",
+    "ANSWER_KEY",
+    "ANSWER_KEY_OBJECTION_WINDOW",
+    "RESULT_DECLARATION",
+    "SCORECARD_RELEASE",
+    "APPLICATION_SHORTLIST",
+    "GROUP_DISCUSSION",
+    "WRITTEN_ABILITY_TEST",
+    "PERSONAL_INTERVIEW",
+    "MERIT_LIST",
+    "WAITLIST",
+    "COUNSELLING_REGISTRATION",
+    "CHOICE_FILLING",
+    "SEAT_ALLOTMENT",
+    "DOCUMENT_VERIFICATION",
+    "SEAT_ACCEPTANCE",
+    "ADMISSION_FEE_PAYMENT",
+    "TUITION_FEE_PAYMENT",
+    "WITHDRAWAL_DEADLINE",
+    "REPORTING",
+    "PROGRAMME_COMMENCEMENT",
+    "OTHER"
+  ],
+  "institutional_admission_calendars": [],
+  "state_admission_calendars": [],
+  "counselling_calendars": [],
+  "important_events": [],
+  "event_record_schema": {
+    "event_id": null,
+    "academic_year": "2026-27",
+    "event_type": null,
+    "event_name": null,
+    "course": null,
+    "specialisation": null,
+    "entrance_examination": null,
+    "institution_id": null,
+    "institution_name": null,
+    "authority": null,
+    "round": null,
+    "start_date": null,
+    "end_date": null,
+    "start_datetime": null,
+    "end_datetime": null,
+    "date_status": "unannounced",
+    "is_tentative": false,
+    "is_extended": false,
+    "original_date": null,
+    "revised_date": null,
+    "official_url": null,
+    "notification_id": null,
+    "source_publication_date": null,
+    "verification_status": "pending",
+    "remarks": null
+  },
+  "date_status_types": [
+    "announced",
+    "tentative",
+    "revised",
+    "extended",
+    "postponed",
+    "cancelled",
+    "unannounced"
+  ],
+  "notification_tracking": {
+    "track_original_notifications": true,
+    "track_corrigenda": true,
+    "track_schedule_extensions": true,
+    "track_postponements": true,
+    "track_cancellations": true,
+    "maintain_revision_history": true
+  },
+  "official_source_registry": [
+    {
+      "id": "CAT",
+      "name": "Common Admission Test",
+      "authority": "IIM CAT",
+      "url": "https://www.iimcat.ac.in",
+      "scope": "CAT examination and official examination calendar."
+    },
+    {
+      "id": "AIMA",
+      "name": "All India Management Association",
+      "authority": "AIMA",
+      "url": "https://mat.aima.in",
+      "scope": "MAT registration, examination and result schedules."
+    },
+    {
+      "id": "NTA",
+      "name": "National Testing Agency",
+      "authority": "NTA",
+      "url": "https://nta.ac.in",
+      "scope": "CMAT, CUET PG and other applicable examination schedules."
+    },
+    {
+      "id": "XLRI",
+      "name": "Xavier School of Management",
+      "authority": "XLRI",
+      "url": "https://xatonline.in",
+      "scope": "XAT examination and admission-related announcements."
+    },
+    {
+      "id": "GMAC",
+      "name": "Graduate Management Admission Council",
+      "authority": "GMAC",
+      "url": "https://www.mba.com",
+      "scope": "GMAT and NMAT examination schedules and registration information."
+    },
+    {
+      "id": "AIMS",
+      "name": "Association of Indian Management Schools",
+      "authority": "AIMS",
+      "url": "https://www.atmaaims.com",
+      "scope": "ATMA examination and registration schedules."
+    },
+    {
+      "id": "SYMBIOSIS",
+      "name": "Symbiosis International University",
+      "authority": "Symbiosis International University",
+      "url": "https://www.snaptest.org",
+      "scope": "SNAP examination and applicable institutional admission schedules."
+    },
+    {
+      "id": "STATE_AUTHORITIES",
+      "name": "State Admission Authorities",
+      "authority": "State Governments and Designated Admission Bodies",
+      "url": null,
+      "scope": "State-specific examination, counselling and admission calendars."
+    },
+    {
+      "id": "UNIVERSITIES",
+      "name": "University Admission Authorities",
+      "authority": "Individual Universities",
+      "url": null,
+      "scope": "University-specific application, selection and admission schedules."
+    },
+    {
+      "id": "INSTITUTIONS",
+      "name": "Institutional Admission Authorities",
+      "authority": "Individual Institutions",
+      "url": null,
+      "scope": "Institution-specific application, shortlisting, interviews and reporting."
+    }
+  ],
+  "sources": [],
+  "data_quality": {
+    "official_source_required": true,
+    "source_verification_required": true,
+    "date_and_timezone_required": true,
+    "academic_year_consistency_required": true,
+    "revised_schedule_tracking_required": true,
+    "institution_specific_calendar_required": true,
+    "exam_and_counselling_calendar_separation_required": true,
+    "unannounced_dates_must_remain_null": true,
+    "unverified_dates_publication_allowed": false,
+    "invented_dates_allowed": false,
+    "estimated_deadlines_allowed": false
+  },
+  "integrity": {
+    "algorithm": "SHA-256",
+    "checksum": null,
+    "revision": 1,
+    "previous_revision": null
+  }
+}

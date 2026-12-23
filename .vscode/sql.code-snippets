@@ -1,24 +1,37 @@
 {
   "MedOrbits SQL File Header": {
+    "scope": "sql",
     "prefix": "mo-sql-header",
     "body": [
       "-- =============================================================================",
       "-- MEDORBITS GLOBAL",
       "-- File: ${TM_FILEPATH}",
-      "-- Version: 1.0.0",
+      "-- Version: 11.0.0",
       "-- Database: PostgreSQL",
       "-- Purpose: ${1:Describe migration or query purpose}",
+      "-- Classification: ${2:Internal}",
       "-- =============================================================================",
       "",
-      "BEGIN;",
-      "",
-      "${2:-- SQL statements}",
-      "",
-      "COMMIT;"
+      "${3:-- SQL statements}"
     ],
     "description": "Standard PostgreSQL SQL file header"
   },
+  "PostgreSQL Transaction": {
+    "scope": "sql",
+    "prefix": "mo-sql-transaction",
+    "body": [
+      "BEGIN;",
+      "",
+      "${1:-- Database operations}",
+      "",
+      "COMMIT;",
+      "",
+      "-- On failure, execute ROLLBACK instead of COMMIT."
+    ],
+    "description": "Explicit database transaction"
+  },
   "Create Table": {
+    "scope": "sql",
     "prefix": "mo-sql-create-table",
     "body": [
       "CREATE TABLE IF NOT EXISTS ${1:table_name} (",
@@ -28,9 +41,10 @@
       "    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()",
       ");"
     ],
-    "description": "Create a table with UUID and timestamps"
+    "description": "Create table with UUID and timestamps"
   },
   "Create Table with Foreign Key": {
+    "scope": "sql",
     "prefix": "mo-sql-create-fk",
     "body": [
       "CREATE TABLE IF NOT EXISTS ${1:child_table} (",
@@ -38,6 +52,7 @@
       "    ${2:parent_id} UUID NOT NULL,",
       "    ${3:name} VARCHAR(200) NOT NULL,",
       "    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),",
+      "    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),",
       "    CONSTRAINT fk_${1:child_table}_${2:parent_id}",
       "        FOREIGN KEY (${2:parent_id})",
       "        REFERENCES ${4:parent_table}(id)",
@@ -45,9 +60,10 @@
       "        ON DELETE RESTRICT",
       ");"
     ],
-    "description": "Create a table with a foreign key constraint"
+    "description": "Create a table with a foreign key"
   },
   "UUID Primary Key": {
+    "scope": "sql",
     "prefix": "mo-sql-uuid",
     "body": [
       "id UUID PRIMARY KEY DEFAULT gen_random_uuid()"
@@ -55,14 +71,24 @@
     "description": "PostgreSQL UUID primary key"
   },
   "Audit Timestamps": {
+    "scope": "sql",
     "prefix": "mo-sql-timestamps",
     "body": [
       "created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),",
       "updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()"
     ],
-    "description": "Timezone-aware creation and update timestamps"
+    "description": "Timezone-aware timestamps"
+  },
+  "Soft Delete Column": {
+    "scope": "sql",
+    "prefix": "mo-sql-soft-delete-column",
+    "body": [
+      "deleted_at TIMESTAMPTZ"
+    ],
+    "description": "Nullable soft-delete timestamp"
   },
   "Updated At Trigger Function": {
+    "scope": "sql",
     "prefix": "mo-sql-updated-function",
     "body": [
       "CREATE OR REPLACE FUNCTION set_updated_at()",
@@ -70,7 +96,7 @@
       "LANGUAGE plpgsql",
       "AS $$",
       "BEGIN",
-      "    NEW.updated_at = NOW();",
+      "    NEW.updated_at = clock_timestamp();",
       "    RETURN NEW;",
       "END;",
       "$$;"
@@ -78,6 +104,7 @@
     "description": "Reusable updated_at trigger function"
   },
   "Updated At Trigger": {
+    "scope": "sql",
     "prefix": "mo-sql-updated-trigger",
     "body": [
       "DROP TRIGGER IF EXISTS trg_${1:table_name}_updated_at ON ${1:table_name};",
@@ -87,17 +114,19 @@
       "FOR EACH ROW",
       "EXECUTE FUNCTION set_updated_at();"
     ],
-    "description": "Automatically update updated_at before row updates"
+    "description": "Automatically update updated_at"
   },
   "Create Index": {
+    "scope": "sql",
     "prefix": "mo-sql-index",
     "body": [
       "CREATE INDEX IF NOT EXISTS idx_${1:table_name}_${2:column_name}",
       "ON ${1:table_name} (${2:column_name});"
     ],
-    "description": "Create a standard B-tree index"
+    "description": "Create a B-tree index"
   },
   "Unique Index": {
+    "scope": "sql",
     "prefix": "mo-sql-unique-index",
     "body": [
       "CREATE UNIQUE INDEX IF NOT EXISTS uq_${1:table_name}_${2:column_name}",
@@ -106,6 +135,7 @@
     "description": "Create a unique index"
   },
   "Composite Index": {
+    "scope": "sql",
     "prefix": "mo-sql-composite-index",
     "body": [
       "CREATE INDEX IF NOT EXISTS idx_${1:table_name}_${2:first_column}_${3:second_column}",
@@ -114,23 +144,47 @@
     "description": "Create a composite index"
   },
   "Partial Index": {
+    "scope": "sql",
     "prefix": "mo-sql-partial-index",
     "body": [
       "CREATE INDEX IF NOT EXISTS idx_${1:table_name}_${2:column_name}_active",
       "ON ${1:table_name} (${2:column_name})",
       "WHERE ${3:deleted_at} IS NULL;"
     ],
-    "description": "Create a partial index for filtered queries"
+    "description": "Create a partial index"
   },
   "GIN JSONB Index": {
+    "scope": "sql",
     "prefix": "mo-sql-gin",
     "body": [
       "CREATE INDEX IF NOT EXISTS idx_${1:table_name}_${2:json_column}_gin",
       "ON ${1:table_name} USING GIN (${2:json_column});"
     ],
-    "description": "GIN index for JSONB or array search"
+    "description": "GIN index for JSONB"
+  },
+  "GIN Trigram Index": {
+    "scope": "sql",
+    "prefix": "mo-sql-trigram",
+    "body": [
+      "CREATE EXTENSION IF NOT EXISTS pg_trgm;",
+      "",
+      "CREATE INDEX IF NOT EXISTS idx_${1:table_name}_${2:column_name}_trgm",
+      "ON ${1:table_name} USING GIN (${2:column_name} gin_trgm_ops);"
+    ],
+    "description": "Trigram index for similarity and substring searches"
+  },
+  "Concurrent Index Creation": {
+    "scope": "sql",
+    "prefix": "mo-sql-index-concurrent",
+    "body": [
+      "-- Cannot run inside an explicit transaction block.",
+      "CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_${1:table_name}_${2:column_name}",
+      "ON ${1:table_name} (${2:column_name});"
+    ],
+    "description": "Create an index with reduced write blocking"
   },
   "Foreign Key Constraint": {
+    "scope": "sql",
     "prefix": "mo-sql-fk",
     "body": [
       "ALTER TABLE ${1:child_table}",
@@ -143,44 +197,36 @@
     "description": "Add a named foreign key"
   },
   "Check Constraint": {
+    "scope": "sql",
     "prefix": "mo-sql-check",
     "body": [
       "ALTER TABLE ${1:table_name}",
       "ADD CONSTRAINT chk_${1:table_name}_${2:constraint_name}",
       "CHECK (${3:column_name} ${4:>= 0});"
     ],
-    "description": "Add a database check constraint"
+    "description": "Add a check constraint"
   },
   "Unique Constraint": {
+    "scope": "sql",
     "prefix": "mo-sql-unique",
     "body": [
       "ALTER TABLE ${1:table_name}",
       "ADD CONSTRAINT uq_${1:table_name}_${2:column_name}",
       "UNIQUE (${2:column_name});"
     ],
-    "description": "Add a named unique constraint"
+    "description": "Add a unique constraint"
   },
   "Not Null Constraint": {
+    "scope": "sql",
     "prefix": "mo-sql-not-null",
     "body": [
       "ALTER TABLE ${1:table_name}",
       "ALTER COLUMN ${2:column_name} SET NOT NULL;"
     ],
-    "description": "Require a column value"
-  },
-  "Enum Type": {
-    "prefix": "mo-sql-enum",
-    "body": [
-      "CREATE TYPE ${1:status_type} AS ENUM (",
-      "    '${2:draft}',",
-      "    '${3:submitted}',",
-      "    '${4:approved}',",
-      "    '${5:rejected}'",
-      ");"
-    ],
-    "description": "Create a PostgreSQL enum type"
+    "description": "Set a column as NOT NULL"
   },
   "Safe Enum Creation": {
+    "scope": "sql",
     "prefix": "mo-sql-safe-enum",
     "body": [
       "DO $$",
@@ -191,16 +237,36 @@
       "END",
       "$$;"
     ],
-    "description": "Create an enum only when it does not already exist"
+    "description": "Create enum only when it does not exist"
+  },
+  "Add Enum Value": {
+    "scope": "sql",
+    "prefix": "mo-sql-enum-add",
+    "body": [
+      "ALTER TYPE ${1:status_type}",
+      "ADD VALUE IF NOT EXISTS '${2:archived}';"
+    ],
+    "description": "Add a PostgreSQL enum value"
   },
   "JSONB Column": {
+    "scope": "sql",
     "prefix": "mo-sql-jsonb",
     "body": [
       "${1:metadata} JSONB NOT NULL DEFAULT '{}'::jsonb"
     ],
-    "description": "JSONB column with an empty-object default"
+    "description": "JSONB column with empty object default"
+  },
+  "JSONB Array Column": {
+    "scope": "sql",
+    "prefix": "mo-sql-jsonb-array",
+    "body": [
+      "${1:items} JSONB NOT NULL DEFAULT '[]'::jsonb",
+      "CHECK (jsonb_typeof(${1:items}) = 'array')"
+    ],
+    "description": "JSONB array column with type validation"
   },
   "Insert Record": {
+    "scope": "sql",
     "prefix": "mo-sql-insert",
     "body": [
       "INSERT INTO ${1:table_name} (",
@@ -213,19 +279,20 @@
       ")",
       "RETURNING *;"
     ],
-    "description": "Insert a record and return the inserted row"
+    "description": "Insert and return a record"
   },
   "Parameterized Insert": {
+    "scope": "sql",
     "prefix": "mo-sql-param-insert",
     "body": [
-      "-- Parameter placeholders are supplied by the application driver.",
       "INSERT INTO ${1:table_name} (${2:column_one}, ${3:column_two})",
       "VALUES ($1, $2)",
       "RETURNING id, created_at;"
     ],
-    "description": "Parameterized insert for PostgreSQL application queries"
+    "description": "Parameterized PostgreSQL insert"
   },
   "Select Query": {
+    "scope": "sql",
     "prefix": "mo-sql-select",
     "body": [
       "SELECT",
@@ -239,18 +306,32 @@
     "description": "Parameterized select query"
   },
   "Paginated Query": {
+    "scope": "sql",
     "prefix": "mo-sql-pagination",
     "body": [
       "SELECT ${2:*}",
       "FROM ${1:table_name}",
       "WHERE ${3:deleted_at} IS NULL",
-      "ORDER BY ${4:created_at} DESC",
+      "ORDER BY ${4:created_at} DESC, id DESC",
       "LIMIT $1",
       "OFFSET $2;"
     ],
-    "description": "Parameterized pagination query"
+    "description": "Deterministic offset pagination"
+  },
+  "Keyset Pagination": {
+    "scope": "sql",
+    "prefix": "mo-sql-keyset",
+    "body": [
+      "SELECT ${1:id}, ${2:name}, ${3:created_at}",
+      "FROM ${4:table_name}",
+      "WHERE (${3:created_at}, ${1:id}) < ($1::timestamptz, $2::uuid)",
+      "ORDER BY ${3:created_at} DESC, ${1:id} DESC",
+      "LIMIT $3;"
+    ],
+    "description": "Cursor-based pagination for descending timestamp order"
   },
   "Count Query": {
+    "scope": "sql",
     "prefix": "mo-sql-count",
     "body": [
       "SELECT COUNT(*)::BIGINT AS total_count",
@@ -260,23 +341,22 @@
     "description": "Count matching records"
   },
   "Update Record": {
+    "scope": "sql",
     "prefix": "mo-sql-update",
     "body": [
       "UPDATE ${1:table_name}",
-      "SET",
-      "    ${2:column_name} = $1,",
-      "    updated_at = NOW()",
+      "SET ${2:column_name} = $1",
       "WHERE id = $2",
       "RETURNING *;"
     ],
     "description": "Parameterized update query"
   },
   "Soft Delete": {
+    "scope": "sql",
     "prefix": "mo-sql-soft-delete",
     "body": [
       "UPDATE ${1:table_name}",
-      "SET deleted_at = NOW(),",
-      "    updated_at = NOW()",
+      "SET deleted_at = NOW()",
       "WHERE id = $1",
       "  AND deleted_at IS NULL",
       "RETURNING id;"
@@ -284,11 +364,11 @@
     "description": "Soft-delete a record"
   },
   "Restore Soft Deleted Record": {
+    "scope": "sql",
     "prefix": "mo-sql-restore",
     "body": [
       "UPDATE ${1:table_name}",
-      "SET deleted_at = NULL,",
-      "    updated_at = NOW()",
+      "SET deleted_at = NULL",
       "WHERE id = $1",
       "  AND deleted_at IS NOT NULL",
       "RETURNING id;"
@@ -296,55 +376,65 @@
     "description": "Restore a soft-deleted record"
   },
   "Upsert Record": {
+    "scope": "sql",
     "prefix": "mo-sql-upsert",
     "body": [
       "INSERT INTO ${1:table_name} (${2:unique_column}, ${3:value_column})",
       "VALUES ($1, $2)",
       "ON CONFLICT (${2:unique_column})",
       "DO UPDATE SET",
-      "    ${3:value_column} = EXCLUDED.${3:value_column},",
-      "    updated_at = NOW()",
+      "    ${3:value_column} = EXCLUDED.${3:value_column}",
       "RETURNING *;"
     ],
     "description": "Insert or update using a unique conflict target"
   },
+  "Idempotent Insert": {
+    "scope": "sql",
+    "prefix": "mo-sql-idempotent",
+    "body": [
+      "INSERT INTO ${1:table_name} (${2:external_reference}, ${3:payload})",
+      "VALUES ($1, $2)",
+      "ON CONFLICT (${2:external_reference}) DO NOTHING",
+      "RETURNING id;"
+    ],
+    "description": "Prevent duplicate inserts using a unique key"
+  },
   "Delete Record": {
+    "scope": "sql",
     "prefix": "mo-sql-delete",
     "body": [
       "DELETE FROM ${1:table_name}",
       "WHERE id = $1",
       "RETURNING id;"
     ],
-    "description": "Parameterized hard delete; use with care"
-  },
-  "Transaction": {
-    "prefix": "mo-sql-transaction",
-    "body": [
-      "BEGIN;",
-      "",
-      "SAVEPOINT ${1:operation_start};",
-      "",
-      "${2:-- Database operations}",
-      "",
-      "RELEASE SAVEPOINT ${1:operation_start};",
-      "COMMIT;",
-      "",
-      "-- On failure, roll back the transaction:",
-      "-- ROLLBACK;"
-    ],
-    "description": "Transaction and savepoint template"
+    "description": "Parameterized hard delete"
   },
   "Row Lock": {
+    "scope": "sql",
     "prefix": "mo-sql-lock",
     "body": [
-      "SELECT *",
+      "SELECT id",
       "FROM ${1:table_name}",
       "WHERE id = $1",
       "FOR UPDATE;"
     ],
-    "description": "Lock selected rows during a transaction"
+    "description": "Lock selected rows within a transaction"
+  },
+  "Skip Locked Queue Query": {
+    "scope": "sql",
+    "prefix": "mo-sql-skip-locked",
+    "body": [
+      "SELECT id",
+      "FROM ${1:jobs}",
+      "WHERE status = 'pending'",
+      "ORDER BY created_at",
+      "LIMIT ${2:10}",
+      "FOR UPDATE SKIP LOCKED;"
+    ],
+    "description": "Concurrent worker queue selection"
   },
   "Advisory Transaction Lock": {
+    "scope": "sql",
     "prefix": "mo-sql-advisory-lock",
     "body": [
       "SELECT pg_advisory_xact_lock($1::BIGINT);"
@@ -352,6 +442,7 @@
     "description": "Transaction-scoped advisory lock"
   },
   "CTE Query": {
+    "scope": "sql",
     "prefix": "mo-sql-cte",
     "body": [
       "WITH ${1:filtered_records} AS (",
@@ -363,9 +454,10 @@
       "FROM ${1:filtered_records}",
       "ORDER BY created_at DESC;"
     ],
-    "description": "Common table expression template"
+    "description": "Common table expression"
   },
   "Window Function": {
+    "scope": "sql",
     "prefix": "mo-sql-window",
     "body": [
       "SELECT",
@@ -380,15 +472,17 @@
     "description": "Ranking and analytical window function"
   },
   "JSONB Query": {
+    "scope": "sql",
     "prefix": "mo-sql-jsonb-query",
     "body": [
       "SELECT id, ${1:metadata}",
       "FROM ${2:table_name}",
       "WHERE ${1:metadata} @> $1::jsonb;"
     ],
-    "description": "Query JSONB values using containment"
+    "description": "JSONB containment query"
   },
   "JSONB Update": {
+    "scope": "sql",
     "prefix": "mo-sql-jsonb-update",
     "body": [
       "UPDATE ${1:table_name}",
@@ -404,6 +498,7 @@
     "description": "Update a JSONB property"
   },
   "Full Text Search": {
+    "scope": "sql",
     "prefix": "mo-sql-fulltext",
     "body": [
       "SELECT",
@@ -422,6 +517,7 @@
     "description": "PostgreSQL full-text search"
   },
   "Date Range Query": {
+    "scope": "sql",
     "prefix": "mo-sql-date-range",
     "body": [
       "SELECT *",
@@ -433,6 +529,7 @@
     "description": "Half-open timestamp range query"
   },
   "Duplicate Detection": {
+    "scope": "sql",
     "prefix": "mo-sql-duplicates",
     "body": [
       "SELECT ${1:email}, COUNT(*) AS duplicate_count",
@@ -441,9 +538,10 @@
       "HAVING COUNT(*) > 1",
       "ORDER BY duplicate_count DESC;"
     ],
-    "description": "Find duplicate values before adding a unique constraint"
+    "description": "Find duplicates before adding unique constraints"
   },
   "NEET Candidate Table": {
+    "scope": "sql",
     "prefix": "mo-sql-neet-candidate",
     "body": [
       "CREATE TABLE IF NOT EXISTS neet_candidates (",
@@ -463,9 +561,10 @@
       "CREATE INDEX IF NOT EXISTS idx_neet_candidates_year_category",
       "ON neet_candidates (examination_year, category);"
     ],
-    "description": "NEET candidate table template"
+    "description": "NEET candidate data table"
   },
   "Medical College Table": {
+    "scope": "sql",
     "prefix": "mo-sql-college",
     "body": [
       "CREATE TABLE IF NOT EXISTS medical_colleges (",
@@ -487,9 +586,10 @@
       "CREATE INDEX IF NOT EXISTS idx_medical_colleges_state",
       "ON medical_colleges (state);"
     ],
-    "description": "Medical college directory table"
+    "description": "Medical college directory"
   },
   "Medical Course Table": {
+    "scope": "sql",
     "prefix": "mo-sql-course",
     "body": [
       "CREATE TABLE IF NOT EXISTS medical_courses (",
@@ -505,6 +605,7 @@
     "description": "Medical course catalogue"
   },
   "Counselling Schedule Table": {
+    "scope": "sql",
     "prefix": "mo-sql-counselling",
     "body": [
       "CREATE TABLE IF NOT EXISTS counselling_schedules (",
@@ -525,15 +626,20 @@
       "    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),",
       "    CONSTRAINT chk_counselling_status CHECK (",
       "        status IN ('upcoming', 'open', 'closed', 'postponed', 'cancelled')",
+      "    ),",
+      "    CONSTRAINT chk_counselling_dates CHECK (",
+      "        registration_end IS NULL OR registration_start IS NULL",
+      "        OR registration_end >= registration_start",
       "    )",
       ");",
       "",
       "CREATE INDEX IF NOT EXISTS idx_counselling_year_status",
       "ON counselling_schedules (academic_year, status);"
     ],
-    "description": "Counselling dates and round status"
+    "description": "Counselling schedules and verified dates"
   },
   "Seat Matrix Table": {
+    "scope": "sql",
     "prefix": "mo-sql-seat-matrix",
     "body": [
       "CREATE TABLE IF NOT EXISTS seat_matrix (",
@@ -550,9 +656,10 @@
       "    UNIQUE (college_id, course_code, academic_year, quota, category)",
       ");"
     ],
-    "description": "College-wise seat matrix template"
+    "description": "College-wise seat matrix"
   },
   "Cutoff Records Table": {
+    "scope": "sql",
     "prefix": "mo-sql-cutoff",
     "body": [
       "CREATE TABLE IF NOT EXISTS admission_cutoffs (",
@@ -576,6 +683,7 @@
     "description": "Historical admission cutoff records"
   },
   "Student Application Table": {
+    "scope": "sql",
     "prefix": "mo-sql-application",
     "body": [
       "CREATE TABLE IF NOT EXISTS admission_applications (",
@@ -596,9 +704,10 @@
       "CREATE INDEX IF NOT EXISTS idx_admission_applications_candidate",
       "ON admission_applications (candidate_id, academic_year);"
     ],
-    "description": "Student admission application table"
+    "description": "Student admission application records"
   },
   "Document Metadata Table": {
+    "scope": "sql",
     "prefix": "mo-sql-documents",
     "body": [
       "CREATE TABLE IF NOT EXISTS application_documents (",
@@ -617,9 +726,10 @@
       "    )",
       ");"
     ],
-    "description": "Private document metadata; file bytes should live in controlled storage"
+    "description": "Private document metadata; store file bytes separately"
   },
   "Payment Records Table": {
+    "scope": "sql",
     "prefix": "mo-sql-payments",
     "body": [
       "CREATE TABLE IF NOT EXISTS payment_records (",
@@ -638,9 +748,10 @@
       "    )",
       ");"
     ],
-    "description": "Payment records with integer minor currency units"
+    "description": "Payment records using integer minor currency units"
   },
   "Audit Logs Table": {
+    "scope": "sql",
     "prefix": "mo-sql-audit",
     "body": [
       "CREATE TABLE IF NOT EXISTS audit_logs (",
@@ -660,7 +771,8 @@
     ],
     "description": "Application audit log table"
   },
-  "Database Migration Version Table": {
+  "Migration Version Table": {
+    "scope": "sql",
     "prefix": "mo-sql-migrations",
     "body": [
       "CREATE TABLE IF NOT EXISTS schema_migrations (",
@@ -673,10 +785,11 @@
     ],
     "description": "Track applied database migrations"
   },
-  "Database Migration Transaction": {
+  "Database Migration": {
+    "scope": "sql",
     "prefix": "mo-sql-migration",
     "body": [
-      "-- Migration: ${1:202612160001_description}",
+      "-- Migration: ${1:202612220001_description}",
       "-- Description: ${2:Describe schema change}",
       "",
       "BEGIN;",
@@ -684,14 +797,14 @@
       "${3:-- Schema changes}",
       "",
       "INSERT INTO schema_migrations (version, description, checksum)",
-      "VALUES ('${1:202612160001_description}', '${2:Describe schema change}', '${4:SHA256_CHECKSUM}')",
-      "ON CONFLICT (version) DO NOTHING;",
+      "VALUES ('${1:202612220001_description}', '${2:Describe schema change}', '${4:SHA256_CHECKSUM}');",
       "",
       "COMMIT;"
     ],
-    "description": "Transactional migration template; supply a real checksum"
+    "description": "Transactional migration template; runner should verify checksums"
   },
   "Migration Rollback": {
+    "scope": "sql",
     "prefix": "mo-sql-rollback",
     "body": [
       "-- Rollback for migration: ${1:migration_version}",
@@ -706,15 +819,63 @@
     ],
     "description": "Rollback template; only reverse changes when safe"
   },
+  "Add Column": {
+    "scope": "sql",
+    "prefix": "mo-sql-add-column",
+    "body": [
+      "ALTER TABLE ${1:table_name}",
+      "ADD COLUMN IF NOT EXISTS ${2:column_name} ${3:VARCHAR(200)};"
+    ],
+    "description": "Add a column when absent"
+  },
+  "Rename Column": {
+    "scope": "sql",
+    "prefix": "mo-sql-rename-column",
+    "body": [
+      "ALTER TABLE ${1:table_name}",
+      "RENAME COLUMN ${2:old_name} TO ${3:new_name};"
+    ],
+    "description": "Rename a database column"
+  },
+  "Backfill in Batches": {
+    "scope": "sql",
+    "prefix": "mo-sql-backfill",
+    "body": [
+      "WITH batch AS (",
+      "    SELECT id",
+      "    FROM ${1:table_name}",
+      "    WHERE ${2:target_column} IS NULL",
+      "    ORDER BY id",
+      "    LIMIT ${3:1000}",
+      ")",
+      "UPDATE ${1:table_name} AS target",
+      "SET ${2:target_column} = ${4:expression}",
+      "FROM batch",
+      "WHERE target.id = batch.id",
+      "RETURNING target.id;"
+    ],
+    "description": "Bounded batch backfill template"
+  },
   "Explain Query Plan": {
+    "scope": "sql",
     "prefix": "mo-sql-explain",
     "body": [
       "EXPLAIN (ANALYZE, BUFFERS, VERBOSE)",
       "${1:SELECT * FROM table_name WHERE id = $1;}"
     ],
-    "description": "Analyze query execution plan; ANALYZE executes the query"
+    "description": "Analyze query plan; ANALYZE executes the statement"
+  },
+  "Explain Without Execution": {
+    "scope": "sql",
+    "prefix": "mo-sql-explain-safe",
+    "body": [
+      "EXPLAIN (VERBOSE, COSTS, SETTINGS)",
+      "${1:SELECT * FROM table_name WHERE id = $1;}"
+    ],
+    "description": "Inspect estimated execution plan without running the query"
   },
   "Analyze Table": {
+    "scope": "sql",
     "prefix": "mo-sql-analyze",
     "body": [
       "ANALYZE ${1:table_name};"
@@ -722,19 +883,23 @@
     "description": "Refresh planner statistics"
   },
   "Vacuum Analyze": {
+    "scope": "sql",
     "prefix": "mo-sql-vacuum",
     "body": [
       "VACUUM (ANALYZE) ${1:table_name};"
     ],
-    "description": "Reclaim reusable space and update statistics"
+    "description": "Vacuum table and update statistics"
   },
   "Table Size": {
+    "scope": "sql",
     "prefix": "mo-sql-table-size",
     "body": [
       "SELECT",
       "    schemaname,",
       "    tablename,",
-      "    pg_size_pretty(pg_total_relation_size(format('%I.%I', schemaname, tablename)::regclass)) AS total_size",
+      "    pg_size_pretty(",
+      "        pg_total_relation_size(format('%I.%I', schemaname, tablename)::regclass)",
+      "    ) AS total_size",
       "FROM pg_tables",
       "WHERE schemaname NOT IN ('pg_catalog', 'information_schema')",
       "ORDER BY pg_total_relation_size(format('%I.%I', schemaname, tablename)::regclass) DESC;"
@@ -742,20 +907,18 @@
     "description": "Inspect user table sizes"
   },
   "List Indexes": {
+    "scope": "sql",
     "prefix": "mo-sql-index-list",
     "body": [
-      "SELECT",
-      "    schemaname,",
-      "    tablename,",
-      "    indexname,",
-      "    indexdef",
+      "SELECT schemaname, tablename, indexname, indexdef",
       "FROM pg_indexes",
       "WHERE schemaname = '${1:public}'",
       "ORDER BY tablename, indexname;"
     ],
     "description": "Inspect database indexes"
   },
-  "Find Unused Index Candidates": {
+  "Unused Index Candidates": {
+    "scope": "sql",
     "prefix": "mo-sql-unused-indexes",
     "body": [
       "SELECT",
@@ -768,23 +931,21 @@
       "WHERE idx_scan = 0",
       "ORDER BY pg_relation_size(indexrelid) DESC;"
     ],
-    "description": "Identify potentially unused indexes; review workload before removal"
+    "description": "Identify potentially unused indexes for review"
   },
-  "Check Active Connections": {
+  "Active Connections": {
+    "scope": "sql",
     "prefix": "mo-sql-connections",
     "body": [
-      "SELECT",
-      "    datname,",
-      "    usename,",
-      "    state,",
-      "    COUNT(*) AS connection_count",
+      "SELECT datname, usename, state, COUNT(*) AS connection_count",
       "FROM pg_stat_activity",
       "GROUP BY datname, usename, state",
       "ORDER BY connection_count DESC;"
     ],
     "description": "Inspect PostgreSQL connection activity"
   },
-  "Find Long Running Queries": {
+  "Long Running Queries": {
+    "scope": "sql",
     "prefix": "mo-sql-long-queries",
     "body": [
       "SELECT",
@@ -802,6 +963,7 @@
     "description": "Find long-running active queries"
   },
   "Database Health": {
+    "scope": "sql",
     "prefix": "mo-sql-health",
     "body": [
       "SELECT",
@@ -810,34 +972,10 @@
       "    version() AS postgres_version,",
       "    NOW() AS checked_at;"
     ],
-    "description": "Basic PostgreSQL connection and version check"
-  },
-  "Grant Table Permissions": {
-    "prefix": "mo-sql-grant",
-    "body": [
-      "GRANT SELECT, INSERT, UPDATE, DELETE",
-      "ON TABLE ${1:public.table_name}",
-      "TO ${2:application_role};"
-    ],
-    "description": "Grant minimum required table privileges"
-  },
-  "Grant Sequence Permissions": {
-    "prefix": "mo-sql-grant-sequence",
-    "body": [
-      "GRANT USAGE, SELECT",
-      "ON ALL SEQUENCES IN SCHEMA ${1:public}",
-      "TO ${2:application_role};"
-    ],
-    "description": "Grant sequence permissions to application role"
-  },
-  "Revoke Public Permissions": {
-    "prefix": "mo-sql-revoke-public",
-    "body": [
-      "REVOKE ALL ON TABLE ${1:public.table_name} FROM PUBLIC;"
-    ],
-    "description": "Revoke default public access to a table"
+    "description": "Basic PostgreSQL health query"
   },
   "Create Application Role": {
+    "scope": "sql",
     "prefix": "mo-sql-role",
     "body": [
       "CREATE ROLE ${1:medorbits_app}",
@@ -847,12 +985,41 @@
       "    NOCREATEROLE",
       "    NOREPLICATION;",
       "",
-      "-- Set credentials through a secure provisioning process.",
-      "-- Do not put plaintext passwords in committed SQL files."
+      "-- Provision credentials through a secure administrative process.",
+      "-- Never commit plaintext passwords."
     ],
     "description": "Create a restricted application database role"
   },
+  "Grant Table Permissions": {
+    "scope": "sql",
+    "prefix": "mo-sql-grant",
+    "body": [
+      "GRANT SELECT, INSERT, UPDATE, DELETE",
+      "ON TABLE ${1:public.table_name}",
+      "TO ${2:application_role};"
+    ],
+    "description": "Grant minimum required table permissions"
+  },
+  "Grant Sequence Permissions": {
+    "scope": "sql",
+    "prefix": "mo-sql-grant-sequence",
+    "body": [
+      "GRANT USAGE, SELECT",
+      "ON ALL SEQUENCES IN SCHEMA ${1:public}",
+      "TO ${2:application_role};"
+    ],
+    "description": "Grant sequence permissions"
+  },
+  "Revoke Public Permissions": {
+    "scope": "sql",
+    "prefix": "mo-sql-revoke-public",
+    "body": [
+      "REVOKE ALL ON TABLE ${1:public.table_name} FROM PUBLIC;"
+    ],
+    "description": "Revoke public table permissions"
+  },
   "Row Level Security Enable": {
+    "scope": "sql",
     "prefix": "mo-sql-rls-enable",
     "body": [
       "ALTER TABLE ${1:table_name} ENABLE ROW LEVEL SECURITY;",
@@ -861,6 +1028,7 @@
     "description": "Enable and force row-level security"
   },
   "Row Level Security Policy": {
+    "scope": "sql",
     "prefix": "mo-sql-rls-policy",
     "body": [
       "CREATE POLICY ${1:policy_name}",
@@ -870,82 +1038,84 @@
       "USING (${5:owner_id = current_setting('app.user_id', true)::uuid})",
       "WITH CHECK (${6:owner_id = current_setting('app.user_id', true)::uuid});"
     ],
-    "description": "Create a row-level security policy; set identity securely per transaction"
+    "description": "Create RLS policy; identity must be set securely per transaction"
   },
   "Drop Table Safely": {
+    "scope": "sql",
     "prefix": "mo-sql-drop",
     "body": [
-      "-- Review dependencies and backup requirements before execution.",
+      "-- Verify dependencies and backup requirements first.",
       "DROP TABLE IF EXISTS ${1:table_name} RESTRICT;"
     ],
-    "description": "Drop a table without cascading dependent objects"
+    "description": "Drop table without cascading dependent objects"
   },
-  "Add Column": {
-    "prefix": "mo-sql-add-column",
+  "PostgreSQL Backup Verification": {
+    "scope": "sql",
+    "prefix": "mo-sql-backup-check",
     "body": [
-      "ALTER TABLE ${1:table_name}",
-      "ADD COLUMN IF NOT EXISTS ${2:column_name} ${3:VARCHAR(200)};"
+      "-- Inspect backup using pg_restore --list outside SQL.",
+      "-- Restore to an isolated test database before production recovery.",
+      "-- Verify schema, row counts, and application-level integrity."
     ],
-    "description": "Add a column safely when absent"
+    "description": "Database backup verification checklist"
   },
-  "Rename Column": {
-    "prefix": "mo-sql-rename-column",
+  "Database Lock Inspection": {
+    "scope": "sql",
+    "prefix": "mo-sql-locks",
     "body": [
-      "ALTER TABLE ${1:table_name}",
-      "RENAME COLUMN ${2:old_name} TO ${3:new_name};"
+      "SELECT",
+      "    a.pid,",
+      "    a.usename,",
+      "    a.state,",
+      "    l.locktype,",
+      "    l.mode,",
+      "    l.granted,",
+      "    a.query_start",
+      "FROM pg_locks AS l",
+      "JOIN pg_stat_activity AS a ON a.pid = l.pid",
+      "ORDER BY l.granted, a.query_start;"
     ],
-    "description": "Rename a database column"
+    "description": "Inspect PostgreSQL locks and waiting sessions"
   },
-  "Backfill in Batches": {
-    "prefix": "mo-sql-backfill",
+  "Terminate Backend Guard": {
+    "scope": "sql",
+    "prefix": "mo-sql-terminate",
     "body": [
-      "WITH batch AS (",
-      "    SELECT id",
-      "    FROM ${1:table_name}",
-      "    WHERE ${2:target_column} IS NULL",
-      "    ORDER BY id",
-      "    LIMIT ${3:1000}",
-      ")",
-      "UPDATE ${1:table_name} AS target",
-      "SET ${2:target_column} = ${4:expression}",
-      "FROM batch",
-      "WHERE target.id = batch.id",
-      "RETURNING target.id;"
+      "-- Administrative operation: verify PID and impact first.",
+      "SELECT pg_terminate_backend(${1:backend_pid});"
     ],
-    "description": "Batch backfill template; repeat until no rows remain"
+    "description": "Terminate a PostgreSQL backend after verification"
   },
-  "Upsert with Returning": {
-    "prefix": "mo-sql-upsert-return",
+  "Database Statement Timeout": {
+    "scope": "sql",
+    "prefix": "mo-sql-timeout",
     "body": [
-      "INSERT INTO ${1:table_name} (${2:external_id}, ${3:payload})",
-      "VALUES ($1, $2)",
-      "ON CONFLICT (${2:external_id})",
-      "DO UPDATE SET",
-      "    ${3:payload} = EXCLUDED.${3:payload},",
-      "    updated_at = NOW()",
-      "RETURNING id, (xmax = 0) AS inserted;"
+      "SET LOCAL statement_timeout = '${1:15s}';"
     ],
-    "description": "Upsert with PostgreSQL inserted-versus-updated indicator"
+    "description": "Set transaction-local statement timeout"
   },
-  "Parameterized Search Filter": {
-    "prefix": "mo-sql-search-filter",
+  "Database Read Only Transaction": {
+    "scope": "sql",
+    "prefix": "mo-sql-readonly",
     "body": [
-      "SELECT id, ${1:name}",
-      "FROM ${2:table_name}",
-      "WHERE ${1:name} ILIKE '%' || $1 || '%'",
-      "ORDER BY ${1:name}",
-      "LIMIT $2;"
+      "BEGIN TRANSACTION READ ONLY;",
+      "",
+      "${1:SELECT * FROM table_name LIMIT 100;}",
+      "",
+      "COMMIT;"
     ],
-    "description": "Parameterized case-insensitive text search"
+    "description": "Run queries in a read-only transaction"
   },
-  "Prevent Duplicate Insert": {
-    "prefix": "mo-sql-idempotent",
+  "Database Health Check": {
+    "scope": "sql",
+    "prefix": "mo-sql-integrity",
     "body": [
-      "INSERT INTO ${1:table_name} (${2:external_reference}, ${3:payload})",
-      "VALUES ($1, $2)",
-      "ON CONFLICT (${2:external_reference}) DO NOTHING",
-      "RETURNING id;"
+      "SELECT",
+      "    current_database() AS database_name,",
+      "    pg_is_in_recovery() AS is_replica,",
+      "    current_setting('server_version') AS server_version,",
+      "    current_setting('transaction_read_only') AS transaction_read_only;"
     ],
-    "description": "Idempotent insert using a unique key"
+    "description": "Inspect database identity and transaction mode"
   }
 }

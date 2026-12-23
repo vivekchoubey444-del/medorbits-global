@@ -1,0 +1,189 @@
+{
+  "$schema": "../../../schemas/admission-manifest.schema.json",
+  "manifest_id": "MO-MANAGEMENT-PG-MANIFEST-001",
+  "policy_id": "MO-MANAGEMENT-PG-MANIFEST-POLICY-001",
+  "name": "MedOrbits Management Postgraduate Admissions Registry",
+  "version": "3.2.2",
+  "status": "active",
+  "package": {
+    "name": "medorbits-data-admissions-management-pg",
+    "version": "3.2.2",
+    "license": "UNLICENSED",
+    "private": true
+  },
+  "registry": {
+    "root": "data/admissions/management/pg/",
+    "format": "JSON",
+    "encoding": "UTF-8",
+    "schema_standard": "JSON Schema Draft 2020-12",
+    "date_format": "YYYY-MM-DD",
+    "timezone": "Asia/Kolkata",
+    "currency": "INR",
+    "supported_languages": [
+      "en",
+      "hi",
+      "bn",
+      "as",
+      "ne",
+      "mr",
+      "gu",
+      "pa",
+      "ur",
+      "or"
+    ]
+  },
+  "academic_years": {
+    "2025-26": {
+      "academic_year": "2025-2026",
+      "status": "historical",
+      "directory": "2025-26/",
+      "datasets": {
+        "counselling": {
+          "file": "counselling.json",
+          "schema": "data/schemas/management-pg-counselling.schema.json"
+        },
+        "cutoffs": {
+          "file": "cutoffs.json",
+          "schema": "data/schemas/management-pg-cutoffs.schema.json"
+        },
+        "eligibility": {
+          "file": "eligibility.json",
+          "schema": "data/schemas/management-pg-eligibility.schema.json"
+        },
+        "important_dates": {
+          "file": "important-dates.json",
+          "schema": "data/schemas/management-pg-important-dates.schema.json"
+        },
+        "official_notifications": {
+          "file": "official-notifications.json",
+          "schema": "data/schemas/management-pg-official-notifications.schema.json"
+        },
+        "seat_matrix": {
+          "file": "seat-matrix.json",
+          "schema": "data/schemas/management-pg-seat-matrix.schema.json"
+        }
+      }
+    },
+    "2026-27": {
+      "academic_year": "2026-2027",
+      "status": "current_cycle",
+      "directory": "2026-27/",
+      "datasets": {
+        "counselling": {
+          "file": "counselling.json",
+          "schema": "data/schemas/management-pg-counselling.schema.json"
+        },
+        "cutoffs": {
+          "file": "cutoffs.json",
+          "schema": "data/schemas/management-pg-cutoffs.schema.json"
+        },
+        "eligibility": {
+          "file": "eligibility.json",
+          "schema": "data/schemas/management-pg-eligibility.schema.json"
+        },
+        "important_dates": {
+          "file": "important-dates.json",
+          "schema": "data/schemas/management-pg-important-dates.schema.json"
+        },
+        "official_notifications": {
+          "file": "official-notifications.json",
+          "schema": "data/schemas/management-pg-official-notifications.schema.json"
+        },
+        "seat_matrix": {
+          "file": "seat-matrix.json",
+          "schema": "data/schemas/management-pg-seat-matrix.schema.json"
+        }
+      }
+    }
+  },
+  "dataset_types": [
+    "counselling",
+    "cutoffs",
+    "eligibility",
+    "important_dates",
+    "official_notifications",
+    "seat_matrix"
+  ],
+  "supported_courses": [
+    "MBA",
+    "PGDM",
+    "MMS",
+    "EXECUTIVE_MBA",
+    "MCA",
+    "MA",
+    "MSC",
+    "MCOM",
+    "PG_DIPLOMA",
+    "OTHER"
+  ],
+  "entrance_examinations": [
+    "CAT",
+    "MAT",
+    "CMAT",
+    "XAT",
+    "GMAT",
+    "ATMA",
+    "NMAT",
+    "SNAP",
+    "CUET_PG",
+    "INSTITUTIONAL_EXAM",
+    "NOT_REQUIRED",
+    "OTHER"
+  ],
+  "authorities": [
+    "NTA",
+    "UGC",
+    "AICTE",
+    "CAT_CONDUCTING_IIM",
+    "STATE_AUTHORITY",
+    "UNIVERSITY",
+    "INSTITUTION",
+    "OTHER"
+  ],
+  "data_governance": {
+    "official_sources_required": true,
+    "verification_required_before_publication": true,
+    "admin_approval_required": true,
+    "unverified_publication_allowed": false,
+    "preserve_historical_records": true,
+    "preserve_original_notifications": true,
+    "track_corrigenda_and_extensions": true,
+    "course_specific_rules_required": true
+  },
+  "validation": {
+    "validate_json_syntax": true,
+    "validate_json_schema": true,
+    "validate_academic_year": true,
+    "validate_dataset_identity": true,
+    "validate_source_references": true,
+    "detect_duplicate_records": true,
+    "check_date_consistency": true,
+    "check_seat_count_consistency": true,
+    "check_cutoff_measurement_types": true
+  },
+  "publication": {
+    "default_status": "draft",
+    "allowed_statuses": [
+      "draft",
+      "pending_review",
+      "approved",
+      "published",
+      "archived",
+      "rejected"
+    ],
+    "require_verified_data": true,
+    "require_admin_approval": true
+  },
+  "security": {
+    "exclude_personal_student_information": true,
+    "exclude_credentials_and_secrets": true,
+    "validate_external_urls": true,
+    "preserve_document_integrity": true
+  },
+  "integrity": {
+    "algorithm": "SHA-256",
+    "generate_checksums": true,
+    "verify_checksums_before_publication": true
+  },
+  "disclaimer": "Management postgraduate admissions are institution-, course-, examination- and authority-specific. This registry is a structured data catalogue, not an admission authority. Applicants must verify eligibility, dates, fees, seat availability and selection criteria against current official notifications."
+}

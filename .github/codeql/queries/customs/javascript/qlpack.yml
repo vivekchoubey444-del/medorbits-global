@@ -1,41 +1,34 @@
 # =============================================================================
-# MEDORBITS GLOBAL | JAVASCRIPT CODEQL SECURITY QUERY PACK
-# File: /.github/codeql/queries/customs/javascript/qlpack.yml
-# Version: 2.0.0
-# Pack: medorbits/javascript-security
+# MEDORBITS GLOBAL | JAVASCRIPT SECURITY QUERY PACK
+# =============================================================================
+# File: .github/codeql/queries/customs/javascript/qlpack.yml
+# Version: 2.1.0
+# Project version: 3.2.3
+# Policy: MO-CODEQL-JAVASCRIPT-001
 #
-# PURPOSE
-#   Central manifest for MedOrbits custom JavaScript and TypeScript
-#   security queries.
-#
-# SUPPORTED ANALYSIS
-#   - JavaScript
-#   - TypeScript
-#   - Custom security query compilation
-#
-# SECURITY COVERAGE
-#   - Command injection
-#   - Hardcoded secrets
-#   - Insecure deserialization
-#   - Path traversal
-#   - Prototype pollution
-#   - Unsafe dynamic evaluation
-#   - Unsafe redirects
-#   - Regular-expression denial of service
-#   - Cross-site scripting
+# Pack: medorbits/custom-javascript-security
+# Language: JavaScript / TypeScript
+# Classification: Internal Security
+# Owner: MedOrbits Global Security Engineering
 # =============================================================================
 
-name: medorbits/javascript-security
-version: 2.0.0
+name: medorbits/custom-javascript-security
+version: 2.1.0
 
-description: >
+description: >-
   MedOrbits Global custom CodeQL security queries for JavaScript and
-  TypeScript applications. Detects potential command injection,
-  hardcoded secrets, insecure deserialization, path traversal,
-  prototype pollution, unsafe dynamic evaluation, unsafe redirects,
-  regular-expression denial of service, and cross-site scripting.
+  TypeScript applications, covering command injection, credential exposure,
+  insecure deserialization, path traversal, prototype pollution,
+  dynamic code evaluation, unsafe redirects, regular-expression injection,
+  and cross-site scripting.
 
 library: false
+extractor: javascript
+
+authors:
+  - MedOrbits Global Security Engineering
+
+license: MIT
 
 dependencies:
-  codeql/javascript-all: "^2.6.0"
+  codeql/javascript-all: ^2.6.0

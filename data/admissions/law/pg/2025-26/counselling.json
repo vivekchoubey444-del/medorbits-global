@@ -1,0 +1,102 @@
+{
+  "$schema": "../../../../schemas/law-pg-counselling.schema.json",
+  "version": "2.0.0",
+  "metadata": {
+    "dataset_id": "LAW-PG-COUNSELLING-2025-26",
+    "academic_year": "2025-2026",
+    "status": "historical",
+    "verification_status": "pending",
+    "last_updated": null
+  },
+  "supported_courses": [
+    "LLM",
+    "LLM_SPECIALISATION",
+    "POSTGRADUATE_DIPLOMA_LAW",
+    "OTHER"
+  ],
+  "entrance_exams": [
+    "CLAT_PG",
+    "AILET_PG",
+    "CUET_PG",
+    "UNIVERSITY_ENTRANCE_EXAM",
+    "INSTITUTIONAL_EXAM",
+    "MERIT_BASED",
+    "OTHER"
+  ],
+  "counselling_types": [
+    "central",
+    "national",
+    "state",
+    "university",
+    "institutional",
+    "private",
+    "management"
+  ],
+  "counselling_authorities": [],
+  "registration": {
+    "start_date": null,
+    "end_date": null,
+    "registration_fee": null,
+    "currency": "INR",
+    "official_portal": null
+  },
+  "rounds": [],
+  "choice_filling": [],
+  "seat_allotments": [],
+  "document_verification": {
+    "required": true,
+    "documents": [
+      "llb_marksheets",
+      "llb_degree_certificate",
+      "provisional_degree_certificate",
+      "class_10_marksheet",
+      "class_12_marksheet",
+      "identity_proof",
+      "category_certificate",
+      "entrance_exam_scorecard",
+      "transfer_certificate",
+      "migration_certificate",
+      "character_certificate",
+      "passport_size_photograph",
+      "other"
+    ],
+    "institution_specific_requirements": []
+  },
+  "fee_structure": {
+    "application_fee": null,
+    "counselling_fee": null,
+    "admission_fee": null,
+    "security_deposit": null,
+    "currency": "INR",
+    "refund_policy_source": null
+  },
+  "record_structure": {
+    "counselling_id": null,
+    "authority": null,
+    "institution_id": null,
+    "institution_name": null,
+    "course": null,
+    "specialisation": null,
+    "entrance_exam": null,
+    "counselling_type": null,
+    "round": null,
+    "registration_start": null,
+    "registration_end": null,
+    "choice_filling_start": null,
+    "choice_filling_end": null,
+    "allotment_date": null,
+    "reporting_deadline": null,
+    "official_source": null,
+    "verification_status": "unverified"
+  },
+  "verification": {
+    "official_source_required": true,
+    "require_admin_approval": true,
+    "allow_unverified_publication": false
+  },
+  "publication": {
+    "status": "draft",
+    "verified": false
+  },
+  "disclaimer": "LLM and other postgraduate law admission procedures vary by university, institution, entrance examination and admission authority. Historical 2025-26 dates, fees, allotments and requirements must be verified against official admission notifications."
+}

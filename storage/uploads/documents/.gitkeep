@@ -1,0 +1,61 @@
+===============================================================================
+MEDORBITS GLOBAL | PRIVATE DOCUMENT STORAGE ROOT
+===============================================================================
+
+DIRECTORY       : /storage/uploads/documents/
+POLICY ID       : MO-STORAGE-DOCUMENTS-001
+VERSION         : 1.0.0
+CLASSIFICATION  : RESTRICTED / CONFIDENTIAL
+STORAGE MODEL   : PRIVATE ENCRYPTED FILESYSTEM
+ACCESS          : AUTHENTICATED AND AUTHORIZED BACKEND SERVICES ONLY
+GIT POLICY      : TRACK DIRECTORY PLACEHOLDER ONLY
+
+PURPOSE
+------------------------------------------------------------------------------
+Root directory for private applicant, student, candidate and institutional
+documents managed by the MedOrbits Global document storage system.
+
+DOCUMENT DOMAINS
+------------------------------------------------------------------------------
+- Admission
+- Counselling
+- Eligibility
+- Employment
+- Identity
+- Internship
+- Miscellaneous
+- Scholarship
+- Supporting
+
+SECURITY REQUIREMENTS
+------------------------------------------------------------------------------
+- Keep all document storage outside the public web root.
+- Prohibit public access and directory listing.
+- Enforce authentication and server-side authorization.
+- Apply applicant, application and institution-level access isolation.
+- Validate file size, MIME type, extension and file signature.
+- Scan uploads for malware before availability.
+- Encrypt stored documents using managed encryption keys.
+- Generate random server-side filenames and private storage keys.
+- Verify file integrity using SHA-256.
+- Audit uploads, downloads, access, verification and deletion.
+- Enforce central retention and legal-hold policies.
+- Protect backups and test recovery procedures.
+
+GIT AND DATA PROTECTION
+------------------------------------------------------------------------------
+- This file preserves the document storage root in Git.
+- Never commit actual uploaded documents or personal information.
+- Never store encryption keys, credentials or access tokens here.
+- Exclude runtime files, temporary uploads and quarantine contents.
+- Track only approved source files, documentation and placeholders.
+
+OPERATIONAL NOTICE
+------------------------------------------------------------------------------
+This placeholder does not create storage permissions or enforce security.
+The backend, filesystem, encryption service, malware scanner, audit system
+and retention service must implement these controls.
+
+===============================================================================
+MEDORBITS GLOBAL | END OF DOCUMENT STORAGE PLACEHOLDER
+===============================================================================

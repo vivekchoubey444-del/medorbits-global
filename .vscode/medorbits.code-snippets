@@ -1,5 +1,6 @@
 {
   "MedOrbits Platform Header": {
+    "scope": "javascript,typescript,javascriptreact,typescriptreact",
     "prefix": "mo-platform",
     "body": [
       "/**",
@@ -10,30 +11,33 @@
       " * Academic Session: ${3:2026-27}",
       " * Architecture: Modular Service-Oriented Architecture",
       " * Runtime: Node.js >=22",
+      " * License: Proprietary",
       " */",
       "",
       "$0"
     ],
-    "description": "MedOrbits platform documentation header"
+    "description": "MedOrbits platform source-code header"
   },
   "MedOrbits Module Registration": {
+    "scope": "javascript,typescript",
     "prefix": "mo-register",
     "body": [
       "export const ${1:moduleName} = Object.freeze({",
       "  name: '${2:module-name}',",
       "  version: '${3:1.0.0}',",
       "  enabled: true,",
-      "  initialize: async () => {",
-      "    // Initialize module dependencies",
+      "  async initialize(context) {",
+      "    // Validate and initialize module dependencies.",
       "  },",
-      "  shutdown: async () => {",
-      "    // Release module resources",
+      "  async shutdown(context) {",
+      "    // Release module resources.",
       "  }",
       "});"
     ],
     "description": "Reusable platform module registration"
   },
   "MedOrbits Student Profile": {
+    "scope": "json",
     "prefix": "mo-student",
     "body": [
       "{",
@@ -41,7 +45,7 @@
       "  \"fullName\": \"${2:Student Name}\",",
       "  \"email\": \"${3:student@example.com}\",",
       "  \"phone\": null,",
-      "  \"academicSession\": \"2026-27\",",
+      "  \"academicSession\": \"${4:2026-27}\",",
       "  \"education\": {",
       "    \"qualification\": \"12th\",",
       "    \"board\": null,",
@@ -54,21 +58,22 @@
       "  \"updatedAt\": null",
       "}"
     ],
-    "description": "Student profile data structure; use synthetic data only in public fixtures"
+    "description": "Student profile structure; use synthetic data in fixtures"
   },
   "MedOrbits Admission Application": {
+    "scope": "json",
     "prefix": "mo-application",
     "body": [
       "{",
       "  \"applicationId\": \"${1:APP-000001}\",",
       "  \"studentId\": \"${2:STU-000001}\",",
-      "  \"academicSession\": \"2026-27\",",
-      "  \"course\": \"${3:MBBS}\",",
+      "  \"academicSession\": \"${3:2026-27}\",",
+      "  \"course\": \"${4:MBBS}\",",
       "  \"entranceExam\": \"NEET UG\",",
       "  \"counsellingAuthority\": null,",
       "  \"preferredColleges\": [],",
       "  \"documents\": [],",
-      "  \"status\": \"submitted\",",
+      "  \"status\": \"draft\",",
       "  \"verificationStatus\": \"pending\",",
       "  \"createdAt\": null,",
       "  \"updatedAt\": null",
@@ -77,12 +82,13 @@
     "description": "Student admission application record"
   },
   "MedOrbits NEET UG Record": {
+    "scope": "json",
     "prefix": "mo-neet",
     "body": [
       "{",
-      "  \"examId\": \"NEET-UG-2026\",",
-      "  \"academicSession\": \"2026-27\",",
-      "  \"candidateId\": \"${1:CANDIDATE-ID}\",",
+      "  \"examId\": \"NEET-UG-${1:2026}\",",
+      "  \"academicSession\": \"${2:2026-27}\",",
+      "  \"candidateId\": \"${3:CANDIDATE-ID}\",",
       "  \"applicationNumber\": null,",
       "  \"score\": null,",
       "  \"percentile\": null,",
@@ -96,6 +102,7 @@
     "description": "NEET UG candidate result record"
   },
   "MedOrbits College Database Record": {
+    "scope": "json",
     "prefix": "mo-institution",
     "body": [
       "{",
@@ -118,16 +125,17 @@
     "description": "Institution master database record"
   },
   "MedOrbits Counselling Application": {
+    "scope": "json",
     "prefix": "mo-counselling-app",
     "body": [
       "{",
       "  \"counsellingId\": \"${1:COUN-000001}\",",
       "  \"studentId\": \"${2:STU-000001}\",",
-      "  \"academicSession\": \"2026-27\",",
+      "  \"academicSession\": \"${3:2026-27}\",",
       "  \"exam\": \"NEET UG\",",
-      "  \"authority\": \"${3:MCC}\",",
-      "  \"quota\": \"${4:All India Quota}\",",
-      "  \"round\": \"Round 1\",",
+      "  \"authority\": \"${4:MCC}\",",
+      "  \"quota\": \"${5:All India Quota}\",",
+      "  \"round\": \"${6:Round 1}\",",
       "  \"choicePreferences\": [],",
       "  \"registrationStatus\": \"pending\",",
       "  \"allotmentStatus\": \"pending\",",
@@ -137,6 +145,7 @@
     "description": "Medical counselling application"
   },
   "MedOrbits Document Verification": {
+    "scope": "json",
     "prefix": "mo-document",
     "body": [
       "{",
@@ -154,6 +163,7 @@
     "description": "Secure student document metadata"
   },
   "MedOrbits Career Guidance": {
+    "scope": "json",
     "prefix": "mo-career",
     "body": [
       "{",
@@ -171,6 +181,7 @@
     "description": "Career guidance workflow record"
   },
   "MedOrbits Recruitment Record": {
+    "scope": "json",
     "prefix": "mo-recruitment",
     "body": [
       "{",
@@ -188,6 +199,7 @@
     "description": "Recruitment and job assistance record"
   },
   "MedOrbits Consultancy Service": {
+    "scope": "json",
     "prefix": "mo-service",
     "body": [
       "{",
@@ -207,6 +219,7 @@
     "description": "MedOrbits consultancy service record"
   },
   "MedOrbits Payment Transaction": {
+    "scope": "json",
     "prefix": "mo-payment",
     "body": [
       "{",
@@ -221,9 +234,10 @@
       "  \"createdAt\": null",
       "}"
     ],
-    "description": "Payment transaction metadata; never trust client-supplied payment status"
+    "description": "Payment metadata; verify payment server-side"
   },
   "MedOrbits Notification": {
+    "scope": "json",
     "prefix": "mo-alert",
     "body": [
       "{",
@@ -241,6 +255,7 @@
     "description": "Platform notification record"
   },
   "MedOrbits Audit Log": {
+    "scope": "json",
     "prefix": "mo-audit",
     "body": [
       "{",
@@ -254,20 +269,22 @@
       "  \"correlationId\": null",
       "}"
     ],
-    "description": "Security audit event structure; exclude secrets and sensitive payloads"
+    "description": "Security audit event; exclude secrets and sensitive payloads"
   },
   "MedOrbits Standard Status Enum": {
+    "scope": "json",
     "prefix": "mo-status",
     "body": [
       "\"status\": \"${1|draft,pending,submitted,under-review,approved,rejected,completed,cancelled,archived|}\""
     ],
-    "description": "Standard workflow status"
+    "description": "Standard workflow status property"
   },
   "MedOrbits API Endpoint Documentation": {
+    "scope": "javascript,typescript",
     "prefix": "mo-endpoint",
     "body": [
       "/**",
-      " * @route ${1:GET} ${2:/api/resource}",
+      " * @route ${1:GET} ${2:/api/v1/resource}",
       " * @description ${3:Endpoint description}",
       " * @access ${4:Authenticated}",
       " * @permission ${5:resource:read}",
@@ -278,6 +295,7 @@
     "description": "MedOrbits API route documentation"
   },
   "MedOrbits Controller": {
+    "scope": "javascript,typescript",
     "prefix": "mo-controller",
     "body": [
       "export async function ${1:getResource}(req, res, next) {",
@@ -295,11 +313,12 @@
     "description": "Express controller template"
   },
   "MedOrbits Service": {
+    "scope": "javascript,typescript",
     "prefix": "mo-service-js",
     "body": [
       "export const ${1:resourceService} = {",
       "  async getAll(filters = {}) {",
-      "    // Apply validated filters",
+      "    // Apply validated filters.",
       "    return [];",
       "  },",
       "",
@@ -307,7 +326,6 @@
       "    if (!id) {",
       "      throw new TypeError('Resource ID is required');",
       "    }",
-      "",
       "    return null;",
       "  }",
       "};"
@@ -315,28 +333,30 @@
     "description": "Business logic service template"
   },
   "MedOrbits Repository": {
+    "scope": "javascript,typescript",
     "prefix": "mo-repository",
     "body": [
       "export const ${1:resourceRepository} = {",
       "  async findAll(database, filters = {}) {",
-      "    // Implement parameterized database query",
+      "    // Implement parameterized database query.",
       "    return [];",
       "  },",
       "",
       "  async findById(database, id) {",
-      "    // Implement parameterized lookup",
+      "    // Implement parameterized lookup.",
       "    return null;",
       "  },",
       "",
       "  async create(database, data) {",
-      "    // Implement validated insert",
+      "    // Implement validated insert.",
       "    return null;",
       "  }",
       "};"
     ],
     "description": "Database repository pattern"
   },
-  "MedOrbits Workflow Checklist": {
+  "MedOrbits Workflow Definition": {
+    "scope": "json",
     "prefix": "mo-workflow",
     "body": [
       "{",
@@ -355,10 +375,11 @@
     "description": "Configurable admission workflow"
   },
   "MedOrbits Health Endpoint": {
+    "scope": "javascript,typescript",
     "prefix": "mo-healthcheck",
     "body": [
       "app.get('/health', (req, res) => {",
-      "  res.status(200).json({",
+      "  return res.status(200).json({",
       "    success: true,",
       "    service: 'MedOrbits',",
       "    status: 'healthy',",
@@ -366,6 +387,421 @@
       "  });",
       "});"
     ],
-    "description": "Application health check"
+    "description": "Basic process health endpoint"
+  },
+  "MedOrbits Readiness Endpoint": {
+    "scope": "javascript,typescript",
+    "prefix": "mo-readiness",
+    "body": [
+      "app.get('/ready', async (req, res, next) => {",
+      "  try {",
+      "    const checks = {",
+      "      database: await ${1:databaseHealthCheck}()",
+      "    };",
+      "    const ready = Object.values(checks).every(Boolean);",
+      "    return res.status(ready ? 200 : 503).json({",
+      "      success: ready,",
+      "      status: ready ? 'ready' : 'not-ready',",
+      "      checks,",
+      "      timestamp: new Date().toISOString()",
+      "    });",
+      "  } catch (error) {",
+      "    return next(error);",
+      "  }",
+      "});"
+    ],
+    "description": "Dependency-aware readiness endpoint"
+  },
+  "MedOrbits Express Error Middleware": {
+    "scope": "javascript,typescript",
+    "prefix": "mo-error-middleware",
+    "body": [
+      "export function errorMiddleware(error, req, res, next) {",
+      "  const statusCode = Number.isInteger(error.statusCode)",
+      "    ? error.statusCode",
+      "    : 500;",
+      "",
+      "  const safeMessage = statusCode >= 500",
+      "    ? 'Internal server error'",
+      "    : error.message;",
+      "",
+      "  req.log?.error({",
+      "    errorName: error.name,",
+      "    statusCode,",
+      "    requestId: req.id",
+      "  }, 'Request failed');",
+      "",
+      "  if (res.headersSent) {",
+      "    return next(error);",
+      "  }",
+      "",
+      "  return res.status(statusCode).json({",
+      "    success: false,",
+      "    error: {",
+      "      code: error.code ?? 'INTERNAL_ERROR',",
+      "      message: safeMessage",
+      "    },",
+      "    requestId: req.id ?? null",
+      "  });",
+      "}"
+    ],
+    "description": "Centralized Express error handling"
+  },
+  "MedOrbits Request Validation": {
+    "scope": "javascript,typescript",
+    "prefix": "mo-validate",
+    "body": [
+      "export function ${1:validateRequest}(schema) {",
+      "  return (req, res, next) => {",
+      "    const result = schema.safeParse({",
+      "      body: req.body,",
+      "      query: req.query,",
+      "      params: req.params",
+      "    });",
+      "",
+      "    if (!result.success) {",
+      "      return res.status(400).json({",
+      "        success: false,",
+      "        error: {",
+      "          code: 'VALIDATION_ERROR',",
+      "          message: 'Request validation failed',",
+      "          details: result.error.issues",
+      "        }",
+      "      });",
+      "    }",
+      "",
+      "    req.validated = result.data;",
+      "    return next();",
+      "  };",
+      "}"
+    ],
+    "description": "Schema-based request validation middleware; assumes Zod"
+  },
+  "MedOrbits Authentication Guard": {
+    "scope": "javascript,typescript",
+    "prefix": "mo-auth-guard",
+    "body": [
+      "export function requireAuthentication(req, res, next) {",
+      "  if (!req.user?.id) {",
+      "    return res.status(401).json({",
+      "      success: false,",
+      "      error: {",
+      "        code: 'AUTHENTICATION_REQUIRED',",
+      "        message: 'Authentication is required.'",
+      "      }",
+      "    });",
+      "  }",
+      "",
+      "  return next();",
+      "}"
+    ],
+    "description": "Authentication middleware for an existing trusted session layer"
+  },
+  "MedOrbits Permission Guard": {
+    "scope": "javascript,typescript",
+    "prefix": "mo-permission",
+    "body": [
+      "export function requirePermission(permission) {",
+      "  return (req, res, next) => {",
+      "    const permissions = req.user?.permissions ?? [];",
+      "",
+      "    if (!permissions.includes(permission)) {",
+      "      return res.status(403).json({",
+      "        success: false,",
+      "        error: {",
+      "          code: 'FORBIDDEN',",
+      "          message: 'Insufficient permissions.'",
+      "        }",
+      "      });",
+      "    }",
+      "",
+      "    return next();",
+      "  };",
+      "}"
+    ],
+    "description": "Explicit permission-based authorization middleware"
+  },
+  "MedOrbits Structured Logger": {
+    "scope": "javascript,typescript",
+    "prefix": "mo-logger",
+    "body": [
+      "export function ${1:logEvent}(logger, event, context = {}) {",
+      "  logger.info({",
+      "    event,",
+      "    timestamp: new Date().toISOString(),",
+      "    requestId: context.requestId ?? null,",
+      "    actorId: context.actorId ?? null",
+      "  }, event);",
+      "}"
+    ],
+    "description": "Structured logging helper without sensitive payloads"
+  },
+  "MedOrbits API Success Response": {
+    "scope": "javascript,typescript",
+    "prefix": "mo-api-success",
+    "body": [
+      "return res.status(${1:200}).json({",
+      "  success: true,",
+      "  data: ${2:data},",
+      "  meta: {",
+      "    requestId: req.id ?? null",
+      "  }",
+      "});"
+    ],
+    "description": "Standardized successful API response"
+  },
+  "MedOrbits API Error Response": {
+    "scope": "javascript,typescript",
+    "prefix": "mo-api-error",
+    "body": [
+      "return res.status(${1:400}).json({",
+      "  success: false,",
+      "  error: {",
+      "    code: '${2:VALIDATION_ERROR}',",
+      "    message: '${3:Request could not be processed}'",
+      "  },",
+      "  requestId: req.id ?? null",
+      "});"
+    ],
+    "description": "Standardized API error response"
+  },
+  "MedOrbits Pagination": {
+    "scope": "javascript,typescript",
+    "prefix": "mo-pagination",
+    "body": [
+      "const page = Math.max(1, Number.parseInt(req.query.page ?? '1', 10) || 1);",
+      "const limit = Math.min(",
+      "  ${1:100},",
+      "  Math.max(1, Number.parseInt(req.query.limit ?? '20', 10) || 20)",
+      ");",
+      "const offset = (page - 1) * limit;",
+      "",
+      "$0"
+    ],
+    "description": "Bounded pagination parameters"
+  },
+  "MedOrbits Database Transaction": {
+    "scope": "javascript,typescript",
+    "prefix": "mo-transaction",
+    "body": [
+      "const client = await ${1:pool}.connect();",
+      "",
+      "try {",
+      "  await client.query('BEGIN');",
+      "  const result = await ${2:performDatabaseOperation}(client);",
+      "  await client.query('COMMIT');",
+      "  return result;",
+      "} catch (error) {",
+      "  await client.query('ROLLBACK');",
+      "  throw error;",
+      "} finally {",
+      "  client.release();",
+      "}"
+    ],
+    "description": "PostgreSQL transaction pattern; assumes node-postgres"
+  },
+  "MedOrbits Node Test": {
+    "scope": "javascript,typescript",
+    "prefix": "mo-test",
+    "body": [
+      "import test from 'node:test';",
+      "import assert from 'node:assert/strict';",
+      "",
+      "test('${1:should perform expected operation}', async (t) => {",
+      "  const actual = await ${2:operationUnderTest}();",
+      "  assert.equal(actual, ${3:expectedValue});",
+      "});"
+    ],
+    "description": "Node.js native test template"
+  },
+  "MedOrbits Environment Variable Validation": {
+    "scope": "javascript,typescript",
+    "prefix": "mo-env",
+    "body": [
+      "const requiredEnvironmentVariables = [",
+      "  '${1:NODE_ENV}',",
+      "  '${2:DATABASE_URL}'",
+      "];",
+      "",
+      "const missingVariables = requiredEnvironmentVariables.filter(",
+      "  (name) => !process.env[name]",
+      ");",
+      "",
+      "if (missingVariables.length > 0) {",
+      "  throw new Error(",
+      "    `Missing required environment variables: ${missingVariables.join(', ')}`",
+      "  );",
+      "}"
+    ],
+    "description": "Required environment configuration validation"
+  },
+  "MedOrbits Rate Limiting": {
+    "scope": "javascript,typescript",
+    "prefix": "mo-rate-limit",
+    "body": [
+      "import rateLimit from 'express-rate-limit';",
+      "",
+      "export const ${1:apiRateLimiter} = rateLimit({",
+      "  windowMs: ${2:15 * 60 * 1000},",
+      "  limit: ${3:100},",
+      "  standardHeaders: 'draft-8',",
+      "  legacyHeaders: false,",
+      "  message: {",
+      "    success: false,",
+      "    error: {",
+      "      code: 'RATE_LIMIT_EXCEEDED',",
+      "      message: 'Too many requests. Please try again later.'",
+      "    }",
+      "  }",
+      "});"
+    ],
+    "description": "Express rate limiting template; configure shared storage for multi-instance deployments"
+  },
+  "MedOrbits Audit Event": {
+    "scope": "javascript,typescript",
+    "prefix": "mo-audit-event",
+    "body": [
+      "await ${1:auditService}.record({",
+      "  actorId: req.user?.id ?? null,",
+      "  action: '${2:RESOURCE_UPDATED}',",
+      "  resourceType: '${3:application}',",
+      "  resourceId: ${4:resourceId},",
+      "  outcome: '${5:success}',",
+      "  requestId: req.id ?? null,",
+      "  timestamp: new Date().toISOString()",
+      "});"
+    ],
+    "description": "Application audit event without sensitive request payloads"
+  },
+  "MedOrbits Idempotency Key": {
+    "scope": "javascript,typescript",
+    "prefix": "mo-idempotency",
+    "body": [
+      "const idempotencyKey = req.get('Idempotency-Key');",
+      "",
+      "if (!idempotencyKey) {",
+      "  return res.status(400).json({",
+      "    success: false,",
+      "    error: {",
+      "      code: 'IDEMPOTENCY_KEY_REQUIRED',",
+      "      message: 'An idempotency key is required.'",
+      "    }",
+      "  });",
+      "}",
+      "",
+      "// Enforce uniqueness and persist the key atomically on the server.",
+      "$0"
+    ],
+    "description": "Idempotency key validation starting point for sensitive operations"
+  },
+  "MedOrbits Payment Verification": {
+    "scope": "javascript,typescript",
+    "prefix": "mo-payment-verify",
+    "body": [
+      "const isValidSignature = ${1:paymentProvider}.verifyWebhookSignature({",
+      "  payload: req.body,",
+      "  signature: req.get('${2:x-provider-signature}'),",
+      "  secret: process.env.${3:PAYMENT_WEBHOOK_SECRET}",
+      "});",
+      "",
+      "if (!isValidSignature) {",
+      "  return res.status(401).json({",
+      "    success: false,",
+      "    error: {",
+      "      code: 'INVALID_PAYMENT_SIGNATURE',",
+      "      message: 'Payment verification failed.'",
+      "    }",
+      "  });",
+      "}",
+      "",
+      "// Verify provider event and amount before updating payment state.",
+      "$0"
+    ],
+    "description": "Payment webhook verification starting point; implement provider-specific verification"
+  },
+  "MedOrbits API Route": {
+    "scope": "javascript,typescript",
+    "prefix": "mo-route",
+    "body": [
+      "router.${1|get,post,put,patch,delete|}('${2:/resource}',",
+      "  ${3:requireAuthentication},",
+      "  ${4:validateRequest(resourceSchema)},",
+      "  ${5:resourceController.getAll}",
+      ");"
+    ],
+    "description": "Express route with middleware placeholders"
+  },
+  "MedOrbits Database Migration Metadata": {
+    "scope": "json",
+    "prefix": "mo-migration",
+    "body": [
+      "{",
+      "  \"migrationId\": \"${1:202612220001}\",",
+      "  \"name\": \"${2:create_resource_table}\",",
+      "  \"version\": \"${3:1.0.0}\",",
+      "  \"description\": \"${4:Migration description}\",",
+      "  \"reversible\": true,",
+      "  \"createdAt\": null",
+      "}"
+    ],
+    "description": "Database migration metadata"
+  },
+  "MedOrbits Feature Flag": {
+    "scope": "json",
+    "prefix": "mo-feature",
+    "body": [
+      "{",
+      "  \"key\": \"${1:feature.key}\",",
+      "  \"enabled\": false,",
+      "  \"environment\": \"${2:development}\",",
+      "  \"description\": \"${3:Feature description}\",",
+      "  \"rolloutPercentage\": 0",
+      "}"
+    ],
+    "description": "Feature flag configuration record"
+  },
+  "MedOrbits Configuration Section": {
+    "scope": "json",
+    "prefix": "mo-config",
+    "body": [
+      "\"${1:module}\": {",
+      "  \"enabled\": true,",
+      "  \"environment\": \"${2:development}\",",
+      "  \"timeoutMs\": ${3:10000},",
+      "  \"retryAttempts\": ${4:3}",
+      "}"
+    ],
+    "description": "Reusable module configuration section"
+  },
+  "MedOrbits TypeScript Interface": {
+    "scope": "typescript,typescriptreact",
+    "prefix": "mo-interface",
+    "body": [
+      "export interface ${1:Resource} {",
+      "  id: string;",
+      "  createdAt: string;",
+      "  updatedAt: string;",
+      "  ${2:status}: ${3:string};",
+      "}"
+    ],
+    "description": "Standard TypeScript resource interface"
+  },
+  "MedOrbits TypeScript API Result": {
+    "scope": "typescript,typescriptreact",
+    "prefix": "mo-api-type",
+    "body": [
+      "export interface ApiResult<T> {",
+      "  success: boolean;",
+      "  data?: T;",
+      "  error?: {",
+      "    code: string;",
+      "    message: string;",
+      "  };",
+      "  meta?: {",
+      "    requestId?: string;",
+      "  };",
+      "}"
+    ],
+    "description": "Generic API response type"
   }
 }

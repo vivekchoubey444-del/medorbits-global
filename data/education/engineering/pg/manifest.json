@@ -1,0 +1,195 @@
+{
+  "$schema": "../../../schemas/education-manifest.schema.json",
+  "version": "3.2.2",
+  "manifest_id": "MO-EDUCATION-ENGINEERING-PG-MANIFEST-001",
+  "policy_id": "MO-EDUCATION-ENGINEERING-PG-MANIFEST-POLICY-001",
+  "project": "MedOrbits Global",
+  "project_version": "4.1.0",
+  "name": "Postgraduate Engineering Admissions Data Manifest",
+  "description": "Central registry for postgraduate engineering admission datasets covering counselling, cutoffs, eligibility, important dates, official notifications and seat matrices.",
+  "domain": "engineering",
+  "level": "postgraduate",
+  "root_directory": "data/education/engineering/pg",
+  "schema_directory": "data/schemas",
+  "language": "en",
+  "timezone": "Asia/Kolkata",
+  "academic_years": [
+    {
+      "academic_year": "2026-27",
+      "status": "current_cycle",
+      "directory": "2026-27",
+      "datasets": [
+        {
+          "name": "counselling",
+          "file": "counselling.json",
+          "schema": "data/schemas/engineering-pg-counselling.schema.json",
+          "required": true,
+          "description": "Central, state and institution-level counselling processes, registration, choice filling, allotment and reporting."
+        },
+        {
+          "name": "cutoffs",
+          "file": "cutoffs.json",
+          "schema": "data/schemas/engineering-pg-cutoffs.schema.json",
+          "required": true,
+          "description": "Entrance examination qualifying thresholds and institution, programme, specialization and round-wise admission cutoffs."
+        },
+        {
+          "name": "eligibility",
+          "file": "eligibility.json",
+          "schema": "data/schemas/engineering-pg-eligibility.schema.json",
+          "required": true,
+          "description": "Course-wise academic qualifications, entrance examination requirements, category conditions and institution-specific eligibility."
+        },
+        {
+          "name": "important_dates",
+          "file": "important-dates.json",
+          "schema": "data/schemas/engineering-pg-important-dates.schema.json",
+          "required": true,
+          "description": "Examination, application, result, counselling, admission and reporting schedules."
+        },
+        {
+          "name": "official_notifications",
+          "file": "official-notifications.json",
+          "schema": "data/schemas/engineering-pg-official-notifications.schema.json",
+          "required": true,
+          "description": "Official examination notices, admission brochures, counselling updates, seat matrices, results and corrigenda."
+        },
+        {
+          "name": "seat_matrix",
+          "file": "seat-matrix.json",
+          "schema": "data/schemas/engineering-pg-seat-matrix.schema.json",
+          "required": true,
+          "description": "Institution-wise, course-wise, specialization-wise, category-wise and quota-wise seat availability."
+        }
+      ]
+    }
+  ],
+  "supported_courses": [
+    "MTECH",
+    "ME",
+    "MS_ENGINEERING",
+    "INTEGRATED_MTECH",
+    "MTECH_RESEARCH",
+    "PG_DIPLOMA_ENGINEERING",
+    "OTHER"
+  ],
+  "supported_entrance_examinations": [
+    "GATE",
+    "CEED",
+    "CUET_PG",
+    "TANCET",
+    "AP_PGECET",
+    "TS_PGECET",
+    "KARNATAKA_PGCET",
+    "WBUT_PGET",
+    "OJEE_PG",
+    "UNIVERSITY_ENTRANCE_EXAM",
+    "INSTITUTIONAL_EXAM",
+    "MERIT_BASED",
+    "OTHER"
+  ],
+  "official_authorities": [
+    {
+      "authority_id": "GATE_ORGANISING_INSTITUTE",
+      "name": "GATE Organising Institute",
+      "website": "https://gate2026.iitg.ac.in",
+      "responsibility": "GATE examination information, results, scorecards and qualifying thresholds."
+    },
+    {
+      "authority_id": "CCMT",
+      "name": "Centralized Counselling for MTech, MArch and MPlan",
+      "website": "https://ccmt.admissions.nic.in",
+      "responsibility": "Counselling and seat allotment for participating institutions and programmes."
+    },
+    {
+      "authority_id": "COAP",
+      "name": "Common Offer Acceptance Portal",
+      "website": "https://coap.iisc.ac.in",
+      "responsibility": "Offer acceptance for participating institutions; not a universal counselling or seat-allotment authority."
+    },
+    {
+      "authority_id": "NTA",
+      "name": "National Testing Agency",
+      "website": "https://nta.ac.in",
+      "responsibility": "CUET PG examination notifications, results and score information."
+    },
+    {
+      "authority_id": "AICTE",
+      "name": "All India Council for Technical Education",
+      "website": "https://www.aicte-india.org",
+      "responsibility": "Applicable technical education approval and regulatory information."
+    },
+    {
+      "authority_id": "STATE_AUTHORITIES",
+      "name": "State Entrance Examination and Counselling Authorities",
+      "website": null,
+      "responsibility": "State-specific postgraduate engineering admission and counselling."
+    },
+    {
+      "authority_id": "INSTITUTIONS",
+      "name": "Universities and Engineering Institutions",
+      "website": null,
+      "responsibility": "Institutional admission procedures, selection, interviews and programme-specific requirements."
+    }
+  ],
+  "data_governance": {
+    "academic_year_required": true,
+    "official_source_required": true,
+    "source_attribution_required": true,
+    "verification_status_required": true,
+    "historical_records_immutable": true,
+    "corrections_require_revision": true,
+    "preserve_original_notifications": true,
+    "preserve_corrigenda": true,
+    "distinguish_examination_and_counselling_authorities": true,
+    "distinguish_qualifying_and_admission_cutoffs": true,
+    "distinguish_sanctioned_approved_and_available_seats": true,
+    "prevent_cross_quota_double_counting": true,
+    "prevent_cross_round_double_counting": true,
+    "do_not_invent_fees_cutoffs_seat_counts_or_dates": true
+  },
+  "validation": {
+    "json_validation_required": true,
+    "schema_validation_required": true,
+    "admission_data_validation_required": true,
+    "academic_year_consistency_required": true,
+    "source_url_validation_required": true,
+    "duplicate_record_detection_required": true,
+    "cutoff_unit_consistency_required": true,
+    "seat_matrix_reconciliation_required": true,
+    "notification_revision_validation_required": true,
+    "recommended_commands": [
+      "npm run validate",
+      "npm run format:check",
+      "npm run audit"
+    ]
+  },
+  "publication": {
+    "default_status": "draft",
+    "require_manual_review": true,
+    "require_official_source_verification": true,
+    "require_schema_validation": true,
+    "require_data_quality_review": true,
+    "display_academic_year": true,
+    "display_last_verified_date": true,
+    "display_source_attribution": true,
+    "unverified_records_publishable": false
+  },
+  "security": {
+    "exclude_candidate_personal_data": true,
+    "exclude_login_credentials": true,
+    "exclude_private_admission_documents": true,
+    "exclude_unredacted_identity_documents": true,
+    "sanitize_imported_text": true,
+    "validate_external_urls": true,
+    "preserve_document_checksums": true
+  },
+  "integrity": {
+    "algorithm": "SHA-256",
+    "manifest_checksum": null,
+    "revision": 1,
+    "previous_revision": null,
+    "generated_at": null,
+    "maintainer": "MedOrbits Global"
+  }
+}

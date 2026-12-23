@@ -1,33 +1,207 @@
-MEDORBITS GLOBAL | CUSTOM CODEQL SECURITY QUERIES DIRECTORY
+# MEDORBITS GLOBAL | CUSTOM CODEQL SECURITY QUERIES DIRECTORY
 
-PURPOSE
-Reserved for project-specific CodeQL security query packs, custom
-security rules, vulnerability detection logic and reusable query resources.
+**Directory:** `.github/codeql/queries/customs/`  
+**Version:** 2.1.0  
+**Project version:** 3.2.3  
+**Policy:** MO-CODEQL-CUSTOMS-001  
+**Classification:** Internal Security  
+**Owner:** MedOrbits Global Security Engineering  
+**Status:** Maintained
 
-DIRECTORY STRUCTURE
+---
 
+## 01. Purpose
+
+Reserved for project-specific CodeQL security query packs, custom security rules, vulnerability detection logic and reusable query resources.
+
+Custom query packs supplement standard CodeQL security analysis and provide additional coverage for MedOrbits applications, infrastructure and development workflows.
+
+## 02. Directory Structure
+
+```text
 customs/
 ├── .gitkeep
-└── actions/
+├── README.md
+├── actions/
+│   ├── qlpack.yml
+│   ├── README.md
+│   └── queries/
+│       ├── README.md
+│       ├── workflow-permissions.ql
+│       ├── expression-injection.ql
+│       ├── unsafe-shell-interpolation.ql
+│       ├── hardcoded-credentials.ql
+│       ├── unpinned-actions.ql
+│       └── insecure-pull-request-workflow.ql
+├── javascript/
+│   ├── qlpack.yml
+│   └── queries/
+│       ├── README.md
+│       ├── command-injection.ql
+│       ├── hardcoded-secrets.ql
+│       ├── insecure-deserialization.ql
+│       ├── path-traversal.ql
+│       ├── prototype-pollution.ql
+│       ├── unsafe-eval.ql
+│       ├── unsafe-redirect.ql
+│       ├── unsafe-regex.ql
+│       └── xss.ql
+└── python/
     ├── qlpack.yml
-    ├── README.md
     └── queries/
         ├── README.md
-        ├── workflow-permissions.ql
-        ├── expression-injection.ql
-        ├── unsafe-shell-interpolation.ql
-        ├── hardcoded-credentials.ql
-        ├── unpinned-actions.ql
-        └── insecure-pull-request-workflow.ql
+        ├── python-injection.ql
+        └── python-security-misconfiguration.ql
+```
 
-SECURITY POLICY
-- Maintain project-specific queries separately from standard CodeQL packs.
-- Use unique query identifiers.
-- Validate query syntax and library compatibility.
-- Maintain positive and negative regression tests.
-- Document detection limitations and remediation guidance.
-- Never include real credentials in query fixtures.
+This structure documents the intended architecture. Individual files and test directories must be verified in the repository before treating the structure as complete.
 
-OWNER: MedOrbits Global
-CLASSIFICATION: Internal Security
-STATUS: Maintained
+## 03. Custom Query Packs
+
+| Pack | Language | Primary responsibility |
+|---|---|---|
+| `actions` | GitHub Actions | Workflow security and CI/CD misconfiguration |
+| `javascript` | JavaScript / TypeScript | Application security and unsafe data flows |
+| `python` | Python | Injection and security-sensitive configurations |
+
+Each pack must maintain its own manifest, documentation, query inventory and regression tests.
+
+## 04. Security Policy
+
+All custom query packs must:
+
+1. Remain separate from standard CodeQL query packs.
+2. Use unique and stable query identifiers.
+3. Use supported CodeQL language libraries.
+4. Validate query syntax and dependency compatibility.
+5. Maintain positive and negative regression tests.
+6. Document detection limitations and remediation guidance.
+7. Avoid unnecessary duplication of standard CodeQL queries.
+8. Preserve reproducible security-analysis evidence.
+9. Review false positives and false negatives.
+10. Never include real credentials in query fixtures.
+
+## 05. Query Development Standards
+
+### Metadata
+
+Every query must define:
+
+- Query name and description.
+- Unique query ID.
+- Supported query kind.
+- Appropriate severity.
+- Defensible precision.
+- Security classification.
+- Relevant CWE tags where applicable.
+
+### Data-flow analysis
+
+- Identify relevant sources and sinks.
+- Use established CodeQL data-flow libraries.
+- Model sanitizers appropriately.
+- Document trust boundaries.
+- Avoid relying exclusively on syntax matching for taint vulnerabilities.
+
+### Path queries
+
+Queries using `path-problem` must provide valid path graphs and source-to-sink result structures.
+
+### Regression testing
+
+Each query must include:
+
+- Positive vulnerability examples.
+- Negative safe-code examples.
+- Expected results.
+- Regression coverage.
+- Synthetic test values only.
+
+## 06. Validation
+
+Run commands from the repository root.
+
+### Validate individual packs
+
+```bash
+codeql pack check .github/codeql/queries/customs/actions
+codeql pack check .github/codeql/queries/customs/javascript
+codeql pack check .github/codeql/queries/customs/python
+```
+
+### Compile individual packs
+
+```bash
+codeql pack compile .github/codeql/queries/customs/actions
+codeql pack compile .github/codeql/queries/customs/javascript
+codeql pack compile .github/codeql/queries/customs/python
+```
+
+### Execute regression tests
+
+```bash
+codeql test run .github/codeql/queries/customs/actions
+codeql test run .github/codeql/queries/customs/javascript
+codeql test run .github/codeql/queries/customs/python
+```
+
+Use the repository-approved CodeQL CLI and compatible library versions.
+
+## 07. CI/CD Integration
+
+The centralized CodeQL workflow should:
+
+1. Initialize the appropriate language databases.
+2. Install custom query-pack dependencies.
+3. Validate pack manifests.
+4. Compile custom queries.
+5. Run regression tests.
+6. Execute custom query analysis.
+7. Generate SARIF results.
+8. Upload supported results to GitHub Code Scanning.
+9. Evaluate findings against security policy.
+10. Preserve relevant execution evidence.
+
+Custom packs must be explicitly referenced by the workflow or query suite. Their presence in the repository does not automatically execute them.
+
+## 08. Security Governance
+
+- Review custom query changes before merging.
+- Document false-positive decisions.
+- Do not suppress confirmed vulnerabilities without authorization.
+- Maintain dependency compatibility.
+- Preserve SARIF and regression evidence.
+- Review duplicate coverage with standard CodeQL suites.
+- Require security review before production enforcement.
+
+## 09. Release Acceptance Criteria
+
+A custom query pack is eligible for production enforcement only after:
+
+- Manifest validation succeeds.
+- All queries compile.
+- Positive and negative tests pass.
+- Path-query output is validated.
+- Query IDs are unique.
+- Dependencies resolve successfully.
+- SARIF generation succeeds.
+- Findings receive security review.
+- CI integration is verified.
+
+## 10. Maintenance
+
+Review this directory whenever:
+
+- CodeQL libraries or CLI versions change.
+- New application technologies are introduced.
+- New vulnerability classes require custom coverage.
+- Regression tests reveal detection gaps.
+- Security policies change.
+
+---
+
+**Owner:** MedOrbits Global Security Engineering  
+**Classification:** Internal Security  
+**Policy:** MO-CODEQL-CUSTOMS-001  
+**Version:** 2.1.0  
+**Status:** Maintained

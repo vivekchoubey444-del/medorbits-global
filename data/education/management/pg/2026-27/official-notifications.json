@@ -1,0 +1,262 @@
+{
+  "$schema": "../../../../../schemas/management-pg-official-notifications.schema.json",
+  "version": "2.0.0",
+  "metadata": {
+    "dataset_id": "MANAGEMENT-PG-OFFICIAL-NOTIFICATIONS-2026-27",
+    "project": "MedOrbits Global",
+    "category": "management",
+    "level": "postgraduate",
+    "academic_year": "2026-27",
+    "status": "current_cycle",
+    "verification_status": "pending",
+    "last_updated": null,
+    "timezone": "Asia/Kolkata",
+    "description": "Official postgraduate management admission notifications, examination bulletins, application announcements, admission policies, corrigenda, merit lists, counselling updates and institutional notices."
+  },
+  "supported_courses": [
+    "MBA",
+    "PGDM",
+    "MMS",
+    "EXECUTIVE_MBA",
+    "MCA",
+    "MA",
+    "MSC",
+    "MCOM",
+    "PG_DIPLOMA",
+    "OTHER"
+  ],
+  "entrance_examinations": [
+    "CAT",
+    "MAT",
+    "CMAT",
+    "XAT",
+    "GMAT",
+    "ATMA",
+    "NMAT",
+    "SNAP",
+    "CUET_PG",
+    "INSTITUTIONAL_EXAM",
+    "MERIT_BASED",
+    "OTHER"
+  ],
+  "notification_types": [
+    "ADMISSION_NOTIFICATION",
+    "INFORMATION_BULLETIN",
+    "APPLICATION_INVITATION",
+    "APPLICATION_EXTENSION",
+    "APPLICATION_CORRECTION",
+    "ELIGIBILITY_NOTICE",
+    "ENTRANCE_EXAM_NOTIFICATION",
+    "EXAM_SCHEDULE",
+    "ADMIT_CARD_NOTICE",
+    "ANSWER_KEY_NOTICE",
+    "RESULT_DECLARATION",
+    "SCORECARD_NOTICE",
+    "SHORTLIST_NOTICE",
+    "INTERVIEW_SCHEDULE",
+    "GROUP_DISCUSSION_NOTICE",
+    "WRITTEN_TEST_NOTICE",
+    "MERIT_LIST",
+    "WAITLIST",
+    "COUNSELLING_NOTICE",
+    "SEAT_ALLOTMENT_NOTICE",
+    "DOCUMENT_VERIFICATION_NOTICE",
+    "FEE_PAYMENT_NOTICE",
+    "REFUND_NOTICE",
+    "SEAT_MATRIX_NOTICE",
+    "VACANT_SEAT_NOTICE",
+    "CORRIGENDUM",
+    "POSTPONEMENT",
+    "CANCELLATION",
+    "WITHDRAWAL_NOTICE",
+    "OTHER"
+  ],
+  "notification_status_types": [
+    "ANNOUNCED",
+    "REVISED",
+    "EXTENDED",
+    "POSTPONED",
+    "CANCELLED",
+    "WITHDRAWN",
+    "SUPERSEDED",
+    "ARCHIVED"
+  ],
+  "notifications": [],
+  "notification_record_schema": {
+    "notification_id": null,
+    "academic_year": "2026-27",
+    "title": null,
+    "summary": null,
+    "notification_type": null,
+    "status": "ANNOUNCED",
+    "authority_id": null,
+    "authority_name": null,
+    "course": null,
+    "specialisation": null,
+    "entrance_examination": null,
+    "institution_id": null,
+    "institution_name": null,
+    "state": null,
+    "category": null,
+    "quota": null,
+    "publication_date": null,
+    "effective_date": null,
+    "application_start_date": null,
+    "application_end_date": null,
+    "event_date": null,
+    "supersedes_notification_id": null,
+    "related_notification_ids": [],
+    "official_url": null,
+    "document_url": null,
+    "document_format": null,
+    "document_language": "en",
+    "document_checksum": null,
+    "checksum_algorithm": "SHA-256",
+    "source_type": "official",
+    "verification_status": "pending",
+    "verified_at": null,
+    "remarks": null
+  },
+  "revision_tracking": {
+    "enabled": true,
+    "preserve_original_notifications": true,
+    "preserve_corrigenda": true,
+    "track_extensions": true,
+    "track_postponements": true,
+    "track_cancellations": true,
+    "track_superseded_documents": true,
+    "maintain_notification_relationships": true,
+    "revision_history": []
+  },
+  "official_source_registry": [
+    {
+      "id": "IIM_CAT",
+      "name": "Common Admission Test",
+      "authority": "Indian Institutes of Management",
+      "url": "https://www.iimcat.ac.in",
+      "scope": "CAT examination notifications, information bulletins and applicable IIM admission announcements."
+    },
+    {
+      "id": "AIMA_MAT",
+      "name": "Management Aptitude Test",
+      "authority": "All India Management Association",
+      "url": "https://mat.aima.in",
+      "scope": "MAT examination, registration, results and admission-related notices."
+    },
+    {
+      "id": "NTA",
+      "name": "National Testing Agency",
+      "authority": "National Testing Agency",
+      "url": "https://nta.ac.in",
+      "scope": "CMAT, CUET PG and other applicable national examination notifications."
+    },
+    {
+      "id": "XLRI_XAT",
+      "name": "Xavier Aptitude Test",
+      "authority": "XLRI",
+      "url": "https://xatonline.in",
+      "scope": "XAT examination notifications, application schedules and official announcements."
+    },
+    {
+      "id": "GMAC",
+      "name": "Graduate Management Admission Council",
+      "authority": "GMAC",
+      "url": "https://www.mba.com",
+      "scope": "GMAT and NMAT examination notices, registration and score-related announcements."
+    },
+    {
+      "id": "AIMS_ATMA",
+      "name": "AIMS Test for Management Admissions",
+      "authority": "Association of Indian Management Schools",
+      "url": "https://www.atmaaims.com",
+      "scope": "ATMA examination notifications and admission-related information."
+    },
+    {
+      "id": "SYMBIOSIS_SNAP",
+      "name": "Symbiosis National Aptitude Test",
+      "authority": "Symbiosis International University",
+      "url": "https://www.snaptest.org",
+      "scope": "SNAP examination and applicable Symbiosis programme admission notices."
+    },
+    {
+      "id": "AICTE",
+      "name": "All India Council for Technical Education",
+      "authority": "AICTE",
+      "url": "https://www.aicte-india.org",
+      "scope": "Applicable institutional approval, regulatory and programme-related notices."
+    },
+    {
+      "id": "UGC",
+      "name": "University Grants Commission",
+      "authority": "UGC",
+      "url": "https://www.ugc.gov.in",
+      "scope": "University recognition and applicable higher education regulatory notifications."
+    },
+    {
+      "id": "STATE_AUTHORITIES",
+      "name": "State Management Admission Authorities",
+      "authority": "State Governments and Designated Admission Bodies",
+      "url": null,
+      "scope": "State-specific entrance examinations, counselling, eligibility and admission notifications."
+    },
+    {
+      "id": "UNIVERSITY_AUTHORITIES",
+      "name": "University Admission Authorities",
+      "authority": "Individual Universities",
+      "url": null,
+      "scope": "University-specific admission bulletins, merit lists, schedules and selection notices."
+    },
+    {
+      "id": "INSTITUTIONAL_AUTHORITIES",
+      "name": "Institutional Admission Authorities",
+      "authority": "Individual Institutions",
+      "url": null,
+      "scope": "Institution-specific admission, selection, interview, fee and reporting notifications."
+    }
+  ],
+  "source_verification": {
+    "official_domain_required": true,
+    "original_document_required": true,
+    "publication_date_required": true,
+    "academic_year_match_required": true,
+    "authority_identity_verification_required": true,
+    "document_integrity_check_required": true,
+    "revised_notice_relationship_required": true,
+    "third_party_sources_accepted_as_primary": false,
+    "unverified_notifications_publishable": false
+  },
+  "publication_policy": {
+    "default_visibility": "unpublished",
+    "require_manual_review": true,
+    "require_source_verification": true,
+    "require_document_checksum": true,
+    "preserve_original_document": true,
+    "preserve_revision_history": true,
+    "allow_unverified_publication": false,
+    "allow_duplicate_notifications": false,
+    "allow_fabricated_notifications": false
+  },
+  "data_quality": {
+    "official_source_required": true,
+    "source_url_required": true,
+    "notification_title_required": true,
+    "authority_required": true,
+    "academic_year_required": true,
+    "publication_date_required": true,
+    "document_checksum_required": true,
+    "notification_status_required": true,
+    "revision_tracking_required": true,
+    "invented_publication_dates_allowed": false,
+    "invented_deadlines_allowed": false,
+    "invented_notification_content_allowed": false,
+    "unverified_data_publication_allowed": false
+  },
+  "sources": [],
+  "integrity": {
+    "algorithm": "SHA-256",
+    "checksum": null,
+    "revision": 1,
+    "previous_revision": null,
+    "last_verified_at": null
+  }
+}

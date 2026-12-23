@@ -1,0 +1,489 @@
+{
+  "$schema": "../../../../../schemas/engineering-pg-seat-matrix.schema.json",
+  "version": "2.0.0",
+  "metadata": {
+    "dataset_id": "ENGINEERING-PG-SEAT-MATRIX-2026-27",
+    "project": "MedOrbits Global",
+    "category": "engineering",
+    "level": "postgraduate",
+    "academic_year": "2026-27",
+    "status": "current_cycle",
+    "verification_status": "pending",
+    "last_updated": null,
+    "timezone": "Asia/Kolkata",
+    "language": "en",
+    "description": "Institution-wise, programme-wise, specialization-wise, category-wise and quota-wise postgraduate engineering seat matrix for the 2026-27 academic year."
+  },
+  "supported_courses": [
+    "MTECH",
+    "ME",
+    "MS_ENGINEERING",
+    "INTEGRATED_MTECH",
+    "MTECH_RESEARCH",
+    "PG_DIPLOMA_ENGINEERING",
+    "OTHER"
+  ],
+  "seat_types": [
+    "SANCTIONED_INTAKE",
+    "APPROVED_INTAKE",
+    "COUNSELLING_AVAILABLE",
+    "GENERAL",
+    "EWS",
+    "OBC_NCL",
+    "SC",
+    "ST",
+    "PWD",
+    "HOME_STATE",
+    "OTHER_STATE",
+    "ALL_INDIA",
+    "INSTITUTIONAL",
+    "SPONSORED",
+    "PART_TIME",
+    "INTERNATIONAL",
+    "FEMALE",
+    "SUPER_NUMERARY",
+    "ALLOTTED",
+    "OCCUPIED",
+    "VACANT",
+    "WITHDRAWN",
+    "OTHER"
+  ],
+  "quota_types": [
+    "ALL_INDIA",
+    "HOME_STATE",
+    "OTHER_STATE",
+    "STATE_QUOTA",
+    "INSTITUTIONAL",
+    "CENTRAL",
+    "SPONSORED",
+    "PART_TIME",
+    "INTERNATIONAL",
+    "MANAGEMENT",
+    "SUPER_NUMERARY",
+    "OTHER"
+  ],
+  "category_codes": [
+    "GENERAL",
+    "EWS",
+    "OBC_NCL",
+    "SC",
+    "ST",
+    "PWD",
+    "STATE_CATEGORY",
+    "INSTITUTIONAL_CATEGORY",
+    "OTHER"
+  ],
+  "supported_examinations": [
+    "GATE",
+    "CEED",
+    "CUET_PG",
+    "TANCET",
+    "AP_PGECET",
+    "TS_PGECET",
+    "KARNATAKA_PGCET",
+    "WBUT_PGET",
+    "OJEE_PG",
+    "UNIVERSITY_ENTRANCE_EXAM",
+    "INSTITUTIONAL_EXAM",
+    "MERIT_BASED",
+    "OTHER"
+  ],
+  "specializations": [
+    "COMPUTER_SCIENCE_AND_ENGINEERING",
+    "INFORMATION_TECHNOLOGY",
+    "ARTIFICIAL_INTELLIGENCE",
+    "MACHINE_LEARNING",
+    "DATA_SCIENCE",
+    "CYBER_SECURITY",
+    "ELECTRONICS_AND_COMMUNICATION",
+    "VLSI_DESIGN",
+    "ELECTRICAL_ENGINEERING",
+    "POWER_SYSTEMS",
+    "CONTROL_SYSTEMS",
+    "MECHANICAL_ENGINEERING",
+    "THERMAL_ENGINEERING",
+    "MANUFACTURING_ENGINEERING",
+    "CIVIL_ENGINEERING",
+    "STRUCTURAL_ENGINEERING",
+    "GEOTECHNICAL_ENGINEERING",
+    "TRANSPORTATION_ENGINEERING",
+    "ENVIRONMENTAL_ENGINEERING",
+    "CHEMICAL_ENGINEERING",
+    "BIOENGINEERING",
+    "BIOTECHNOLOGY",
+    "AEROSPACE_ENGINEERING",
+    "INSTRUMENTATION_ENGINEERING",
+    "MATERIALS_ENGINEERING",
+    "INDUSTRIAL_ENGINEERING",
+    "OTHER"
+  ],
+  "seat_authorities": [
+    {
+      "authority_id": "CCMT",
+      "authority_name": "Centralized Counselling for MTech, MArch and MPlan",
+      "website": "https://ccmt.admissions.nic.in",
+      "responsibility": [
+        "Participating institution seat matrices",
+        "Programme-wise seat availability",
+        "Category-wise seat distribution",
+        "Round-wise seat allotment"
+      ]
+    },
+    {
+      "authority_id": "COAP",
+      "authority_name": "Common Offer Acceptance Portal",
+      "website": "https://coap.iisc.ac.in",
+      "responsibility": [
+        "Offer acceptance information for participating institutions"
+      ],
+      "notes": [
+        "COAP is an offer-acceptance platform and not a universal seat-matrix or counselling authority."
+      ]
+    },
+    {
+      "authority_id": "AICTE",
+      "authority_name": "All India Council for Technical Education",
+      "website": "https://www.aicte-india.org",
+      "responsibility": [
+        "Applicable technical education approval information"
+      ]
+    },
+    {
+      "authority_id": "INSTITUTIONS",
+      "authority_name": "Universities and Engineering Institutions",
+      "website": null,
+      "responsibility": [
+        "Institution-level sanctioned intake",
+        "Department and specialization intake",
+        "Institutional admission seats"
+      ]
+    },
+    {
+      "authority_id": "STATE_AUTHORITIES",
+      "authority_name": "State Postgraduate Engineering Admission Authorities",
+      "website": null,
+      "responsibility": [
+        "State-level seat matrices",
+        "State quota allocation",
+        "State counselling allotments"
+      ]
+    }
+  ],
+  "counselling_systems": [
+    {
+      "system_id": "CCMT_2026",
+      "system_name": "CCMT Centralized Counselling",
+      "authority": "CCMT",
+      "applicable_courses": [
+        "MTECH",
+        "ME",
+        "OTHER"
+      ],
+      "entrance_examinations": [
+        "GATE"
+      ],
+      "institutions": [],
+      "seat_records": [],
+      "source_urls": [
+        "https://ccmt.admissions.nic.in"
+      ],
+      "verification_status": "pending"
+    },
+    {
+      "system_id": "INSTITUTE_ADMISSIONS_2026",
+      "system_name": "Institute-Level Postgraduate Engineering Admissions",
+      "authority": "INSTITUTIONS",
+      "applicable_courses": [
+        "MTECH",
+        "ME",
+        "MS_ENGINEERING",
+        "INTEGRATED_MTECH",
+        "MTECH_RESEARCH",
+        "PG_DIPLOMA_ENGINEERING",
+        "OTHER"
+      ],
+      "entrance_examinations": [
+        "GATE",
+        "CEED",
+        "CUET_PG",
+        "UNIVERSITY_ENTRANCE_EXAM",
+        "INSTITUTIONAL_EXAM",
+        "MERIT_BASED",
+        "OTHER"
+      ],
+      "institutions": [],
+      "seat_records": [],
+      "source_urls": [],
+      "verification_status": "pending"
+    },
+    {
+      "system_id": "STATE_ADMISSIONS_2026",
+      "system_name": "State-Level Postgraduate Engineering Admissions",
+      "authority": "STATE_AUTHORITIES",
+      "applicable_courses": [
+        "MTECH",
+        "ME",
+        "OTHER"
+      ],
+      "entrance_examinations": [
+        "TANCET",
+        "AP_PGECET",
+        "TS_PGECET",
+        "KARNATAKA_PGCET",
+        "WBUT_PGET",
+        "OJEE_PG",
+        "OTHER"
+      ],
+      "states": [],
+      "institutions": [],
+      "seat_records": [],
+      "source_urls": [],
+      "verification_status": "pending"
+    }
+  ],
+  "institutions": [],
+  "seat_records": [],
+  "round_wise_seat_matrix": [
+    {
+      "round_id": "ROUND_1",
+      "round_name": "Round 1",
+      "authority": null,
+      "publication_date": null,
+      "matrix_version": null,
+      "seat_records": [],
+      "source_url": null,
+      "verification_status": "pending"
+    },
+    {
+      "round_id": "ROUND_2",
+      "round_name": "Round 2",
+      "authority": null,
+      "publication_date": null,
+      "matrix_version": null,
+      "seat_records": [],
+      "source_url": null,
+      "verification_status": "pending"
+    },
+    {
+      "round_id": "ROUND_3",
+      "round_name": "Round 3",
+      "authority": null,
+      "publication_date": null,
+      "matrix_version": null,
+      "seat_records": [],
+      "source_url": null,
+      "verification_status": "pending"
+    },
+    {
+      "round_id": "SPECIAL_ROUND",
+      "round_name": "Special or Spot Admission Round",
+      "authority": null,
+      "publication_date": null,
+      "matrix_version": null,
+      "seat_records": [],
+      "source_url": null,
+      "verification_status": "pending"
+    }
+  ],
+  "seat_record_schema": {
+    "required_fields": [
+      "seat_record_id",
+      "academic_year",
+      "institution_id",
+      "course",
+      "specialization",
+      "quota",
+      "seat_count",
+      "source",
+      "verification_status"
+    ],
+    "fields": {
+      "seat_record_id": null,
+      "academic_year": "2026-27",
+      "institution_id": null,
+      "institution_name": null,
+      "institution_type": null,
+      "university_affiliation": null,
+      "state": null,
+      "city": null,
+      "course": null,
+      "specialization": null,
+      "department": null,
+      "degree_type": null,
+      "entrance_examination": null,
+      "counselling_authority": null,
+      "counselling_system": null,
+      "quota": null,
+      "category": null,
+      "gender_category": null,
+      "seat_type": "COUNSELLING_AVAILABLE",
+      "round_id": null,
+      "seat_count": null,
+      "sanctioned_intake": null,
+      "approved_intake": null,
+      "counselling_available": null,
+      "allotted_seats": null,
+      "occupied_seats": null,
+      "vacant_seats": null,
+      "withdrawn_seats": null,
+      "publication_date": null,
+      "matrix_version": null,
+      "source": {
+        "authority": null,
+        "title": null,
+        "url": null,
+        "publication_date": null,
+        "page_number": null,
+        "document_checksum": null
+      },
+      "verification_status": "pending",
+      "notes": []
+    }
+  },
+  "institution_record_schema": {
+    "required_fields": [
+      "institution_id",
+      "institution_name",
+      "institution_type",
+      "state",
+      "source",
+      "verification_status"
+    ],
+    "fields": {
+      "institution_id": null,
+      "institution_name": null,
+      "institution_type": null,
+      "university_affiliation": null,
+      "state": null,
+      "city": null,
+      "official_website": null,
+      "recognition_authority": null,
+      "recognition_status": null,
+      "approved_courses": [],
+      "specializations": [],
+      "source": {
+        "authority": null,
+        "title": null,
+        "url": null,
+        "publication_date": null
+      },
+      "verification_status": "pending",
+      "notes": []
+    }
+  },
+  "seat_accounting_rules": {
+    "sanctioned_intake_is_not_approved_intake": true,
+    "approved_intake_is_not_counselling_availability": true,
+    "counselling_available_seats_must_match_official_matrix": true,
+    "allotments_must_be_round_specific": true,
+    "occupied_seats_must_be_verified": true,
+    "vacant_seats_must_not_be_assumed": true,
+    "withdrawn_seats_must_be_tracked_separately": true,
+    "category_totals_must_not_be_added_to_overall_totals": true,
+    "quota_totals_must_not_be_double_counted": true,
+    "cross_round_double_counting_prohibited": true,
+    "institutional_and_central_matrices_must_remain_separate": true,
+    "coap_offers_must_not_be_counted_as_ccmt_allotments": true,
+    "seat_counts_must_be_non_negative_integers": true,
+    "revised_matrices_must_preserve_previous_versions": true
+  },
+  "aggregation_rules": {
+    "group_by": [
+      "academic_year",
+      "institution_id",
+      "course",
+      "specialization",
+      "quota",
+      "category",
+      "counselling_authority",
+      "round_id"
+    ],
+    "prevent_duplicate_seat_records": true,
+    "prevent_cross_round_double_counting": true,
+    "prevent_cross_quota_double_counting": true,
+    "prevent_sanctioned_and_available_seat_sum": true,
+    "preserve_source_level_totals": true,
+    "publish_aggregates_only_after_reconciliation": true
+  },
+  "comparison_rules": {
+    "comparison_dimensions": [
+      "academic_year",
+      "institution",
+      "state",
+      "course",
+      "specialization",
+      "quota",
+      "category",
+      "counselling_authority",
+      "round"
+    ],
+    "allow_cross_year_comparison": false,
+    "allow_cross_course_comparison": false,
+    "allow_cross_specialization_comparison": false,
+    "allow_cross_quota_comparison": false,
+    "allow_cross_round_comparison": false,
+    "require_source_attribution": true,
+    "require_matrix_version": true
+  },
+  "official_sources": [
+    {
+      "source_id": "SRC-CCMT",
+      "authority": "CCMT",
+      "title": "CCMT Admissions Portal",
+      "url": "https://ccmt.admissions.nic.in",
+      "source_type": "official_counselling_seat_matrix"
+    },
+    {
+      "source_id": "SRC-COAP",
+      "authority": "COAP",
+      "title": "Common Offer Acceptance Portal",
+      "url": "https://coap.iisc.ac.in",
+      "source_type": "offer_acceptance_information"
+    },
+    {
+      "source_id": "SRC-AICTE",
+      "authority": "AICTE",
+      "title": "All India Council for Technical Education",
+      "url": "https://www.aicte-india.org",
+      "source_type": "technical_education_approval"
+    },
+    {
+      "source_id": "SRC-GATE",
+      "authority": "GATE_ORGANISING_INSTITUTE",
+      "title": "GATE 2026 Official Portal",
+      "url": "https://gate2026.iitg.ac.in",
+      "source_type": "entrance_examination_information"
+    }
+  ],
+  "data_quality": {
+    "verification_status": "pending",
+    "last_verified_at": null,
+    "official_matrix_required": true,
+    "institution_recognition_verification_required": true,
+    "programme_and_specialization_verification_required": true,
+    "quota_verification_required": true,
+    "category_verification_required": true,
+    "round_wise_reconciliation_required": true,
+    "source_document_required": true,
+    "document_checksum_required": true,
+    "unverified_records_publishable": false,
+    "review_notes": [
+      "No unverified seat counts are included.",
+      "Use the official CCMT matrix for participating institutions and programmes only.",
+      "IIT, IISc and other institutional admission processes may have separate seat and offer systems.",
+      "COAP offer acceptance must not be treated as a universal seat allotment.",
+      "State-level and institutional seat matrices must be maintained independently.",
+      "Approved intake and actual counselling availability must be recorded separately.",
+      "Do not calculate vacancies without official allotment and withdrawal information.",
+      "Do not combine category, quota or round totals without reconciliation.",
+      "Do not infer 2026-27 seat counts from previous academic years."
+    ]
+  },
+  "sources": [],
+  "integrity": {
+    "checksum_algorithm": "SHA-256",
+    "checksum": null,
+    "revision": 1,
+    "previous_revision": null
+  }
+}

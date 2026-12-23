@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-#
 # =============================================================================
 # MEDORBITS GLOBAL
 # File: scripts/verify.sh

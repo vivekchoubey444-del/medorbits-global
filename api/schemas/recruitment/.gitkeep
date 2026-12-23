@@ -1,0 +1,8 @@
+# This directory contains reusable JSON Schema definitions for MedOrbits recruitment APIs.
+# Schemas cover employer profiles, recruiter accounts, job vacancies, job descriptions,
+# candidate profiles, applicant registrations, resumes, CVs, qualifications,
+# professional skills, work experience, employment history, candidate screening,
+# shortlist management, interview scheduling, interview feedback, assessments,
+# selection decisions, offer letters, employment contracts, onboarding workflows,
+# recruitment pipelines, candidate tracking, recruitment analytics,
+# placement records, recruitment notifications, and hiring audit records.

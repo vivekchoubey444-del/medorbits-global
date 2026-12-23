@@ -1,0 +1,308 @@
+{
+  "$schema": "../../../../schemas/engineering-pg-cutoffs.schema.json",
+  "version": "2.0.0",
+  "metadata": {
+    "dataset_id": "ENGINEERING-PG-CUTOFFS-2026-27",
+    "project": "MedOrbits Global",
+    "category": "engineering",
+    "level": "postgraduate",
+    "academic_year": "2026-2027",
+    "status": "current_cycle",
+    "verification_status": "pending",
+    "last_updated": null,
+    "timezone": "Asia/Kolkata",
+    "language": "en",
+    "description": "Postgraduate engineering admission cutoffs, entrance examination qualifying thresholds, institution-wise and specialization-wise closing scores, ranks, categories and counselling-round data."
+  },
+  "supported_courses": [
+    "MTECH",
+    "ME",
+    "MS_ENGINEERING",
+    "INTEGRATED_MTECH",
+    "MTECH_RESEARCH",
+    "PG_DIPLOMA_ENGINEERING",
+    "OTHER"
+  ],
+  "entrance_examinations": [
+    "GATE",
+    "CEED",
+    "CUET_PG",
+    "TANCET",
+    "AP_PGECET",
+    "TS_PGECET",
+    "KARNATAKA_PGCET",
+    "WBUT_PGET",
+    "OJEE_PG",
+    "UNIVERSITY_ENTRANCE_EXAM",
+    "INSTITUTIONAL_EXAM",
+    "MERIT_BASED",
+    "OTHER"
+  ],
+  "cutoff_definitions": {
+    "qualifying_cutoff": "Minimum examination score or threshold required to qualify an entrance examination, where applicable.",
+    "admission_cutoff": "Institution, programme, specialization, category, quota and round-specific threshold used for admission.",
+    "opening_rank": "Best or highest-priority rank admitted within the specified admission context.",
+    "closing_rank": "Last or lowest-priority rank admitted within the specified admission context.",
+    "gate_score": "Score calculated under the applicable GATE scoring methodology; it must not be confused with raw marks or rank.",
+    "raw_marks": "Marks obtained in the examination before any applicable normalization.",
+    "normalized_score": "Score adjusted under the examination authority's published normalization methodology."
+  },
+  "cutoff_types": [
+    "GATE_QUALIFYING_MARKS",
+    "GATE_SCORE",
+    "RAW_MARKS",
+    "NORMALIZED_SCORE",
+    "ENTRANCE_EXAM_SCORE",
+    "PERCENTILE",
+    "OPENING_RANK",
+    "CLOSING_RANK",
+    "MINIMUM_PERCENTAGE",
+    "MINIMUM_MARKS",
+    "MERIT_RANK",
+    "SPECIALIZATION_CUTOFF",
+    "INSTITUTIONAL_CUTOFF",
+    "OTHER"
+  ],
+  "categories": [
+    "GENERAL",
+    "EWS",
+    "OBC_NCL",
+    "SC",
+    "ST",
+    "PWD",
+    "STATE_CATEGORY",
+    "INSTITUTIONAL_CATEGORY",
+    "SPONSORED",
+    "OTHER"
+  ],
+  "quota_types": [
+    "ALL_INDIA",
+    "STATE_QUOTA",
+    "HOME_STATE",
+    "OTHER_STATE",
+    "INSTITUTIONAL",
+    "SPONSORED",
+    "PART_TIME",
+    "INDUSTRY_SPONSORED",
+    "INTERNATIONAL",
+    "OTHER"
+  ],
+  "cutoff_scales": [
+    {
+      "id": "GATE_MARKS",
+      "unit": "marks",
+      "minimum": null,
+      "maximum": null,
+      "description": "Raw GATE examination marks. Use the examination-specific scale."
+    },
+    {
+      "id": "GATE_SCORE",
+      "unit": "score",
+      "minimum": null,
+      "maximum": null,
+      "description": "GATE score, distinct from raw marks and GATE rank."
+    },
+    {
+      "id": "PERCENTILE",
+      "unit": "percentile",
+      "minimum": null,
+      "maximum": null,
+      "description": "Percentile-based admission threshold."
+    },
+    {
+      "id": "RANK",
+      "unit": "rank",
+      "minimum": 1,
+      "maximum": null,
+      "description": "Entrance examination or counselling merit rank."
+    },
+    {
+      "id": "INSTITUTION_DEFINED_SCORE",
+      "unit": "institution_defined",
+      "minimum": null,
+      "maximum": null,
+      "description": "Institution-specific examination or admission score."
+    }
+  ],
+  "qualifying_cutoffs": {
+    "description": "Official entrance examination qualifying thresholds, separate from postgraduate programme admission cutoffs.",
+    "records": [],
+    "source_urls": [],
+    "verification_status": "pending"
+  },
+  "admission_cutoffs": {
+    "description": "Institution-wise, programme-wise, specialization-wise and category-wise admission cutoff records.",
+    "records": [],
+    "source_urls": [],
+    "verification_status": "pending"
+  },
+  "specialization_cutoffs": {
+    "records": [],
+    "supported_fields": [
+      "engineering_discipline",
+      "specialization",
+      "department",
+      "programme",
+      "institution"
+    ]
+  },
+  "institution_cutoffs": {
+    "records": [],
+    "institution_types": [
+      "IIT",
+      "NIT",
+      "IIIT",
+      "GFTI",
+      "CENTRAL_UNIVERSITY",
+      "STATE_UNIVERSITY",
+      "DEEMED_UNIVERSITY",
+      "PRIVATE_UNIVERSITY",
+      "AUTONOMOUS_INSTITUTION",
+      "OTHER"
+    ]
+  },
+  "round_wise_cutoffs": {
+    "records": [],
+    "round_types": [
+      "ROUND_1",
+      "ROUND_2",
+      "ROUND_3",
+      "ROUND_4",
+      "ROUND_5",
+      "SPECIAL_ROUND",
+      "SPOT_ROUND",
+      "INSTITUTIONAL_ROUND",
+      "OTHER"
+    ]
+  },
+  "exam_wise_cutoffs": {
+    "GATE": [],
+    "CEED": [],
+    "CUET_PG": [],
+    "TANCET": [],
+    "AP_PGECET": [],
+    "TS_PGECET": [],
+    "KARNATAKA_PGCET": [],
+    "WBUT_PGET": [],
+    "OJEE_PG": [],
+    "UNIVERSITY_ENTRANCE_EXAM": [],
+    "INSTITUTIONAL_EXAM": [],
+    "MERIT_BASED": [],
+    "OTHER": []
+  },
+  "record_schema": {
+    "required_fields": [
+      "record_id",
+      "academic_year",
+      "entrance_examination",
+      "cutoff_type",
+      "institution",
+      "course",
+      "specialization",
+      "category",
+      "value",
+      "unit",
+      "source"
+    ],
+    "fields": {
+      "record_id": null,
+      "academic_year": "2026-2027",
+      "entrance_examination": null,
+      "cutoff_type": null,
+      "institution": {
+        "institution_id": null,
+        "name": null,
+        "campus": null,
+        "state": null,
+        "institution_type": null
+      },
+      "course": null,
+      "specialization": null,
+      "department": null,
+      "category": null,
+      "quota": null,
+      "round": null,
+      "value": null,
+      "opening_value": null,
+      "closing_value": null,
+      "unit": null,
+      "exam_paper_code": null,
+      "exam_session": null,
+      "seat_type": null,
+      "gender": null,
+      "domicile": null,
+      "normalization_applied": null,
+      "publication_date": null,
+      "source": {
+        "authority": null,
+        "title": null,
+        "url": null,
+        "document_date": null,
+        "page_number": null
+      },
+      "verification_status": "pending",
+      "notes": []
+    }
+  },
+  "comparison_rules": {
+    "compare_only_same_academic_year": true,
+    "compare_only_same_entrance_examination": true,
+    "compare_only_same_cutoff_type": true,
+    "compare_only_same_unit_and_scale": true,
+    "compare_same_specialization_where_applicable": true,
+    "compare_same_category_and_quota": true,
+    "compare_same_counselling_round": true,
+    "preserve_institution_specific_rules": true,
+    "do_not_mix_qualifying_and_admission_cutoffs": true,
+    "do_not_mix_marks_score_percentile_and_rank": true,
+    "do_not_infer_missing_cutoffs": true
+  },
+  "display_configuration": {
+    "show_academic_year": true,
+    "show_entrance_examination": true,
+    "show_institution": true,
+    "show_specialization": true,
+    "show_category": true,
+    "show_quota": true,
+    "show_round": true,
+    "show_cutoff_type": true,
+    "show_unit": true,
+    "show_source": true,
+    "show_verification_status": true,
+    "allow_filters": true,
+    "allow_sorting": true,
+    "allow_institution_comparison": true,
+    "allow_specialization_comparison": true,
+    "allow_year_comparison": true
+  },
+  "data_quality": {
+    "official_source_required": true,
+    "institutional_source_preferred": true,
+    "source_url_required": true,
+    "source_document_required_when_available": true,
+    "cutoff_scale_required": true,
+    "category_required": true,
+    "quota_required_when_applicable": true,
+    "round_required_when_applicable": true,
+    "duplicate_detection_required": true,
+    "verification_before_publication": true,
+    "unverified_records_publishable": false,
+    "last_verified_at": null,
+    "review_notes": [
+      "GATE qualifying marks, GATE score and GATE rank are different measures.",
+      "Qualifying thresholds do not guarantee admission to a postgraduate engineering programme.",
+      "Admission cutoffs vary by institution, specialization, category, quota and counselling round.",
+      "Do not combine GATE cutoffs with state entrance examination scores.",
+      "Do not assume every institution uses the same entrance examination or admission methodology.",
+      "Record non-GATE and institution-specific admission criteria separately.",
+      "Do not fabricate 2026-27 cutoff marks, scores, ranks or percentiles."
+    ]
+  },
+  "sources": [],
+  "integrity": {
+    "checksum_algorithm": "SHA-256",
+    "checksum": null,
+    "revision": 1,
+    "previous_revision": null
+  }
+}

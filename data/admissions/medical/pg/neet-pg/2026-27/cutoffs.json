@@ -1,0 +1,645 @@
+{
+  "$schema": "../../../../../schemas/neet-pg-cutoffs.schema.json",
+  "metadata": {
+    "id": "neet-pg-cutoffs-2026-27",
+    "name": "NEET PG 2026-27 Cutoffs",
+    "description": "NEET PG 2026-27 qualifying and admission cutoff dataset covering marks, percentiles, ranks, specialities, institutions, categories, quotas and counselling rounds.",
+    "version": "2.0.0",
+    "status": "current_cycle",
+    "academic_year": "2026-2027",
+    "admission_year": 2026,
+    "examination_year": 2026,
+    "country": "India",
+    "language": "en",
+    "maintainer": "MedOrbits Global",
+    "created_at": null,
+    "updated_at": null,
+    "last_verified_at": null,
+    "license": "Proprietary"
+  },
+  "settings": {
+    "enabled": true,
+    "allow_public_display": false,
+    "allow_search": true,
+    "allow_filtering": true,
+    "allow_comparison": true,
+    "allow_download": true,
+    "allow_export": true,
+    "require_official_source": true,
+    "require_manual_verification": true,
+    "show_unverified_records": false,
+    "allow_historical_comparison": true,
+    "show_qualifying_cutoff": true,
+    "show_admission_cutoff": true,
+    "show_marks": true,
+    "show_percentile": true,
+    "show_opening_rank": true,
+    "show_closing_rank": true,
+    "show_speciality_wise_cutoff": true,
+    "show_college_wise_cutoff": true,
+    "show_category_wise_cutoff": true,
+    "show_quota_wise_cutoff": true,
+    "show_round_wise_cutoff": true,
+    "prevent_mixed_cutoff_units": true,
+    "timezone": "Asia/Kolkata",
+    "default_sort": "closing_rank",
+    "default_sort_order": "ascending",
+    "default_page_size": 25,
+    "maximum_page_size": 100
+  },
+  "examination": {
+    "code": "NEET_PG_2026",
+    "name": "National Eligibility cum Entrance Test Postgraduate",
+    "academic_year": "2026-2027",
+    "examination_year": 2026,
+    "admission_year": 2026,
+    "conducting_authority": "National Board of Examinations in Medical Sciences",
+    "official_website": "https://natboard.edu.in/",
+    "counselling_authority": "Medical Counselling Committee",
+    "counselling_website": "https://mcc.nic.in/",
+    "verification_status": "pending"
+  },
+  "course_categories": [
+    {
+      "code": "MD",
+      "name": "Doctor of Medicine",
+      "level": "postgraduate",
+      "enabled": true
+    },
+    {
+      "code": "MS",
+      "name": "Master of Surgery",
+      "level": "postgraduate",
+      "enabled": true
+    },
+    {
+      "code": "PG_DIPLOMA",
+      "name": "Postgraduate Diploma",
+      "level": "postgraduate",
+      "enabled": true
+    },
+    {
+      "code": "DNB",
+      "name": "Diplomate of National Board",
+      "level": "postgraduate",
+      "enabled": false,
+      "note": "Keep DNB cutoff records separate where the applicable counselling and admission workflow differs."
+    },
+    {
+      "code": "OTHER",
+      "name": "Other Postgraduate Medical Programme",
+      "level": "postgraduate",
+      "enabled": false
+    }
+  ],
+  "specialities": [
+    "ANATOMY",
+    "PHYSIOLOGY",
+    "BIOCHEMISTRY",
+    "PHARMACOLOGY",
+    "PATHOLOGY",
+    "MICROBIOLOGY",
+    "FORENSIC_MEDICINE",
+    "COMMUNITY_MEDICINE",
+    "GENERAL_MEDICINE",
+    "PAEDIATRICS",
+    "DERMATOLOGY",
+    "PSYCHIATRY",
+    "RESPIRATORY_MEDICINE",
+    "GENERAL_SURGERY",
+    "ORTHOPAEDICS",
+    "OPHTHALMOLOGY",
+    "ENT",
+    "OBSTETRICS_GYNAECOLOGY",
+    "ANAESTHESIOLOGY",
+    "RADIO_DIAGNOSIS",
+    "RADIATION_ONCOLOGY",
+    "EMERGENCY_MEDICINE",
+    "NUCLEAR_MEDICINE",
+    "PHYSICAL_MEDICINE_REHABILITATION",
+    "OTHER"
+  ],
+  "cutoff_types": [
+    {
+      "code": "QUALIFYING",
+      "name": "Qualifying Cutoff",
+      "description": "Minimum qualifying requirement for eligibility to participate in the applicable admission process."
+    },
+    {
+      "code": "ADMISSION",
+      "name": "Admission Cutoff",
+      "description": "Admission outcome threshold based on the applicable institution, speciality, quota, category and counselling round."
+    },
+    {
+      "code": "OPENING_RANK",
+      "name": "Opening Rank",
+      "description": "Rank at which admission begins for a defined admission dataset."
+    },
+    {
+      "code": "CLOSING_RANK",
+      "name": "Closing Rank",
+      "description": "Last applicable admitted rank for a defined admission dataset."
+    },
+    {
+      "code": "MARKS",
+      "name": "Examination Marks",
+      "description": "Marks obtained in the applicable examination."
+    },
+    {
+      "code": "PERCENTILE",
+      "name": "Qualifying Percentile",
+      "description": "Percentile threshold specified by the applicable official examination notification."
+    }
+  ],
+  "cutoff_units": [
+    "marks",
+    "percentile",
+    "all_india_rank",
+    "category_rank",
+    "state_rank",
+    "institution_rank",
+    "other_official_rank"
+  ],
+  "candidate_categories": [
+    {
+      "code": "UR",
+      "name": "Unreserved"
+    },
+    {
+      "code": "EWS",
+      "name": "Economically Weaker Section"
+    },
+    {
+      "code": "OBC_NCL",
+      "name": "Other Backward Classes - Non Creamy Layer"
+    },
+    {
+      "code": "SC",
+      "name": "Scheduled Caste"
+    },
+    {
+      "code": "ST",
+      "name": "Scheduled Tribe"
+    },
+    {
+      "code": "UR_PWD",
+      "name": "Unreserved Persons with Benchmark Disabilities"
+    },
+    {
+      "code": "EWS_PWD",
+      "name": "EWS Persons with Benchmark Disabilities"
+    },
+    {
+      "code": "OBC_NCL_PWD",
+      "name": "OBC-NCL Persons with Benchmark Disabilities"
+    },
+    {
+      "code": "SC_PWD",
+      "name": "SC Persons with Benchmark Disabilities"
+    },
+    {
+      "code": "ST_PWD",
+      "name": "ST Persons with Benchmark Disabilities"
+    },
+    {
+      "code": "IN_SERVICE",
+      "name": "In-Service Candidate"
+    },
+    {
+      "code": "OTHER",
+      "name": "Other Officially Defined Category"
+    }
+  ],
+  "quotas": [
+    {
+      "code": "AIQ",
+      "name": "All India Quota"
+    },
+    {
+      "code": "STATE",
+      "name": "State Quota"
+    },
+    {
+      "code": "DEEMED",
+      "name": "Deemed University Quota"
+    },
+    {
+      "code": "CENTRAL",
+      "name": "Central Institution Quota"
+    },
+    {
+      "code": "MANAGEMENT",
+      "name": "Management Quota"
+    },
+    {
+      "code": "NRI",
+      "name": "Non-Resident Indian Quota"
+    },
+    {
+      "code": "INSTITUTIONAL",
+      "name": "Institutional Quota"
+    },
+    {
+      "code": "OTHER",
+      "name": "Other Officially Defined Quota"
+    }
+  ],
+  "institution_types": [
+    {
+      "code": "GOVERNMENT",
+      "name": "Government Medical College"
+    },
+    {
+      "code": "CENTRAL",
+      "name": "Central Government Institution"
+    },
+    {
+      "code": "DEEMED",
+      "name": "Deemed University"
+    },
+    {
+      "code": "PRIVATE",
+      "name": "Private Medical College"
+    },
+    {
+      "code": "UNIVERSITY",
+      "name": "University Medical Institution"
+    },
+    {
+      "code": "OTHER",
+      "name": "Other Recognised Institution"
+    }
+  ],
+  "counselling_rounds": [
+    {
+      "code": "ROUND_1",
+      "name": "Round 1",
+      "sequence": 1
+    },
+    {
+      "code": "ROUND_2",
+      "name": "Round 2",
+      "sequence": 2
+    },
+    {
+      "code": "ROUND_3",
+      "name": "Round 3",
+      "sequence": 3
+    },
+    {
+      "code": "STRAY",
+      "name": "Stray Vacancy Round",
+      "sequence": 4
+    },
+    {
+      "code": "SPECIAL_STRAY",
+      "name": "Special Stray Vacancy Round",
+      "sequence": 5
+    },
+    {
+      "code": "OTHER",
+      "name": "Other Official Round",
+      "sequence": 99
+    }
+  ],
+  "record_statuses": [
+    "draft",
+    "published",
+    "verified",
+    "unverified",
+    "active",
+    "superseded",
+    "withdrawn",
+    "cancelled",
+    "archived"
+  ],
+  "qualifying_cutoffs": [],
+  "admission_cutoffs": [],
+  "marks_cutoffs": [],
+  "percentile_cutoffs": [],
+  "opening_ranks": [],
+  "closing_ranks": [],
+  "speciality_wise_cutoffs": [],
+  "college_wise_cutoffs": [],
+  "state_wise_cutoffs": [],
+  "category_wise_cutoffs": [],
+  "quota_wise_cutoffs": [],
+  "round_wise_cutoffs": [],
+  "course_wise_cutoffs": [],
+  "institution_type_cutoffs": [],
+  "record_structure": {
+    "id": null,
+    "academic_year": "2026-2027",
+    "examination_code": "NEET_PG_2026",
+    "cutoff_type": null,
+    "cutoff_unit": null,
+    "authority_code": null,
+    "course_code": null,
+    "course_name": null,
+    "speciality_code": null,
+    "speciality_name": null,
+    "institution_id": null,
+    "institution_name": null,
+    "institution_type": null,
+    "state": null,
+    "city": null,
+    "quota_code": null,
+    "reservation_category": null,
+    "round_code": null,
+    "opening_rank": null,
+    "closing_rank": null,
+    "all_india_rank": null,
+    "category_rank": null,
+    "state_rank": null,
+    "marks": null,
+    "maximum_marks": null,
+    "percentile": null,
+    "qualifying_status": null,
+    "admission_status": null,
+    "candidate_category": null,
+    "seat_type": null,
+    "source_notification_id": null,
+    "source_document_url": null,
+    "source_url": null,
+    "source_published_at": null,
+    "source_accessed_at": null,
+    "effective_from": null,
+    "effective_until": null,
+    "record_status": "unverified",
+    "verification_status": "pending",
+    "verified_by": null,
+    "verified_at": null,
+    "notes": null
+  },
+  "qualifying_cutoff_rules": {
+    "enabled": true,
+    "require_official_nbems_notification": true,
+    "track_category_wise_percentile": true,
+    "track_category_wise_marks": true,
+    "track_revised_cutoffs": true,
+    "track_cutoff_revision_date": true,
+    "track_eligibility_effective_date": true,
+    "rules": [
+      "Qualifying cutoffs must be taken from the applicable official NBEMS notification.",
+      "Record marks and percentile as separate values.",
+      "Do not infer a marks threshold from a percentile without an official source.",
+      "Preserve original qualifying cutoffs when revised notifications are issued.",
+      "Record the effective date of every revised qualifying cutoff.",
+      "Distinguish qualifying eligibility from admission to a particular institution."
+    ]
+  },
+  "admission_cutoff_rules": {
+    "enabled": true,
+    "require_official_counselling_result": true,
+    "track_institution_wise_rank": true,
+    "track_speciality_wise_rank": true,
+    "track_category_wise_rank": true,
+    "track_quota_wise_rank": true,
+    "track_round_wise_rank": true,
+    "track_course_wise_rank": true,
+    "rules": [
+      "Admission cutoffs must be supported by official allotment or admission records.",
+      "Record the exact institution and speciality.",
+      "Identify the applicable quota and reservation category.",
+      "Identify the counselling authority and round.",
+      "Distinguish all India rank from category rank and state rank.",
+      "Do not combine results from different counselling rounds without clear labels.",
+      "Do not treat the last available rank as a universal admission guarantee.",
+      "Record withdrawals, resignations and revised allotments where official data is available."
+    ]
+  },
+  "interpretation_rules": {
+    "qualifying_cutoff_vs_admission_cutoff": "Qualifying cutoffs determine examination eligibility; admission cutoffs reflect admission outcomes in a particular counselling context.",
+    "marks_vs_percentile": "Marks and percentile are different measurement units and must be stored and displayed separately.",
+    "opening_rank_vs_closing_rank": "Opening rank and closing rank represent different ends of an admission rank range.",
+    "all_india_rank_vs_category_rank": "All India Rank and category rank are not interchangeable.",
+    "round_comparison": "Compare equivalent counselling rounds and identify changes in the seat matrix or applicable rules.",
+    "quota_comparison": "Compare only records with the same or explicitly identified quota definitions.",
+    "speciality_comparison": "Admission outcomes are speciality-specific and must not be generalized across specialities."
+  },
+  "comparison": {
+    "enabled": true,
+    "allow_year_wise_comparison": true,
+    "allow_institution_comparison": true,
+    "allow_speciality_comparison": true,
+    "allow_state_comparison": true,
+    "allow_category_comparison": true,
+    "allow_quota_comparison": true,
+    "allow_round_comparison": true,
+    "allow_course_comparison": true,
+    "comparison_fields": [
+      "academic_year",
+      "cutoff_type",
+      "cutoff_unit",
+      "course_code",
+      "speciality_code",
+      "institution_name",
+      "state",
+      "quota_code",
+      "reservation_category",
+      "round_code",
+      "marks",
+      "percentile",
+      "opening_rank",
+      "closing_rank"
+    ],
+    "require_same_cutoff_type": true,
+    "require_same_cutoff_unit": true,
+    "require_verified_records": true,
+    "require_comparable_admission_context": true
+  },
+  "search": {
+    "enabled": true,
+    "search_fields": [
+      "institution_name",
+      "institution_id",
+      "speciality_name",
+      "speciality_code",
+      "course_name",
+      "course_code",
+      "state",
+      "city",
+      "quota_code",
+      "reservation_category",
+      "round_code",
+      "cutoff_type"
+    ],
+    "filters": [
+      "academic_year",
+      "cutoff_type",
+      "cutoff_unit",
+      "course_code",
+      "speciality_code",
+      "institution_type",
+      "institution_name",
+      "state",
+      "quota_code",
+      "reservation_category",
+      "round_code",
+      "authority_code",
+      "verification_status"
+    ],
+    "case_sensitive": false,
+    "partial_match": true,
+    "full_text_search": true,
+    "default_sort": "closing_rank",
+    "default_sort_order": "ascending"
+  },
+  "validation": {
+    "enabled": true,
+    "prevent_negative_marks": true,
+    "prevent_invalid_percentiles": true,
+    "prevent_invalid_ranks": true,
+    "prevent_duplicate_records": true,
+    "require_academic_year": true,
+    "require_cutoff_type": true,
+    "require_cutoff_unit": true,
+    "require_source_reference": true,
+    "rules": [
+      "Marks must be numeric and within the official examination marks range.",
+      "Percentile must be between 0 and 100 inclusive.",
+      "Rank values must be positive integers.",
+      "Opening rank and closing rank must use the same rank system.",
+      "Opening rank must not be confused with closing rank.",
+      "Marks and percentiles must not be stored in rank fields.",
+      "All India Rank, category rank and state rank must remain separate.",
+      "Each admission cutoff must identify its institution and speciality.",
+      "Each admission cutoff must identify its applicable quota and round.",
+      "Qualifying and admission cutoffs must be stored separately.",
+      "Every published cutoff must have an official source reference.",
+      "Missing values must remain null rather than being represented as zero.",
+      "Superseded cutoffs must remain available for audit and historical comparison."
+    ]
+  },
+  "verification": {
+    "status": "pending",
+    "verified": false,
+    "verification_required": true,
+    "require_official_source": true,
+    "require_manual_review": true,
+    "verification_methods": [
+      "official_nbems_cutoff_notification",
+      "official_nbems_result_document",
+      "official_mcc_allotment_result",
+      "official_mcc_counselling_notification",
+      "official_state_counselling_result",
+      "official_institution_admission_record",
+      "cutoff_unit_validation",
+      "category_and_quota_reconciliation",
+      "round_wise_reconciliation"
+    ],
+    "verification_fields": [
+      "academic_year",
+      "cutoff_type",
+      "cutoff_unit",
+      "course_code",
+      "speciality_code",
+      "institution_name",
+      "quota_code",
+      "reservation_category",
+      "round_code",
+      "marks",
+      "percentile",
+      "opening_rank",
+      "closing_rank",
+      "source_document_url",
+      "source_notification_id"
+    ],
+    "verified_by": null,
+    "verified_at": null,
+    "verification_notes": "Populate actual 2026-27 qualifying and admission cutoffs only after reviewing the applicable official NBEMS, MCC and state counselling documents."
+  },
+  "sources": {
+    "primary": [
+      {
+        "name": "National Board of Examinations in Medical Sciences",
+        "url": "https://natboard.edu.in/",
+        "scope": "Official examination results, qualifying criteria, cutoff notifications and revised qualifying requirements.",
+        "priority": 1
+      },
+      {
+        "name": "Medical Counselling Committee",
+        "url": "https://mcc.nic.in/",
+        "scope": "Central counselling allotment results, round-wise admission data and counselling notifications.",
+        "priority": 2
+      },
+      {
+        "name": "National Medical Commission",
+        "url": "https://www.nmc.org.in/",
+        "scope": "Recognised postgraduate medical institutions and course information.",
+        "priority": 3
+      },
+      {
+        "name": "Ministry of Health and Family Welfare",
+        "url": "https://mohfw.gov.in/",
+        "scope": "Official postgraduate medical education policies and notifications.",
+        "priority": 4
+      }
+    ],
+    "state_authorities": [],
+    "institution_sources": [],
+    "official_cutoff_documents": [],
+    "source_policy": {
+      "official_sources_required": true,
+      "unofficial_sources_allowed_for_research": true,
+      "unofficial_sources_allowed_for_final_verification": false,
+      "require_source_url": true,
+      "require_publication_date": true,
+      "preserve_original_documents": true
+    }
+  },
+  "audit": {
+    "enabled": true,
+    "created_by": null,
+    "updated_by": null,
+    "last_reviewed_by": null,
+    "last_reviewed_at": null,
+    "change_history": [],
+    "qualifying_cutoff_history": [],
+    "admission_cutoff_history": [],
+    "revision_history": [],
+    "verification_history": [],
+    "publication_history": []
+  },
+  "statistics": {
+    "calculated": false,
+    "total_qualifying_cutoffs": null,
+    "total_admission_cutoffs": null,
+    "total_institutions": null,
+    "total_specialities": null,
+    "total_courses": null,
+    "total_states": null,
+    "total_categories": null,
+    "total_quotas": null,
+    "total_counselling_rounds": null,
+    "total_verified_records": null,
+    "total_pending_records": null,
+    "last_calculated_at": null,
+    "calculation_method": "verified_comparable_records_only"
+  },
+  "publication": {
+    "status": "draft",
+    "published": false,
+    "published_at": null,
+    "published_by": null,
+    "public_api_enabled": false,
+    "search_index_enabled": false,
+    "allow_download": true,
+    "show_source_attribution": true,
+    "show_verification_badge": true,
+    "show_last_updated": true,
+    "show_academic_year": true,
+    "show_cutoff_type": true,
+    "show_cutoff_unit": true,
+    "show_quota": true,
+    "show_category": true,
+    "show_counselling_round": true,
+    "show_historical_comparison": true,
+    "disclaimer_required": true
+  },
+  "disclaimer": {
+    "title": "NEET PG 2026-27 Cutoff Information",
+    "text": "This dataset is designed to organise NEET PG 2026-27 qualifying and admission cutoff information. Qualifying cutoffs and institution-level admission cutoffs are different measures. Admission outcomes may vary by institution, speciality, quota, reservation category, counselling authority and round. Marks, percentiles, All India Rank, category rank and state rank must not be treated as interchangeable. Actual cutoff values must be confirmed from official NBEMS, MCC, state counselling and institutional records. MedOrbits Global is an independent educational guidance platform and is not an official examination, counselling or regulatory authority. Historical cutoffs are indicative references and do not guarantee future admission.",
+    "official_confirmation_required": true
+  }
+}

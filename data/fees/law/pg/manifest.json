@@ -1,0 +1,181 @@
+{
+  "$schema": "../../../schemas/fee-manifest.schema.json",
+  "version": "3.2.2",
+  "manifest_id": "MO-FEES-LAW-PG-MANIFEST-001",
+  "policy_id": "MO-FEES-LAW-PG-MANIFEST-POLICY-001",
+  "name": "MedOrbits Global -- Postgraduate Law Fee Data Manifest",
+  "description": "Central manifest for postgraduate law financial datasets, including counselling charges, financial cutoffs, scholarship and concession eligibility, financial deadlines, official fee notifications and financial seat-category structures.",
+  "project": "MedOrbits Global",
+  "module": "law-pg-fees",
+  "module_version": "3.2.2",
+  "module_type": "fee-data",
+  "status": "active",
+  "data_root": "data/fees/law/pg",
+  "schema_root": "data/schemas",
+  "currency": "INR",
+  "timezone": "Asia/Kolkata",
+  "academic_years": [
+    {
+      "year": "2025-26",
+      "status": "historical",
+      "directory": "2025-26",
+      "datasets": [
+        "counselling",
+        "cutoffs",
+        "eligibility",
+        "important-dates",
+        "official-notifications",
+        "seat-matrix"
+      ]
+    },
+    {
+      "year": "2026-27",
+      "status": "current_cycle",
+      "directory": "2026-27",
+      "datasets": [
+        "counselling",
+        "cutoffs",
+        "eligibility",
+        "important-dates",
+        "official-notifications",
+        "seat-matrix"
+      ]
+    }
+  ],
+  "datasets": [
+    {
+      "id": "counselling",
+      "file": "counselling.json",
+      "schema": "data/schemas/law-pg-fee-counselling.schema.json",
+      "purpose": "Tracks counselling registration charges, admission deposits, security deposits, seat acceptance payments, institutional payment requirements and refunds."
+    },
+    {
+      "id": "cutoffs",
+      "file": "cutoffs.json",
+      "schema": "data/schemas/law-pg-fee-cutoffs.schema.json",
+      "purpose": "Stores verified financial thresholds, income limits, scholarship limits, fee concessions and reimbursement ceilings."
+    },
+    {
+      "id": "eligibility",
+      "file": "eligibility.json",
+      "schema": "data/schemas/law-pg-fee-eligibility.schema.json",
+      "purpose": "Defines financial eligibility for scholarships, fee waivers, reimbursements, concessions and assistance programmes."
+    },
+    {
+      "id": "important-dates",
+      "file": "important-dates.json",
+      "schema": "data/schemas/law-pg-fee-important-dates.schema.json",
+      "purpose": "Tracks fee payment deadlines, deposit deadlines, scholarship applications, reimbursement windows, withdrawal and refund dates."
+    },
+    {
+      "id": "official-notifications",
+      "file": "official-notifications.json",
+      "schema": "data/schemas/law-pg-fee-official-notifications.schema.json",
+      "purpose": "Maintains official financial notices, institutional fee schedules, admission payment instructions, scholarship announcements and refund policies."
+    },
+    {
+      "id": "seat-matrix",
+      "file": "seat-matrix.json",
+      "schema": "data/schemas/law-pg-fee-seat-matrix.schema.json",
+      "purpose": "Stores financial structures linked to postgraduate law seat categories, quotas and institutional fee classifications. It does not store seat counts."
+    }
+  ],
+  "supported_courses": [
+    "LLM",
+    "LLM_SPECIALISATION",
+    "POSTGRADUATE_DIPLOMA_LAW",
+    "OTHER"
+  ],
+  "supported_examinations": [
+    "CLAT_PG",
+    "AILET_PG",
+    "CUET_PG",
+    "UNIVERSITY_ENTRANCE_EXAM",
+    "INSTITUTIONAL_EXAM",
+    "MERIT_BASED",
+    "OTHER"
+  ],
+  "counselling_authorities": [
+    {
+      "name": "Consortium of National Law Universities",
+      "scope": "CLAT PG counselling and participating NLU admission processes",
+      "website": "https://consortiumofnlus.ac.in/"
+    },
+    {
+      "name": "National Law University Delhi",
+      "scope": "AILET PG examination and institution-specific admission process",
+      "website": "https://nludelhi.ac.in/"
+    },
+    {
+      "name": "National Testing Agency",
+      "scope": "CUET PG examination; participating universities administer their own admission processes",
+      "website": "https://exams.nta.ac.in/CUET-PG/"
+    }
+  ],
+  "data_relationships": {
+    "education_data_root": "data/education/law/pg",
+    "related_datasets": [
+      "data/education/law/pg/2026-27/counselling.json",
+      "data/education/law/pg/2026-27/cutoffs.json",
+      "data/education/law/pg/2026-27/eligibility.json",
+      "data/education/law/pg/2026-27/important-dates.json",
+      "data/education/law/pg/2026-27/official-notifications.json",
+      "data/education/law/pg/2026-27/seat-matrix.json"
+    ],
+    "separation_rules": {
+      "academic_eligibility": "education",
+      "admission_cutoffs_and_ranks": "education",
+      "actual_seat_counts_and_vacancies": "education",
+      "financial_eligibility": "fees",
+      "monetary_thresholds": "fees",
+      "tuition_and_counselling_charges": "fees",
+      "financial_seat_category_structures": "fees"
+    }
+  },
+  "verification_policy": {
+    "official_sources_required": true,
+    "primary_documents_preferred": true,
+    "institution_and_academic_year_must_be_explicit": true,
+    "document_checksum_required": true,
+    "revision_history_required": true,
+    "last_updated_must_reflect_verified_change": true,
+    "unverified_values_must_not_be_published_as_facts": true,
+    "estimated_fees_must_not_be_presented_as_official": true,
+    "refund_conditions_must_be_verified": true,
+    "historical_notices_must_remain_historical": true
+  },
+  "publication_policy": {
+    "allow_unverified_publication": false,
+    "allow_estimated_fee_publication": false,
+    "allow_fabricated_records": false,
+    "require_manual_review": true,
+    "preserve_original_documents": true,
+    "preserve_source_urls": true,
+    "preserve_document_hashes": true
+  },
+  "validation": {
+    "required_schemas": [
+      "data/schemas/fee-manifest.schema.json",
+      "data/schemas/law-pg-fee-counselling.schema.json",
+      "data/schemas/law-pg-fee-cutoffs.schema.json",
+      "data/schemas/law-pg-fee-eligibility.schema.json",
+      "data/schemas/law-pg-fee-important-dates.schema.json",
+      "data/schemas/law-pg-fee-official-notifications.schema.json",
+      "data/schemas/law-pg-fee-seat-matrix.schema.json"
+    ],
+    "required_datasets_per_academic_year": [
+      "counselling.json",
+      "cutoffs.json",
+      "eligibility.json",
+      "important-dates.json",
+      "official-notifications.json",
+      "seat-matrix.json"
+    ],
+    "validation_commands": [
+      "npm run validate:json --prefix data/fees/law/pg",
+      "npm run validate:schemas --prefix data/fees/law/pg",
+      "npm run validate:fees --prefix data/fees/law/pg"
+    ]
+  },
+  "last_updated": null
+}

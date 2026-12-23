@@ -1,0 +1,30 @@
+# MEDORBITS GLOBAL
+# PostgreSQL Write-Ahead Log (WAL) Storage
+
+Policy: MO-POSTGRESQL-WAL-001
+Version: 1.0.0
+Classification: Internal
+
+PURPOSE
+Maintain this directory for PostgreSQL WAL archive segments required for point-in-time recovery (PITR).
+
+GOVERNANCE
+- Store only successfully archived WAL segments.
+- Preserve original PostgreSQL WAL filenames.
+- Maintain WAL sequence and timeline integrity.
+- Prevent unauthorized modification or deletion.
+- Apply approved retention and recovery policies.
+- Verify archived WAL files before recovery use.
+
+SECURITY
+- Restrict access to authorized backup and recovery services.
+- Encrypt archived WAL data at rest and during transfer.
+- Never store credentials, tokens, or private keys here.
+
+GIT POLICY
+- Never commit production WAL files to Git.
+- Track this directory marker only.
+- Exclude all operational WAL artifacts through repository ignore rules.
+
+IMPLEMENTATION
+WAL archiving, integrity verification, retention, monitoring, and recovery are responsibilities of the PostgreSQL backup service.

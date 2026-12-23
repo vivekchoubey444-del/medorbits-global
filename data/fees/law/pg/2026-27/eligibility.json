@@ -1,0 +1,233 @@
+{
+  "$schema": "../../../../../schemas/law-pg-fee-eligibility.schema.json",
+  "version": "2.0.0",
+  "metadata": {
+    "dataset_id": "LAW-PG-FEE-ELIGIBILITY-2026-27",
+    "project": "MedOrbits Global",
+    "category": "law",
+    "level": "postgraduate",
+    "academic_year": "2026-27",
+    "status": "current_cycle",
+    "verification_status": "pending",
+    "last_updated": null,
+    "currency": "INR",
+    "timezone": "Asia/Kolkata",
+    "description": "Financial eligibility criteria for postgraduate law scholarships, tuition fee waivers, fee reimbursements, concessions and need-based financial assistance."
+  },
+  "supported_courses": [
+    "LLM",
+    "LLM_SPECIALISATION",
+    "POSTGRADUATE_DIPLOMA_LAW",
+    "OTHER"
+  ],
+  "financial_assistance_types": [
+    "CENTRAL_GOVERNMENT_SCHOLARSHIP",
+    "STATE_GOVERNMENT_SCHOLARSHIP",
+    "MINORITY_SCHOLARSHIP",
+    "TUITION_FEE_WAIVER",
+    "FEE_REIMBURSEMENT",
+    "MERIT_CUM_MEANS",
+    "INSTITUTIONAL_SCHOLARSHIP",
+    "NEED_BASED_FINANCIAL_AID",
+    "EDUCATION_GRANT",
+    "RESEARCH_FELLOWSHIP",
+    "OTHER"
+  ],
+  "candidate_categories": [
+    "GENERAL",
+    "EWS",
+    "OBC_NCL",
+    "SC",
+    "ST",
+    "PWD",
+    "MINORITY",
+    "ECONOMICALLY_DISADVANTAGED",
+    "STATE_CATEGORY",
+    "OTHER"
+  ],
+  "eligibility_records": [],
+  "eligibility_record_schema": {
+    "eligibility_id": null,
+    "academic_year": "2026-27",
+    "scheme_id": null,
+    "scheme_name": null,
+    "scheme_provider": null,
+    "provider_type": null,
+    "assistance_type": null,
+    "course": "LLM",
+    "specialisation": null,
+    "institution_id": null,
+    "institution_name": null,
+    "institution_type": null,
+    "state": null,
+    "candidate_category": null,
+    "applicable_quota": null,
+    "nationality_requirement": null,
+    "domicile_requirement": null,
+    "residency_requirement": null,
+    "family_income_criteria": {
+      "minimum": null,
+      "maximum": null,
+      "currency": "INR",
+      "income_period": "annual",
+      "income_certificate_required": null,
+      "issuing_authority": null
+    },
+    "academic_conditions": {
+      "minimum_previous_exam_percentage": null,
+      "minimum_cgpa": null,
+      "minimum_attendance_percentage": null,
+      "backlog_conditions": null,
+      "year_of_study": [],
+      "other_conditions": []
+    },
+    "financial_conditions": {
+      "maximum_assistance_amount": null,
+      "tuition_fee_waiver_percentage": null,
+      "reimbursement_ceiling": null,
+      "other_financial_limits": []
+    },
+    "disability_requirements": {
+      "applicable": null,
+      "minimum_disability_percentage": null,
+      "valid_certificate_required": null,
+      "issuing_authority": null
+    },
+    "gender_requirement": null,
+    "first_generation_student_requirement": null,
+    "additional_eligibility_conditions": [],
+    "exclusion_conditions": [],
+    "required_documents": [],
+    "application_portal": null,
+    "application_start_date": null,
+    "application_end_date": null,
+    "renewal_required": null,
+    "renewal_conditions": [],
+    "official_notification_id": null,
+    "official_source_url": null,
+    "document_url": null,
+    "document_checksum": null,
+    "checksum_algorithm": "SHA-256",
+    "effective_date": null,
+    "verification_status": "pending",
+    "verified_at": null,
+    "remarks": null
+  },
+  "document_categories": [
+    "IDENTITY_PROOF",
+    "NATIONALITY_PROOF",
+    "DOMICILE_CERTIFICATE",
+    "RESIDENCE_CERTIFICATE",
+    "INCOME_CERTIFICATE",
+    "CATEGORY_CERTIFICATE",
+    "EWS_CERTIFICATE",
+    "DISABILITY_CERTIFICATE",
+    "LLB_MARKSHEET",
+    "LLB_DEGREE_CERTIFICATE",
+    "LLM_ADMISSION_LETTER",
+    "INSTITUTION_BONAFIDE_CERTIFICATE",
+    "FEE_RECEIPT",
+    "BANK_ACCOUNT_PROOF",
+    "BANK_PASSBOOK",
+    "PREVIOUS_YEAR_MARKSHEET",
+    "ATTENDANCE_CERTIFICATE",
+    "OTHER"
+  ],
+  "eligibility_policy": {
+    "rules": [
+      "Financial assistance eligibility must be determined from the applicable official scheme notification.",
+      "Admission to an LLM or postgraduate law programme does not automatically establish scholarship eligibility.",
+      "Family income limits must identify the relevant income period and issuing authority.",
+      "Domicile and residency conditions must be recorded only when explicitly required by the scheme.",
+      "Category-specific concessions must be supported by valid official eligibility conditions.",
+      "Merit requirements, attendance conditions and renewal requirements must be recorded separately.",
+      "Institution recognition and course applicability must be verified before publication.",
+      "Research fellowships and scholarships must be distinguished from tuition fee reimbursements.",
+      "Overlapping scholarship restrictions and duplicate benefit rules must be recorded when specified.",
+      "Renewal eligibility must not be assumed to be identical to first-time application eligibility."
+    ],
+    "separation_from_academic_eligibility": {
+      "academic_admission_eligibility_location": "data/education/law/pg",
+      "financial_eligibility_location": "data/fees/law/pg",
+      "excluded_fields": [
+        "CLAT PG qualifying marks",
+        "CLAT PG rank",
+        "AILET PG qualifying marks",
+        "AILET PG rank",
+        "CUET PG score",
+        "LLB academic admission percentage",
+        "Academic admission eligibility requirements"
+      ]
+    }
+  },
+  "official_source_registry": [
+    {
+      "id": "NATIONAL_SCHOLARSHIP_PORTAL",
+      "name": "National Scholarship Portal",
+      "url": "https://scholarships.gov.in",
+      "scope": "Central scholarship applications, financial eligibility, income conditions and renewal requirements."
+    },
+    {
+      "id": "MINISTRY_OF_SOCIAL_JUSTICE",
+      "name": "Ministry of Social Justice and Empowerment",
+      "url": "https://socialjustice.gov.in",
+      "scope": "Applicable postgraduate scholarship and financial assistance schemes."
+    },
+    {
+      "id": "MINISTRY_OF_MINORITIES",
+      "name": "Ministry of Minority Affairs",
+      "url": "https://minorityaffairs.gov.in",
+      "scope": "Applicable minority scholarship and financial assistance eligibility."
+    },
+    {
+      "id": "UNIVERSITY_AUTHORITIES",
+      "name": "University Financial Assistance Authorities",
+      "url": null,
+      "scope": "University-specific postgraduate law scholarships, fee concessions and financial aid."
+    },
+    {
+      "id": "STATE_SCHOLARSHIP_AUTHORITIES",
+      "name": "State Scholarship Authorities",
+      "url": null,
+      "scope": "State-specific postgraduate law scholarship, income and reimbursement conditions."
+    },
+    {
+      "id": "INSTITUTIONAL_FINANCIAL_AID",
+      "name": "Institutional Financial Aid Authorities",
+      "url": null,
+      "scope": "Institution-specific postgraduate law scholarships and need-based assistance."
+    }
+  ],
+  "verification_policy": {
+    "official_source_required": true,
+    "academic_year_match_required": true,
+    "scheme_validity_required": true,
+    "course_applicability_verification_required": true,
+    "institution_recognition_verification_required": true,
+    "income_criteria_verification_required": true,
+    "category_verification_required": true,
+    "domicile_verification_required": true,
+    "document_requirements_verification_required": true,
+    "renewal_conditions_verification_required": true,
+    "invented_eligibility_rules_allowed": false,
+    "unverified_eligibility_publishable": false
+  },
+  "publication_policy": {
+    "default_visibility": "unpublished",
+    "manual_review_required": true,
+    "require_official_source": true,
+    "require_document_checksum": true,
+    "preserve_original_notifications": true,
+    "preserve_revision_history": true,
+    "allow_unverified_publication": false
+  },
+  "sources": [],
+  "revision_history": [],
+  "integrity": {
+    "algorithm": "SHA-256",
+    "checksum": null,
+    "revision": 1,
+    "previous_revision": null,
+    "last_verified_at": null
+  }
+}

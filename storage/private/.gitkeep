@@ -1,0 +1,40 @@
+# =============================================================================
+# MEDORBITS GLOBAL | PRIVATE STORAGE DIRECTORY
+# File: storage/private/.gitkeep
+# Version: 1.0.0
+# Policy: MO-STORAGE-PRIVATE-001
+# Classification: RESTRICTED / CONFIDENTIAL
+#
+# PURPOSE
+#   Preserve the private storage directory in source control.
+#
+# STORAGE POLICY
+#   - This directory is reserved for non-public application data.
+#   - Runtime files must not be committed to Git.
+#   - Storage must remain outside the public web root.
+#   - Public HTTP access and directory listing are prohibited.
+#   - Access requires authenticated backend authorization.
+#   - Apply RBAC and ABAC to all private resources.
+#   - Encrypt sensitive stored data using managed encryption keys.
+#   - Apply least-privilege filesystem permissions.
+#   - Audit sensitive access, modification and deletion operations.
+#   - Enforce retention, legal-hold and secure-deletion policies.
+#
+# SECURITY
+#   - Never store plaintext credentials, secrets or encryption keys here.
+#   - Never expose physical filesystem paths through public APIs.
+#   - Do not use this directory as a temporary upload or quarantine area
+#     unless a separately defined policy explicitly authorizes it.
+#   - Validate file ownership and authorization server-side.
+#   - Protect backups with equivalent encryption and access controls.
+#
+# GIT POLICY
+#   - Track this placeholder only.
+#   - Ignore runtime contents and generated private data.
+#   - Verify repository ignore rules before deployment.
+#
+# IMPORTANT
+#   .gitkeep is a conventional placeholder filename. Git does not assign
+#   special security behavior to this file. Runtime access restrictions
+#   must be implemented by the application and deployment infrastructure.
+# =============================================================================

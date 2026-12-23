@@ -1,0 +1,154 @@
+{
+  "$schema": "../../../../schemas/law-ug-counselling.schema.json",
+  "version": "2.0.0",
+  "metadata": {
+    "dataset_id": "LAW-UG-COUNSELLING-2025-26",
+    "academic_year": "2025-2026",
+    "status": "historical",
+    "verification_status": "pending",
+    "last_updated": null
+  },
+  "supported_courses": [
+    "BA_LLB",
+    "BBA_LLB",
+    "BCom_LLB",
+    "BSc_LLB",
+    "BTech_LLB",
+    "LLB",
+    "INTEGRATED_LAW",
+    "OTHER"
+  ],
+  "entrance_examinations": [
+    "CLAT_UG",
+    "AILET_UG",
+    "CUET_UG",
+    "SLAT",
+    "LSAT_INDIA",
+    "MH_CET_LAW",
+    "UNIVERSITY_ENTRANCE_EXAM",
+    "INSTITUTIONAL_EXAM",
+    "MERIT_BASED",
+    "OTHER"
+  ],
+  "counselling_types": [
+    "central",
+    "national",
+    "state",
+    "university",
+    "institutional",
+    "private",
+    "management",
+    "direct_admission",
+    "other"
+  ],
+  "counselling_authorities": [],
+  "counselling_rounds": [],
+  "choice_filling_records": [],
+  "allotment_records": [],
+  "document_requirements": [
+    "class_10_marksheet",
+    "class_10_certificate",
+    "class_12_marksheet",
+    "class_12_certificate",
+    "transfer_certificate",
+    "migration_certificate",
+    "character_certificate",
+    "entrance_exam_scorecard",
+    "admit_card",
+    "category_certificate",
+    "ews_certificate",
+    "domicile_certificate",
+    "disability_certificate",
+    "identity_proof",
+    "passport_size_photograph",
+    "signature",
+    "other"
+  ],
+  "counselling_record_structure": {
+    "counselling_id": null,
+    "academic_year": "2025-2026",
+    "authority_id": null,
+    "authority_name": null,
+    "counselling_type": null,
+    "course": null,
+    "entrance_examination": null,
+    "institution_id": null,
+    "institution_name": null,
+    "state": null,
+    "registration": {
+      "required": null,
+      "start_date": null,
+      "end_date": null,
+      "official_url": null,
+      "registration_fee": null,
+      "fee_currency": "INR",
+      "fee_refundable": null
+    },
+    "rounds": [],
+    "choice_filling": {
+      "required": null,
+      "start_date": null,
+      "end_date": null,
+      "modification_allowed": null,
+      "locking_required": null
+    },
+    "seat_allotment": {
+      "applicable": null,
+      "allotment_date": null,
+      "result_url": null
+    },
+    "document_verification": {
+      "required": null,
+      "mode": null,
+      "documents": []
+    },
+    "admission_confirmation": {
+      "required": null,
+      "deadline": null,
+      "fee_amount": null,
+      "fee_currency": "INR"
+    },
+    "official_source": null,
+    "verification_status": "unverified",
+    "last_verified": null,
+    "remarks": []
+  },
+  "round_record_structure": {
+    "round_id": null,
+    "round_number": null,
+    "round_name": null,
+    "registration_start": null,
+    "registration_end": null,
+    "choice_filling_start": null,
+    "choice_filling_end": null,
+    "allotment_date": null,
+    "fee_payment_deadline": null,
+    "reporting_deadline": null,
+    "round_status": "unverified",
+    "official_notification_url": null
+  },
+  "fee_information": {
+    "currency": "INR",
+    "registration_fee": null,
+    "counselling_fee": null,
+    "security_deposit": null,
+    "seat_acceptance_fee": null,
+    "admission_fee": null,
+    "refund_policy": null,
+    "verified_records": []
+  },
+  "verification": {
+    "official_authority_required": true,
+    "official_notification_required": true,
+    "verify_round_wise_schedule": true,
+    "verify_fee_structure": true,
+    "verify_document_requirements": true,
+    "verify_revisions_and_extensions": true,
+    "allow_unverified_publication": false
+  },
+  "publication": {
+    "status": "draft",
+    "verified": false
+  },
+  "disclaimer": "This is a historical 2025-26 counselling dataset. Counselling procedures, eligibility, fees, participating institutions and schedules differ across CLAT, AILET, CUET, state-level and university-level admission processes. Verify records against the relevant official admission authority."
+}

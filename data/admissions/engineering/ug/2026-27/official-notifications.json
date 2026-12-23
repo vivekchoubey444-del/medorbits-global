@@ -1,0 +1,181 @@
+{
+  "$schema": "../../../../schemas/engineering-ug-official-notifications.schema.json",
+  "version": "2.0.0",
+  "metadata": {
+    "dataset_id": "ENGINEERING-UG-OFFICIAL-NOTIFICATIONS-2026-27",
+    "academic_year": "2026-2027",
+    "status": "current_cycle",
+    "verification_status": "pending",
+    "last_updated": null
+  },
+  "authorities": [
+    "NTA",
+    "JOINT_SEAT_ALLOCATION_AUTHORITY",
+    "CENTRAL_SEAT_ALLOCATION_BOARD",
+    "JOINT_ADMISSION_BOARD",
+    "BITS",
+    "VIT",
+    "SRM",
+    "MAHE",
+    "COMEDK",
+    "STATE_CET_AUTHORITY",
+    "STATE_COUNSELLING_AUTHORITY",
+    "UNIVERSITY",
+    "INSTITUTION",
+    "OTHER"
+  ],
+  "notification_categories": [
+    "admission",
+    "application",
+    "eligibility",
+    "entrance_examination",
+    "syllabus",
+    "exam_pattern",
+    "admit_card",
+    "city_intimation",
+    "answer_key",
+    "objection_window",
+    "result",
+    "rank_card",
+    "qualifying_cutoff",
+    "merit_list",
+    "counselling",
+    "registration",
+    "choice_filling",
+    "mock_allotment",
+    "seat_matrix",
+    "seat_allotment",
+    "fee_structure",
+    "partial_admission_fee",
+    "document_verification",
+    "reporting",
+    "admission_confirmation",
+    "spot_round",
+    "special_round",
+    "extension",
+    "corrigendum",
+    "postponement",
+    "cancellation",
+    "reservation",
+    "scholarship",
+    "other"
+  ],
+  "notifications": [],
+  "notification_record_structure": {
+    "notification_id": null,
+    "academic_year": "2026-2027",
+    "authority_code": null,
+    "authority_name": null,
+    "notification_category": null,
+    "title": null,
+    "summary": null,
+    "description": null,
+    "applicable_courses": [],
+    "branches": [],
+    "entrance_examination": null,
+    "exam_session": null,
+    "institution_id": null,
+    "institution_name": null,
+    "campus": null,
+    "state": null,
+    "counselling_authority": null,
+    "counselling_round": null,
+    "notification_number": null,
+    "publication_date": null,
+    "effective_date": null,
+    "application_start_date": null,
+    "application_end_date": null,
+    "official_url": null,
+    "document_url": null,
+    "document_format": null,
+    "language": "en",
+    "supersedes_notification_id": null,
+    "related_notification_ids": [],
+    "is_corrigendum": false,
+    "is_revised": false,
+    "revision_history": [],
+    "verification_status": "unverified",
+    "verified_by": null,
+    "verified_at": null,
+    "content_hash": {
+      "algorithm": "SHA-256",
+      "value": null
+    },
+    "remarks": []
+  },
+  "source_policy": {
+    "accepted_sources": [
+      "official_exam_authority_website",
+      "official_counselling_authority_website",
+      "official_university_website",
+      "official_institution_website",
+      "official_government_portal",
+      "official_signed_document"
+    ],
+    "third_party_sources_allowed_for_discovery_only": true,
+    "official_document_required_for_verification": true,
+    "preserve_original_document": true,
+    "verify_publication_date": true,
+    "verify_applicable_academic_year": true,
+    "verify_revisions_and_corrigenda": true,
+    "verify_authority_jurisdiction": true
+  },
+  "authority_responsibilities": {
+    "NTA": [
+      "entrance_examination",
+      "application",
+      "admit_card",
+      "answer_key",
+      "result",
+      "rank_or_score_publication"
+    ],
+    "JOINT_SEAT_ALLOCATION_AUTHORITY": [
+      "central_counselling",
+      "choice_filling",
+      "seat_allotment",
+      "seat_matrix",
+      "admission_schedule"
+    ],
+    "CENTRAL_SEAT_ALLOCATION_BOARD": [
+      "special_round_counselling",
+      "seat_allotment",
+      "vacancy_publication"
+    ],
+    "STATE_CET_AUTHORITY": [
+      "state_entrance_examination",
+      "state_merit_list",
+      "state_admission"
+    ],
+    "STATE_COUNSELLING_AUTHORITY": [
+      "state_counselling",
+      "choice_filling",
+      "seat_allotment",
+      "document_verification"
+    ],
+    "UNIVERSITY": [
+      "institutional_admission",
+      "eligibility",
+      "merit_list",
+      "admission_confirmation"
+    ],
+    "INSTITUTION": [
+      "institutional_admission",
+      "programme_information",
+      "fee_structure",
+      "admission_confirmation"
+    ]
+  },
+  "integrity": {
+    "hash_algorithm": "SHA-256",
+    "duplicate_detection": true,
+    "preserve_revision_history": true,
+    "immutable_source_archive": true,
+    "verify_document_integrity": true
+  },
+  "publication": {
+    "status": "draft",
+    "verified": false,
+    "allow_unverified_publication": false
+  },
+  "disclaimer": "Engineering admission notifications may originate from separate examination, counselling, state, university and institutional authorities. NTA examination notices must not be treated as seat-allotment notices. JoSAA and CSAB counselling notifications must be maintained separately from entrance examination announcements. Verify the applicable academic year, original document and subsequent revisions before publication."
+}

@@ -1,10 +1,12 @@
-#MedOrbits Account Portal
+MedOrbits Account Portal
 
-**Directory**: /account/
-**Main page**: /account/index.html
-**Documentation**: /account/README.md
-**Website**: https://medorbits.in
-**Brand**: MedOrbits — Study · Career · Consultancy
+Directory: /account/
+Main page: /account/index.html
+Documentation: /account/README.md
+Website: https://medorbits.in
+Brand: MedOrbits — Study · Career · Consultancy
+Documentation version: 2.0.0
+Status: Architecture and implementation specification
 
 ⸻
 
@@ -12,11 +14,30 @@
 
 The MedOrbits Account Portal is the central workspace through which authenticated users manage their profiles, applications, documents, education shortlists, job interests, messages, payments, verification status, privacy preferences, and account security.
 
-The main index.html page provides navigation to account features and displays account summary statistics when the authenticated backend service returns valid data.
+The main index.html page provides navigation to account features and displays account summary statistics only when valid information has been successfully retrieved from the authenticated backend.
 
 The portal follows the established MedOrbits sapphire-blue design system, responsive navigation, reusable account layout, and shared website footer.
 
-The account interface must distinguish between information that has been successfully retrieved, information that is unavailable, and features that have not yet been implemented.
+Implementation principles
+
+1. Account information must be retrieved from an authenticated backend.
+2. The server is the authoritative source for private account data.
+3. Missing information must never be presented as a real value.
+4. Planned pages must not be represented as implemented functionality.
+5. Every protected operation must enforce server-side authorization.
+6. Shared components should remain consistent across account pages.
+7. User privacy and accessibility must be considered throughout implementation.
+
+The interface must distinguish between:
+
+* Loading: Information is currently being retrieved.
+* Available: Valid information has been retrieved.
+* Unavailable: The information could not be retrieved.
+* Not implemented: The feature has not yet been developed.
+* Authentication required: The user must authenticate.
+* Error: An operation failed.
+
+⸻
 
 2. Account Directory Structure
 
@@ -48,7 +69,13 @@ account/
 ├── delete-account.html
 └── data-export.html
 
-Implementation status: This is the intended directory structure. A listed page should be considered implemented only after its HTML, required functionality, and necessary backend integration have been created and tested.
+Implementation status: This is the intended directory structure.
+
+A listed page is considered implemented only after its HTML, required frontend functionality, applicable backend integration, and relevant tests have been completed.
+
+The existence of a filename or navigation link does not establish functional implementation.
+
+⸻
 
 3. Main Account Page — index.html
 
@@ -69,20 +96,22 @@ Notifications	notificationCount
 Additional interface elements:
 
 Element ID	Responsibility
-accountStatus	Displays account API and loading status.
-accountEmail	Displays authenticated account email when returned by the API.
-refreshSummary	Refreshes account summary information.
-currentYear	Displays the current calendar year.
+accountStatus	Displays API and loading status
+accountEmail	Displays authenticated account email when returned
+refreshSummary	Refreshes account summary information
+currentYear	Displays the current calendar year
 
-Display rules:
+3.2 Statistic display rules
 
-* Unknown or unavailable counts must display —.
-* Valid zero counts must display 0.
-* Invalid API values must not be presented as genuine statistics.
-* Account information must come from an authenticated backend response.
-* The interface must not generate fabricated user activity or account statistics.
+* Unknown or unavailable counts display —.
+* Valid zero counts display 0.
+* Counts must be non-negative safe integers.
+* Invalid, missing, negative, fractional, or non-numeric values must not be displayed as genuine statistics.
+* Account information must originate from an authenticated backend response.
+* No fabricated user activity or account statistics are permitted.
+* Previously displayed values must not silently appear current after a failed refresh.
 
-3.2 Workspace cards
+3.3 Workspace cards
 
 The workspace provides navigation to:
 
@@ -99,7 +128,7 @@ The workspace provides navigation to:
 * Receipts.
 * Account security.
 
-3.3 Account activity and security
+3.4 Account activity and security
 
 Provide access to:
 
@@ -112,7 +141,7 @@ Provide access to:
 * Account deletion.
 * Personal data export.
 
-3.4 Education and career discovery
+3.5 Education and career discovery
 
 Users may navigate to relevant MedOrbits services, including:
 
@@ -128,7 +157,9 @@ Users may navigate to relevant MedOrbits services, including:
 * Career guidance.
 * Customer support.
 
-These links must resolve to actual published destinations before production deployment.
+All links must resolve to verified published destinations before production deployment.
+
+⸻
 
 4. Account Page Reference
 
@@ -157,7 +188,9 @@ verify-phone.html	Phone verification
 delete-account.html	Account deletion workflow
 data-export.html	Personal data export requests
 
-These are intended page responsibilities. A link in index.html does not establish that its destination or backend functionality already exists.
+These are intended page responsibilities, not confirmations of implementation.
+
+⸻
 
 5. Design System
 
@@ -200,12 +233,20 @@ The account interface uses:
 * Responsive cards and grids.
 * Five-column desktop footer adapting to smaller screens.
 * Reduced-motion support.
+* Consistent spacing and typography.
+* Visible keyboard focus indicators.
 
 5.4 Shared stylesheet
 
 /assets/css/style.css
 
-Page-specific styles may remain within individual HTML documents initially. Common styles should be moved into shared CSS only after verifying that all affected account pages continue to render correctly.
+Page-specific styles may initially remain within individual HTML documents.
+
+Common styles should be moved into shared CSS only after verifying that all affected account pages continue to render correctly.
+
+Avoid introducing duplicate global selectors or conflicting CSS variables.
+
+⸻
 
 6. Navigation and URL Conventions
 
@@ -222,13 +263,36 @@ Examples:
 
 The primary header, account sidebar, breadcrumbs, and footer must use consistent URL conventions.
 
-Requirements:
+Navigation requirements
 
 * Verify that linked destinations exist.
 * Avoid broken or placeholder production links.
 * Identify the active navigation destination.
+* Use aria-current=“page” for the active page.
 * Keep internal navigation independent of the current page’s directory depth.
 * Use consistent navigation labels across account pages.
+* Ensure mobile navigation is keyboard-operable.
+* Do not link to unfinished pages as though they are operational.
+
+Intended related destinations
+
+/courses/
+/colleges/
+/universities/
+/entrance-exams/
+/fees/
+/scholarships/
+/jobs/
+/internships/
+/recruitment/
+/career-guidance/
+/support/
+/legal/privacy-policy.html
+/legal/terms.html
+
+These paths must be verified against the actual published website routes.
+
+⸻
 
 7. Account Summary API
 
@@ -236,7 +300,7 @@ The account home page expects the following endpoint:
 
 GET /api/account/summary
 
-7.1 Example response
+7.1 Illustrative response
 
 {
   “summary”: {
@@ -254,19 +318,56 @@ GET /api/account/summary
 
 This is an illustrative response schema, not real account information.
 
-7.2 Endpoint configuration
+7.2 Response validation
+
+The frontend should validate the response before updating the interface.
+
+Expected structure:
+
+Field	Expected type	Validation
+summary	Object	Required
+summary.applications	Number	Non-negative safe integer
+summary.savedCourses	Number	Non-negative safe integer
+summary.savedColleges	Number	Non-negative safe integer
+summary.savedJobs	Number	Non-negative safe integer
+summary.documents	Number	Non-negative safe integer
+summary.notifications	Number	Non-negative safe integer
+user	Object	Required
+user.email	String	Valid email when provided
+
+A malformed response must not be treated as a successful account summary.
+
+The backend should return all six summary fields consistently. If the backend cannot provide a statistic, it should return an appropriate error or an explicitly documented availability representation rather than substituting a fabricated zero.
+
+7.3 Endpoint configuration
 
 The frontend may read an optional endpoint override from:
 
 window.MEDORBITS_CONFIG.accountSummaryEndpoint
 
-If no override is configured, the default endpoint is:
+Default endpoint:
 
 /api/account/summary
 
-The frontend and backend must agree on the endpoint, authentication method, and response schema.
+Example configuration:
 
-7.3 Backend responsibilities
+window.MEDORBITS_CONFIG = {
+  ...(window.MEDORBITS_CONFIG || {}),
+  accountSummaryEndpoint: “/api/account/summary”
+};
+
+The frontend and backend must agree on:
+
+* Endpoint URL.
+* Authentication method.
+* Response schema.
+* Error response format.
+* Caching policy.
+* Session-expiration behavior.
+
+The endpoint override must be validated as an approved URL. Do not permit arbitrary third-party endpoints to receive authenticated account requests.
+
+7.4 Backend responsibilities
 
 The server must:
 
@@ -279,23 +380,33 @@ The server must:
 7. Avoid exposing private account information in error messages.
 8. Prevent access to another user’s account records.
 9. Apply suitable request and response security controls.
+10. Apply appropriate database access restrictions.
+11. Log operational failures without exposing private account information.
 
 The server must never trust a client-supplied user ID as proof of authorization.
 
-7.4 Expected frontend behavior
+7.5 Expected frontend behavior
 
 HTTP status	Expected behavior
-200 OK	Validate and display the returned summary.
-401 Unauthorized	Explain that authentication is required.
-403 Forbidden	Display an authorization error.
-404 Not Found	Explain that the requested endpoint is unavailable or not configured.
-429 Too Many Requests	Ask the user to retry later.
-500–599	Display a suitable service error.
-Network failure	Display a connection error without fabricating values.
+200 OK	Validate and display the returned summary
+401 Unauthorized	Explain that authentication is required
+403 Forbidden	Display an authorization error
+404 Not Found	Explain that the endpoint is unavailable or not configured
+429 Too Many Requests	Ask the user to retry later
+500–599	Display a suitable service error
+Network failure	Display a connection error without fabricating values
 
 The frontend should distinguish a missing API endpoint from an unauthenticated user wherever the server provides sufficient error information.
 
-7.5 Request handling
+Additional considerations:
+
+* A 200 response with malformed JSON is a response-validation failure.
+* A 200 response with an invalid summary is not a valid successful summary.
+* A 204 No Content response does not satisfy the documented summary contract.
+* A redirect to a login page must not be interpreted as a successful JSON response.
+* Unexpected response content types must be handled safely.
+
+7.6 Request handling
 
 Private account requests should:
 
@@ -305,19 +416,38 @@ Private account requests should:
 * Handle expired sessions.
 * Validate response content before updating the interface.
 * Avoid displaying sensitive backend error details.
+* Avoid logging authentication credentials or private response bodies.
 
-For example, a cookie-based request may use:
+Example cookie-based request:
 
-fetch(‘/api/account/summary’, {
-  method: ‘GET’,
-  credentials: ‘same-origin’,
-  cache: ‘no-store’,
+fetch(“/api/account/summary”, {
+  method: “GET”,
+  credentials: “same-origin”,
+  cache: “no-store”,
   headers: {
-    Accept: ‘application/json’
+    Accept: “application/json”
   }
 });
 
 If the backend uses a different authentication mechanism, implement the corresponding approved request configuration.
+
+The example is illustrative and does not establish that the actual MedOrbits backend already supports this endpoint.
+
+7.7 Refresh behavior
+
+The refresh control must:
+
+1. Indicate that a request is in progress.
+2. Prevent accidental duplicate requests where appropriate.
+3. Retrieve a fresh server response.
+4. Validate the response.
+5. Update all dependent statistics consistently.
+6. Display a clear error if refreshing fails.
+7. Restore the control to an operable state.
+
+Do not generate or increment statistics in the browser.
+
+⸻
 
 8. Shared JavaScript
 
@@ -340,17 +470,26 @@ account.js	Account page interactions and API helpers
 app.js	Application-wide behavior
 main.js	Global interface and navigation behavior
 
-These are organizational conventions. Existing JavaScript files must be inspected before moving, duplicating, or replacing functionality.
+Loading requirements
 
-Script loading: Classic deferred scripts execute in document order after HTML parsing. Preserve dependency order when using defer. Module scripts have their own loading and execution semantics and should be configured accordingly.
+* Preserve dependency order when using classic deferred scripts.
+* Do not load the same functionality multiple times.
+* Avoid defining competing global configuration objects.
+* Use module scripts consistently if the application adopts ES modules.
+* Do not mix classic-script assumptions with module-only exports.
+* Inspect existing files before moving, duplicating, or replacing functionality.
+
+Classic deferred scripts execute in document order after HTML parsing. Module scripts have their own loading and execution semantics and should be configured accordingly.
 
 Frontend security utilities are not a replacement for server-side authentication, authorization, or validation.
+
+⸻
 
 9. Security Requirements
 
 All private account features must be protected by backend authentication and authorization.
 
-Required controls include:
+Required controls
 
 * Secure authentication and session management.
 * Server-side authorization on every protected endpoint.
@@ -364,8 +503,45 @@ Required controls include:
 * No credentials or sensitive account data in application logs.
 * No reliance on frontend visibility or browser-side checks for authorization.
 * Appropriate controls against account enumeration and verification abuse.
+* Secure transport through HTTPS.
+* Appropriate security headers.
+* Safe handling of uploaded files.
+* Protection against insecure direct object references.
+
+Authentication and authorization
+
+The backend must establish the authenticated user’s identity from a trusted authentication mechanism.
+
+Every account resource request must verify that the authenticated principal has permission to access the requested resource.
+
+Changing a URL, record identifier, hidden form field, or browser state must never grant access to another user’s records.
+
+Session management
+
+Session management should include:
+
+* Secure cookie attributes where applicable.
+* Appropriate expiration and inactivity policies.
+* Session invalidation after logout.
+* Session invalidation after sensitive credential changes where appropriate.
+* Protection against session fixation.
+* A mechanism to revoke other active sessions.
+
+Password management
+
+Password operations must:
+
+* Be processed server-side.
+* Use secure password hashing.
+* Avoid revealing whether an unrelated account exists.
+* Apply suitable rate limits.
+* Use secure, time-limited recovery tokens.
+* Invalidate recovery tokens after successful use.
+* Avoid sending passwords or tokens to application logs.
 
 A page being publicly accessible does not mean its data endpoints should be publicly accessible.
+
+⸻
 
 10. Privacy Requirements
 
@@ -392,6 +568,8 @@ The implementation should:
 8. Restrict personal records to authorized users.
 9. Avoid storing passwords, authentication tokens, or sensitive account records in unsafe browser storage.
 10. Verify and authorize account deletion and data export requests on the server.
+11. Maintain appropriate audit records for sensitive account operations.
+12. Protect personal documents from unauthorized access.
 
 Related pages
 
@@ -401,6 +579,28 @@ Related pages
 /account/security-settings.html
 /legal/privacy-policy.html
 /legal/terms.html
+
+Data export
+
+A data export workflow must:
+
+* Authenticate the requesting user.
+* Authorize access to the requested records.
+* Generate exports on the server.
+* Protect generated files.
+* Apply an appropriate download expiration.
+* Prevent access by other users.
+* Record relevant request and completion events.
+
+Account deletion
+
+Account deletion must not be implemented as an unprotected browser-side action.
+
+The server must verify the user’s identity and authorization, apply the documented deletion or retention policy, and communicate the outcome accurately.
+
+Where legal or operational retention is required, explain the applicable limitations rather than promising immediate removal of every record.
+
+⸻
 
 11. Accessibility and Responsive Design
 
@@ -418,8 +618,25 @@ All account pages should provide:
 * Responsive layouts for phones, tablets, and desktops.
 * Flexible grids and text wrapping to prevent horizontal overflow.
 * Accessible validation and error messages.
+* Sufficient colour contrast.
+* Meaningful alternative text for informative images.
+
+Responsive requirements
+
+The interface should support:
+
+* Mobile portrait and landscape.
+* Tablet layouts.
+* Laptop screens.
+* Desktop and wide-screen layouts.
+
+Avoid fixed widths that force horizontal scrolling.
+
+The account sidebar should adapt to smaller screens without making essential navigation inaccessible.
 
 Test navigation and controls with keyboard input and assistive technologies.
+
+⸻
 
 12. Testing Checklist
 
@@ -433,17 +650,25 @@ Test navigation and controls with keyboard input and assistive technologies.
 * [ ]	Current page is indicated accessibly.
 * [ ]	No horizontal overflow occurs on small screens.
 * [ ]	Missing destination pages are not presented as operational features.
+* [ ]	Internal URLs work independently of directory depth.
+* [ ]	No broken images, scripts, or stylesheet references remain.
 
 12.2 Account API
 
 * [ ]	Successful summary responses display correct counts.
 * [ ]	Missing or invalid values are not displayed as real statistics.
 * [ ]	Valid zero counts display as 0.
+* [ ]	Negative counts are rejected.
+* [ ]	Fractional counts are rejected.
+* [ ]	Invalid JSON is handled safely.
+* [ ]	Unexpected response structures are rejected.
 * [ ]	Unauthenticated requests are handled correctly.
 * [ ]	Unauthorized users cannot retrieve private records.
 * [ ]	API failures do not generate fake data.
 * [ ]	Refreshing the summary does not cause unintended changes.
 * [ ]	Expired sessions are handled appropriately.
+* [ ]	Network failures display a suitable message.
+* [ ]	Rate limiting is handled correctly.
 * [ ]	Response validation rejects malformed data.
 
 12.3 Security and privacy
@@ -457,6 +682,9 @@ Test navigation and controls with keyboard input and assistive technologies.
 * [ ]	Privacy settings reflect server-confirmed values.
 * [ ]	Private documents are not publicly accessible.
 * [ ]	Sensitive information is excluded from application logs.
+* [ ]	Session invalidation works correctly.
+* [ ]	Recovery tokens expire and cannot be reused.
+* [ ]	Uploaded files receive server-side validation.
 
 12.4 Accessibility
 
@@ -466,6 +694,19 @@ Test navigation and controls with keyboard input and assistive technologies.
 * [ ]	Status changes are announced appropriately.
 * [ ]	Colour contrast is sufficient.
 * [ ]	Reduced-motion preferences are respected.
+* [ ]	Navigation works with assistive technologies.
+* [ ]	Interactive controls have meaningful accessible names.
+
+12.5 Implementation status
+
+* [ ]	Every published account link has a verified destination.
+* [ ]	Every operational feature has the required backend integration.
+* [ ]	Every protected endpoint has authorization tests.
+* [ ]	API response contracts are documented.
+* [ ]	Failed or incomplete features are clearly identified.
+* [ ]	Relevant automated tests pass.
+
+⸻
 
 13. Deployment Procedure
 
@@ -477,12 +718,19 @@ Before production deployment:
 4. Connect the API to the authenticated account data source.
 5. Verify authorization and response validation.
 6. Test unauthenticated and authenticated behavior.
-7. Test responsive layouts and keyboard accessibility.
-8. Confirm HTTPS and appropriate caching policies.
-9. Review privacy and security workflows.
-10. Confirm all production navigation destinations exist.
-11. Run repository linting, validation, and test commands.
-12. Update this README whenever the page inventory, API contract, or security behavior changes.
+7. Test expired sessions and authorization failures.
+8. Test responsive layouts and keyboard accessibility.
+9. Confirm HTTPS and appropriate caching policies.
+10. Review privacy and security workflows.
+11. Confirm all production navigation destinations exist.
+12. Run repository linting, validation, and test commands.
+13. Review dependency and security audit results.
+14. Confirm sensitive information is excluded from version control.
+15. Update this README whenever the page inventory, API contract, or security behavior changes.
+
+Do not deploy an account page as a completed feature solely because its HTML file exists.
+
+⸻
 
 14. Maintenance Rules
 
@@ -495,21 +743,52 @@ Before production deployment:
 * Keep privacy, security, and account-management behavior consistent across pages.
 * Maintain backward compatibility when changing shared account interfaces.
 * Keep implementation changes small and reviewable.
+* Preserve reproducible dependency lockfiles.
+* Do not commit credentials, private documents, or production account data.
+* Maintain automated tests for critical account workflows.
+* Review authorization whenever an endpoint or resource-access rule changes.
+
+⸻
 
 15. Implementation Status
 
-This document defines the intended account portal architecture, page inventory, design conventions, API expectations, security requirements, and maintenance procedures.
+This document defines the intended account portal architecture, page inventory, design conventions, API expectations, security requirements, accessibility standards, and maintenance procedures.
 
 It does not independently confirm that all listed pages, backend endpoints, authentication integrations, or account workflows are implemented.
 
-Confirm actual implementation details against the adjacent source files, backend routes, controllers, services, and tests before relying on them in production.
+Maintain an accurate implementation inventory.
+
+Component	Status
+Account home page	Verify implementation
+Account summary API	Verify implementation
+Authentication integration	Verify implementation
+Profile management	Verify implementation
+Application management	Verify implementation
+Document management	Verify implementation
+Messages and notifications	Verify implementation
+Payment and receipts	Verify implementation
+Saved education and job lists	Verify implementation
+Security and session management	Verify implementation
+Privacy and data export	Verify implementation
+Account deletion	Verify implementation
+Accessibility testing	Verify implementation
+Production integration testing	Verify implementation
+
+Confirm actual implementation details against the adjacent source files, backend routes, controllers, services, database models, and tests before relying on them in production.
 
 ⸻
+
+16. Document Ownership
 
 Maintainer: MedOrbits Global
 Primary entry point: /account/index.html
 Documentation: /account/README.md
 Design reference: MedOrbits Account Home Page
+Shared stylesheet: /assets/css/style.css
 Production domain: https://medorbits.in
 
-MedOrbits — Study · Career · Consultancy
+Brand identity: MedOrbits — Study · Career · Consultancy
+
+⸻
+
+End of document.

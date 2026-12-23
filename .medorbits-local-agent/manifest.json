@@ -1,0 +1,390 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "manifest_version": "4.4.0",
+  "manifest_id": "MO-LOCAL-AGENT-MANIFEST-001",
+
+  "application": {
+    "name": "MedOrbits Global",
+    "id": "medorbits-global",
+    "project": "MedOrbits Local Agent",
+    "package_name": "medorbits-local-agent",
+    "version": "4.4.0",
+    "description": "Secure local automation, configuration management, runtime monitoring, archive governance, integrity verification, authorization, audit logging, backup and recovery operations."
+  },
+
+  "package": {
+    "private": true,
+    "license": "UNLICENSED",
+    "module_system": "commonjs",
+    "package_manager": "npm",
+    "package_manager_version": "10.9.0",
+
+    "engines": {
+      "node": ">=22.19.0",
+      "npm": ">=10.9.0"
+    },
+
+    "dependencies": {
+      "production": [],
+      "development": [],
+      "status": "not_declared",
+      "external_runtime_dependencies": false
+    },
+
+    "entry_point": ".medorbits-local-agent/index.js",
+    "package_manifest": ".medorbits-local-agent/package.json"
+  },
+
+  "governance": {
+    "owner": "MedOrbits Global",
+    "classification": "internal",
+    "status": "pending_activation",
+
+    "default_authorization": "deny",
+    "failure_mode": "fail_closed",
+
+    "least_privilege": true,
+    "separation_of_duties": true,
+
+    "production_activation": false,
+    "policy_bypass_allowed": false,
+    "automatic_privilege_escalation": false,
+
+    "explicit_approval_required": true,
+    "unauthorized_operation_allowed": false,
+    "manual_review_required_for_activation": true
+  },
+
+  "standards": {
+    "json_schema": "Draft 2020-12",
+    "archive_policy_version": "4.0.0",
+    "documentation_version": "4.2.0",
+
+    "integrity_algorithm": "SHA-256",
+    "json_canonicalization": "RFC8785",
+    "cryptographic_attestation": "Ed25519",
+
+    "approved_encryption": [
+      "AES-256-GCM",
+      "ChaCha20-Poly1305"
+    ],
+
+    "key_management": {
+      "external_key_management_required": true,
+      "private_keys_in_manifest": false,
+      "encryption_keys_in_manifest": false,
+      "key_rotation_policy_required": true
+    }
+  },
+
+  "subsystems": {
+    "local_agent_runtime": {
+      "enabled": true,
+      "status": "implemented_pending_validation",
+
+      "entry_point": ".medorbits-local-agent/index.js",
+      "runtime": "nodejs",
+      "module_system": "commonjs",
+
+      "default_host": "127.0.0.1",
+      "default_port": 4317,
+      "network_scope": "loopback_only",
+
+      "endpoints": {
+        "health": "/health",
+        "readiness": "/ready",
+        "status": "/status"
+      },
+
+      "features": [
+        "runtime_validation",
+        "environment_configuration",
+        "exclusive_process_registration",
+        "pid_management",
+        "lock_ownership_verification",
+        "structured_logging",
+        "log_rotation",
+        "sensitive_data_redaction",
+        "http_request_handling",
+        "request_rate_limiting",
+        "request_concurrency_limits",
+        "optional_bearer_authentication",
+        "health_monitoring",
+        "readiness_monitoring",
+        "runtime_diagnostics",
+        "graceful_shutdown",
+        "startup_failure_cleanup"
+      ],
+
+      "security": {
+        "remote_binding": false,
+        "proxy_trust": false,
+        "cors_enabled": false,
+        "shell_execution": false,
+        "remote_command_execution": false,
+        "arbitrary_filesystem_api": false,
+        "automatic_stale_lock_removal": false,
+        "automatic_process_termination": false
+      },
+
+      "runtime_execution": true,
+      "production_activation": false
+    },
+
+    "archive_management": {
+      "enabled": false,
+      "status": "pending_activation",
+      "root": "logs/archive",
+
+      "components": [
+        "archive_creation",
+        "archive_registration",
+        "manifest_management",
+        "inventory_management",
+        "integrity_verification",
+        "encryption",
+        "authorization",
+        "permissions",
+        "exclusion_management",
+        "retention",
+        "restoration",
+        "recovery",
+        "quarantine",
+        "audit",
+        "operation_tracking",
+        "verification_reporting"
+      ],
+
+      "policy_files": [
+        "logs/archive/archive.config.json",
+        "logs/archive/archive-rules.json",
+        "logs/archive/archive-exclusion-rules.json",
+        "logs/archive/archive-integrity.config.json",
+        "logs/archive/archive-encryption.config.json",
+        "logs/archive/archive-permissions.config.json",
+        "logs/archive/archive-retention.config.json",
+        "logs/archive/archive-restoration.config.json",
+        "logs/archive/archive-verification.config.json"
+      ],
+
+      "schemas": [
+        "logs/archive/archive.config.schema.json",
+        "logs/archive/archive-rules.schema.json",
+        "logs/archive/archive-exclusion-rules.schema.json",
+        "logs/archive/archive-integrity.config.schema.json",
+        "logs/archive/archive-encryption.config.schema.json",
+        "logs/archive/archive-permissions.config.schema.json",
+        "logs/archive/archive-retention.config.schema.json",
+        "logs/archive/archive-restoration.config.schema.json",
+        "logs/archive/archive-verification.config.schema.json",
+        "logs/archive/archive-manifest.schema.json",
+        "logs/archive/archive-inventory.schema.json",
+        "logs/archive/archive-operation.schema.json",
+        "logs/archive/archive-authorization.schema.json",
+        "logs/archive/archive-audit.schema.json",
+        "logs/archive/archive-status.schema.json",
+        "logs/archive/archive-verification-report.schema.json",
+        "logs/archive/archive-error-codes.schema.json"
+      ],
+
+      "templates_directory": "logs/archive/templates",
+      "status_directory": "logs/archive/Status",
+
+      "runtime_execution": false,
+      "production_activation": false,
+      "formal_approval_required": true
+    }
+  },
+
+  "runtime": {
+    "environment": "local",
+    "supported_node_version": ">=22.19.0",
+
+    "execution_mode": "explicit_authorization_required",
+    "automatic_execution": false,
+    "automatic_repair": false,
+    "automatic_deletion": false,
+    "automatic_restoration": false,
+
+    "network": {
+      "binding": "loopback_only",
+      "default_host": "127.0.0.1",
+      "default_port": 4317,
+      "remote_access": false,
+      "proxy_trust": false
+    },
+
+    "process_management": {
+      "exclusive_locking": true,
+      "pid_registration": true,
+      "ownership_verification": true,
+      "automatic_stale_lock_cleanup": false,
+      "automatic_stale_pid_cleanup": false,
+      "automatic_force_termination": false
+    },
+
+    "http": {
+      "supported_methods": [
+        "GET"
+      ],
+      "maximum_header_size_bytes": 16384,
+      "default_request_timeout_ms": 30000,
+      "default_headers_timeout_ms": 10000,
+      "default_keepalive_timeout_ms": 5000,
+      "default_max_requests_per_socket": 1000,
+      "default_max_concurrent_requests": 50,
+      "rate_limiting_enabled": true
+    },
+
+    "logging": {
+      "format": "jsonl",
+      "structured_logging": true,
+      "separate_error_log": true,
+      "sensitive_data_redaction": true,
+      "log_rotation": true,
+      "default_max_log_size_bytes": 10485760,
+      "default_max_log_files": 10
+    },
+
+    "secrets_in_manifest": false,
+    "automatic_secret_generation": false
+  },
+
+  "security": {
+    "default_deny": true,
+    "fail_closed": true,
+
+    "credential_storage_in_manifest": false,
+    "private_key_storage_in_manifest": false,
+    "encryption_key_storage_in_manifest": false,
+
+    "sensitive_values_in_logs": false,
+
+    "external_key_management_required": true,
+    "integrity_verification_required": true,
+    "audit_required": true,
+
+    "authentication": {
+      "supported": true,
+      "default_enabled": false,
+      "method": "bearer_token",
+      "minimum_token_length_bytes": 32,
+      "token_storage_in_manifest": false
+    },
+
+    "network_security": {
+      "loopback_only": true,
+      "remote_connections": false,
+      "cors": false,
+      "trusted_proxy": false
+    },
+
+    "filesystem_security": {
+      "symlink_checks": true,
+      "private_runtime_directory": true,
+      "private_log_files": true,
+      "ownership_verification": true,
+      "automatic_stale_file_removal": false
+    },
+
+    "operational_security": {
+      "automatic_privilege_escalation": false,
+      "shell_execution": false,
+      "remote_command_execution": false,
+      "arbitrary_http_file_operations": false,
+      "graceful_shutdown": true,
+      "request_rate_limiting": true
+    }
+  },
+
+  "resource_limits": {
+    "maximum_archive_size_bytes": 53687091200,
+    "maximum_file_size_bytes": 10737418240,
+    "maximum_archive_entries": 250000,
+    "maximum_directory_depth": 50,
+    "maximum_path_length": 4096,
+    "operation_timeout_seconds": 3600,
+    "maximum_memory_bytes": 536870912,
+    "maximum_workers": 2
+  },
+
+  "scripts": {
+    "version_check": "npm run version:check",
+    "runtime_check": "npm run runtime:check",
+
+    "test": "npm test",
+    "test_watch": "npm run test:watch",
+    "test_coverage": "npm run test:coverage",
+    "ci_test": "npm run test:ci",
+
+    "security_audit": "npm run audit",
+    "production_audit": "npm run audit:production",
+    "dependency_review": "npm run outdated",
+
+    "package_validation": "npm run package:validate",
+    "syntax_check": "npm run syntax:check",
+
+    "agent_health": "npm run agent:health",
+    "agent_readiness": "npm run agent:ready",
+    "agent_status": "npm run agent:status"
+  },
+
+  "lifecycle": {
+    "manifest_status": "pending_review",
+
+    "created_at": null,
+    "updated_at": null,
+
+    "approved_at": null,
+    "approved_by": null,
+
+    "activation_date": null,
+    "activated_by": null,
+
+    "deactivation_date": null,
+    "deactivated_by": null
+  },
+
+  "validation": {
+    "package_json_validation": "pending",
+    "schema_compilation": "pending",
+    "configuration_validation": "pending",
+    "cross_file_reference_validation": "pending",
+
+    "runtime_tests": "pending",
+    "security_tests": "pending",
+    "process_lock_tests": "pending",
+    "filesystem_security_tests": "pending",
+    "logging_tests": "pending",
+    "shutdown_tests": "pending",
+
+    "archive_subsystem_tests": "not_applicable_pending_activation",
+
+    "production_readiness": "not_approved"
+  },
+
+  "metadata": {
+    "generator": "MedOrbits Local Agent",
+    "generator_version": "4.4.0",
+
+    "maintainer": "MedOrbits Global",
+    "classification": "internal",
+
+    "description": "Central project manifest describing package metadata, runtime architecture, governance, archive subsystem references, security standards, operational constraints and validation status.",
+
+    "notes": [
+      "This manifest describes intended project architecture and configuration.",
+      "Manifest declarations do not independently enforce security controls.",
+      "Referenced files must be checked for actual existence before runtime use.",
+      "Subsystem activation requires implementation, testing and formal approval.",
+      "The local agent runtime is implemented but requires independent validation.",
+      "Archive management remains disabled pending implementation and approval.",
+      "Resource limits describe governance targets and are not automatically enforced by the manifest.",
+      "Authentication remains disabled by default and requires explicit configuration.",
+      "Runtime process locks and PID files must be managed by their owning process.",
+      "Stale process registration files require manual inspection.",
+      "Cryptographic keys and credentials must be managed outside this manifest.",
+      "Production activation remains prohibited until all required validation gates pass."
+    ]
+  }
+}

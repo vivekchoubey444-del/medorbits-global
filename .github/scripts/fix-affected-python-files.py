@@ -1,51 +1,72 @@
 #!/usr/bin/env python3
-# ============================================================
-# MedOrbits - Recursive Python and Related Code Repair Engine
-# File: .github/scripts/fix-affected-python-files.py
-# Version: 1.0.0
 #
-# Scope:
-#   - One Python file
-#   - One directory
-#   - Multiple files and directories
-#   - Entire repository, recursively
+# =============================================================================
+# MEDORBITS GLOBAL
+# RECURSIVE PYTHON AND RELATED CODE REPAIR ENGINE
+# =============================================================================
 #
-# Python correction:
-#   - Ruff lint autofixes
-#   - Ruff formatting
-#   - Python syntax validation
-#   - Python bytecode compilation
-#   - Missing final newline correction
-#   - Empty Python file detection
-#   - Incomplete or invalid syntax detection
+# File           : .github/scripts/fix-affected-python-files.py
+# Version        : 2.0.0
+# Policy         : MO-CODE-REPAIR-001
+# Status         : ACTIVE
 #
-# Related correction:
-#   - JavaScript syntax validation
-#   - ESLint autofixes when available
-#   - Prettier formatting when available
-#   - package.json structural validation
-#   - package.json formatting
-#   - package-lock metadata consistency checks
+# PURPOSE
+#   Repair and validate selected Python and related source files.
 #
-# Git:
-#   - Detect changed files
-#   - Stage only files modified by this script
-#   - Create an automated commit
-#   - Push the commit to the current upstream branch
+# SCOPE
+#   - One Python or related source file.
+#   - One directory.
+#   - Multiple files and directories.
+#   - Entire repository recursively.
 #
-# Important:
-#   - Does not invent missing application logic.
-#   - Does not replace incomplete functions with fabricated code.
-#   - Does not automatically create arbitrary source files.
-#   - Does not modify dependency versions or scripts automatically.
-#   - Automatic Git publishing requires a clean initial worktree.
+# PYTHON
+#   - Ruff lint autofixes.
+#   - Ruff formatting.
+#   - Syntax validation.
+#   - Bytecode compilation in temporary storage.
+#   - Final newline normalization.
+#   - Empty-file detection.
 #
-# Exit codes:
-#   0 = completed successfully
-#   1 = repair or validation failure
-#   2 = configuration or execution failure
-# 130 = interrupted
-# ============================================================
+# JAVASCRIPT / TYPESCRIPT
+#   - ESLint autofixes when available.
+#   - Prettier formatting when available.
+#   - Node.js syntax validation for supported JavaScript files.
+#   - TypeScript compiler validation when available.
+#
+# PACKAGE METADATA
+#   - package.json structural validation.
+#   - Duplicate JSON key detection.
+#   - package-lock.json structural validation.
+#   - Root package metadata consistency checks.
+#
+# GIT
+#   - Initial worktree cleanliness verification.
+#   - Modified-file detection.
+#   - Explicit-path staging.
+#   - Staged-file verification.
+#   - Optional automated commit and push.
+#
+# SECURITY
+#   - No shell command execution.
+#   - No automatic dependency version changes.
+#   - No fabricated application logic.
+#   - No automatic creation of arbitrary source files.
+#   - Secret-like files excluded from repair and backup.
+#   - Symbolic-link paths rejected.
+#   - File size limits enforced.
+#   - Automatic publishing requires an initially clean worktree.
+#
+# REQUIREMENTS
+#   Python >= 3.10
+#   Optional: Git, Ruff, Node.js, ESLint, Prettier, TypeScript
+#
+# EXIT CODES
+#   0   = Completed successfully.
+#   1   = Repair or validation failure.
+#   2   = Configuration or execution failure.
+#   130 = Interrupted.
+#
+# =============================================================================
 
 from __future__ import annotations
 
@@ -57,131 +78,166 @@ import os
 import py_compile
 import re
 import shutil
+import stat
 import subprocess
 import sys
 import tempfile
 
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
 
-VERSION = “1.0.0”
+# =============================================================================
+# 01. CONFIGURATION
+# =============================================================================
+
+VERSION = "2.0.0"
+
+POLICY = "MO-CODE-REPAIR-001"
 
 MAX_FILE_SIZE = 5 * 1024 * 1024
+
+MAX_TOTAL_SOURCE_SIZE = 250 * 1024 * 1024
+
 MAX_OUTPUT_SIZE = 100_000
 
 COMMAND_TIMEOUT = 900
+
 GIT_TIMEOUT = 120
 
 DEFAULT_COMMIT_MESSAGE = (
-    “chore(automation): repair Python and related source files”
+    "chore(automation): repair Python and related source files"
 )
 
 EXCLUDED_DIRECTORIES = {
-    “.git”,
-    “.venv”,
-    “venv”,
-    “env”,
-    “node_modules”,
-    “__pycache__”,
-    “.pytest_cache”,
-    “.mypy_cache”,
-    “.ruff_cache”,
-    “.next”,
-    “.nuxt”,
-    “.turbo”,
-    “.cache”,
-    “coverage”,
-    “dist”,
-    “build”,
-    “vendor”,
-    “.idea”,
-    “.vscode”,
-    “.terraform”,
-    “.gradle”,
-    “.github-backups”,
-    “.tox”,
-    “.nox”,
-    “site-packages”,
+    ".git",
+    ".venv",
+    "venv",
+    "env",
+    "node_modules",
+    "__pycache__",
+    ".pytest_cache",
+    ".mypy_cache",
+    ".ruff_cache",
+    ".next",
+    ".nuxt",
+    ".turbo",
+    ".cache",
+    "coverage",
+    "dist",
+    "build",
+    "vendor",
+    ".idea",
+    ".vscode",
+    ".terraform",
+    ".gradle",
+    ".github-backups",
+    ".tox",
+    ".nox",
+    "site-packages",
 }
 
 SECRET_NAMES = {
-    “.env”,
-    “.npmrc”,
-    “credentials.json”,
-    “secrets.json”,
-    “service-account.json”,
-    “id_rsa”,
-    “id_ed25519”,
-    “id_ecdsa”,
+    ".env",
+    ".npmrc",
+    "credentials.json",
+    "secrets.json",
+    "service-account.json",
+    "id_rsa",
+    "id_ed25519",
+    "id_ecdsa",
 }
 
 SECRET_SUFFIXES = {
-    “.pem”,
-    “.key”,
-    “.p12”,
-    “.pfx”,
-    “.keystore”,
+    ".pem",
+    ".key",
+    ".p12",
+    ".pfx",
+    ".keystore",
 }
 
 PYTHON_SUFFIXES = {
-    “.py”,
-    “.pyi”,
+    ".py",
+    ".pyi",
 }
 
 JAVASCRIPT_SUFFIXES = {
-    “.js”,
-    “.mjs”,
-    “.cjs”,
-    “.jsx”,
+    ".js",
+    ".mjs",
+    ".cjs",
+    ".jsx",
 }
 
 NODE_CHECK_SUFFIXES = {
-    “.js”,
-    “.mjs”,
-    “.cjs”,
+    ".js",
+    ".mjs",
+    ".cjs",
 }
 
 TYPESCRIPT_SUFFIXES = {
-    “.ts”,
-    “.tsx”,
-    “.mts”,
-    “.cts”,
+    ".ts",
+    ".tsx",
+    ".mts",
+    ".cts",
 }
 
 PRETTIER_SUFFIXES = {
-    “.js”,
-    “.mjs”,
-    “.cjs”,
-    “.jsx”,
-    “.ts”,
-    “.tsx”,
-    “.mts”,
-    “.cts”,
-    “.json”,
-    “.jsonc”,
-    “.yml”,
-    “.yaml”,
-    “.css”,
-    “.scss”,
-    “.html”,
-    “.md”,
-    “.mdx”,
+    ".js",
+    ".mjs",
+    ".cjs",
+    ".jsx",
+    ".ts",
+    ".tsx",
+    ".mts",
+    ".cts",
+    ".json",
+    ".jsonc",
+    ".yml",
+    ".yaml",
+    ".css",
+    ".scss",
+    ".html",
+    ".md",
+    ".mdx",
 }
 
-CONFLICT_START = re.compile(rb”^\s*<<<<<<<(?:\s|$)”)
-CONFLICT_SEPARATOR = re.compile(rb”^\s*=======$”)
-CONFLICT_END = re.compile(rb”^\s*>>>>>>>(?:\s|$)”)
+SOURCE_SUFFIXES = (
+    PYTHON_SUFFIXES
+    | JAVASCRIPT_SUFFIXES
+    | TYPESCRIPT_SUFFIXES
+    | PRETTIER_SUFFIXES
+)
 
+CONFLICT_START = re.compile(
+    rb"^\s*<<<<<<<(?:\s|$)"
+)
+
+CONFLICT_SEPARATOR = re.compile(
+    rb"^\s*=======$"
+)
+
+CONFLICT_END = re.compile(
+    rb"^\s*>>>>>>>(?:\s|$)"
+)
+
+EXIT_SUCCESS = 0
+EXIT_VALIDATION_FAILURE = 1
+EXIT_CONFIGURATION_ERROR = 2
+EXIT_INTERRUPTED = 130
+
+
+# =============================================================================
+# 02. DATA MODELS
+# =============================================================================
 
 @dataclass
 class FileRecord:
     path: Path
     original_hash: str | None = None
     current_hash: str | None = None
-    status: str = “discovered”
+    status: str = "discovered"
     issues: list[str] = field(default_factory=list)
 
 
@@ -193,6 +249,7 @@ class RepairResult:
     typescript_files: int = 0
 
     checked: int = 0
+
     modified: list[str] = field(default_factory=list)
     created: list[str] = field(default_factory=list)
     deleted: list[str] = field(default_factory=list)
@@ -203,11 +260,13 @@ class RepairResult:
     errors: list[str] = field(default_factory=list)
 
     commands: list[dict[str, Any]] = field(default_factory=list)
+
     validation: dict[str, dict[str, int]] = field(
         default_factory=dict
     )
 
     backup_directory: str | None = None
+
     report_json: str | None = None
     report_markdown: str | None = None
 
@@ -219,8 +278,12 @@ class RepairResult:
         return not self.errors
 
 
+# =============================================================================
+# 03. REPOSITORY REPAIR ENGINE
+# =============================================================================
+
 class RepositoryRepair:
-    “””Recursive Python and related source-code repair engine.”””
+    """Recursive Python and related source-code repair engine."""
 
     def __init__(
         self,
@@ -241,8 +304,14 @@ class RepositoryRepair:
         no_report: bool = False,
     ) -> None:
 
-        self.root = root.expanduser().resolve()
-        self.targets = targets or [“.”]
+        self.root = root.expanduser().resolve(strict=True)
+
+        if not self.root.is_dir():
+            raise ValueError(
+                "Repository root must be a directory."
+            )
+
+        self.targets = targets or ["."]
 
         self.dry_run = dry_run
         self.check_only = check_only
@@ -260,40 +329,51 @@ class RepositoryRepair:
         self.commit_message = commit_message
         self.no_report = no_report
 
+        if not commit_message.strip():
+            raise ValueError(
+                "Commit message cannot be empty."
+            )
+
         self.result = RepairResult()
 
-        self.records: dict[str, FileRecord] = {}
         self.files: list[Path] = []
 
         self.initial_hashes: dict[str, str] = {}
+
         self.initial_git_status: str | None = None
 
         self.backup_root: Path | None = None
+
         self.backup_failures: set[str] = set()
 
-        self.validation: dict[str, dict[str, int]] = {}
+        self.git = shutil.which("git")
 
-        self.git = shutil.which(“git”)
+        self.node = shutil.which("node")
 
-    # ========================================================
-    # LOGGING
-    # ========================================================
+    # =========================================================================
+    # 03.01. LOGGING
+    # =========================================================================
 
     @staticmethod
     def log(message: str) -> None:
         print(
-            f”[repair-engine] {message}”,
+            f"[repair-engine] {message}",
             flush=True,
         )
 
     def warning(self, message: str) -> None:
         self.result.warnings.append(message)
-        print(f”[WARNING] {message}”, flush=True)
+
+        print(
+            f"[WARNING] {message}",
+            flush=True,
+        )
 
     def error(self, message: str) -> None:
         self.result.errors.append(message)
+
         print(
-            f”[ERROR] {message}”,
+            f"[ERROR] {message}",
             file=sys.stderr,
             flush=True,
         )
@@ -301,6 +381,7 @@ class RepositoryRepair:
     def relative(self, path: Path) -> str:
         try:
             return path.relative_to(self.root).as_posix()
+
         except ValueError:
             return str(path)
 
@@ -308,37 +389,43 @@ class RepositoryRepair:
         self,
         category: str,
         status: str,
+        amount: int = 1,
     ) -> None:
 
-        counts = self.validation.setdefault(
+        if status not in {
+            "passed",
+            "failed",
+            "skipped",
+        }:
+            raise ValueError(
+                f"Invalid validation status: {status}"
+            )
+
+        counts = self.result.validation.setdefault(
             category,
             {
-                “passed”: 0,
-                “failed”: 0,
-                “skipped”: 0,
+                "passed": 0,
+                "failed": 0,
+                "skipped": 0,
             },
         )
 
-        if status not in counts:
-            raise ValueError(
-                f”Invalid validation status: {status}”
-            )
+        counts[status] += amount
 
-        counts[status] += 1
-
-    # ========================================================
-    # PATH SAFETY
-    # ========================================================
+    # =========================================================================
+    # 03.02. PATH SAFETY
+    # =========================================================================
 
     def is_excluded(self, path: Path) -> bool:
         try:
             relative = path.relative_to(self.root)
+
         except ValueError:
             return True
 
         return any(
-            part in EXCLUDED_DIRECTORIES
-            for part in relative.parts
+            component in EXCLUDED_DIRECTORIES
+            for component in relative.parts
         )
 
     def is_secret(self, path: Path) -> bool:
@@ -347,46 +434,61 @@ class RepositoryRepair:
         if name in SECRET_NAMES:
             return True
 
-        if name.startswith(“.env.”):
+        if name.startswith(".env."):
             return True
 
-        if name.endswith(“.secret”):
+        if name.endswith(".secret"):
             return True
 
         return path.suffix.lower() in SECRET_SUFFIXES
 
-    def safe_path(self, path: Path | str) -> Path:
-        candidate = Path(path)
+    def safe_path(
+        self,
+        path: Path | str,
+    ) -> Path:
+        """Resolve a repository path without accepting symlink components."""
+
+        candidate = Path(path).expanduser()
 
         if not candidate.is_absolute():
             candidate = self.root / candidate
 
-        lexical = Path(os.path.abspath(candidate))
+        lexical = Path(
+            os.path.abspath(candidate)
+        )
 
         try:
             relative = lexical.relative_to(self.root)
+
         except ValueError as exc:
             raise ValueError(
-                f”Path escapes repository root: {path}”
+                f"Path escapes repository root: {path}"
             ) from exc
 
         current = self.root
 
-        for part in relative.parts:
-            current = current / part
+        for component in relative.parts:
+            current = current / component
 
-            if current.is_symlink():
+            try:
+                information = current.lstat()
+
+            except FileNotFoundError:
+                break
+
+            if stat.S_ISLNK(information.st_mode):
                 raise ValueError(
-                    f”Symbolic links are not supported: {current}”
+                    f"Symbolic links are not supported: {current}"
                 )
 
         resolved = lexical.resolve(strict=False)
 
         try:
             resolved.relative_to(self.root)
+
         except ValueError as exc:
             raise ValueError(
-                f”Resolved path escapes repository: {path}”
+                f"Resolved path escapes repository: {path}"
             ) from exc
 
         return resolved
@@ -394,118 +496,159 @@ class RepositoryRepair:
     def is_regular_file(self, path: Path) -> bool:
         try:
             safe = self.safe_path(path)
+            information = safe.lstat()
 
             return (
-                safe.is_file()
-                and not safe.is_symlink()
+                stat.S_ISREG(information.st_mode)
                 and not self.is_excluded(safe)
+                and not self.is_secret(safe)
             )
 
         except (OSError, ValueError):
             return False
 
-    # ========================================================
-    # FILE DISCOVERY
-    # ========================================================
+    def verify_file_size(self, path: Path) -> int:
+        information = path.stat()
+
+        if information.st_size > MAX_FILE_SIZE:
+            raise ValueError(
+                f"File exceeds the {MAX_FILE_SIZE}-byte limit."
+            )
+
+        return information.st_size
+
+    # =========================================================================
+    # 03.03. TARGET RESOLUTION AND DISCOVERY
+    # =========================================================================
 
     def resolve_targets(self) -> list[Path]:
         resolved: list[Path] = []
 
         for target in self.targets:
-            candidate = Path(target)
-
-            if not candidate.is_absolute():
-                candidate = self.root / candidate
-
             try:
-                candidate = self.safe_path(candidate)
+                candidate = self.safe_path(target)
+
             except (OSError, ValueError) as exc:
                 self.error(
-                    f”Invalid target {target}: {exc}”
+                    f"Invalid target {target}: {exc}"
                 )
                 continue
 
             if not candidate.exists():
                 self.error(
-                    f”Target does not exist: {target}”
+                    f"Target does not exist: {target}"
                 )
                 continue
 
             if candidate.is_file():
                 resolved.append(candidate)
+
             elif candidate.is_dir():
                 resolved.append(candidate)
+
             else:
                 self.warning(
-                    f”Unsupported target type: {target}”
+                    f"Unsupported target type: {target}"
                 )
 
         return resolved
 
     def discover_files(self) -> None:
-        self.log(“Discovering target files recursively.”)
+        """Discover supported files recursively without following symlinks."""
+
+        self.log(
+            "Discovering target files recursively."
+        )
 
         targets = self.resolve_targets()
 
         found: set[Path] = set()
 
+        total_size = 0
+
         for target in targets:
+            candidates: list[Path] = []
+
             if target.is_file():
-                if (
-                    target.suffix.lower() in PYTHON_SUFFIXES
-                    | JAVASCRIPT_SUFFIXES
-                    | TYPESCRIPT_SUFFIXES
-                    | PRETTIER_SUFFIXES
-                    or target.name == “package.json”
+                candidates.append(target)
+
+            else:
+                for current, directories, filenames in os.walk(
+                    target,
+                    topdown=True,
+                    followlinks=False,
                 ):
-                    found.add(target)
-                else:
-                    self.warning(
-                        f”Unsupported source file: {self.relative(target)}”
-                    )
+                    current_path = Path(current)
 
-                continue
+                    retained: list[str] = []
 
-            for current, directories, filenames in os.walk(
-                target,
-                followlinks=False,
-            ):
+                    for name in sorted(directories):
+                        directory = current_path / name
 
-                current_path = Path(current)
+                        if name in EXCLUDED_DIRECTORIES:
+                            continue
 
-                directories[:] = [
-                    name
-                    for name in directories
-                    if name not in EXCLUDED_DIRECTORIES
-                    and not (
-                        current_path / name
-                    ).is_symlink()
-                ]
+                        if directory.is_symlink():
+                            self.result.skipped.append(
+                                self.relative(directory)
+                            )
+                            continue
 
-                for filename in filenames:
-                    path = current_path / filename
+                        retained.append(name)
 
-                    if path.is_symlink():
-                        self.result.skipped.append(
-                            self.relative(path)
+                    directories[:] = retained
+
+                    for filename in filenames:
+                        candidates.append(
+                            current_path / filename
                         )
-                        continue
 
-                    if not self.is_regular_file(path):
-                        continue
+            for path in candidates:
+                if path.is_symlink():
+                    self.result.skipped.append(
+                        self.relative(path)
+                    )
+                    continue
 
-                    suffix = path.suffix.lower()
+                if not self.is_regular_file(path):
+                    continue
 
-                    if (
-                        suffix in PYTHON_SUFFIXES
-                        or suffix in JAVASCRIPT_SUFFIXES
-                        or suffix in TYPESCRIPT_SUFFIXES
-                        or suffix in PRETTIER_SUFFIXES
-                        or path.name == “package.json”
-                    ):
-                        found.add(path)
+                suffix = path.suffix.lower()
 
-        self.files = sorted(found)
+                if (
+                    suffix not in SOURCE_SUFFIXES
+                    and path.name != "package.json"
+                    and path.name != "package-lock.json"
+                ):
+                    continue
+
+                try:
+                    size = self.verify_file_size(path)
+
+                except (OSError, ValueError) as exc:
+                    self.warning(
+                        f"Skipped {self.relative(path)}: {exc}"
+                    )
+                    continue
+
+                total_size += size
+
+                if total_size > MAX_TOTAL_SOURCE_SIZE:
+                    self.error(
+                        "Combined source file size exceeds "
+                        f"the {MAX_TOTAL_SOURCE_SIZE}-byte limit."
+                    )
+                    break
+
+                found.add(path)
+
+            if self.result.errors:
+                break
+
+        self.files = sorted(
+            found,
+            key=lambda item: self.relative(item),
+        )
 
         self.result.discovered = len(self.files)
 
@@ -525,27 +668,27 @@ class RepositoryRepair:
         )
 
         self.log(
-            f”Discovered {self.result.discovered} supported files.”
+            f"Discovered {self.result.discovered} supported files."
         )
 
         self.log(
-            f”Python: {self.result.python_files}; “
-            f”JavaScript: {self.result.javascript_files}; “
-            f”TypeScript: {self.result.typescript_files}.”
+            f"Python: {self.result.python_files}; "
+            f"JavaScript: {self.result.javascript_files}; "
+            f"TypeScript: {self.result.typescript_files}."
         )
 
-    # ========================================================
-    # FILE HASHES AND SNAPSHOTS
-    # ========================================================
+    # =========================================================================
+    # 03.04. HASHING AND CHANGE TRACKING
+    # =========================================================================
 
     @staticmethod
     def file_hash(path: Path) -> str:
         digest = hashlib.sha256()
 
-        with path.open(“rb”) as handle:
+        with path.open("rb") as handle:
             for chunk in iter(
                 lambda: handle.read(1024 * 1024),
-                b””,
+                b"",
             ):
                 digest.update(chunk)
 
@@ -556,17 +699,18 @@ class RepositoryRepair:
 
         for path in self.files:
             try:
-                self.initial_hashes[self.relative(path)] = (
-                    self.file_hash(path)
-                )
+                self.initial_hashes[
+                    self.relative(path)
+                ] = self.file_hash(path)
+
             except OSError as exc:
-                self.warning(
-                    f”Cannot fingerprint {self.relative(path)}: {exc}”
+                self.error(
+                    f"Cannot fingerprint {self.relative(path)}: {exc}"
                 )
 
-    # ========================================================
-    # GIT STATUS SNAPSHOT
-    # ========================================================
+    # =========================================================================
+    # 03.05. GIT OPERATIONS
+    # =========================================================================
 
     def git_command(
         self,
@@ -577,7 +721,13 @@ class RepositoryRepair:
     ) -> subprocess.CompletedProcess[str] | None:
 
         if not self.git:
-            self.warning(“Git executable is unavailable.”)
+            message = "Git executable is unavailable."
+
+            if allow_failure:
+                self.warning(message)
+            else:
+                self.error(message)
+
             return None
 
         command = [
@@ -591,8 +741,8 @@ class RepositoryRepair:
                 cwd=self.root,
                 capture_output=True,
                 text=True,
-                encoding=“utf-8”,
-                errors=“replace”,
+                encoding="utf-8",
+                errors="replace",
                 timeout=timeout,
                 check=False,
                 shell=False,
@@ -603,21 +753,19 @@ class RepositoryRepair:
             subprocess.SubprocessError,
         ) as exc:
 
+            message = f"Git command execution failed: {exc}"
+
             if allow_failure:
-                self.warning(
-                    f”Git command could not execute: {exc}”
-                )
+                self.warning(message)
             else:
-                self.error(
-                    f”Git command could not execute: {exc}”
-                )
+                self.error(message)
 
             return None
 
         if completed.returncode != 0:
             message = (
-                f”Git command failed: {‘ ‘.join(arguments)}: “
-                f”{completed.stderr.strip()}”
+                f"Git command failed: {' '.join(arguments)}: "
+                f"{completed.stderr.strip()}"
             )
 
             if allow_failure:
@@ -628,28 +776,32 @@ class RepositoryRepair:
         return completed
 
     def capture_git_status(self) -> None:
-        if not self.git or not (self.root / “.git”).exists():
+        if not self.git:
+            self.initial_git_status = None
+            return
+
+        if not (self.root / ".git").exists():
             self.initial_git_status = None
             return
 
         completed = self.git_command(
             [
-                “status”,
-                “—porcelain”,
-                “—untracked-files=all”,
+                "status",
+                "--porcelain",
+                "--untracked-files=all",
             ],
             allow_failure=True,
         )
 
-        if completed is not None:
+        if completed is not None and completed.returncode == 0:
             self.initial_git_status = completed.stdout
 
     def git_worktree_was_clean(self) -> bool:
-        return self.initial_git_status == “”
+        return self.initial_git_status == ""
 
-    # ========================================================
-    # BACKUPS
-    # ========================================================
+    # =========================================================================
+    # 03.06. BACKUPS
+    # =========================================================================
 
     def prepare_backups(self) -> None:
         if self.dry_run or self.check_only:
@@ -657,12 +809,12 @@ class RepositoryRepair:
 
         timestamp = datetime.now(
             timezone.utc
-        ).strftime(“%Y%m%dT%H%M%SZ”)
+        ).strftime("%Y%m%dT%H%M%SZ")
 
         self.backup_root = (
             self.root
-            / “.github-backups”
-            / “affected-code”
+            / ".github-backups"
+            / "affected-code"
             / timestamp
         )
 
@@ -679,14 +831,7 @@ class RepositoryRepair:
                     self.backup_failures.add(relative)
                     continue
 
-                size = path.stat().st_size
-
-                if size > MAX_FILE_SIZE:
-                    self.warning(
-                        f”Backup skipped for oversized file: {relative}”
-                    )
-                    self.backup_failures.add(relative)
-                    continue
+                self.verify_file_size(path)
 
                 destination = (
                     self.backup_root
@@ -698,16 +843,29 @@ class RepositoryRepair:
                     exist_ok=True,
                 )
 
-                shutil.copy2(path, destination)
+                if destination.exists() or destination.is_symlink():
+                    raise FileExistsError(
+                        f"Backup destination already exists: {destination}"
+                    )
+
+                shutil.copy2(
+                    path,
+                    destination,
+                )
+
+                if self.file_hash(path) != self.file_hash(destination):
+                    raise OSError(
+                        "Backup integrity verification failed."
+                    )
 
                 backed_up += 1
 
-            except OSError as exc:
+            except (OSError, ValueError) as exc:
                 self.backup_failures.add(relative)
 
                 self.warning(
-                    f”Backup failed for {relative}: {exc}. “
-                    “Automatic modification disabled for this file.”
+                    f"Backup failed for {relative}: {exc}. "
+                    "Automatic modification disabled for this file."
                 )
 
         if backed_up:
@@ -716,7 +874,7 @@ class RepositoryRepair:
             )
 
         self.log(
-            f”Backed up {backed_up} source files.”
+            f"Backed up {backed_up} source files."
         )
 
     def can_modify(self, path: Path) -> bool:
@@ -725,28 +883,27 @@ class RepositoryRepair:
         return (
             relative not in self.backup_failures
             and self.is_regular_file(path)
-            and not self.is_secret(path)
         )
 
-    # ========================================================
-    # COMMAND EXECUTION
-    # ========================================================
+    # =========================================================================
+    # 03.07. TOOL DISCOVERY AND COMMAND EXECUTION
+    # =========================================================================
 
     def executable(self, name: str) -> str | None:
         local = (
             self.root
-            / “node_modules”
-            / “.bin”
+            / "node_modules"
+            / ".bin"
             / name
         )
 
-        if os.name == “nt”:
-            windows_local = local.with_suffix(“.cmd”)
+        if os.name == "nt":
+            windows_local = local.with_suffix(".cmd")
 
             if windows_local.is_file():
                 return str(windows_local)
 
-        if local.is_file():
+        if local.is_file() and not local.is_symlink():
             return str(local)
 
         return shutil.which(name)
@@ -759,12 +916,16 @@ class RepositoryRepair:
         allow_failure: bool = False,
     ) -> subprocess.CompletedProcess[str] | None:
 
-        display = “ “.join(command)
+        display = " ".join(command)
 
-        self.log(f”Running: {display}”)
+        self.log(
+            f"Running: {display}"
+        )
 
         if self.dry_run:
-            self.log(“Dry-run: command not executed.”)
+            self.log(
+                "Dry-run: command not executed."
+            )
             return None
 
         try:
@@ -773,8 +934,8 @@ class RepositoryRepair:
                 cwd=self.root,
                 capture_output=True,
                 text=True,
-                encoding=“utf-8”,
-                errors=“replace”,
+                encoding="utf-8",
+                errors="replace",
                 timeout=timeout,
                 check=False,
                 shell=False,
@@ -782,7 +943,7 @@ class RepositoryRepair:
 
         except subprocess.TimeoutExpired:
             message = (
-                f”Command timed out after {timeout}s: {display}”
+                f"Command timed out after {timeout}s: {display}"
             )
 
             if allow_failure:
@@ -793,7 +954,9 @@ class RepositoryRepair:
             return None
 
         except OSError as exc:
-            message = f”Cannot execute {display}: {exc}”
+            message = (
+                f"Cannot execute command {display}: {exc}"
+            )
 
             if allow_failure:
                 self.warning(message)
@@ -804,13 +967,13 @@ class RepositoryRepair:
 
         self.result.commands.append(
             {
-                “command”: display,
-                “exit_code”: completed.returncode,
-                “stdout”: (
-                    completed.stdout or “”
+                "command": display,
+                "exit_code": completed.returncode,
+                "stdout": (
+                    completed.stdout or ""
                 )[:MAX_OUTPUT_SIZE],
-                “stderr”: (
-                    completed.stderr or “”
+                "stderr": (
+                    completed.stderr or ""
                 )[:MAX_OUTPUT_SIZE],
             }
         )
@@ -828,8 +991,7 @@ class RepositoryRepair:
 
         if completed.returncode != 0:
             message = (
-                f”Command failed ({completed.returncode}): “
-                f”{display}”
+                f"Command failed ({completed.returncode}): {display}"
             )
 
             if allow_failure:
@@ -839,107 +1001,9 @@ class RepositoryRepair:
 
         return completed
 
-    # ========================================================
-    # PYTHON CORRECTION
-    # ========================================================
-
-    def correct_python(self) -> None:
-        files = [
-            path
-            for path in self.files
-            if path.suffix.lower() in PYTHON_SUFFIXES
-            and self.can_modify(path)
-        ]
-
-        if not files:
-            return
-
-        if not self.use_ruff:
-            self.warning(“Ruff correction is disabled.”)
-            return
-
-        ruff = self.executable(“ruff”)
-
-        if not ruff:
-            self.warning(
-                “Ruff is unavailable; Python autofixes skipped.”
-            )
-            return
-
-        paths = [
-            self.relative(path)
-            for path in files
-        ]
-
-        if self.check_only:
-            self.run_command(
-                [
-                    ruff,
-                    “check”,
-                    “—output-format”,
-                    “concise”,
-                    *paths,
-                ],
-                allow_failure=False,
-            )
-
-            self.run_command(
-                [
-                    ruff,
-                    “format”,
-                    “—check”,
-                    *paths,
-                ],
-                allow_failure=False,
-            )
-
-            return
-
-        if self.dry_run:
-            self.run_command(
-                [
-                    ruff,
-                    “check”,
-                    “—diff”,
-                    *paths,
-                ],
-                allow_failure=True,
-            )
-
-            self.run_command(
-                [
-                    ruff,
-                    “format”,
-                    “—check”,
-                    *paths,
-                ],
-                allow_failure=True,
-            )
-
-            return
-
-        self.run_command(
-            [
-                ruff,
-                “check”,
-                “—fix”,
-                *paths,
-            ],
-            timeout=900,
-        )
-
-        self.run_command(
-            [
-                ruff,
-                “format”,
-                *paths,
-            ],
-            timeout=900,
-        )
-
-    # ========================================================
-    # PYTHON FILE NORMALIZATION
-    # ========================================================
+    # =========================================================================
+    # 03.08. PYTHON NORMALIZATION
+    # =========================================================================
 
     def normalize_python_files(self) -> None:
         for path in self.files:
@@ -950,63 +1014,186 @@ class RepositoryRepair:
                 continue
 
             try:
-                if path.stat().st_size > MAX_FILE_SIZE:
-                    self.warning(
-                        f”Python file exceeds size limit: “
-                        f”{self.relative(path)}”
-                    )
-                    continue
+                self.verify_file_size(path)
 
                 raw = path.read_bytes()
 
                 if not raw:
                     self.warning(
-                        f”Empty Python file retained: “
-                        f”{self.relative(path)}. “
-                        “No application logic was invented.”
+                        f"Empty Python file retained: {self.relative(path)}"
                     )
                     continue
 
-                if b”\0” in raw:
+                if b"\x00" in raw:
                     self.warning(
-                        f”Binary content in Python file: “
-                        f”{self.relative(path)}”
+                        f"Binary content detected: {self.relative(path)}"
                     )
                     continue
 
-                text = raw.decode(“utf-8”)
+                # Preserve UTF-8 BOM when present.
+                has_bom = raw.startswith(b"\xef\xbb\xbf")
 
-                normalized = text.replace(“\r\n”, “\n”)
-                normalized = normalized.replace(“\r”, “\n”)
+                if has_bom:
+                    raw = raw[3:]
 
-                if not normalized.endswith(“\n”):
-                    normalized += “\n”
+                source = raw.decode("utf-8")
 
-                if normalized != text:
-                    if self.check_only or self.dry_run:
-                        self.warning(
-                            f”Python newline normalization needed: “
-                            f”{self.relative(path)}”
-                        )
-                    else:
-                        path.write_text(
-                            normalized,
-                            encoding=“utf-8”,
-                            newline=“\n”,
-                        )
+                normalized = source.replace(
+                    "\r\n",
+                    "\n",
+                ).replace(
+                    "\r",
+                    "\n",
+                )
+
+                if not normalized.endswith("\n"):
+                    normalized += "\n"
+
+                output = normalized.encode("utf-8")
+
+                if has_bom:
+                    output = b"\xef\xbb\xbf" + output
+
+                if output == path.read_bytes():
+                    continue
+
+                if self.dry_run or self.check_only:
+                    self.warning(
+                        f"Python newline normalization needed: "
+                        f"{self.relative(path)}"
+                    )
+                    continue
+
+                # Syntax-check the normalized source before writing.
+                ast.parse(
+                    normalized,
+                    filename=self.relative(path),
+                )
+
+                path.write_bytes(output)
 
             except (
                 OSError,
                 UnicodeError,
+                SyntaxError,
+                ValueError,
             ) as exc:
-
                 self.error(
-                    f”Cannot normalize {self.relative(path)}: {exc}”
+                    f"Cannot normalize {self.relative(path)}: {exc}"
                 )
 
-    # ========================================================
-    # PYTHON VALIDATION
-    # ========================================================
+    # =========================================================================
+    # 03.09. PYTHON REPAIR
+    # =========================================================================
+
+    def correct_python(self) -> None:
+        files = [
+            path
+            for path in self.files
+            if (
+                path.suffix.lower() in PYTHON_SUFFIXES
+                and self.can_modify(path)
+            )
+        ]
+
+        if not files:
+            return
+
+        if not self.use_ruff:
+            self.count("ruff", "skipped")
+            return
+
+        ruff = self.executable("ruff")
+
+        if not ruff:
+            self.warning(
+                "Ruff is unavailable; Python autofixes skipped."
+            )
+            self.count("ruff", "skipped")
+            return
+
+        paths = [
+            self.relative(path)
+            for path in files
+        ]
+
+        if self.check_only:
+            lint = self.run_command(
+                [
+                    ruff,
+                    "check",
+                    "--output-format",
+                    "concise",
+                    *paths,
+                ],
+                allow_failure=True,
+            )
+
+            formatting = self.run_command(
+                [
+                    ruff,
+                    "format",
+                    "--check",
+                    *paths,
+                ],
+                allow_failure=True,
+            )
+
+        elif self.dry_run:
+            lint = self.run_command(
+                [
+                    ruff,
+                    "check",
+                    "--diff",
+                    paths[0],
+                    *paths[1:],
+                ],
+                allow_failure=True,
+            )
+
+            formatting = self.run_command(
+                [
+                    ruff,
+                    "format",
+                    "--check",
+                    *paths,
+                ],
+                allow_failure=True,
+            )
+
+        else:
+            lint = self.run_command(
+                [
+                    ruff,
+                    "check",
+                    "--fix",
+                    *paths,
+                ],
+                allow_failure=True,
+            )
+
+            formatting = self.run_command(
+                [
+                    ruff,
+                    "format",
+                    *paths,
+                ],
+                allow_failure=True,
+            )
+
+        for result in (lint, formatting):
+            if result is None:
+                self.count("ruff", "skipped")
+
+            elif result.returncode == 0:
+                self.count("ruff", "passed")
+
+            else:
+                self.count("ruff", "failed")
+
+    # =========================================================================
+    # 03.10. PYTHON SYNTAX VALIDATION
+    # =========================================================================
 
     def validate_python(self) -> None:
         files = [
@@ -1019,32 +1206,26 @@ class RepositoryRepair:
             self.result.checked += 1
 
             try:
-                if path.stat().st_size > MAX_FILE_SIZE:
-                    self.warning(
-                        f”Python file too large: {self.relative(path)}”
-                    )
-
-                    self.count(“python”, “skipped”)
-                    continue
+                self.verify_file_size(path)
 
                 source = path.read_text(
-                    encoding=“utf-8-sig”
+                    encoding="utf-8-sig"
                 )
 
                 if not source.strip():
                     self.warning(
-                        f”Empty Python source file: {self.relative(path)}”
+                        f"Empty Python source file: {self.relative(path)}"
                     )
-
-                    self.count(“python”, “skipped”)
+                    self.count("python_syntax", "skipped")
                     continue
 
                 ast.parse(
                     source,
                     filename=self.relative(path),
+                    type_comments=True,
                 )
 
-                self.count(“python”, “passed”)
+                self.count("python_syntax", "passed")
 
             except (
                 OSError,
@@ -1052,60 +1233,56 @@ class RepositoryRepair:
                 SyntaxError,
                 ValueError,
             ) as exc:
-
                 self.error(
-                    f”{self.relative(path)}: “
-                    f”Python syntax validation failed: {exc}”
+                    f"{self.relative(path)}: "
+                    f"Python syntax validation failed: {exc}"
                 )
+                self.count("python_syntax", "failed")
 
-                self.count(“python”, “failed”)
-
-        self.log(
-            f”Python syntax validation completed: {len(files)} files.”
-        )
-
-    # ========================================================
-    # PYTHON BYTECODE COMPILATION
-    # ========================================================
+    # =========================================================================
+    # 03.11. PYTHON BYTECODE COMPILATION
+    # =========================================================================
 
     def compile_python_files(self) -> None:
         if not self.compile_python:
-            self.count(“python_compile”, “skipped”)
+            self.count("python_compile", "skipped")
             return
 
         files = [
             path
             for path in self.files
-            if path.suffix.lower() in PYTHON_SUFFIXES
+            if path.suffix.lower() == ".py"
         ]
 
-        failed = False
+        if not files:
+            self.count("python_compile", "skipped")
+            return
+
         passed = 0
+        failed = 0
         skipped = 0
 
         with tempfile.TemporaryDirectory(
-            prefix=“medorbits-pycompile-“
+            prefix="medorbits-pycompile-"
         ) as temporary:
 
             for path in files:
-                if path.suffix.lower() != “.py”:
-                    skipped += 1
-                    continue
-
                 try:
-                    if path.stat().st_size > MAX_FILE_SIZE:
-                        skipped += 1
-                        continue
+                    self.verify_file_size(path)
 
                     if not path.read_text(
-                        encoding=“utf-8-sig”
+                        encoding="utf-8-sig"
                     ).strip():
                         skipped += 1
                         continue
 
+                    output_name = hashlib.sha256(
+                        self.relative(path).encode("utf-8")
+                    ).hexdigest() + ".pyc"
+
                     output = (
                         Path(temporary)
-                        / f”{hashlib.sha256(str(path).encode()).hexdigest()}.pyc”
+                        / output_name
                     )
 
                     py_compile.compile(
@@ -1118,57 +1295,54 @@ class RepositoryRepair:
 
                 except (
                     OSError,
+                    UnicodeError,
                     py_compile.PyCompileError,
                     SyntaxError,
+                    ValueError,
                 ) as exc:
-
-                    failed = True
+                    failed += 1
 
                     self.error(
-                        f”Python compilation failed for “
-                        f”{self.relative(path)}: {exc}”
+                        f"Python compilation failed for "
+                        f"{self.relative(path)}: {exc}"
                     )
 
-        if passed:
-            self.count(“python_compile”, “passed”)
+        self.count("python_compile", "passed", passed)
+        self.count("python_compile", "failed", failed)
+        self.count("python_compile", "skipped", skipped)
 
-        if skipped:
-            self.count(“python_compile”, “skipped”)
-
-        if failed:
-            self.count(“python_compile”, “failed”)
-
-        if not passed and not skipped and not failed:
-            self.count(“python_compile”, “skipped”)
-
-    # ========================================================
-    # JAVASCRIPT CORRECTION
-    # ========================================================
+    # =========================================================================
+    # 03.12. JAVASCRIPT REPAIR
+    # =========================================================================
 
     def correct_javascript(self) -> None:
         if not self.fix_javascript:
+            self.count("eslint", "skipped")
             return
 
         files = [
             path
             for path in self.files
-            if path.suffix.lower() in JAVASCRIPT_SUFFIXES
-            and self.can_modify(path)
+            if (
+                path.suffix.lower() in JAVASCRIPT_SUFFIXES
+                and self.can_modify(path)
+            )
         ]
 
         if not files:
             return
 
         if not self.use_eslint:
-            self.warning(“ESLint correction disabled.”)
+            self.count("eslint", "skipped")
             return
 
-        eslint = self.executable(“eslint”)
+        eslint = self.executable("eslint")
 
         if not eslint:
             self.warning(
-                “ESLint unavailable; JavaScript autofixes skipped.”
+                "ESLint unavailable; JavaScript autofixes skipped."
             )
+            self.count("eslint", "skipped")
             return
 
         paths = [
@@ -1177,33 +1351,45 @@ class RepositoryRepair:
         ]
 
         if self.check_only:
-            self.run_command(
+            completed = self.run_command(
                 [
                     eslint,
                     *paths,
                 ],
                 timeout=900,
-                allow_failure=False,
+                allow_failure=True,
             )
 
         elif self.dry_run:
             self.warning(
-                “ESLint dry-run does not apply autofixes.”
+                "ESLint dry-run does not apply autofixes."
             )
+            self.count("eslint", "skipped")
+            return
 
         else:
-            self.run_command(
+            completed = self.run_command(
                 [
                     eslint,
-                    “—fix”,
+                    "--fix",
                     *paths,
                 ],
                 timeout=900,
+                allow_failure=True,
             )
 
-    # ========================================================
-    # JAVASCRIPT VALIDATION
-    # ========================================================
+        if completed is None:
+            self.count("eslint", "skipped")
+
+        elif completed.returncode == 0:
+            self.count("eslint", "passed")
+
+        else:
+            self.count("eslint", "failed")
+
+    # =========================================================================
+    # 03.13. JAVASCRIPT SYNTAX VALIDATION
+    # =========================================================================
 
     def validate_javascript(self) -> None:
         files = [
@@ -1212,41 +1398,40 @@ class RepositoryRepair:
             if path.suffix.lower() in JAVASCRIPT_SUFFIXES
         ]
 
+        node_files = [
+            path
+            for path in files
+            if path.suffix.lower() in NODE_CHECK_SUFFIXES
+        ]
+
         if not files:
-            self.count(“javascript”, “skipped”)
+            self.count("javascript", "skipped")
             return
 
-        node = shutil.which(“node”)
-
-        if not node:
-            self.warning(“Node.js unavailable.”)
-            self.count(“javascript”, “skipped”)
+        if not self.node:
+            self.warning(
+                "Node.js unavailable; JavaScript validation skipped."
+            )
+            self.count("javascript", "skipped")
             return
 
-        for path in files:
-            suffix = path.suffix.lower()
-
-            if suffix not in NODE_CHECK_SUFFIXES:
-                continue
-
+        for path in node_files:
             self.result.checked += 1
 
             try:
-                if path.stat().st_size > MAX_FILE_SIZE:
-                    self.count(“javascript”, “skipped”)
-                    continue
+                self.verify_file_size(path)
 
                 completed = subprocess.run(
                     [
-                        node,
-                        “—check”,
+                        self.node,
+                        "--check",
                         str(path),
                     ],
                     cwd=self.root,
                     capture_output=True,
                     text=True,
-                    encoding=“utf-8”,
-                    errors=“replace”,
+                    encoding="utf-8",
+                    errors="replace",
                     timeout=60,
                     check=False,
                     shell=False,
@@ -1254,43 +1439,40 @@ class RepositoryRepair:
 
                 if completed.returncode != 0:
                     self.error(
-                        f”{self.relative(path)}: “
-                        f”{completed.stderr.strip() or completed.stdout.strip()}”
+                        f"{self.relative(path)}: "
+                        f"{completed.stderr.strip() or completed.stdout.strip()}"
                     )
-
-                    self.count(“javascript”, “failed”)
+                    self.count("javascript", "failed")
 
                 else:
-                    self.count(“javascript”, “passed”)
+                    self.count("javascript", "passed")
 
             except (
                 OSError,
                 subprocess.SubprocessError,
+                ValueError,
             ) as exc:
-
                 self.error(
-                    f”JavaScript validation failed for “
-                    f”{self.relative(path)}: {exc}”
+                    f"JavaScript validation failed for "
+                    f"{self.relative(path)}: {exc}"
                 )
-
-                self.count(“javascript”, “failed”)
+                self.count("javascript", "failed")
 
         jsx_files = [
             path
             for path in files
-            if path.suffix.lower() == “.jsx”
+            if path.suffix.lower() == ".jsx"
         ]
 
         if jsx_files:
-            eslint = self.executable(“eslint”)
+            eslint = self.executable("eslint")
 
             if not eslint:
                 self.warning(
-                    “JSX validation requires ESLint or another “
-                    “JSX-aware parser.”
+                    "JSX requires a JSX-aware parser such as ESLint. "
+                    "Node --check cannot validate JSX."
                 )
-
-                self.count(“javascript”, “skipped”)
+                self.count("jsx", "skipped")
 
             else:
                 completed = self.run_command(
@@ -1306,15 +1488,17 @@ class RepositoryRepair:
                 )
 
                 if completed is None:
-                    self.count(“javascript”, “skipped”)
-                elif completed.returncode == 0:
-                    self.count(“javascript”, “passed”)
-                else:
-                    self.count(“javascript”, “failed”)
+                    self.count("jsx", "skipped")
 
-    # ========================================================
-    # TYPESCRIPT VALIDATION
-    # ========================================================
+                elif completed.returncode == 0:
+                    self.count("jsx", "passed")
+
+                else:
+                    self.count("jsx", "failed")
+
+    # =========================================================================
+    # 03.14. TYPESCRIPT VALIDATION
+    # =========================================================================
 
     def validate_typescript(self) -> None:
         files = [
@@ -1324,41 +1508,42 @@ class RepositoryRepair:
         ]
 
         if not files:
-            self.count(“typescript”, “skipped”)
+            self.count("typescript", "skipped")
             return
 
-        tsc = self.executable(“tsc”)
+        tsc = self.executable("tsc")
 
         if not tsc:
             self.warning(
-                “TypeScript compiler unavailable.”
+                "TypeScript compiler unavailable."
             )
-
-            self.count(“typescript”, “skipped”)
+            self.count("typescript", "skipped")
             return
 
-        config = self.root / “tsconfig.json”
+        config = self.root / "tsconfig.json"
 
         if config.is_file() and not config.is_symlink():
             command = [
                 tsc,
-                “—noEmit”,
-                “—pretty”,
-                “false”,
+                "--noEmit",
+                "--pretty",
+                "false",
+                "--project",
+                str(config),
             ]
 
         else:
             command = [
                 tsc,
-                “—noEmit”,
-                “—pretty”,
-                “false”,
-                “—target”,
-                “ES2022”,
-                “—module”,
-                “NodeNext”,
-                “—moduleResolution”,
-                “NodeNext”,
+                "--noEmit",
+                "--pretty",
+                "false",
+                "--target",
+                "ES2022",
+                "--module",
+                "NodeNext",
+                "--moduleResolution",
+                "NodeNext",
                 *[
                     self.relative(path)
                     for path in files
@@ -1372,98 +1557,28 @@ class RepositoryRepair:
         )
 
         if completed is None:
-            self.count(“typescript”, “skipped”)
+            self.count("typescript", "skipped")
 
         elif completed.returncode == 0:
-            self.count(“typescript”, “passed”)
+            self.count("typescript", "passed")
 
         else:
-            self.count(“typescript”, “failed”)
-            self.error(“TypeScript validation failed.”)
+            self.count("typescript", "failed")
 
-    # ========================================================
-    # PACKAGE.JSON CORRECTION AND VALIDATION
-    # ========================================================
-
-    def validate_package_json(self) -> None:
-        package_path = self.root / “package.json”
-
-        if not package_path.is_file():
-            self.count(“package”, “skipped”)
-            return
-
-        if package_path.is_symlink():
-            self.error(“Root package.json is a symbolic link.”)
-            self.count(“package”, “failed”)
-            return
-
-        try:
-            if package_path.stat().st_size > MAX_FILE_SIZE:
-                self.error(“package.json exceeds the size limit.”)
-                self.count(“package”, “failed”)
-                return
-
-            package = json.loads(
-                package_path.read_text(encoding=“utf-8-sig”),
-                object_pairs_hook=self.reject_duplicate_keys,
-                parse_constant=self.reject_json_constant,
-            )
-
-            if not isinstance(package, dict):
-                raise ValueError(
-                    “package.json must contain a JSON object.”
-                )
-
-            for field_name in (
-                “scripts”,
-                “dependencies”,
-                “devDependencies”,
-                “optionalDependencies”,
-                “peerDependencies”,
-                “engines”,
-            ):
-                value = package.get(field_name)
-
-                if value is not None and not isinstance(value, dict):
-                    raise ValueError(
-                        f”package.json field {field_name!r} “
-                        “must be an object.”
-                    )
-
-            for field_name in (“name”, “version”):
-                value = package.get(field_name)
-
-                if value is not None and not isinstance(value, str):
-                    raise ValueError(
-                        f”package.json {field_name} must be a string.”
-                    )
-
-            self.count(“package”, “passed”)
-
-        except (
-            OSError,
-            UnicodeError,
-            json.JSONDecodeError,
-            ValueError,
-        ) as exc:
-
-            self.error(
-                f”package.json validation failed: {exc}”
-            )
-
-            self.count(“package”, “failed”)
+    # =========================================================================
+    # 03.15. JSON VALIDATION
+    # =========================================================================
 
     @staticmethod
-    def reject_duplicate_keys(
+    def reject_duplicate_json_keys(
         pairs: list[tuple[str, Any]],
     ) -> dict[str, Any]:
-
         result: dict[str, Any] = {}
 
         for key, value in pairs:
             if key in result:
                 raise ValueError(
-                    f”Duplicate JSON key: {key!r}”
+                    f"Duplicate JSON key: {key!r}"
                 )
 
             result[key] = value
@@ -1473,132 +1588,159 @@ class RepositoryRepair:
     @staticmethod
     def reject_json_constant(value: str) -> None:
         raise ValueError(
-            f”Invalid JSON constant: {value}”
+            f"Invalid JSON constant: {value}"
         )
 
-    def format_related_files(self) -> None:
-        if not self.use_prettier:
-            self.warning(“Prettier formatting disabled.”)
-            return
+    def load_json_object(
+        self,
+        path: Path,
+    ) -> dict[str, Any]:
+        self.verify_file_size(path)
 
-        prettier = self.executable(“prettier”)
+        data = json.loads(
+            path.read_text(encoding="utf-8-sig"),
+            object_pairs_hook=self.reject_duplicate_json_keys,
+            parse_constant=self.reject_json_constant,
+        )
 
-        if not prettier:
-            self.warning(
-                “Prettier unavailable; related formatting skipped.”
-            )
-            return
-
-        files = [
-            path
-            for path in self.files
-            if (
-                path.suffix.lower() in PRETTIER_SUFFIXES
-                or path.name == “package.json”
-            )
-            and self.can_modify(path)
-        ]
-
-        if not files:
-            return
-
-        paths = [
-            self.relative(path)
-            for path in files
-        ]
-
-        if self.check_only or self.dry_run:
-            self.run_command(
-                [
-                    prettier,
-                    “—check”,
-                    “—ignore-unknown”,
-                    *paths,
-                ],
-                timeout=1200,
-                allow_failure=not self.check_only,
+        if not isinstance(data, dict):
+            raise ValueError(
+                "JSON root must be an object."
             )
 
-        else:
-            self.run_command(
-                [
-                    prettier,
-                    “—write”,
-                    “—ignore-unknown”,
-                    *paths,
-                ],
-                timeout=1200,
-            )
+        return data
 
-    def validate_package_lock(self) -> None:
-        package_path = self.root / “package.json”
-        lock_path = self.root / “package-lock.json”
+    # =========================================================================
+    # 03.16. PACKAGE.JSON VALIDATION
+    # =========================================================================
 
-        if not package_path.is_file() or not lock_path.is_file():
-            self.count(“package_lock”, “skipped”)
+    def validate_package_json(self) -> None:
+        package_path = self.root / "package.json"
+
+        if not package_path.exists():
+            self.count("package", "skipped")
             return
 
         try:
-            package = json.loads(
-                package_path.read_text(encoding=“utf-8-sig”),
-                object_pairs_hook=self.reject_duplicate_keys,
-                parse_constant=self.reject_json_constant,
+            self.safe_path(package_path)
+
+            package = self.load_json_object(
+                package_path
             )
 
-            lock = json.loads(
-                lock_path.read_text(encoding=“utf-8-sig”),
-                object_pairs_hook=self.reject_duplicate_keys,
-                parse_constant=self.reject_json_constant,
+            for field_name in (
+                "scripts",
+                "dependencies",
+                "devDependencies",
+                "optionalDependencies",
+                "peerDependencies",
+                "engines",
+            ):
+                value = package.get(field_name)
+
+                if value is not None and not isinstance(value, dict):
+                    raise ValueError(
+                        f"package.json field {field_name!r} "
+                        "must be an object."
+                    )
+
+            for field_name in (
+                "name",
+                "version",
+                "description",
+                "type",
+            ):
+                value = package.get(field_name)
+
+                if value is not None and not isinstance(value, str):
+                    raise ValueError(
+                        f"package.json field {field_name!r} "
+                        "must be a string."
+                    )
+
+            scripts = package.get("scripts", {})
+
+            for name, command in scripts.items():
+                if not isinstance(name, str) or not isinstance(command, str):
+                    raise ValueError(
+                        "Every package.json script must have "
+                        "a string name and string command."
+                    )
+
+            self.count("package", "passed")
+
+        except (
+            OSError,
+            UnicodeError,
+            json.JSONDecodeError,
+            ValueError,
+        ) as exc:
+            self.error(
+                f"package.json validation failed: {exc}"
+            )
+            self.count("package", "failed")
+
+    # =========================================================================
+    # 03.17. PACKAGE-LOCK VALIDATION
+    # =========================================================================
+
+    def validate_package_lock(self) -> None:
+        package_path = self.root / "package.json"
+        lock_path = self.root / "package-lock.json"
+
+        if not package_path.exists() or not lock_path.exists():
+            self.count("package_lock", "skipped")
+            return
+
+        try:
+            package = self.load_json_object(
+                package_path
             )
 
-            if not isinstance(package, dict):
-                raise ValueError(“package.json must be an object.”)
+            lock = self.load_json_object(
+                lock_path
+            )
 
-            if not isinstance(lock, dict):
-                raise ValueError(“package-lock.json must be an object.”)
-
-            lock_version = lock.get(“lockfileVersion”)
+            lock_version = lock.get("lockfileVersion")
 
             if (
                 isinstance(lock_version, bool)
+                or not isinstance(lock_version, int)
                 or lock_version not in (1, 2, 3)
             ):
                 raise ValueError(
-                    “Unsupported package-lock lockfileVersion.”
+                    "Unsupported package-lock lockfileVersion."
                 )
 
-            for field_name in (“name”, “version”):
-                package_value = package.get(field_name)
-                lock_value = lock.get(field_name)
+            for field_name in ("name", "version"):
+                expected = package.get(field_name)
+                actual = lock.get(field_name)
 
                 if (
-                    package_value is not None
-                    and lock_value is not None
-                    and package_value != lock_value
+                    expected is not None
+                    and actual is not None
+                    and expected != actual
                 ):
                     raise ValueError(
-                        f”package-lock {field_name} mismatch.”
+                        f"package-lock {field_name} mismatch."
                     )
 
             if lock_version in (2, 3):
-                packages = lock.get(“packages”)
+                packages = lock.get("packages")
 
                 if not isinstance(packages, dict):
                     raise ValueError(
-                        “Lockfile packages field is missing.”
+                        "Lockfile packages field is missing."
                     )
 
-                root_package = packages.get(“”)
+                root_package = packages.get("")
 
                 if not isinstance(root_package, dict):
                     raise ValueError(
-                        “Lockfile root package metadata is missing.”
+                        "Lockfile root package metadata is missing."
                     )
 
-                for field_name in (
-                    “name”,
-                    “version”,
-                ):
+                for field_name in ("name", "version"):
                     expected = package.get(field_name)
                     actual = root_package.get(field_name)
 
@@ -1608,13 +1750,13 @@ class RepositoryRepair:
                         and expected != actual
                     ):
                         raise ValueError(
-                            f”Lockfile root {field_name} mismatch.”
+                            f"Lockfile root {field_name} mismatch."
                         )
 
                 for field_name in (
-                    “dependencies”,
-                    “devDependencies”,
-                    “optionalDependencies”,
+                    "dependencies",
+                    "devDependencies",
+                    "optionalDependencies",
                 ):
                     declared = package.get(field_name, {})
                     locked = root_package.get(field_name, {})
@@ -1624,30 +1766,23 @@ class RepositoryRepair:
 
                     if not isinstance(locked, dict):
                         raise ValueError(
-                            f”Lockfile {field_name} must be an object.”
+                            f"Lockfile {field_name} must be an object."
                         )
 
-                    for dependency, requirement in declared.items():
-                        entry = locked.get(dependency)
+                    missing = sorted(
+                        set(declared) - set(locked)
+                    )
 
-                        if not isinstance(entry, dict):
-                            raise ValueError(
-                                f”Lockfile missing {dependency!r} “
-                                f”from {field_name}.”
-                            )
+                    if missing:
+                        raise ValueError(
+                            f"Lockfile is missing {field_name}: "
+                            f"{', '.join(missing[:20])}"
+                        )
 
-                        locked_requirement = entry.get(“version”)
-
-                        if (
-                            locked_requirement is not None
-                            and locked_requirement != requirement
-                        ):
-                            raise ValueError(
-                                f”Lockfile requirement mismatch: “
-                                f”{dependency!r}.”
-                            )
-
-            self.count(“package_lock”, “passed”)
+            # Deliberately do not compare dependency range strings
+            # with resolved lockfile versions. For example, "^1.2.0"
+            # is a package requirement, not a resolved version.
+            self.count("package_lock", "passed")
 
         except (
             OSError,
@@ -1655,29 +1790,93 @@ class RepositoryRepair:
             json.JSONDecodeError,
             ValueError,
         ) as exc:
-
             self.error(
-                f”package-lock validation failed: {exc}”
+                f"package-lock validation failed: {exc}"
+            )
+            self.count("package_lock", "failed")
+
+    # =========================================================================
+    # 03.18. PRETTIER FORMATTING
+    # =========================================================================
+
+    def format_related_files(self) -> None:
+        if not self.use_prettier:
+            self.count("prettier", "skipped")
+            return
+
+        prettier = self.executable("prettier")
+
+        if not prettier:
+            self.warning(
+                "Prettier unavailable; related formatting skipped."
+            )
+            self.count("prettier", "skipped")
+            return
+
+        files = [
+            path
+            for path in self.files
+            if (
+                path.suffix.lower() in PRETTIER_SUFFIXES
+                or path.name == "package.json"
+            )
+            and self.can_modify(path)
+        ]
+
+        if not files:
+            self.count("prettier", "skipped")
+            return
+
+        paths = [
+            self.relative(path)
+            for path in files
+        ]
+
+        if self.check_only or self.dry_run:
+            completed = self.run_command(
+                [
+                    prettier,
+                    "--check",
+                    "--ignore-unknown",
+                    *paths,
+                ],
+                timeout=1200,
+                allow_failure=True,
             )
 
-            self.count(“package_lock”, “failed”)
+        else:
+            completed = self.run_command(
+                [
+                    prettier,
+                    "--write",
+                    "--ignore-unknown",
+                    *paths,
+                ],
+                timeout=1200,
+                allow_failure=True,
+            )
 
-    # ========================================================
-    # MERGE-CONFLICT DETECTION
-    # ========================================================
+        if completed is None:
+            self.count("prettier", "skipped")
+
+        elif completed.returncode == 0:
+            self.count("prettier", "passed")
+
+        else:
+            self.count("prettier", "failed")
+
+    # =========================================================================
+    # 03.19. MERGE-CONFLICT DETECTION
+    # =========================================================================
 
     def validate_conflicts(self) -> None:
         for path in self.files:
-            if self.is_secret(path):
-                continue
-
             try:
-                if path.stat().st_size > MAX_FILE_SIZE:
-                    continue
+                self.verify_file_size(path)
 
                 content = path.read_bytes()
 
-                if b”\0” in content:
+                if b"\x00" in content:
                     continue
 
                 active = False
@@ -1688,12 +1887,11 @@ class RepositoryRepair:
                     content.splitlines(),
                     start=1,
                 ):
-
                     if CONFLICT_START.match(line):
                         if active:
                             self.error(
-                                f”{self.relative(path)}:{line_number}: “
-                                “Nested conflict marker.”
+                                f"{self.relative(path)}:{line_number}: "
+                                "Nested conflict marker."
                             )
                         else:
                             active = True
@@ -1708,100 +1906,113 @@ class RepositoryRepair:
                     if CONFLICT_SEPARATOR.match(line):
                         if separator_found:
                             self.error(
-                                f”{self.relative(path)}:{line_number}: “
-                                “Duplicate conflict separator.”
+                                f"{self.relative(path)}:{line_number}: "
+                                "Duplicate conflict separator."
                             )
 
                         separator_found = True
                         continue
 
                     if CONFLICT_END.match(line):
-                        self.error(
-                            f”{self.relative(path)}:{start_line}: “
-                            “Unresolved merge conflict.”
-                        )
+                        if not separator_found:
+                            self.error(
+                                f"{self.relative(path)}:{start_line}: "
+                                "Conflict marker has no separator."
+                            )
+                        else:
+                            self.error(
+                                f"{self.relative(path)}:{start_line}: "
+                                "Unresolved merge conflict."
+                            )
 
                         active = False
                         separator_found = False
 
                 if active:
                     self.error(
-                        f”{self.relative(path)}:{start_line}: “
-                        “Incomplete merge conflict.”
+                        f"{self.relative(path)}:{start_line}: "
+                        "Incomplete merge conflict."
                     )
 
-            except OSError as exc:
+            except (OSError, ValueError) as exc:
                 self.warning(
-                    f”Cannot inspect {self.relative(path)}: {exc}”
+                    f"Cannot inspect {self.relative(path)}: {exc}"
                 )
 
-    # ========================================================
-    # CHANGE DETECTION
-    # ========================================================
+    # =========================================================================
+    # 03.20. CHANGE COLLECTION
+    # =========================================================================
 
     def collect_changes(self) -> None:
-        current: dict[str, Path] = {
-            self.relative(path): path
-            for path in self.files
-            if path.exists()
-        }
+        original_names = set(self.initial_hashes)
 
-        original = set(self.initial_hashes)
+        current: dict[str, Path] = {}
+
+        for path in self.files:
+            if path.exists() and path.is_file() and not path.is_symlink():
+                current[self.relative(path)] = path
+
         current_names = set(current)
 
         self.result.created = sorted(
-            current_names - original
+            current_names - original_names
         )
 
         self.result.deleted = sorted(
-            original - current_names
+            original_names - current_names
         )
 
         modified: list[str] = []
         unchanged: list[str] = []
 
-        for relative in sorted(original & current_names):
-            path = current[relative]
-
+        for relative in sorted(original_names & current_names):
             try:
-                current_hash = self.file_hash(path)
-            except OSError:
+                current_hash = self.file_hash(
+                    current[relative]
+                )
+
+            except OSError as exc:
+                self.error(
+                    f"Cannot calculate final hash for {relative}: {exc}"
+                )
                 continue
 
             if current_hash != self.initial_hashes[relative]:
                 modified.append(relative)
+
             else:
                 unchanged.append(relative)
 
         self.result.modified = modified
         self.result.unchanged = unchanged
 
-    # ========================================================
-    # GIT COMMIT AND PUSH
-    # ========================================================
+    # =========================================================================
+    # 03.21. GIT PUBLISHING
+    # =========================================================================
 
     def commit_and_push(self) -> None:
         if not self.commit_push:
-            self.log(“Automatic commit and push disabled.”)
+            self.log(
+                "Automatic commit and push disabled."
+            )
             return
 
         if self.dry_run or self.check_only:
             self.log(
-                “Commit and push skipped in dry-run/check mode.”
+                "Commit and push skipped in dry-run/check mode."
             )
             return
 
-        if not self.git or not (self.root / “.git”).exists():
+        if not self.git or not (self.root / ".git").exists():
             self.error(
-                “Cannot commit or push: Git repository unavailable.”
+                "Cannot publish: Git repository unavailable."
             )
             return
 
         if not self.git_worktree_was_clean():
             self.error(
-                “Automatic publishing stopped because the “
-                “Git worktree was not clean at startup. “
-                “Existing user changes will not be committed.”
+                "Automatic publishing stopped because the Git "
+                "worktree was not clean at startup."
             )
             return
 
@@ -1813,63 +2024,63 @@ class RepositoryRepair:
             )
         )
 
-        # Only files that this repair engine changed are staged.
-        # Backups and generated reports are deliberately excluded.
+        # Reports and backups are never included in automated commits.
         changed_files = [
-            path
-            for path in changed_files
-            if not path.startswith(“.github-backups/“)
-            and not path.startswith(“.github/reports/“)
+            name
+            for name in changed_files
+            if not name.startswith(".github-backups/")
+            and not name.startswith(".github/reports/")
         ]
 
         if not changed_files:
             self.log(
-                “No source changes to commit or push.”
-            )
-            return
-
-        add_command = [
-            “add”,
-            “—“,
-            *changed_files,
-        ]
-
-        added = self.git_command(add_command)
-
-        if added is None or added.returncode != 0:
-            self.error(
-                “Unable to stage repaired source files.”
+                "No source changes to commit or push."
             )
             return
 
         staged = self.git_command(
             [
-                “diff”,
-                “—cached”,
-                “—check”,
+                "add",
+                "--",
+                *changed_files,
             ],
             allow_failure=True,
         )
 
         if staged is None or staged.returncode != 0:
             self.error(
-                “Staged changes failed Git whitespace validation.”
+                "Unable to stage repaired source files."
+            )
+            return
+
+        staged_check = self.git_command(
+            [
+                "diff",
+                "--cached",
+                "--check",
+            ],
+            allow_failure=True,
+        )
+
+        if staged_check is None or staged_check.returncode != 0:
+            self.error(
+                "Staged changes failed Git whitespace validation."
             )
             return
 
         staged_files = self.git_command(
             [
-                “diff”,
-                “—cached”,
-                “—name-only”,
-                “-z”,
+                "diff",
+                "--cached",
+                "--name-only",
+                "-z",
             ],
             allow_failure=True,
         )
 
         if staged_files is None:
             self.error(
-                “Unable to inspect staged files.”
+                "Unable to inspect staged files."
             )
             return
 
@@ -1877,21 +2088,21 @@ class RepositoryRepair:
 
         actual = {
             item
-            for item in staged_files.stdout.split(“\0”)
+            for item in staged_files.stdout.split("\0")
             if item
         }
 
-        if not actual.issubset(allowed):
+        if actual != allowed:
             self.error(
-                “Unexpected staged files detected. “
-                “Commit cancelled.”
+                "Staged file set does not match the repair engine's "
+                "change set. Commit cancelled."
             )
             return
 
         committed = self.git_command(
             [
-                “commit”,
-                “-m”,
+                "commit",
+                "-m",
                 self.commit_message,
             ],
             allow_failure=True,
@@ -1899,26 +2110,33 @@ class RepositoryRepair:
 
         if committed is None or committed.returncode != 0:
             self.error(
-                “Git commit failed.”
+                "Git commit failed."
             )
             return
 
-        self.result.commit = (
-            committed.stdout.strip()
-            or self.commit_message
-        )
-
-        branch = self.git_command(
+        commit_id = self.git_command(
             [
-                “branch”,
-                “—show-current”,
+                "rev-parse",
+                "--short",
+                "HEAD",
             ],
             allow_failure=True,
         )
 
-        if branch is None:
+        if commit_id is not None and commit_id.returncode == 0:
+            self.result.commit = commit_id.stdout.strip()
+
+        branch = self.git_command(
+            [
+                "branch",
+                "--show-current",
+            ],
+            allow_failure=True,
+        )
+
+        if branch is None or branch.returncode != 0:
             self.error(
-                “Commit created, but current branch could not be detected.”
+                "Commit created, but current branch could not be detected."
             )
             return
 
@@ -1926,36 +2144,37 @@ class RepositoryRepair:
 
         if not branch_name:
             self.error(
-                “Commit created, but repository is in detached HEAD state. “
-                “Push skipped.”
+                "Commit created, but repository is in detached HEAD state. "
+                "Push skipped."
             )
             return
 
         upstream = self.git_command(
             [
-                “rev-parse”,
-                “—abbrev-ref”,
-                “—symbolic-full-name”,
-                “@{upstream}”,
+                "rev-parse",
+                "--abbrev-ref",
+                "--symbolic-full-name",
+                "@{upstream}",
             ],
             allow_failure=True,
         )
 
         if upstream is not None and upstream.returncode == 0:
             push_command = [
-                “push”,
+                "push",
             ]
+
         else:
             remote = self.git_command(
                 [
-                    “remote”,
+                    "remote",
                 ],
                 allow_failure=True,
             )
 
             if remote is None:
                 self.error(
-                    “Commit created, but remote lookup failed.”
+                    "Commit created, but remote lookup failed."
                 )
                 return
 
@@ -1967,19 +2186,19 @@ class RepositoryRepair:
 
             if not remotes:
                 self.error(
-                    “Commit created, but no Git remote exists.”
+                    "Commit created, but no Git remote exists."
                 )
                 return
 
             preferred = (
-                “origin”
-                if “origin” in remotes
+                "origin"
+                if "origin" in remotes
                 else remotes[0]
             )
 
             push_command = [
-                “push”,
-                “—set-upstream”,
+                "push",
+                "--set-upstream",
                 preferred,
                 branch_name,
             ]
@@ -1992,34 +2211,33 @@ class RepositoryRepair:
 
         if pushed is None or pushed.returncode != 0:
             self.error(
-                “Commit created, but Git push failed.”
+                "Commit created, but Git push failed."
             )
             return
 
         self.result.pushed = True
 
         self.log(
-            f”Committed and pushed branch {branch_name}.”
+            f"Committed and pushed branch {branch_name}."
         )
 
-    # ========================================================
-    # REPORTING
-    # ========================================================
+    # =========================================================================
+    # 03.22. REPORT GENERATION
+    # =========================================================================
 
     @staticmethod
     def atomic_write(
         path: Path,
         content: str,
     ) -> None:
-
         path.parent.mkdir(
             parents=True,
             exist_ok=True,
         )
 
         descriptor, temporary_name = tempfile.mkstemp(
-            prefix=f”.{path.name}.”,
-            suffix=“.tmp”,
+            prefix=f".{path.name}.",
+            suffix=".tmp",
             dir=path.parent,
         )
 
@@ -2028,11 +2246,10 @@ class RepositoryRepair:
         try:
             with os.fdopen(
                 descriptor,
-                “w”,
-                encoding=“utf-8”,
-                newline=“\n”,
+                "w",
+                encoding="utf-8",
+                newline="\n",
             ) as handle:
-
                 handle.write(content)
                 handle.flush()
                 os.fsync(handle.fileno())
@@ -2047,28 +2264,18 @@ class RepositoryRepair:
             raise
 
     def generate_report(self) -> None:
-        if self.no_report:
-            return
-
-        if self.dry_run or self.check_only:
+        if self.no_report or self.dry_run or self.check_only:
             return
 
         directory = (
             self.root
-            / “.github”
-            / “reports”
-            / “affected-python-files”
+            / ".github"
+            / "reports"
+            / "affected-python-files"
         )
 
-        json_path = (
-            directory
-            / “repair-report.json”
-        )
-
-        markdown_path = (
-            directory
-            / “repair-report.md”
-        )
+        json_path = directory / "repair-report.json"
+        markdown_path = directory / "repair-report.md"
 
         timestamp = datetime.now(
             timezone.utc
@@ -2080,57 +2287,60 @@ class RepositoryRepair:
         )
 
         status = (
-            “failed”
+            "failed"
             if not self.result.successful or strict_failure
-            else “passed”
+            else "passed"
         )
 
         data = {
-            “version”: VERSION,
-            “timestamp”: timestamp,
-            “repository”: str(self.root),
-            “status”: status,
-            “summary”: {
-                “discovered”: self.result.discovered,
-                “python_files”: self.result.python_files,
-                “javascript_files”: self.result.javascript_files,
-                “typescript_files”: self.result.typescript_files,
-                “checked”: self.result.checked,
-                “modified”: len(self.result.modified),
-                “created”: len(self.result.created),
-                “deleted”: len(self.result.deleted),
-                “unchanged”: len(self.result.unchanged),
-                “skipped”: len(self.result.skipped),
-                “warnings”: len(self.result.warnings),
-                “errors”: len(self.result.errors),
+            "schema_version": "1.0.0",
+            "version": VERSION,
+            "policy": POLICY,
+            "timestamp": timestamp,
+            "repository": str(self.root),
+            "status": status,
+            "summary": {
+                "discovered": self.result.discovered,
+                "python_files": self.result.python_files,
+                "javascript_files": self.result.javascript_files,
+                "typescript_files": self.result.typescript_files,
+                "checked": self.result.checked,
+                "modified": len(self.result.modified),
+                "created": len(self.result.created),
+                "deleted": len(self.result.deleted),
+                "unchanged": len(self.result.unchanged),
+                "skipped": len(self.result.skipped),
+                "warnings": len(self.result.warnings),
+                "errors": len(self.result.errors),
             },
-            “validation”: self.validation,
-            “modified_files”: self.result.modified,
-            “created_files”: self.result.created,
-            “deleted_files”: self.result.deleted,
-            “unchanged_files”: self.result.unchanged,
-            “warnings”: self.result.warnings,
-            “errors”: self.result.errors,
-            “backup_directory”: self.result.backup_directory,
-            “commit”: self.result.commit,
-            “pushed”: self.result.pushed,
-            “commands”: self.result.commands,
+            "validation": self.result.validation,
+            "modified_files": self.result.modified,
+            "created_files": self.result.created,
+            "deleted_files": self.result.deleted,
+            "unchanged_files": self.result.unchanged,
+            "warnings": self.result.warnings,
+            "errors": self.result.errors,
+            "backup_directory": self.result.backup_directory,
+            "commit": self.result.commit,
+            "pushed": self.result.pushed,
+            "commands": self.result.commands,
         }
 
         def render(items: list[str]) -> str:
             if not items:
-                return “- None”
+                return "- None"
 
-            return “\n”.join(
-                f”- `{item}`”
+            return "\n".join(
+                f"- `{item}`"
                 for item in items
             )
 
-        markdown = f”””# MedOrbits Affected Python Files Repair Report
+        markdown = f"""# MedOrbits Recursive Code Repair Report
 
 ## Execution
 
 - Version: `{VERSION}`
+- Policy: `{POLICY}`
 - Timestamp: `{timestamp}`
 - Repository: `{self.root}`
 - Status: **{status.upper()}**
@@ -2138,7 +2348,7 @@ class RepositoryRepair:
 ## File inventory
 
 | Category | Count |
-|—|—:|
+|---|---:|
 | Discovered | {self.result.discovered} |
 | Python | {self.result.python_files} |
 | JavaScript | {self.result.javascript_files} |
@@ -2148,7 +2358,7 @@ class RepositoryRepair:
 ## Changes
 
 | Metric | Count |
-|—|—:|
+|---|---:|
 | Modified | {len(self.result.modified)} |
 | Created | {len(self.result.created)} |
 | Deleted | {len(self.result.deleted)} |
@@ -2160,7 +2370,7 @@ class RepositoryRepair:
 ## Validation
 
 ```json
-{json.dumps(self.validation, indent=2)}
+{json.dumps(self.result.validation, indent=2)}
 ```
 
 ## Modified files
@@ -2185,25 +2395,28 @@ class RepositoryRepair:
 
 ## Git
 
-- Commit: `{self.result.commit or “Not created”}`
+- Commit: `{self.result.commit or "Not created"}`
 - Pushed: `{self.result.pushed}`
 
 ## Backup
 
-`{self.result.backup_directory or “Not created”}`
+`{self.result.backup_directory or "Not created"}`
 
 This report describes automated formatting and validation.
 Missing application logic must be reviewed and implemented separately.
-“””
+"""
 
         try:
+            self.safe_path(json_path)
+            self.safe_path(markdown_path)
+
             self.atomic_write(
                 json_path,
                 json.dumps(
                     data,
                     indent=2,
                     ensure_ascii=False,
-                ) + “\n”,
+                ) + "\n",
             )
 
             self.atomic_write(
@@ -2220,61 +2433,61 @@ Missing application logic must be reviewed and implemented separately.
             )
 
             self.log(
-                f”JSON report: {self.result.report_json}”
+                f"JSON report: {self.result.report_json}"
             )
 
             self.log(
-                f”Markdown report: {self.result.report_markdown}”
+                f"Markdown report: {self.result.report_markdown}"
             )
 
-        except OSError as exc:
+        except (OSError, ValueError) as exc:
             self.error(
-                f”Report generation failed: {exc}”
+                f"Report generation failed: {exc}"
             )
 
-    # ========================================================
-    # SUMMARY
-    # ========================================================
+    # =========================================================================
+    # 03.23. SUMMARY
+    # =========================================================================
 
     def print_summary(self) -> None:
-        print(“\n” + “=“ * 72)
-        print(“MEDORBITS RECURSIVE CODE REPAIR SUMMARY”)
-        print(“=“ * 72)
+        print("\n" + "=" * 72)
+        print("MEDORBITS RECURSIVE CODE REPAIR SUMMARY")
+        print("=" * 72)
 
-        print(f”Version:       {VERSION}”)
-        print(f”Discovered:    {self.result.discovered}”)
-        print(f”Python:        {self.result.python_files}”)
-        print(f”JavaScript:    {self.result.javascript_files}”)
-        print(f”TypeScript:    {self.result.typescript_files}”)
-        print(f”Checked:       {self.result.checked}”)
-        print(f”Modified:      {len(self.result.modified)}”)
-        print(f”Created:       {len(self.result.created)}”)
-        print(f”Deleted:       {len(self.result.deleted)}”)
-        print(f”Unchanged:     {len(self.result.unchanged)}”)
-        print(f”Skipped:       {len(self.result.skipped)}”)
-        print(f”Warnings:      {len(self.result.warnings)}”)
-        print(f”Errors:        {len(self.result.errors)}”)
+        print(f"Version:       {VERSION}")
+        print(f"Discovered:    {self.result.discovered}")
+        print(f"Python:        {self.result.python_files}")
+        print(f"JavaScript:    {self.result.javascript_files}")
+        print(f"TypeScript:    {self.result.typescript_files}")
+        print(f"Checked:       {self.result.checked}")
+        print(f"Modified:      {len(self.result.modified)}")
+        print(f"Created:       {len(self.result.created)}")
+        print(f"Deleted:       {len(self.result.deleted)}")
+        print(f"Unchanged:     {len(self.result.unchanged)}")
+        print(f"Skipped:       {len(self.result.skipped)}")
+        print(f"Warnings:      {len(self.result.warnings)}")
+        print(f"Errors:        {len(self.result.errors)}")
 
-        print(“-“ * 72)
+        print("-" * 72)
 
         for category, counts in sorted(
-            self.validation.items()
+            self.result.validation.items()
         ):
             print(
-                f”{category:18} “
-                f”PASS={counts[‘passed’]} “
-                f”FAIL={counts[‘failed’]} “
-                f”SKIP={counts[‘skipped’]}”
+                f"{category:18} "
+                f"PASS={counts['passed']} "
+                f"FAIL={counts['failed']} "
+                f"SKIP={counts['skipped']}"
             )
 
-        print(“-“ * 72)
+        print("-" * 72)
 
         print(
-            f”Commit:        {self.result.commit or ‘Not created’}”
+            f"Commit:        {self.result.commit or 'Not created'}"
         )
 
         print(
-            f”Pushed:        {‘YES’ if self.result.pushed else ‘NO’}”
+            f"Pushed:        {'YES' if self.result.pushed else 'NO'}"
         )
 
         strict_failure = (
@@ -2288,124 +2501,115 @@ Missing application logic must be reviewed and implemented separately.
         )
 
         print(
-            “RESULT:        “
-            + (“PASSED” if successful else “FAILED”)
+            "RESULT:        "
+            + ("PASSED" if successful else "FAILED")
         )
 
-        print(“=“ * 72)
+        print("=" * 72)
 
-    # ========================================================
-    # MAIN PIPELINE
-    # ========================================================
+    # =========================================================================
+    # 03.24. MAIN PIPELINE
+    # =========================================================================
 
     def run(self) -> int:
         self.log(
-            f”Starting repair engine v{VERSION}.”
+            f"Starting repair engine v{VERSION}."
         )
 
         self.log(
-            f”Repository: {self.root}”
+            f"Repository: {self.root}"
         )
 
-        if not self.root.is_dir():
-            self.error(
-                “Repository root is not a directory.”
-            )
-            return 2
-
+        # Capture Git state before touching repository files.
         self.capture_git_status()
 
-        # 1. Discover all target files.
         self.discover_files()
 
         if self.result.errors:
             self.print_summary()
-            return 2
+            return EXIT_CONFIGURATION_ERROR
 
-        # 2. Capture original hashes.
         self.capture_initial_state()
 
-        # 3. Back up original source files.
+        if self.result.errors:
+            self.print_summary()
+            return EXIT_CONFIGURATION_ERROR
+
+        # Repair operations are disabled in check-only mode.
         if not self.check_only:
             self.prepare_backups()
 
-            # 4. Normalize Python source.
             self.normalize_python_files()
 
-            # 5. Correct Python.
             self.correct_python()
 
-            # 6. Correct related JavaScript.
             self.correct_javascript()
 
-            # 7. Format related files and package metadata.
             self.format_related_files()
 
-        # 8. Refresh inventory after corrections.
+        # Refresh source inventory after repair.
         self.discover_files()
 
-        # 9. Validate Python.
+        if self.result.errors:
+            self.print_summary()
+            return EXIT_CONFIGURATION_ERROR
+
+        # Validation.
         self.validate_python()
 
-        # 10. Compile Python without leaving __pycache__ artifacts.
         self.compile_python_files()
 
-        # 11. Validate JavaScript.
         self.validate_javascript()
 
-        # 12. Validate TypeScript.
         self.validate_typescript()
 
-        # 13. Validate package.json.
         if self.fix_package:
             self.validate_package_json()
             self.validate_package_lock()
-        else:
-            self.count(“package”, “skipped”)
-            self.count(“package_lock”, “skipped”)
 
-        # 14. Detect unresolved merge conflicts.
+        else:
+            self.count("package", "skipped")
+            self.count("package_lock", "skipped")
+
         self.validate_conflicts()
 
-        # 15. Collect source changes.
+        # Compare final files with initial fingerprints.
         self.collect_changes()
 
-        # 16. Commit and push source changes.
+        # Do not publish failed validation results.
         if not self.result.errors:
             self.commit_and_push()
 
-        # 17. Generate reports.
         self.generate_report()
 
-        # 18. Final summary.
         self.print_summary()
 
         if self.strict and self.result.warnings:
-            return 1
+            return EXIT_VALIDATION_FAILURE
 
         if not self.result.successful:
-            return 1
+            return EXIT_VALIDATION_FAILURE
 
         self.log(
-            “Recursive repair process completed.”
+            "Recursive repair process completed."
         )
 
-        return 0
+        return EXIT_SUCCESS
 
 
-# ============================================================
-# REPOSITORY ROOT DISCOVERY
-# ============================================================
+# =============================================================================
+# 04. REPOSITORY ROOT DISCOVERY
+# =============================================================================
 
 def discover_repository_root() -> Path:
+    """Locate the repository from the script path or current directory."""
+
     script = Path(__file__).resolve()
 
-    if len(script.parents) >= 3:
-        candidate = script.parents[2]
-
+    for candidate in script.parents:
         if (
-            (candidate / “.git”).exists()
-            or (candidate / “package.json”).is_file()
+            (candidate / ".git").exists()
+            or (candidate / "package.json").is_file()
         ):
             return candidate
 
@@ -2413,178 +2617,196 @@ def discover_repository_root() -> Path:
 
     for candidate in (current, *current.parents):
         if (
-            (candidate / “.git”).exists()
-            or (candidate / “package.json”).is_file()
+            (candidate / ".git").exists()
+            or (candidate / "package.json").is_file()
         ):
             return candidate
 
     return current
 
 
-# ============================================================
-# CLI
-# ============================================================
+# =============================================================================
+# 05. COMMAND-LINE INTERFACE
+# =============================================================================
 
 def parse_arguments() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description=(
-            “Recursively repair Python files and validate “
-            “related JavaScript and package metadata.”
+            "Recursively repair Python files and validate "
+            "related JavaScript, TypeScript and package metadata."
         ),
         formatter_class=argparse.ArgumentDefaultsHelpFormatter,
     )
 
     parser.add_argument(
-        “targets”,
-        nargs=“*”,
+        "targets",
+        nargs="*",
         help=(
-            “Files or directories to process. “
-            “Defaults to the complete repository.”
+            "Files or directories to process. "
+            "Defaults to the complete repository."
         ),
     )
 
     parser.add_argument(
-        “—root”,
+        "--root",
         type=Path,
         default=None,
-        help=“Repository root directory.”,
+        help="Repository root directory.",
     )
 
     parser.add_argument(
-        “—dry-run”,
-        action=“store_true”,
-        help=“Preview operations without modifying source files.”,
+        "--dry-run",
+        action="store_true",
+        help="Preview operations without modifying source files.",
     )
 
     parser.add_argument(
-        “—check”,
-        action=“store_true”,
-        help=“Validate files without applying corrections.”,
+        "--check",
+        action="store_true",
+        help="Validate files without applying corrections.",
     )
 
     parser.add_argument(
-        “—strict”,
-        action=“store_true”,
-        help=“Treat warnings as failures.”,
+        "--strict",
+        action="store_true",
+        help="Treat warnings as failures.",
     )
 
     parser.add_argument(
-        “—no-ruff”,
-        action=“store_true”,
-        help=“Disable Ruff correction.”,
+        "--no-ruff",
+        action="store_true",
+        help="Disable Ruff correction.",
     )
 
     parser.add_argument(
-        “—no-eslint”,
-        action=“store_true”,
-        help=“Disable ESLint correction.”,
+        "--no-eslint",
+        action="store_true",
+        help="Disable ESLint correction.",
     )
 
     parser.add_argument(
-        “—no-prettier”,
-        action=“store_true”,
-        help=“Disable Prettier formatting.”,
+        "--no-prettier",
+        action="store_true",
+        help="Disable Prettier formatting.",
     )
 
     parser.add_argument(
-        “—no-javascript-fix”,
-        action=“store_true”,
-        help=“Validate JavaScript without autofixing it.”,
+        "--no-javascript-fix",
+        action="store_true",
+        help="Validate JavaScript without applying ESLint fixes.",
     )
 
     parser.add_argument(
-        “—no-package-fix”,
-        action=“store_true”,
-        help=“Skip package.json and lockfile validation.”,
+        "--no-package-fix",
+        action="store_true",
+        help="Skip package.json and lockfile validation.",
     )
 
     parser.add_argument(
-        “—no-python-compile”,
-        action=“store_true”,
-        help=“Disable Python bytecode compilation.”,
+        "--no-python-compile",
+        action="store_true",
+        help="Disable Python bytecode compilation.",
     )
 
     parser.add_argument(
-        “—no-commit-push”,
-        action=“store_true”,
-        help=“Do not automatically commit or push changes.”,
+        "--no-commit-push",
+        action="store_true",
+        help="Do not automatically commit or push changes.",
     )
 
     parser.add_argument(
-        “—commit-message”,
+        "--commit-message",
         default=DEFAULT_COMMIT_MESSAGE,
-        help=“Automated Git commit message.”,
+        help="Automated Git commit message.",
     )
 
     parser.add_argument(
-        “—no-report”,
-        action=“store_true”,
-        help=“Disable JSON and Markdown reports.”,
+        "--no-report",
+        action="store_true",
+        help="Disable JSON and Markdown reports.",
     )
 
     parser.add_argument(
-        “—version”,
-        action=“version”,
-        version=f”MedOrbits Code Repair Engine {VERSION}”,
+        "--version",
+        action="version",
+        version=f"MedOrbits Code Repair Engine {VERSION}",
     )
 
     return parser.parse_args()
 
 
-# ============================================================
-# APPLICATION ENTRY POINT
-# ============================================================
+# =============================================================================
+# 06. APPLICATION ENTRY POINT
+# =============================================================================
 
 def main() -> int:
     args = parse_arguments()
 
     if args.dry_run and args.check:
         print(
-            “ERROR: —dry-run and —check cannot be combined.”,
+            "ERROR: --dry-run and --check cannot be combined.",
             file=sys.stderr,
         )
-        return 2
-
-    root = (
-        args.root.expanduser().resolve()
-        if args.root
-        else discover_repository_root()
-    )
-
-    repair = RepositoryRepair(
-        root,
-        args.targets,
-        dry_run=args.dry_run,
-        check_only=args.check,
-        strict=args.strict,
-        use_ruff=not args.no_ruff,
-        use_eslint=not args.no_eslint,
-        use_prettier=not args.no_prettier,
-        fix_javascript=not args.no_javascript_fix,
-        fix_package=not args.no_package_fix,
-        compile_python=not args.no_python_compile,
-        commit_push=not args.no_commit_push,
-        commit_message=args.commit_message,
-        no_report=args.no_report,
-    )
+        return EXIT_CONFIGURATION_ERROR
 
     try:
+        root = (
+            args.root.expanduser().resolve(strict=True)
+            if args.root
+            else discover_repository_root()
+        )
+
+        repair = RepositoryRepair(
+            root,
+            args.targets,
+            dry_run=args.dry_run,
+            check_only=args.check,
+            strict=args.strict,
+            use_ruff=not args.no_ruff,
+            use_eslint=not args.no_eslint,
+            use_prettier=not args.no_prettier,
+            fix_javascript=not args.no_javascript_fix,
+            fix_package=not args.no_package_fix,
+            compile_python=not args.no_python_compile,
+            commit_push=not args.no_commit_push,
+            commit_message=args.commit_message,
+            no_report=args.no_report,
+        )
+
         return repair.run()
 
     except KeyboardInterrupt:
         print(
-            “\nRepair operation interrupted.”,
+            "\nRepair operation interrupted.",
             file=sys.stderr,
         )
-        return 130
+        return EXIT_INTERRUPTED
+
+    except (OSError, RuntimeError, ValueError) as exc:
+        print(
+            f"[FATAL] {type(exc).__name__}: {exc}",
+            file=sys.stderr,
+        )
+        return EXIT_CONFIGURATION_ERROR
 
     except Exception as exc:
         print(
-            f”[FATAL] {type(exc).__name__}: {exc}”,
+            f"[FATAL] Unexpected {type(exc).__name__}: {exc}",
             file=sys.stderr,
         )
-        return 2
+        return EXIT_CONFIGURATION_ERROR
 
 
-if __name__ == “__main__”:
+# =============================================================================
+# 07. PROCESS ENTRY POINT
+# =============================================================================
+
+if __name__ == "__main__":
     raise SystemExit(main())
+
+
+# =============================================================================
+# END OF MEDORBITS RECURSIVE CODE REPAIR ENGINE
+# POLICY  : MO-CODE-REPAIR-001
+# VERSION : 2.0.0
+# =============================================================================

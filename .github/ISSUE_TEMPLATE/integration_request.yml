@@ -1,18 +1,54 @@
-# ============================================================
-# MedOrbits -- Integration Request
-# File: /.github/ISSUE_TEMPLATE/integration_request.yml
+# =============================================================================
+# MEDORBITS GLOBAL
+# ADVANCED EXTERNAL API / SERVICE / PLATFORM INTEGRATION REQUEST
+# =============================================================================
+# File        : .github/ISSUE_TEMPLATE/integration_request.yml
+# Project     : MedOrbits Global
+# Platform    : GitHub Issue Forms
+# Version     : 3.0.0
+# Policy      : MO-INTEGRATION-REQUEST-001
+# Status      : Proposed Replacement -- Maintainer Verification Required
 #
-# Purpose:
-#   Collect structured requests for external services,
-#   APIs, platforms, payment gateways, and system integrations.
+# PURPOSE
+#   Collect structured technical and business requirements for proposed
+#   external services, APIs, platforms, SDKs, infrastructure and internal
+#   MedOrbits integrations.
 #
-# Template:
-#   GitHub Issue Forms
-# ============================================================
+# INTEGRATION GOVERNANCE
+#   - Provider and documentation verification
+#   - Architecture and compatibility assessment
+#   - Authentication and authorization review
+#   - Data classification and privacy assessment
+#   - Security and regulatory review
+#   - Reliability and failure-handling design
+#   - Testing and deployment planning
+#   - Licensing, cost and maintenance assessment
+#   - Rollback and decommissioning planning
+#
+# SECURITY
+#   - Never submit credentials, tokens or private keys.
+#   - Never submit production database connection strings.
+#   - Use sanitized API examples and test data.
+#   - Do not expose student, applicant or customer records.
+#   - Do not include confidential provider documentation.
+#   - Do not request unauthorized production access.
+#
+# AUTOMATION
+#   This form records requirements. It does not automatically authorize
+#   provider registration, credential creation, purchases, deployments
+#   or production integration.
+#
+# =============================================================================
 
-name: "🔌 Integration Request"
-description: "Propose a new API, service, platform, or system integration."
+name: "🔌 Advanced Integration Request"
+
+description: >
+  Propose or improve an API, external service, platform, payment gateway,
+  education provider, infrastructure service, SDK or internal integration.
+  Submit technical, security, privacy, reliability and deployment requirements.
+
 title: "[INTEGRATION]: "
+
 labels:
   - "type: integration"
   - "status: triage"
@@ -20,27 +56,57 @@ labels:
 assignees: []
 
 body:
+
+  # ---------------------------------------------------------------------------
+  # SECTION 01 -- INTRODUCTION AND SECURITY NOTICE
+  # ---------------------------------------------------------------------------
+
   - type: markdown
     attributes:
       value: |
-        ## MedOrbits Integration Request
+        # MEDORBITS GLOBAL
+        ## Advanced Integration Request
 
-        Use this form to propose an integration with an external service,
-        API, platform, or internal system.
+        Use this form to propose a new integration or request improvements
+        to an existing external service, API, platform, SDK or internal system.
 
-        **Before submitting:**
-        - Search existing issues to avoid duplicates.
-        - Review the integration's official documentation.
-        - Never submit API keys, passwords, access tokens, private keys,
-          client secrets, or other credentials.
-        - Provide only the technical information necessary to evaluate
-          the integration.
+        ### Before submitting
+
+        - Search existing issues to avoid duplicate requests.
+        - Review the provider's official developer documentation.
+        - Identify the business or technical problem being addressed.
+        - Confirm whether an existing MedOrbits component already provides
+          the requested functionality.
+        - Identify applicable licensing, privacy and security requirements.
+        - Provide only information necessary for initial evaluation.
+
+        ### Security requirements
+
+        **Never submit:**
+
+        - API keys, passwords, access tokens or refresh tokens.
+        - Client secrets, private keys or signing credentials.
+        - Database passwords or connection strings.
+        - Production webhook secrets or signing material.
+        - Personal, student, applicant or payment-card information.
+        - Confidential provider documentation or private account details.
+        - Unredacted production logs or sensitive request payloads.
+
+        Use placeholders such as `REDACTED`, `EXAMPLE_TOKEN` and
+        synthetic test records in technical examples.
+
+        Submission does not authorize access to external accounts,
+        provider resources, production systems or confidential data.
+
+  # ---------------------------------------------------------------------------
+  # SECTION 02 -- INTEGRATION IDENTIFICATION
+  # ---------------------------------------------------------------------------
 
   - type: input
     id: integration_name
     attributes:
-      label: Integration name
-      description: Name of the service, provider, API, or platform.
+      label: "01. Integration Name"
+      description: "Name the service, provider, API, SDK or platform."
       placeholder: "Example: Razorpay, Google Maps, DigiLocker"
     validations:
       required: true
@@ -48,24 +114,25 @@ body:
   - type: dropdown
     id: integration_category
     attributes:
-      label: Integration category
-      description: Select the primary category.
+      label: "02. Integration Category"
+      description: "Select the primary integration category."
       options:
-        - Payment gateway
-        - Authentication and identity
-        - Government or regulatory service
-        - College or university data
-        - Education platform
-        - Email and communication
-        - SMS and notification service
-        - Cloud storage and document management
-        - Analytics and reporting
-        - AI and machine learning
-        - Maps and geolocation
-        - CRM and business management
-        - Recruitment and job services
-        - Database and infrastructure
-        - Internal MedOrbits service
+        - Payment Gateway
+        - Authentication and Identity
+        - Government or Regulatory Service
+        - College or University Data
+        - Education Platform
+        - Email and Communication
+        - SMS and Notification Service
+        - Cloud Storage and Document Management
+        - Analytics and Reporting
+        - AI and Machine Learning
+        - Maps and Geolocation
+        - CRM and Business Management
+        - Recruitment and Job Services
+        - Database and Infrastructure
+        - Security and Monitoring
+        - Internal MedOrbits Service
         - Other
     validations:
       required: true
@@ -73,8 +140,8 @@ body:
   - type: input
     id: provider
     attributes:
-      label: Service provider
-      description: Organization or vendor responsible for the integration.
+      label: "03. Service Provider"
+      description: "Organization or vendor responsible for the integration."
       placeholder: "Provider or organization name"
     validations:
       required: true
@@ -82,66 +149,116 @@ body:
   - type: dropdown
     id: request_type
     attributes:
-      label: Request type
+      label: "04. Request Type"
       options:
-        - New integration
-        - Existing integration improvement
-        - Replace an existing provider
-        - Integration migration
-        - API version upgrade
-        - Integration troubleshooting
-        - Webhook integration
-        - SDK or package integration
+        - New Integration
+        - Existing Integration Improvement
+        - Replace an Existing Provider
+        - Integration Migration
+        - API Version Upgrade
+        - Integration Troubleshooting
+        - Webhook Integration
+        - SDK or Package Integration
+        - Provider Consolidation
+        - Integration Decommissioning
     validations:
       required: true
+
+  # ---------------------------------------------------------------------------
+  # SECTION 03 -- BUSINESS AND TECHNICAL REQUIREMENTS
+  # ---------------------------------------------------------------------------
 
   - type: textarea
     id: problem_statement
     attributes:
-      label: Problem or requirement
-      description: Explain the business or technical problem this integration should solve.
+      label: "05. Problem or Requirement"
+      description: >
+        Explain the business or technical problem this integration
+        should solve and why the current system is insufficient.
       placeholder: |
-        Describe:
-        - The current limitation
-        - Why an external or internal integration is needed
-        - The expected outcome
+        Current limitation:
+
+        Business or technical problem:
+
+        Why an integration is needed:
+
+        Users or modules affected:
+
+        Expected outcome:
+
+        Consequences of not implementing this integration:
+      render: markdown
     validations:
       required: true
 
   - type: textarea
     id: proposed_solution
     attributes:
-      label: Proposed integration
-      description: Explain how you expect the integration to work.
+      label: "06. Proposed Integration"
+      description: "Explain how you expect the integration to work."
       placeholder: |
-        Describe the proposed workflow, system interaction,
-        expected features, and integration approach.
+        Proposed architecture:
+
+        Integration approach:
+
+        Expected features:
+
+        External service responsibilities:
+
+        MedOrbits responsibilities:
+
+        Expected system interaction:
+
+        Important constraints:
+      render: markdown
     validations:
       required: true
 
   - type: textarea
     id: use_cases
     attributes:
-      label: Primary use cases
-      description: List the main workflows that should be supported.
+      label: "07. Primary Use Cases"
+      description: "List the main user and system workflows."
       placeholder: |
-        1. User initiates an action.
-        2. MedOrbits communicates with the external service.
-        3. The service returns a response.
-        4. MedOrbits processes and stores the result.
+        1. User or system initiates an action.
+        2. MedOrbits validates the request.
+        3. MedOrbits communicates with the external service.
+        4. The service returns a response or event.
+        5. MedOrbits validates and processes the result.
+        6. The application presents or stores the permitted result.
+
+        Additional use cases:
+
+        Exceptional scenarios:
+      render: markdown
     validations:
       required: true
+
+  # ---------------------------------------------------------------------------
+  # SECTION 04 -- PROVIDER DOCUMENTATION
+  # ---------------------------------------------------------------------------
 
   - type: textarea
     id: documentation
     attributes:
-      label: Official documentation
-      description: Provide public documentation, API references, or SDK links.
+      label: "08. Official Documentation"
+      description: >
+        Provide public official documentation, API references,
+        developer portals and SDK documentation.
       placeholder: |
+        Official website:
+
         API documentation:
+
         Developer portal:
+
         SDK documentation:
+
+        Authentication documentation:
+
         Webhook documentation:
+
+        API changelog or version policy:
       render: markdown
     validations:
       required: true
@@ -149,269 +266,771 @@ body:
   - type: input
     id: api_base_url
     attributes:
-      label: API base URL
-      description: Public API base URL, if applicable. Do not provide secret URLs.
+      label: "09. API Base URL"
+      description: >
+        Public API base URL, if applicable.
+        Do not provide secret URLs, private tokens or credential-bearing URLs.
       placeholder: "https://api.example.com/v1"
     validations:
       required: false
 
+  # ---------------------------------------------------------------------------
+  # SECTION 05 -- INTEGRATION ARCHITECTURE
+  # ---------------------------------------------------------------------------
+
   - type: dropdown
     id: integration_protocol
     attributes:
-      label: Integration protocol
+      label: "10. Integration Protocol"
       options:
         - REST API
         - GraphQL
         - Webhooks
         - WebSocket
         - SOAP
-        - SDK or client library
+        - SDK or Client Library
         - OAuth 2.0 / OpenID Connect
-        - SFTP or file exchange
-        - Database connection
+        - SFTP or File Exchange
+        - Database Connection
+        - Message Queue / Event Streaming
+        - gRPC
         - Other
-        - Not yet determined
+        - Not Yet Determined
     validations:
       required: true
 
   - type: dropdown
     id: authentication_method
     attributes:
-      label: Authentication method
-      description: Select the documented or expected authentication mechanism.
+      label: "11. Authentication Method"
+      description: "Select the documented or expected mechanism."
       options:
-        - API key
+        - API Key
         - OAuth 2.0
         - OpenID Connect
         - JWT
-        - Basic authentication
+        - Basic Authentication
         - Mutual TLS
-        - Signed requests
-        - Webhook signature verification
-        - IP allowlisting
-        - No authentication
+        - Signed Requests
+        - Webhook Signature Verification
+        - IP Allowlisting
+        - Service Account
+        - No Authentication
         - Other
-        - Not yet determined
+        - Not Yet Determined
     validations:
       required: true
 
   - type: textarea
     id: permissions_scopes
     attributes:
-      label: Required permissions and scopes
-      description: Identify the minimum permissions required by the integration.
+      label: "12. Required Permissions and Scopes"
+      description: >
+        Identify the minimum permissions required.
+        Do not include actual credentials or access tokens.
       placeholder: |
-        Example:
+        Required permissions:
+
         - Read customer profile
         - Create payment orders
         - Verify payment status
         - Receive payment webhooks
+
+        Administrative permissions:
+
+        Permissions that must not be granted:
+
+        Reason for each permission:
+      render: markdown
     validations:
       required: false
+
+  # ---------------------------------------------------------------------------
+  # SECTION 06 -- DATA CLASSIFICATION AND EXCHANGE
+  # ---------------------------------------------------------------------------
 
   - type: checkboxes
     id: data_categories
     attributes:
-      label: Data categories involved
-      description: Select all categories that may be processed or exchanged.
+      label: "13. Data Categories Involved"
+      description: >
+        Select all categories that may be processed or exchanged.
+        Do not attach or paste actual personal or confidential records.
       options:
-        - label: Public institutional information
-        - label: Student account information
-        - label: Contact information
-        - label: Educational records
-        - label: Application and admission information
-        - label: Uploaded documents
-        - label: Payment and transaction information
-        - label: Authentication information
-        - label: Operational and analytics data
-        - label: Other or not yet determined
+        - label: Public Institutional Information
+        - label: Student Account Information
+        - label: Contact Information
+        - label: Educational Records
+        - label: Application and Admission Information
+        - label: Uploaded Documents
+        - label: Payment and Transaction Information
+        - label: Authentication Information
+        - label: Operational and Analytics Data
+        - label: Recruitment and Employment Information
+        - label: Personal or Sensitive Information
+        - label: Other or Not Yet Determined
 
   - type: dropdown
     id: data_direction
     attributes:
-      label: Data exchange direction
+      label: "14. Data Exchange Direction"
       options:
-        - MedOrbits to external provider
-        - External provider to MedOrbits
+        - MedOrbits to External Provider
+        - External Provider to MedOrbits
         - Bidirectional
-        - Event-driven through webhooks
-        - File-based exchange
-        - Not yet determined
+        - Event-Driven Through Webhooks
+        - File-Based Exchange
+        - Read-Only Retrieval
+        - Not Yet Determined
     validations:
       required: true
 
   - type: dropdown
     id: environment
     attributes:
-      label: Required environment
+      label: "15. Required Environment"
       options:
         - Development
-        - Testing or sandbox
+        - Testing or Sandbox
         - Staging
         - Production
-        - All environments
-        - Not yet determined
+        - All Environments
+        - Not Yet Determined
     validations:
       required: true
+
+  - type: textarea
+    id: data_mapping
+    attributes:
+      label: "16. Data Mapping and Transformation"
+      description: >
+        Describe how provider data maps to MedOrbits application
+        fields, database records or JSON structures.
+      placeholder: |
+        Source data:
+
+        Destination data:
+
+        Required field mappings:
+
+        Data validation rules:
+
+        Data transformation requirements:
+
+        Missing or optional fields:
+
+        Duplicate record handling:
+
+        Data ownership and source of truth:
+      render: markdown
+    validations:
+      required: false
+
+  - type: dropdown
+    id: data_retention
+    attributes:
+      label: "17. Data Retention and Storage"
+      description: "Select the expected data handling approach."
+      options:
+        - No Persistent Storage
+        - Temporary Processing Only
+        - Store Minimum Required Data
+        - Store Provider Reference and Status Only
+        - Store Approved Transaction Records
+        - Store Documents in Approved Storage
+        - Retention Policy Required
+        - Deletion and Synchronization Required
+        - Not Yet Determined
+    validations:
+      required: true
+
+  # ---------------------------------------------------------------------------
+  # SECTION 07 -- WEBHOOK AND EVENT MANAGEMENT
+  # ---------------------------------------------------------------------------
 
   - type: textarea
     id: webhook_requirements
     attributes:
-      label: Webhook requirements
-      description: Describe expected events, callbacks, verification, and retry behavior.
+      label: "18. Webhook Requirements"
+      description: >
+        Describe expected events, callback behavior, verification
+        and delivery guarantees.
       placeholder: |
         Expected events:
-        Webhook verification:
+
+        Event processing:
+
+        Signature verification:
+
+        Timestamp or replay protection:
+
         Retry requirements:
+
         Idempotency requirements:
+
+        Duplicate event handling:
+
+        Event ordering requirements:
+
+        Dead-letter or failed-event handling:
+      render: markdown
     validations:
       required: false
+
+  # ---------------------------------------------------------------------------
+  # SECTION 08 -- API CONTRACT AND RESPONSE DESIGN
+  # ---------------------------------------------------------------------------
 
   - type: textarea
     id: expected_response
     attributes:
-      label: Expected API response or data structure
-      description: Include a sanitized example response if available.
+      label: "19. Expected API Response or Data Structure"
+      description: >
+        Include a sanitized example response or schema.
+        Do not include personal data, credentials or production records.
       placeholder: |
         {
           "status": "success",
-          "data": {}
+          "data": {
+            "id": "example-id",
+            "reference": "EXAMPLE-001"
+          }
         }
-      render: json
+      render: text
     validations:
       required: false
+
+  - type: textarea
+    id: api_contract
+    attributes:
+      label: "20. API Contract and Versioning Requirements"
+      description: >
+        Identify required endpoints, operations, API versions
+        and compatibility expectations.
+      placeholder: |
+        API operations:
+
+        HTTP methods:
+
+        Required request fields:
+
+        Required response fields:
+
+        API version:
+
+        Pagination requirements:
+
+        Filtering and sorting:
+
+        Version upgrade policy:
+
+        Backward compatibility requirements:
+
+        Deprecation handling:
+      render: markdown
+    validations:
+      required: false
+
+  # ---------------------------------------------------------------------------
+  # SECTION 09 -- SECURITY AND PRIVACY
+  # ---------------------------------------------------------------------------
 
   - type: textarea
     id: security_requirements
     attributes:
-      label: Security and compliance considerations
-      description: Identify relevant security, privacy, and regulatory requirements.
+      label: "21. Security and Compliance Considerations"
+      description: >
+        Identify applicable security, privacy and regulatory requirements.
+        Do not include secrets or confidential security evidence.
       placeholder: |
         Consider:
+
         - Encryption in transit and at rest
-        - Credential management
+        - Secure credential management
         - Least-privilege permissions
         - Personal data minimization
+        - Authentication and authorization
+        - Webhook signature verification
+        - Replay protection
         - Audit logging
         - Retention and deletion requirements
         - Provider security documentation
+        - Data processing agreements
+        - Incident notification obligations
+        - Applicable regulatory requirements
+
+        Additional requirements:
+      render: markdown
     validations:
       required: true
+
+  - type: dropdown
+    id: compliance_scope
+    attributes:
+      label: "22. Privacy / Regulatory Assessment"
+      description: >
+        Identify whether additional legal, privacy or compliance
+        review may be required. This selection is not a compliance certification.
+      options:
+        - No Additional Requirements Identified Yet
+        - Privacy Assessment Required
+        - Data Processing Agreement Review Required
+        - Financial / Payment Compliance Review Required
+        - Government / Regulatory Requirements
+        - Cross-Border Data Transfer Review Required
+        - Sector-Specific Regulatory Review Required
+        - Legal Review Required
+        - Unknown - Assessment Required
+    validations:
+      required: true
+
+  # ---------------------------------------------------------------------------
+  # SECTION 10 -- RELIABILITY AND FAILURE HANDLING
+  # ---------------------------------------------------------------------------
 
   - type: textarea
     id: failure_handling
     attributes:
-      label: Error handling and reliability
-      description: Describe expected failure handling and recovery behavior.
+      label: "23. Error Handling and Reliability"
+      description: >
+        Describe expected failure handling, recovery behavior
+        and operational resilience requirements.
       placeholder: |
-        - Timeout handling
-        - Retry and backoff policy
-        - Rate-limit handling
-        - Duplicate request protection
-        - Provider downtime behavior
-        - Logging and alerting
+        Timeout handling:
+
+        Retry and exponential backoff:
+
+        Rate-limit handling:
+
+        Duplicate request protection:
+
+        Provider downtime behavior:
+
+        Circuit breaker requirements:
+
+        Fallback behavior:
+
+        Logging and alerting:
+
+        Recovery and reconciliation:
+
+        Data consistency requirements:
+      render: markdown
     validations:
       required: false
 
   - type: textarea
+    id: performance_requirements
+    attributes:
+      label: "24. Performance and Capacity Requirements"
+      description: "Provide expected volume and performance constraints."
+      placeholder: |
+        Expected request volume:
+
+        Peak traffic:
+
+        Required response time:
+
+        Batch size:
+
+        Concurrent operations:
+
+        Provider rate limits:
+
+        Availability requirements:
+
+        Scaling considerations:
+      render: markdown
+    validations:
+      required: false
+
+  # ---------------------------------------------------------------------------
+  # SECTION 11 -- TESTING AND VALIDATION
+  # ---------------------------------------------------------------------------
+
+  - type: textarea
     id: testing_requirements
     attributes:
-      label: Testing requirements
-      description: Describe how the integration should be tested.
+      label: "25. Testing Requirements"
+      description: "Describe how the integration should be tested."
       placeholder: |
         - Unit tests
         - API contract tests
         - Sandbox tests
         - Authentication tests
+        - Authorization tests
+        - Data validation tests
         - Failure and timeout tests
-        - Webhook verification tests
+        - Rate-limit tests
+        - Webhook signature verification tests
+        - Idempotency tests
+        - Integration tests
         - End-to-end tests
+        - Regression tests
+
+        Additional test scenarios:
+      render: markdown
     validations:
       required: false
 
   - type: dropdown
+    id: test_environment
+    attributes:
+      label: "26. Test Environment Availability"
+      options:
+        - Official Sandbox Available
+        - Provider Test Account Required
+        - Mock Service Required
+        - Local Test Environment Required
+        - Staging Environment Available
+        - Production Testing Not Authorized
+        - No Test Environment Identified
+        - Not Yet Determined
+    validations:
+      required: true
+
+  # ---------------------------------------------------------------------------
+  # SECTION 12 -- BUSINESS PRIORITY AND TIMELINE
+  # ---------------------------------------------------------------------------
+
+  - type: dropdown
     id: priority
     attributes:
-      label: Business priority
+      label: "27. Business Priority"
+      description: "Select the business priority, not a security severity."
       options:
         - Critical
         - High
         - Medium
         - Low
-        - Research or evaluation only
+        - Research or Evaluation Only
+      default: 2
     validations:
       required: true
 
   - type: dropdown
     id: timeline
     attributes:
-      label: Expected implementation timeline
+      label: "28. Expected Implementation Timeline"
+      description: "Provide the desired timeline, subject to feasibility review."
       options:
         - Immediate
-        - Within 1 week
-        - Within 1 month
-        - Within 1 quarter
-        - Future consideration
-        - Not determined
+        - Within 1 Week
+        - Within 1 Month
+        - Within 1 Quarter
+        - Future Consideration
+        - Not Determined
     validations:
       required: true
 
+  # ---------------------------------------------------------------------------
+  # SECTION 13 -- COMMERCIAL AND PROVIDER GOVERNANCE
+  # ---------------------------------------------------------------------------
+
   - type: textarea
-    id: acceptance_criteria
+    id: commercial_requirements
     attributes:
-      label: Acceptance criteria
-      description: Define measurable conditions for considering this integration complete.
+      label: "29. Commercial, Licensing and Cost Considerations"
+      description: >
+        Identify known provider pricing, usage limits, licensing,
+        contract requirements and operational costs.
       placeholder: |
-        - [ ] Integration works in the required environment.
-        - [ ] Authentication is implemented securely.
-        - [ ] API responses are validated.
-        - [ ] Errors and timeouts are handled.
-        - [ ] Sensitive information is protected.
-        - [ ] Automated tests pass.
-        - [ ] Documentation is updated.
+        Pricing model:
+
+        Free-tier limitations:
+
+        Subscription or usage charges:
+
+        Transaction fees:
+
+        Licensing requirements:
+
+        Contract requirements:
+
+        Expected monthly or annual cost:
+
+        Budget constraints:
+
+        Unknown costs requiring evaluation:
+      render: markdown
     validations:
-      required: true
+      required: false
+
+  - type: textarea
+    id: provider_assessment
+    attributes:
+      label: "30. Provider Reliability and Maintenance Assessment"
+      description: >
+        Include publicly available information about provider reliability,
+        support, status monitoring, version lifecycle and maintenance.
+      placeholder: |
+        Provider status page:
+
+        Published service availability:
+
+        Support availability:
+
+        API version lifecycle:
+
+        Deprecation policy:
+
+        Published service limitations:
+
+        Known operational dependencies:
+
+        Long-term maintenance concerns:
+      render: markdown
+    validations:
+      required: false
 
   - type: textarea
     id: alternatives
     attributes:
-      label: Alternatives considered
-      description: Mention alternative providers, existing solutions, or reasons for selecting this service.
-      placeholder: "Describe alternatives and trade-offs."
+      label: "31. Alternatives Considered"
+      description: >
+        Mention alternative providers, existing solutions and
+        reasons for preferring the proposed integration.
+      placeholder: |
+        Alternative providers:
+
+        Existing MedOrbits functionality:
+
+        Advantages of proposed provider:
+
+        Disadvantages:
+
+        Cost comparison:
+
+        Technical trade-offs:
+
+        Reason for recommendation:
+      render: markdown
+    validations:
+      required: false
+
+  # ---------------------------------------------------------------------------
+  # SECTION 14 -- IMPLEMENTATION AND DEPLOYMENT
+  # ---------------------------------------------------------------------------
+
+  - type: textarea
+    id: deployment_requirements
+    attributes:
+      label: "32. Deployment and Configuration Requirements"
+      description: >
+        Describe expected deployment configuration and environment
+        separation without providing actual secret values.
+      placeholder: |
+        Required environments:
+
+        Environment-specific configuration:
+
+        Required environment variable NAMES only:
+
+        Secret storage requirements:
+
+        Network or firewall requirements:
+
+        Callback URL configuration:
+
+        Database or migration requirements:
+
+        Deployment dependencies:
+
+        Required approvals:
+      render: markdown
     validations:
       required: false
 
   - type: textarea
-    id: additional_context
+    id: rollback_requirements
     attributes:
-      label: Additional technical context
-      description: Add architecture diagrams, sanitized logs, related issues, or relevant references.
-      placeholder: "Include any additional non-sensitive information."
+      label: "33. Rollback and Decommissioning Plan"
+      description: >
+        Explain how the integration should be disabled, rolled back
+        or safely removed if implementation fails.
+      placeholder: |
+        Disable mechanism:
+
+        Rollback procedure:
+
+        Data reconciliation:
+
+        Pending transaction handling:
+
+        Credential revocation:
+
+        Webhook deactivation:
+
+        Data retention or deletion:
+
+        Provider migration considerations:
+
+        Decommissioning requirements:
+      render: markdown
     validations:
       required: false
+
+  - type: textarea
+    id: acceptance_criteria
+    attributes:
+      label: "34. Acceptance Criteria"
+      description: >
+        Define measurable conditions for considering this integration complete.
+      placeholder: |
+        - Integration works in the required environment.
+        - Provider documentation and API compatibility are verified.
+        - Authentication is implemented securely.
+        - Permissions follow least-privilege principles.
+        - API responses are validated.
+        - Sensitive information is protected.
+        - Errors, retries and timeouts are handled.
+        - Duplicate operations are safely managed.
+        - Webhook signatures are verified where applicable.
+        - Relevant automated tests pass.
+        - Logging and monitoring are implemented.
+        - Documentation is updated.
+        - Rollback procedure is documented.
+        - Required reviews and approvals are completed.
+      render: markdown
+    validations:
+      required: true
+
+  # ---------------------------------------------------------------------------
+  # SECTION 15 -- ADDITIONAL TECHNICAL CONTEXT
+  # ---------------------------------------------------------------------------
+
+  - type: textarea
+    id: additional_context
+    attributes:
+      label: "35. Additional Technical Context"
+      description: >
+        Add architecture descriptions, sanitized logs, related issues
+        or public technical references. Do not attach credentials,
+        confidential provider material or personal records.
+      placeholder: |
+        Current architecture:
+
+        Related modules:
+
+        Public technical references:
+
+        Related issues:
+
+        Implementation constraints:
+
+        Additional non-sensitive information:
+      render: markdown
+    validations:
+      required: false
+
+  - type: input
+    id: related_files
+    attributes:
+      label: "36. Related Repository Files"
+      description: >
+        Provide repository-relative paths to existing integration
+        modules, configuration files or relevant documentation.
+      placeholder: "Example: server.js"
+    validations:
+      required: false
+
+  # ---------------------------------------------------------------------------
+  # SECTION 16 -- SUBMISSION CHECKLIST
+  # ---------------------------------------------------------------------------
 
   - type: checkboxes
     id: submission_checks
     attributes:
-      label: Submission checklist
+      label: "37. Submission Checklist"
+      description: "Confirm the request is ready for initial review."
       options:
         - label: I checked for an existing issue covering this integration.
           required: true
+
         - label: I reviewed the provider's official documentation.
           required: true
-        - label: I have not included passwords, API keys, tokens, or private credentials.
+
+        - label: I have not included passwords, API keys, tokens or private credentials.
           required: true
+
+        - label: I have not included personal or confidential production information.
+          required: true
+
         - label: I have provided enough information for an initial technical review.
           required: true
+
+        - label: I understand that provider approval and implementation are not guaranteed.
+          required: true
+
+        - label: I understand that production deployment requires appropriate authorization.
+          required: true
+
+  # ---------------------------------------------------------------------------
+  # SECTION 17 -- REVIEW PROCESS
+  # ---------------------------------------------------------------------------
 
   - type: markdown
     attributes:
       value: |
         ---
-        **Review process**
 
-        MedOrbits maintainers may evaluate feasibility, provider reliability,
-        licensing, security, privacy, API compatibility, implementation cost,
-        and maintenance requirements before approving an integration.
+        ## MedOrbits Integration Review Process
 
-        Submission does not guarantee implementation or production deployment.
+        **01. Initial Triage**
+
+        The request is classified and checked for completeness.
+
+        **02. Provider and Documentation Review**
+
+        Public provider documentation, API capabilities and version
+        compatibility are evaluated.
+
+        **03. Architecture Assessment**
+
+        Integration boundaries, system dependencies, data flow
+        and technical feasibility are reviewed.
+
+        **04. Security and Privacy Assessment**
+
+        Authentication, permissions, data processing, privacy
+        and applicable compliance requirements are evaluated.
+
+        **05. Reliability and Cost Assessment**
+
+        Rate limits, provider availability, maintenance,
+        licensing and operational costs are considered.
+
+        **06. Implementation Planning**
+
+        Testing, deployment, monitoring, rollback and documentation
+        requirements are established.
+
+        **07. Development and Validation**
+
+        Approved work may be implemented and tested according
+        to the project's development and review procedures.
+
+        **08. Review and Release**
+
+        Production release requires applicable review,
+        authorization and deployment controls.
+
+        ### Important
+
+        - Submission does not guarantee implementation.
+        - Priority and timeline selections are requests, not commitments.
+        - A provider integration requires appropriate credentials and authorization.
+        - Production access must not be assumed.
+        - Security and privacy requirements may prevent implementation.
+        - External provider terms and licensing must be respected.
+        - Credentials must be provisioned through approved secret-management
+          facilities, never through GitHub issue comments.
+
+        Thank you for helping improve the integration capabilities,
+        reliability and maintainability of MedOrbits Global.
+
+# =============================================================================
+# END -- MEDORBITS ADVANCED INTEGRATION REQUEST SYSTEM
+# POLICY: MO-INTEGRATION-REQUEST-001
+# VERSION: 3.0.0
+# =============================================================================

@@ -1,0 +1,458 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "dataset_id": "MO-NEET-UG-2024-25-COUNSELLING",
+  "dataset_name": "NEET UG 2024-25 Counselling",
+  "policy_id": "MO-NEET-UG-COUNSELLING-001",
+  "version": "1.0.0",
+  "academic_year": "2024-2025",
+  "examination": {
+    "name": "National Eligibility cum Entrance Test Undergraduate",
+    "short_name": "NEET UG",
+    "examination_year": 2024,
+    "conducting_authority": {
+      "name": "National Testing Agency",
+      "short_name": "NTA",
+      "authority_id": "authority-nta",
+      "verification_status": "pending"
+    },
+    "counselling_year": "2024-2025",
+    "result_status": "historical"
+  },
+  "overview": {
+    "title": "NEET UG 2024-25 Medical Counselling",
+    "description": "Historical counselling dataset for undergraduate medical and allied admission processes associated with NEET UG 2024.",
+    "applicable_courses": [
+      "MBBS",
+      "BDS",
+      "BAMS",
+      "BHMS",
+      "BUMS",
+      "BSMS",
+      "BNYS"
+    ],
+    "applicable_institutions": [
+      "Government Medical Colleges",
+      "Private Medical Colleges",
+      "Deemed Universities",
+      "Government Dental Colleges",
+      "Private Dental Colleges",
+      "AYUSH Institutions"
+    ],
+    "data_classification": "historical",
+    "publication_status": "draft",
+    "verification_status": "pending"
+  },
+  "counselling_authorities": [
+    {
+      "authority_id": "authority-mcc",
+      "name": "Medical Counselling Committee",
+      "short_name": "MCC",
+      "scope": "All India counselling",
+      "counselling_categories": [
+        "AIQ_15_PERCENT",
+        "DEEMED_UNIVERSITY",
+        "CENTRAL_UNIVERSITY",
+        "ESIC",
+        "AFMC",
+        "OTHER_MCC_CATEGORIES"
+      ],
+      "official_website": "https://mcc.nic.in/",
+      "verification_status": "pending"
+    },
+    {
+      "authority_id": "authority-state-counselling",
+      "name": "State Medical Counselling Authorities",
+      "short_name": "STATE_AUTHORITIES",
+      "scope": "State-level counselling",
+      "counselling_categories": [
+        "STATE_QUOTA",
+        "PRIVATE_COLLEGE",
+        "MANAGEMENT_QUOTA",
+        "NRI_QUOTA",
+        "OTHER_STATE_AUTHORIZED_CATEGORIES"
+      ],
+      "official_website": null,
+      "verification_status": "pending"
+    }
+  ],
+  "counselling_processes": [
+    {
+      "process_id": "neet-ug-2024-mcc",
+      "process_name": "MCC All India Counselling",
+      "authority_id": "authority-mcc",
+      "scope": "national",
+      "courses": [
+        "MBBS",
+        "BDS"
+      ],
+      "institution_types": [
+        "government",
+        "deemed_university",
+        "central_university",
+        "private"
+      ],
+      "rounds": [
+        {
+          "round_id": "round-1",
+          "round_number": 1,
+          "name": "Round 1",
+          "status": "historical_pending_verification",
+          "registration_start": null,
+          "registration_end": null,
+          "choice_filling_start": null,
+          "choice_filling_end": null,
+          "allotment_result_date": null,
+          "reporting_start": null,
+          "reporting_end": null
+        },
+        {
+          "round_id": "round-2",
+          "round_number": 2,
+          "name": "Round 2",
+          "status": "historical_pending_verification",
+          "registration_start": null,
+          "registration_end": null,
+          "choice_filling_start": null,
+          "choice_filling_end": null,
+          "allotment_result_date": null,
+          "reporting_start": null,
+          "reporting_end": null
+        },
+        {
+          "round_id": "round-3",
+          "round_number": 3,
+          "name": "Round 3",
+          "status": "historical_pending_verification",
+          "registration_start": null,
+          "registration_end": null,
+          "choice_filling_start": null,
+          "choice_filling_end": null,
+          "allotment_result_date": null,
+          "reporting_start": null,
+          "reporting_end": null
+        },
+        {
+          "round_id": "stray-vacancy",
+          "round_number": 4,
+          "name": "Stray Vacancy Round",
+          "status": "historical_pending_verification",
+          "registration_start": null,
+          "registration_end": null,
+          "choice_filling_start": null,
+          "choice_filling_end": null,
+          "allotment_result_date": null,
+          "reporting_start": null,
+          "reporting_end": null
+        }
+      ],
+      "official_portal": "https://mcc.nic.in/",
+      "schedule_source": null,
+      "verification_status": "pending"
+    },
+    {
+      "process_id": "neet-ug-2024-state-counselling",
+      "process_name": "State Quota Counselling",
+      "authority_id": "authority-state-counselling",
+      "scope": "state",
+      "courses": [
+        "MBBS",
+        "BDS"
+      ],
+      "rounds": [],
+      "states": [],
+      "official_portal": null,
+      "verification_status": "pending"
+    },
+    {
+      "process_id": "neet-ug-2024-ayush-counselling",
+      "process_name": "AYUSH Counselling",
+      "authority_id": null,
+      "scope": "national_and_state",
+      "courses": [
+        "BAMS",
+        "BHMS",
+        "BUMS",
+        "BSMS",
+        "BNYS"
+      ],
+      "rounds": [],
+      "official_portal": null,
+      "verification_status": "pending"
+    }
+  ],
+  "quota_categories": [
+    {
+      "quota_id": "aiq-15-percent",
+      "name": "All India Quota",
+      "short_name": "AIQ",
+      "percentage": 15,
+      "applicable_institution_types": [
+        "eligible_government_medical_colleges",
+        "eligible_government_dental_colleges"
+      ],
+      "authority_id": "authority-mcc",
+      "verification_status": "pending"
+    },
+    {
+      "quota_id": "state-quota",
+      "name": "State Quota",
+      "short_name": "STATE",
+      "percentage": null,
+      "applicable_institution_types": [
+        "state_government_colleges"
+      ],
+      "authority_id": "authority-state-counselling",
+      "verification_status": "pending"
+    },
+    {
+      "quota_id": "deemed-university",
+      "name": "Deemed University Quota",
+      "short_name": "DEEMED",
+      "percentage": null,
+      "applicable_institution_types": [
+        "deemed_university"
+      ],
+      "authority_id": "authority-mcc",
+      "verification_status": "pending"
+    },
+    {
+      "quota_id": "management-quota",
+      "name": "Management Quota",
+      "short_name": "MQ",
+      "percentage": null,
+      "applicable_institution_types": [
+        "eligible_private_institutions"
+      ],
+      "authority_id": "authority-state-counselling",
+      "verification_status": "pending"
+    },
+    {
+      "quota_id": "nri-quota",
+      "name": "Non-Resident Indian Quota",
+      "short_name": "NRI",
+      "percentage": null,
+      "applicable_institution_types": [
+        "eligible_private_institutions",
+        "eligible_deemed_universities"
+      ],
+      "authority_id": null,
+      "verification_status": "pending"
+    }
+  ],
+  "reservation_categories": [
+    {
+      "category_id": "UR",
+      "name": "Unreserved",
+      "category_type": "vertical",
+      "applicability": "subject_to_counselling_rules"
+    },
+    {
+      "category_id": "EWS",
+      "name": "Economically Weaker Section",
+      "category_type": "vertical",
+      "applicability": "subject_to_counselling_rules"
+    },
+    {
+      "category_id": "OBC_NCL",
+      "name": "Other Backward Classes - Non Creamy Layer",
+      "category_type": "vertical",
+      "applicability": "subject_to_counselling_rules"
+    },
+    {
+      "category_id": "SC",
+      "name": "Scheduled Caste",
+      "category_type": "vertical",
+      "applicability": "subject_to_counselling_rules"
+    },
+    {
+      "category_id": "ST",
+      "name": "Scheduled Tribe",
+      "category_type": "vertical",
+      "applicability": "subject_to_counselling_rules"
+    },
+    {
+      "category_id": "PwBD",
+      "name": "Persons with Benchmark Disabilities",
+      "category_type": "horizontal",
+      "applicability": "subject_to_counselling_rules"
+    }
+  ],
+  "eligibility": {
+    "neet_qualification_required": true,
+    "minimum_age_requirement": {
+      "minimum_age": 17,
+      "cutoff_date": "2024-12-31",
+      "verification_status": "pending"
+    },
+    "academic_qualification": {
+      "required_subjects": [
+        "Physics",
+        "Chemistry",
+        "Biology_or_Biotechnology",
+        "English"
+      ],
+      "minimum_marks": {
+        "general": 50,
+        "reserved": 40,
+        "general_pwd": 45
+      },
+      "verification_status": "pending"
+    },
+    "state_domicile": {
+      "required_for_state_quota": true,
+      "rules": "Determined by the applicable state counselling authority.",
+      "verification_status": "pending"
+    }
+  },
+  "counselling_fees": {
+    "currency": "INR",
+    "fee_records": [],
+    "note": "Registration fees, refundable security deposits, and forfeiture rules must be recorded separately for each authority, category, and counselling round.",
+    "verification_status": "pending"
+  },
+  "seat_allotment": {
+    "seat_matrices": [],
+    "allotment_results": [],
+    "opening_ranks": [],
+    "closing_ranks": [],
+    "vacant_seats": [],
+    "verification_status": "pending"
+  },
+  "state_counselling": {
+    "states": [],
+    "note": "State-specific schedules, eligibility rules, domicile requirements, reservation policies, seat matrices, and fee structures must be independently verified before publication."
+  },
+  "documents_required": [
+    {
+      "document_id": "neet_scorecard",
+      "name": "NEET UG 2024 Scorecard",
+      "mandatory": true
+    },
+    {
+      "document_id": "neet_admit_card",
+      "name": "NEET UG 2024 Admit Card",
+      "mandatory": true
+    },
+    {
+      "document_id": "class_10_certificate",
+      "name": "Class 10 Certificate",
+      "mandatory": true
+    },
+    {
+      "document_id": "class_12_marksheet",
+      "name": "Class 12 Marksheet",
+      "mandatory": true
+    },
+    {
+      "document_id": "identity_proof",
+      "name": "Government-issued Identity Proof",
+      "mandatory": true
+    },
+    {
+      "document_id": "category_certificate",
+      "name": "Applicable Category Certificate",
+      "mandatory": false
+    },
+    {
+      "document_id": "domicile_certificate",
+      "name": "State Domicile Certificate",
+      "mandatory": false
+    },
+    {
+      "document_id": "medical_fitness_certificate",
+      "name": "Medical Fitness Certificate",
+      "mandatory": false
+    },
+    {
+      "document_id": "passport_photographs",
+      "name": "Passport-size Photographs",
+      "mandatory": true
+    }
+  ],
+  "data_sources": [
+    {
+      "source_id": "source-nta",
+      "name": "National Testing Agency",
+      "url": "https://nta.ac.in/",
+      "source_type": "government",
+      "data_scope": [
+        "examination",
+        "result",
+        "eligibility",
+        "scorecard"
+      ],
+      "verification_status": "pending"
+    },
+    {
+      "source_id": "source-mcc",
+      "name": "Medical Counselling Committee",
+      "url": "https://mcc.nic.in/",
+      "source_type": "government",
+      "data_scope": [
+        "all_india_counselling",
+        "seat_matrix",
+        "allotment",
+        "schedule",
+        "fees"
+      ],
+      "verification_status": "pending"
+    },
+    {
+      "source_id": "source-nmc",
+      "name": "National Medical Commission",
+      "url": "https://www.nmc.org.in/",
+      "source_type": "regulatory_authority",
+      "data_scope": [
+        "medical_college_recognition",
+        "medical_education"
+      ],
+      "verification_status": "pending"
+    }
+  ],
+  "publication": {
+    "status": "draft",
+    "verification_status": "pending",
+    "approved_by": null,
+    "approved_at": null,
+    "published_at": null,
+    "public_display": false,
+    "historical_data": true
+  },
+  "data_quality": {
+    "allow_unverified_publication": false,
+    "require_official_source": true,
+    "require_source_url": true,
+    "require_academic_year": true,
+    "require_round_level_verification": true,
+    "require_seat_matrix_verification": true,
+    "require_fee_verification": true,
+    "preserve_historical_records": true,
+    "prevent_duplicate_records": true
+  },
+  "provenance": {
+    "created_by": "medorbits-data-team",
+    "reviewed_by": null,
+    "approved_by": null,
+    "collection_method": "manual_research",
+    "last_verified_at": null,
+    "last_updated_at": null,
+    "change_history": []
+  },
+  "metadata": {
+    "platform": "MedOrbits Global",
+    "dataset_version": "1.0.0",
+    "schema_version": "1.0.0",
+    "language": "en",
+    "tags": [
+      "NEET UG",
+      "2024",
+      "2024-2025",
+      "MBBS",
+      "BDS",
+      "Counselling",
+      "MCC",
+      "State Quota",
+      "Historical Admissions"
+    ]
+  }
+}

@@ -1,14 +1,16 @@
 # =============================================================================
-# MEDORBITS -- DOCUMENTATION IMPROVEMENT ISSUE FORM
+# MEDORBITS GLOBAL
+# DOCUMENTATION IMPROVEMENT AND QUALITY ASSURANCE ISSUE FORM
 # =============================================================================
-# File: /.github/ISSUE_TEMPLATE/documentation.yml
-# Version: 2.1.0
+# File: .github/ISSUE_TEMPLATE/documentation.yml
+# Version: 3.0.0
 # Platform: GitHub Issue Forms
-# Project: MedOrbits
+# Project: MedOrbits Global
+# Policy: MO-DOCUMENTATION-001
 #
 # PURPOSE
-#   Standardize documentation corrections, additions, reviews,
-#   restructuring and technical documentation improvements.
+#   Standardize documentation corrections, additions, technical reviews,
+#   restructuring, localization and documentation quality improvements.
 #
 # COVERAGE
 #   - Project documentation and developer onboarding
@@ -22,14 +24,20 @@
 #   - CI/CD, DevOps and infrastructure
 #   - User guides, FAQs and troubleshooting
 #   - Accessibility and contribution documentation
+#   - Career, recruitment and student services documentation
 #
-# DOCUMENTATION STANDARDS
+# GOVERNANCE
 #   - Accuracy, completeness and verifiability
 #   - Consistent Markdown and repository conventions
 #   - Version-aware technical instructions
 #   - Official-source references
 #   - Tested code examples
 #   - Accessible and maintainable content
+#   - Documentation lifecycle and review traceability
+#
+# IMPORTANT
+#   Submission does not establish factual correctness or authorize
+#   publication. Proposed content requires appropriate review.
 #
 # =============================================================================
 
@@ -50,7 +58,7 @@ assignees: []
 body:
 
   # ---------------------------------------------------------------------------
-  # SECTION 01 -- INTRODUCTION
+  # SECTION 01 -- INTRODUCTION AND REPORTING GUIDANCE
   # ---------------------------------------------------------------------------
 
   - type: markdown
@@ -58,24 +66,40 @@ body:
       value: |
         # MedOrbits -- Documentation Improvement
 
-        Help maintain accurate, comprehensive, accessible and developer-friendly
-        documentation across the MedOrbits ecosystem.
+        Help maintain accurate, comprehensive, accessible and
+        developer-friendly documentation across the MedOrbits ecosystem.
 
         Use this form to report documentation defects, request missing
-        documentation, correct technical instructions or propose improvements.
+        documentation, correct technical instructions or propose
+        documentation improvements.
 
-        Before submitting:
+        ## Before submitting
 
         - Search existing documentation issues.
         - Verify the relevant file path or documentation URL.
         - Identify exact section names, headings or line references.
         - Provide reliable technical or official references where applicable.
         - Include corrected wording or examples when possible.
+        - Identify the applicable application version or academic session.
         - Remove credentials and confidential information.
 
-        **Important:** Admission-related information must be supported by
-        applicable official sources. Do not submit unverified eligibility,
-        counselling, cutoff, seat or fee information as confirmed fact.
+        ## Important admission information requirements
+
+        Admission-related information must be supported by applicable
+        official sources.
+
+        Do not submit unverified eligibility, counselling, cutoff,
+        seat matrix, reservation, quota, fee or deadline information
+        as confirmed fact.
+
+        Distinguish official published information from estimates,
+        interpretations, historical data and proposed corrections.
+
+        ## Privacy and security
+
+        Do not publish private student, applicant, patient or account
+        information, identity documents, credentials, payment information
+        or confidential institutional records.
 
   # ---------------------------------------------------------------------------
   # SECTION 02 -- DOCUMENTATION CLASSIFICATION
@@ -120,6 +144,7 @@ body:
         - FAQ and Help Centre
         - Contribution Guidelines
         - Changelog and Release Notes
+        - Localization and Translation
         - Other
     validations:
       required: true
@@ -146,6 +171,8 @@ body:
         - Accessibility Improvement
         - Translation / Localization
         - Duplicate Documentation
+        - Content Contradiction
+        - Version Compatibility Correction
         - Other
     validations:
       required: true
@@ -162,6 +189,8 @@ body:
         - Exists but Is Difficult to Understand
         - Missing Entirely
         - Exists in Multiple Conflicting Locations
+        - Contains Broken References
+        - Cannot Be Reproduced
         - Not Sure
     validations:
       required: true
@@ -174,7 +203,9 @@ body:
     id: documentation_location
     attributes:
       label: "4. Documentation Location"
-      description: "Provide the repository-relative file path or public URL."
+      description: >
+        Provide the repository-relative file path or public URL.
+        Use a repository-relative path whenever possible.
       placeholder: "Example: docs/architecture/README.md"
     validations:
       required: true
@@ -202,7 +233,7 @@ body:
     attributes:
       label: "7. Applicable Version / Branch"
       description: "Provide the application version, documentation version or branch."
-      placeholder: "Example: v3.0.6, main branch"
+      placeholder: "Example: v3.2.3, main branch"
     validations:
       required: false
 
@@ -225,6 +256,8 @@ body:
         - College Administrators
         - MedOrbits Administrators
         - General Website Visitors
+        - Career Seekers
+        - Recruitment Partners
         - Other
     validations:
       required: false
@@ -246,6 +279,11 @@ body:
         Which readers, modules or workflows are affected?
 
         Why does the documentation need to be changed?
+
+        Is this a factual, technical, editorial or structural problem?
+
+        What evidence supports the reported issue?
+      render: markdown
     validations:
       required: true
 
@@ -262,6 +300,8 @@ body:
         Relevant instruction or code example:
 
         What needs correction?
+
+        Relevant line or section reference:
       render: markdown
     validations:
       required: false
@@ -281,6 +321,8 @@ body:
         Expected code example:
 
         Additional references:
+
+        Known limitations or compatibility requirements:
       render: markdown
     validations:
       required: false
@@ -298,6 +340,9 @@ body:
         - Include...
         - Correct...
         - Help readers complete...
+        - Identify applicable versions and prerequisites.
+        - Provide verifiable references.
+      render: markdown
     validations:
       required: true
 
@@ -313,8 +358,8 @@ body:
       options:
         - HTML / CSS
         - JavaScript / TypeScript
-        - React / Next.js
-        - Node.js
+        - React / Vite
+        - Node.js / Express
         - Python
         - REST API
         - PostgreSQL
@@ -354,7 +399,11 @@ body:
         Expected implementation:
 
         Related repository files:
-      render: text
+
+        Version compatibility:
+
+        Required prerequisites:
+      render: markdown
     validations:
       required: false
 
@@ -376,8 +425,12 @@ body:
 
         Browser compatibility:
 
+        Package manager:
+
         Other requirements:
-      render: text
+
+        Known compatibility limitations:
+      render: markdown
     validations:
       required: false
 
@@ -409,6 +462,8 @@ body:
         - Admission Documents
         - College Information
         - University Information
+        - Admission Notifications
+        - Application Deadlines
         - Not Applicable
         - Other
     validations:
@@ -446,6 +501,8 @@ body:
 
         Notification / Document Title:
 
+        Notification Number:
+
         Publication Date:
 
         Applicable Academic Session:
@@ -453,7 +510,11 @@ body:
         Relevant Section / Page:
 
         Verification Notes:
-      render: text
+
+        Effective Period, if specified:
+
+        Do not treat unofficial summaries as authoritative evidence.
+      render: markdown
     validations:
       required: false
 
@@ -481,16 +542,28 @@ body:
     id: code_examples
     attributes:
       label: "21. Code / API Documentation Examples"
-      description: "Include sanitized examples if relevant."
+      description: >
+        Include sanitized examples if relevant. Identify whether
+        examples have actually been executed or independently verified.
       placeholder: |
         Existing example:
 
         Expected example:
 
+        Programming language:
+
+        Runtime / framework version:
+
         Expected output:
 
+        Actual output, if tested:
+
+        Validation command:
+
         Explanation of the required change:
-      render: text
+
+        Verification status:
+      render: markdown
     validations:
       required: false
 
@@ -506,16 +579,28 @@ body:
 
         Request Parameters:
 
+        Request Headers:
+
         Request Body:
 
         Authentication Requirements:
+
+        Authorization Requirements:
 
         Expected HTTP Status:
 
         Expected Response:
 
         Error Responses:
-      render: text
+
+        Rate Limit / Pagination:
+
+        API Version:
+
+        Relevant schema reference:
+
+        Do not include real credentials or private request data.
+      render: markdown
     validations:
       required: false
 
@@ -535,10 +620,20 @@ body:
 
         Required / Optional:
 
+        Default Value:
+
+        Constraints:
+
         Relationships:
 
+        Indexes:
+
+        Migration Reference:
+
         Expected Description:
-      render: text
+
+        Use sanitized schema examples only.
+      render: markdown
     validations:
       required: false
 
@@ -561,7 +656,13 @@ body:
         Related Repository File:
 
         Related Issue / Pull Request:
-      render: text
+
+        Framework Documentation:
+
+        Standards / Specification:
+
+        Explain how each reference supports the proposed correction.
+      render: markdown
     validations:
       required: false
 
@@ -569,7 +670,9 @@ body:
     id: screenshots
     attributes:
       label: "25. Screenshots / Visual References"
-      description: "Describe or attach relevant documentation screenshots."
+      description: >
+        Describe or attach relevant documentation screenshots.
+        Remove personal data, credentials and confidential information.
       placeholder: |
         Screenshot description:
 
@@ -577,7 +680,12 @@ body:
 
         Expected visual correction:
 
+        Accessibility concern:
+
         Attach screenshots after creating the issue.
+
+        Do not attach confidential documents or private records.
+      render: markdown
     validations:
       required: false
 
@@ -594,7 +702,16 @@ body:
         Error / redirect behaviour:
 
         Replacement URL, if known:
-      render: text
+
+        Link type:
+        - Internal repository link
+        - External documentation
+        - Official admission authority
+        - API reference
+        - Other
+
+        Date checked:
+      render: markdown
     validations:
       required: false
 
@@ -606,13 +723,16 @@ body:
     id: documentation_priority
     attributes:
       label: "27. Suggested Priority"
-      description: "Select the suggested documentation priority."
+      description: >
+        Select the suggested documentation priority.
+        Maintainers may reassess priority after review.
       options:
         - Critical -- Incorrect information may cause serious consequences
         - High -- Important documentation is unavailable or incorrect
         - Medium -- Significant clarity or completeness improvement
         - Low -- Minor formatting or editorial improvement
         - Informational -- Future documentation enhancement
+        - Not Sure
     validations:
       required: true
 
@@ -628,6 +748,7 @@ body:
         - Student / Applicant Experience
         - Administrative Operations
         - Security / Compliance
+        - Career / Recruitment
         - Internal Documentation Only
         - Not Yet Determined
     validations:
@@ -663,6 +784,7 @@ body:
         - I can help with diagrams and examples.
         - I can test documentation instructions.
         - I can review accessibility and readability.
+        - I can help with translation / localization.
         - I can provide feedback only.
         - I am not available to contribute.
     validations:
@@ -680,8 +802,12 @@ body:
 
         Additional observations:
 
+        Known limitations:
+
         Other diagnostic references:
-      render: text
+
+        Additional reviewer guidance:
+      render: markdown
     validations:
       required: false
 
@@ -693,7 +819,8 @@ body:
     id: acceptance_criteria
     attributes:
       label: "32. Documentation Acceptance Criteria"
-      description: "Describe how the documentation improvement should be verified."
+      description: >
+        Describe how the documentation improvement should be verified.
       placeholder: |
         - [ ] Information is factually accurate.
         - [ ] Instructions are complete and reproducible.
@@ -705,7 +832,10 @@ body:
         - [ ] Admission information uses applicable official sources.
         - [ ] Documentation follows repository conventions.
         - [ ] Accessibility and readability are considered.
-      render: text
+        - [ ] Security and privacy guidance is appropriate.
+        - [ ] Examples do not expose secrets or private data.
+        - [ ] Relevant reviewers have checked the changes.
+      render: markdown
     validations:
       required: false
 
@@ -737,7 +867,13 @@ body:
         - label: I have removed credentials and confidential information.
           required: true
 
+        - label: I have not submitted private student, applicant or patient information.
+          required: true
+
         - label: I understand that proposed documentation changes require review.
+          required: true
+
+        - label: I understand that submission does not automatically publish the proposed content.
           required: true
 
   # ---------------------------------------------------------------------------
@@ -763,18 +899,26 @@ body:
         8. Appropriate privacy and security considerations.
         9. Reviewable and maintainable Markdown.
         10. Consistency with the repository architecture.
+        11. Clear distinction between verified facts and proposals.
+        12. Traceable review and publication history.
 
-        **Review and publication**
+        ## Review and publication
 
         - Documentation proposals are subject to review.
         - Technical examples may require validation.
         - Admission information must be checked against applicable
           official notifications and authorities.
+        - External links should be checked before publication.
+        - Version-specific instructions must identify their scope.
         - Documentation changes are not considered published until merged.
+        - Issue closure does not independently certify the accuracy
+          of every related document.
 
         Thank you for helping improve the quality, reliability
         and maintainability of MedOrbits documentation.
 
 # =============================================================================
 # END OF MEDORBITS DOCUMENTATION IMPROVEMENT FORM
+# POLICY: MO-DOCUMENTATION-001
+# VERSION: 3.0.0
 # =============================================================================

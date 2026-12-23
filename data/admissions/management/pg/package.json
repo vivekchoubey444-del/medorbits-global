@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json.schemastore.org/package.json",
+  "name": "medorbits-data-admissions-management-pg",
+  "version": "3.2.2",
+  "private": true,
+  "license": "UNLICENSED",
+  "type": "module",
+  "description": "MedOrbits Global - Management Postgraduate Admissions Data Registry",
+  "engines": {
+    "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
+    "npm": ">=10.9.0"
+  },
+  "packageManager": "npm@10.9.0",
+  "scripts": {
+    "validate": "npm run validate:json && npm run validate:schemas",
+    "validate:json": "node ../../../../tools/validate-json.js",
+    "validate:schemas": "node ../../../../tools/validate-json-schemas.js",
+    "validate:integrity": "node ../../../../tools/validate-admission-data.js --dataset management-pg",
+    "validate:2025-26": "node ../../../../tools/validate-admission-data.js --dataset management-pg --year 2025-26",
+    "validate:2026-27": "node ../../../../tools/validate-admission-data.js --dataset management-pg --year 2026-27",
+    "format": "prettier --write \"**/*.json\"",
+    "format:check": "prettier --check \"**/*.json\"",
+    "audit": "npm audit --audit-level=high",
+    "check": "npm run validate && npm run format:check && npm run audit"
+  },
+  "devDependencies": {
+    "ajv": "^8.17.1",
+    "ajv-formats": "^3.0.1",
+    "check-jsonschema": "^0.33.3",
+    "prettier": "^3.6.2"
+  },
+  "medorbits": {
+    "domain": "admissions",
+    "category": "management",
+    "level": "postgraduate",
+    "dataRoot": "data/admissions/management/pg",
+    "academicYears": [
+      "2025-26",
+      "2026-27"
+    ],
+    "datasets": [
+      "counselling",
+      "cutoffs",
+      "eligibility",
+      "important-dates",
+      "official-notifications",
+      "seat-matrix"
+    ],
+    "schemaRoot": "data/schemas",
+    "supportedCourses": [
+      "MBA",
+      "PGDM",
+      "MMS",
+      "EXECUTIVE_MBA",
+      "MCA",
+      "MA",
+      "MSC",
+      "MCOM",
+      "PG_DIPLOMA",
+      "OTHER"
+    ],
+    "dataPolicy": {
+      "officialSourcesRequired": true,
+      "verificationRequiredBeforePublication": true,
+      "unverifiedPublicationAllowed": false,
+      "preserveHistoricalRecords": true,
+      "preserveNotificationRevisions": true
+    }
+  }
+}

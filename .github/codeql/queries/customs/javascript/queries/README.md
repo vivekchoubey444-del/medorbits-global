@@ -1,26 +1,25 @@
 # MedOrbits Global | JavaScript Security Queries
 
-**Version:** 2.0.0  
+**Directory:** `.github/codeql/queries/customs/javascript/queries/`  
+**Version:** 2.1.0  
+**Project version:** 3.2.3  
 **Language:** JavaScript / TypeScript  
 **Engine:** CodeQL  
 **Pack:** `medorbits/custom-javascript-security`  
+**Policy:** MO-CODEQL-JAVASCRIPT-001  
 **Classification:** Internal Security  
-**Owner:** MedOrbits Global  
+**Owner:** MedOrbits Global Security Engineering  
 **Status:** Maintained
 
 —
 
 ## 01. Purpose
 
-The MedOrbits JavaScript Security Query Pack provides custom static
-application security testing (SAST) coverage for JavaScript and
-TypeScript applications.
+This directory contains custom CodeQL security queries for JavaScript and TypeScript applications.
 
-It identifies potentially vulnerable code patterns, unsafe API usage,
-sensitive credential exposure, and untrusted data flows.
+The queries identify potentially vulnerable data flows, unsafe API usage, insecure configurations and security-sensitive operations.
 
-The pack supplements established CodeQL security queries. It does not
-replace the standard CodeQL security suites or application-level testing.
+The pack supplements standard CodeQL security suites. It does not replace dependency auditing, secret scanning, dynamic testing or application security reviews.
 
 ## 02. Directory Structure
 
@@ -51,138 +50,183 @@ javascript/
     └── xss/
 ```
 
-The test directories are the recommended structure. Create them as
-individual query tests are implemented.
+The test directory structure is recommended. Individual test fixtures and expected results must be added and validated before the corresponding query is considered tested.
 
 ## 03. Query Inventory
 
-| Query file | Query ID | Severity | Detection scope |
+| Query file | Query ID | Configured severity | Primary coverage |
 |—|—|—|—|
-| command-injection.ql | medorbits/javascript-command-injection | Error | Untrusted input reaching command execution |
-| hardcoded-secrets.ql | medorbits/javascript-hardcoded-secrets | Error | Credential-like literals and secret formats |
-| insecure-deserialization.ql | medorbits/javascript-insecure-deserialization | Error | Potentially unsafe deserialization |
-| path-traversal.ql | medorbits/javascript-path-traversal | Error | Untrusted filesystem path flows |
-| prototype-pollution.ql | medorbits/javascript-prototype-pollution | Error | Prototype-sensitive property writes |
-| unsafe-eval.ql | medorbits/javascript-unsafe-eval | Error | Dynamic JavaScript execution |
-| unsafe-redirect.ql | medorbits/javascript-unsafe-redirect | Warning | Dynamically constructed redirect destinations |
-| unsafe-regex.ql | medorbits/javascript-unsafe-regex | Warning | Potential ReDoS patterns and dynamic regexes |
-| xss.ql | medorbits/javascript-xss | Error | Untrusted data reaching modeled DOM XSS sinks |
+| `command-injection.ql` | `medorbits/javascript-command-injection` | Error | Untrusted data reaching command execution |
+| `hardcoded-secrets.ql` | `medorbits/javascript-hardcoded-secrets` | Error | Hardcoded credential flows |
+| `insecure-deserialization.ql` | `medorbits/javascript-insecure-deserialization` | Warning | Unsafe deserialization flows |
+| `path-traversal.ql` | `medorbits/javascript-path-traversal` | Error | Untrusted filesystem path flows |
+| `prototype-pollution.ql` | `medorbits/javascript-prototype-pollution` | Error | Vulnerable deep-merge operations |
+| `unsafe-eval.ql` | `medorbits/javascript-unsafe-eval` | Error | Dynamic code evaluation |
+| `unsafe-redirect.ql` | `medorbits/javascript-unsafe-redirect` | Warning | Untrusted server-side redirect destinations |
+| `unsafe-regex.ql` | `medorbits/javascript-unsafe-regex` | Error | Regular-expression injection |
+| `xss.ql` | `medorbits/javascript-xss` | Error | Untrusted data reaching modeled XSS sinks |
 
-Severity describes the configured query reporting level. It does not
-independently establish exploitability or business impact.
+Severity represents query metadata, not confirmed exploitability or business impact.
 
 ## 04. Detection Coverage
 
 ### 4.1 Command injection
 
-Detects potentially unsafe flows into command execution APIs.
+Uses the standard CodeQL command-injection data-flow model.
 
 Security focus:
-- Shell command construction.
-- Untrusted command arguments.
-- Unsafe execution APIs.
-- Input validation and command argument separation.
+
+- Untrusted command construction.
+- Shell command execution.
+- Unsafe process execution.
+- Command argument validation.
+
+Recommended controls:
+
+- Prefer `execFile()` or `spawn()` with argument arrays.
+- Keep shell execution disabled.
+- Validate command arguments.
+- Avoid concatenating untrusted input into shell commands.
 
 ### 4.2 Hardcoded secrets
 
-Detects potential credential exposure through:
-- API keys and access tokens.
-- Password and client-secret assignments.
-- Cloud and payment credential patterns.
-- Private-key material.
-- Credential-like object properties.
+Uses the standard CodeQL hardcoded-credential model.
 
-Pattern matching may produce false positives and cannot prove that a
-credential is active.
+Security focus:
+
+- Constant values reaching credential-sensitive locations.
+- Potential hardcoded credentials.
+- Credential exposure through sensitive operations.
+
+Limitations:
+
+- Does not detect every secret format.
+- Does not establish whether a credential is active.
+- Does not replace repository-history scanning.
+
+Use GitHub Secret Scanning and push protection where available. Rotate credentials confirmed to be exposed.
 
 ### 4.3 Insecure deserialization
 
-Reviews potentially unsafe deserialization operations involving:
-- Node.js serialization APIs.
-- `node-serialize`-style APIs.
-- YAML deserialization methods.
-- Externally controlled serialized input.
+Uses the standard CodeQL unsafe-deserialization data-flow model.
 
-Library-specific behavior and configuration must be verified.
+Security focus:
+
+- Untrusted data reaching modeled deserialization operations.
+- Unsafe object reconstruction.
+- Potentially dangerous serialized input.
+
+Additional library-specific deserialization APIs may require custom models.
 
 ### 4.4 Path traversal
 
-Uses the standard CodeQL path-injection model to investigate untrusted
-data reaching filesystem operations.
+Uses the standard CodeQL path-injection model.
 
 Security focus:
-- File reads and writes.
-- File deletion.
-- Stream creation.
-- Path normalization and containment.
+
+- Untrusted filesystem paths.
+- File access and path construction.
+- Potential directory traversal.
+- Unsafe path handling.
+
+Resolve paths against trusted base directories and verify containment. Account for symbolic links and filesystem race conditions.
 
 ### 4.5 Prototype pollution
 
-Reviews writes to prototype-sensitive properties:
-- `__proto__`
-- `constructor`
-- `prototype`
+Uses the standard CodeQL prototype-pollution model.
 
-Dynamic property keys and attacker-controlled object merging require
-additional data-flow analysis.
+Current query focus:
+
+- Untrusted objects reaching vulnerable deep-merge operations.
+
+Additional recommended coverage:
+
+- Prototype-sensitive property assignment.
+- Computed property keys.
+- Unsafe recursive object copying.
+- Custom merge utilities.
+
+Do not assume the current query detects every prototype-pollution pattern.
 
 ### 4.6 Unsafe evaluation
 
-Detects dynamic execution patterns:
-- `eval()`
-- `Function()`
-- `new Function()`
-- String-based `setTimeout()`.
-- String-based `setInterval()`.
+Uses the standard CodeQL code-injection model.
+
+Security focus:
+
+- `eval()` and other modeled dynamic evaluation sinks.
+- Untrusted data reaching dynamic JavaScript execution.
+- Potential arbitrary code execution.
+
+Prefer safe data parsing and explicit allowlisted operations.
 
 ### 4.7 Unsafe redirects
 
-Reviews dynamically constructed redirect destinations:
-- Express-style `redirect()`.
-- Browser location assignments.
-- `location.href`.
-- `location.assign()`.
-- `location.replace()`.
+Uses the standard server-side URL redirect model.
 
-Redirect destinations should be validated against explicit trusted
-destination allowlists.
+Security focus:
+
+- Untrusted redirect destinations.
+- Server-side redirect operations.
+- Potential external redirection.
+
+This query does not independently cover every browser-side navigation operation.
+
+Validate redirect destinations against explicit trusted-origin allowlists.
 
 ### 4.8 Unsafe regular expressions
 
-Reviews:
-- Nested quantifiers.
-- Quantified groups containing alternation.
-- Potentially ambiguous repetition.
-- Dynamically constructed regular expressions.
+Uses the standard regular-expression injection model.
 
-Pattern-based findings require further analysis to establish actual
-catastrophic backtracking risk.
+Security focus:
+
+- Untrusted input used in dynamic regular-expression construction.
+- Potential modification of regular-expression behavior.
+
+This query does not independently establish catastrophic backtracking or complete ReDoS coverage.
+
+Enable dedicated ReDoS analysis, including the standard `js/polynomial-redos` query.
 
 ### 4.9 Cross-site scripting
 
-Uses CodeQL’s standard DOM-based XSS data-flow model.
+Uses the standard CodeQL JavaScript XSS data-flow model.
 
 Security focus:
-- Untrusted data sources.
-- Browser DOM execution sinks.
-- Source-to-sink path investigation.
-- Context-aware output encoding and sanitization.
 
-## 05. Query Requirements
+- Untrusted data sources.
+- Browser-side HTML and DOM injection sinks.
+- Source-to-sink investigation.
+- Context-sensitive output handling.
+
+Prefer `textContent` for plain text and maintained HTML sanitization libraries when HTML rendering is necessary.
+
+## 05. Query Engineering Standards
 
 Every production query must include:
 
-- A unique and stable query ID.
-- Valid CodeQL query metadata.
-- Correct query kind (`problem` or `path-problem`).
-- Appropriate severity and precision.
+- Unique and stable query ID.
+- Valid CodeQL metadata.
+- Supported query kind.
+- Defensible severity and precision.
 - Accurate vulnerability description.
 - Actionable remediation guidance.
-- Positive and negative test cases.
-- Compatibility with the pinned CodeQL dependencies.
+- Positive and negative regression fixtures.
+- Compatible CodeQL library dependencies.
 
-Path-problem queries must provide valid source-to-sink path information
-using the appropriate library path graph.
+### Data-flow requirements
+
+- Prefer established CodeQL security libraries.
+- Identify relevant sources and sinks.
+- Model sanitizers accurately.
+- Avoid unnecessary global data-flow calculations.
+- Document trust boundaries.
+- Avoid leaking sensitive values in findings.
+
+### Path-query requirements
+
+Every `path-problem` query must implement a compatible path graph, source and sink nodes, and valid path-result selection.
+
+Successful compilation alone does not establish path accuracy.
 
 ## 06. Query Testing
 
@@ -219,15 +263,15 @@ tests/
     └── test.expected
 ```
 
-Each query test should include:
+Each test should contain:
 
-1. At least one positive vulnerability example.
-2. At least one negative safe-code example.
+1. Positive vulnerability examples.
+2. Negative safe-code examples.
 3. Expected query results.
-4. Regression coverage for previously fixed false positives.
-5. Relevant JavaScript and TypeScript syntax where supported.
+4. Regression cases for previously corrected false positives.
+5. Relevant JavaScript and TypeScript syntax.
 
-Do not use real credentials in test fixtures. Use synthetic test values.
+Use synthetic credentials and test values only.
 
 ## 07. Installation and Validation
 
@@ -240,42 +284,50 @@ codeql pack install \
   .github/codeql/queries/customs/javascript
 ```
 
-### Check the query pack
+### Validate the pack
 
 ```bash
 codeql pack check \
   .github/codeql/queries/customs/javascript
 ```
 
-### Compile the complete query directory
+### Compile all queries
+
+```bash
+codeql pack compile \
+  .github/codeql/queries/customs/javascript
+```
+
+Alternatively:
 
 ```bash
 codeql query compile \
   .github/codeql/queries/customs/javascript/queries/
 ```
 
-### Run query tests
+### Run regression tests
 
 ```bash
 codeql test run \
   .github/codeql/queries/customs/javascript/tests/
 ```
 
-### Format query files
+### Format queries
 
 ```bash
 codeql query format \
   .github/codeql/queries/customs/javascript/queries/
 ```
 
-Use the CodeQL CLI version and dependency versions approved for the
-repository. Confirm command compatibility with that CLI release.
+Use the repository-approved CodeQL CLI version. Confirm command compatibility against the installed CLI.
 
 ## 08. Database Analysis
 
 Create a JavaScript database:
 
 ```bash
+mkdir -p codeql-db codeql-results
+
 codeql database create codeql-db/javascript \
   —language=javascript \
   —source-root=.
@@ -290,62 +342,106 @@ codeql database analyze codeql-db/javascript \
   —output=codeql-results/javascript-security.sarif
 ```
 
-Ensure the output directory exists before analysis.
+Ensure the database and output directories are excluded from inappropriate source-control commits.
 
-## 09. Security Governance
+The workflow must explicitly reference this query pack or query directory. Merely storing the query files does not execute them.
 
-The following governance rules apply:
+## 09. Standard Query Complementarity
 
-- Prefer established CodeQL libraries and supported data-flow APIs.
-- Avoid duplicating standard CodeQL security queries without a documented reason.
+Custom queries should complement established CodeQL security coverage.
+
+Recommended standard analyses include:
+
+| Security area | Standard analysis |
+|—|—|
+| Command injection | JavaScript command injection queries |
+| Secrets | GitHub Secret Scanning |
+| Deserialization | Unsafe deserialization |
+| Path traversal | Path injection |
+| Prototype pollution | Prototype-polluting merge and assignment analyses |
+| Dynamic evaluation | Code injection and unsafe dynamic method access |
+| Redirects | Server-side and client-side URL redirection |
+| Regular expressions | Regex injection and polynomial ReDoS |
+| XSS | DOM and server-side XSS analyses where applicable |
+
+Review overlapping findings before introducing duplicate custom alerts.
+
+## 10. Security Governance
+
 - Never suppress confirmed vulnerabilities without documented justification.
-- Review findings before changing security baselines.
-- Keep test fixtures synthetic.
-- Validate custom queries before production deployment.
-- Review query precision and false-positive rates.
+- Review findings before modifying security baselines.
+- Keep fixtures synthetic.
+- Validate queries before production enforcement.
+- Review precision and false-positive rates.
 - Pin and review CodeQL dependencies.
-- Preserve SARIF results as security-analysis artifacts.
+- Preserve SARIF results according to repository evidence policy.
 - Record material query changes in version control.
+- Rotate exposed credentials.
+- Track accepted risks with owners and expiry dates.
 
-## 10. Known Limitations
+## 11. Known Limitations
 
-Custom query coverage is dependent on:
-- CodeQL library capabilities and versions.
-- Source and sink models.
+Coverage depends on:
+
+- CodeQL library and CLI versions.
+- Accuracy of source, sink and sanitizer models.
 - Application-specific APIs.
-- Dynamic language behavior.
-- Framework-specific sanitization and validation.
-- Query implementation and test coverage.
+- Framework behavior.
+- Dynamic language semantics.
+- Regression test quality.
 
-Pattern-based queries are not substitutes for complete taint analysis.
-A finding should be investigated before classifying it as exploitable.
+Pattern-based detection cannot establish exploitability by itself.
 
-## 11. Release Acceptance Criteria
+Custom query results require security review before remediation classification.
 
-A query pack release should not be considered production-ready until:
+## 12. Release Acceptance Criteria
+
+A query pack release must not be considered production-ready until:
 
 - All nine query files compile.
-- Query metadata is valid.
-- Positive and negative tests pass.
+- Metadata validation succeeds.
+- Positive and negative fixtures pass.
 - Path-problem queries produce valid paths.
-- No unintended duplicate query IDs exist.
-- Dependencies are installed and locked.
+- Query IDs are unique.
+- Dependencies install successfully.
 - SARIF generation succeeds.
-- Findings have been reviewed for false positives.
+- Findings are reviewed for false positives.
+- Standard-query duplication is assessed.
 - Security governance requirements are satisfied.
 
-## 12. Maintenance
+## 13. Implementation Status
+
+| Component | Status |
+|—|—|
+| Nine query files authored | Documented |
+| Query compilation | Pending |
+| Metadata validation | Pending |
+| Positive regression fixtures | Required |
+| Negative regression fixtures | Required |
+| Path-result validation | Pending |
+| SARIF validation | Pending |
+| CI integration | Pending |
+| Production enforcement | Pending |
+
+Update these statuses only when supported by actual execution evidence.
+
+## 14. Maintenance
 
 Review the pack when:
-- CodeQL library versions change.
-- New application frameworks are introduced.
-- New security vulnerabilities are identified.
-- Existing query tests expose regressions.
-- Security standards or repository policies change.
+
+- CodeQL libraries or CLI versions change.
+- New frameworks or application APIs are introduced.
+- Security vulnerabilities require additional coverage.
+- Regression tests expose detection failures.
+- Security policies change.
+- Standard CodeQL queries introduce overlapping coverage.
 
 —
 
-**Owner:** MedOrbits Global  
+**Owner:** MedOrbits Global Security Engineering  
+**Policy:** MO-CODEQL-JAVASCRIPT-001  
 **Classification:** Internal Security  
-**Version:** 2.0.0  
+**Version:** 2.1.0  
 **Status:** Maintained
+
+**Security principle:** Identify dangerous data flows, protect trust boundaries, use secure APIs and maintain reproducible security analysis throughout the software development lifecycle.

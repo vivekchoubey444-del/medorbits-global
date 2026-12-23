@@ -1,0 +1,252 @@
+{
+  "$schema": "../../../../../schemas/management-pg-cutoffs.schema.json",
+  "version": "2.0.0",
+  "metadata": {
+    "dataset_id": "MANAGEMENT-PG-CUTOFFS-2026-27",
+    "project": "MedOrbits Global",
+    "category": "management",
+    "level": "postgraduate",
+    "academic_year": "2026-27",
+    "status": "current_cycle",
+    "verification_status": "pending",
+    "last_updated": null,
+    "timezone": "Asia/Kolkata",
+    "description": "Entrance examination qualifying thresholds and institution-wise postgraduate management admission cutoffs, shortlisting criteria and selection benchmarks."
+  },
+  "supported_courses": [
+    "MBA",
+    "PGDM",
+    "MMS",
+    "EXECUTIVE_MBA",
+    "MCA",
+    "MA",
+    "MSC",
+    "MCOM",
+    "PG_DIPLOMA",
+    "OTHER"
+  ],
+  "entrance_examinations": [
+    "CAT",
+    "MAT",
+    "CMAT",
+    "XAT",
+    "GMAT",
+    "ATMA",
+    "NMAT",
+    "SNAP",
+    "CUET_PG",
+    "INSTITUTIONAL_EXAM",
+    "MERIT_BASED",
+    "OTHER"
+  ],
+  "cutoff_types": [
+    "QUALIFYING_MARKS",
+    "QUALIFYING_PERCENTAGE",
+    "QUALIFYING_PERCENTILE",
+    "OVERALL_PERCENTILE",
+    "SECTIONAL_PERCENTILE",
+    "ENTRANCE_EXAM_SCORE",
+    "NORMALIZED_SCORE",
+    "COMPOSITE_SCORE",
+    "APPLICATION_SHORTLIST_SCORE",
+    "GROUP_DISCUSSION_CUTOFF",
+    "PERSONAL_INTERVIEW_CUTOFF",
+    "FINAL_ADMISSION_CUTOFF",
+    "MERIT_RANK",
+    "OPENING_RANK",
+    "CLOSING_RANK",
+    "OTHER"
+  ],
+  "measurement_units": [
+    "MARKS",
+    "PERCENTAGE",
+    "PERCENTILE",
+    "SCORE",
+    "NORMALIZED_SCORE",
+    "COMPOSITE_SCORE",
+    "RANK",
+    "NOT_APPLICABLE"
+  ],
+  "candidate_categories": [
+    "GENERAL",
+    "EWS",
+    "OBC_NCL",
+    "SC",
+    "ST",
+    "PWD",
+    "STATE_CATEGORY",
+    "INTERNATIONAL",
+    "NRI",
+    "OTHER"
+  ],
+  "selection_components": [
+    "ENTRANCE_EXAM_SCORE",
+    "ACADEMIC_PROFILE",
+    "CLASS_10_PERFORMANCE",
+    "CLASS_12_PERFORMANCE",
+    "GRADUATION_PERFORMANCE",
+    "WORK_EXPERIENCE",
+    "DIVERSITY_FACTOR",
+    "GROUP_DISCUSSION",
+    "WRITTEN_ABILITY_TEST",
+    "PERSONAL_INTERVIEW",
+    "COMPOSITE_SCORE",
+    "OTHER"
+  ],
+  "examination_cutoffs": [],
+  "institution_cutoffs": [],
+  "course_cutoffs": [],
+  "specialisation_cutoffs": [],
+  "category_cutoffs": [],
+  "sectional_cutoffs": [],
+  "round_wise_cutoffs": [],
+  "merit_lists": [],
+  "institutional_selection_criteria": [],
+  "cutoff_record_schema": {
+    "record_id": null,
+    "academic_year": "2026-27",
+    "institution_id": null,
+    "institution_name": null,
+    "institution_type": null,
+    "course": null,
+    "specialisation": null,
+    "entrance_examination": null,
+    "cutoff_type": null,
+    "category": null,
+    "quota": null,
+    "round": null,
+    "section": null,
+    "opening_value": null,
+    "closing_value": null,
+    "value": null,
+    "unit": null,
+    "maximum_marks": null,
+    "minimum_qualifying_value": null,
+    "selection_stage": null,
+    "selection_weightage": null,
+    "applicant_group": null,
+    "source_id": null,
+    "source_url": null,
+    "source_document_date": null,
+    "verification_status": "pending",
+    "remarks": null
+  },
+  "comparison_rules": {
+    "academic_year_match_required": true,
+    "course_match_required": true,
+    "specialisation_match_required": true,
+    "entrance_examination_match_required": true,
+    "cutoff_type_match_required": true,
+    "measurement_unit_match_required": true,
+    "category_match_required": true,
+    "quota_match_required": true,
+    "round_match_required": true,
+    "section_match_required": true,
+    "institution_match_required": true,
+    "qualifying_and_admission_cutoffs_must_be_separated": true,
+    "overall_and_sectional_cutoffs_must_be_separated": true,
+    "raw_and_normalized_scores_must_be_separated": true,
+    "opening_and_closing_ranks_must_be_separated": true,
+    "institutional_shortlisting_and_final_admission_cutoffs_must_be_separated": true
+  },
+  "interpretation": {
+    "qualifying_cutoff": "Minimum threshold required to qualify for an examination or admission stage, where prescribed by the relevant authority.",
+    "shortlisting_cutoff": "Institution-specific threshold used to shortlist applicants for subsequent selection stages.",
+    "final_admission_cutoff": "Institution-specific final selection threshold or last admitted candidate benchmark, where officially published.",
+    "composite_score": "A weighted selection score calculated using the institution's officially published evaluation criteria.",
+    "opening_rank": "Best rank admitted in a specified programme, category, quota and admission round.",
+    "closing_rank": "Last admitted rank in a specified programme, category, quota and admission round."
+  },
+  "official_source_registry": [
+    {
+      "id": "CAT",
+      "name": "Common Admission Test",
+      "authority": "IIM CAT",
+      "url": "https://www.iimcat.ac.in",
+      "data_scope": "CAT examination information and officially published admission criteria."
+    },
+    {
+      "id": "MAT",
+      "name": "Management Aptitude Test",
+      "authority": "AIMA",
+      "url": "https://mat.aima.in",
+      "data_scope": "MAT examination information and score-related admission requirements."
+    },
+    {
+      "id": "CMAT",
+      "name": "Common Management Admission Test",
+      "authority": "NTA",
+      "url": "https://exams.nta.nic.in",
+      "data_scope": "CMAT examination information and score-related admission requirements."
+    },
+    {
+      "id": "XAT",
+      "name": "Xavier Aptitude Test",
+      "authority": "XLRI",
+      "url": "https://xatonline.in",
+      "data_scope": "XAT examination information and participating institution admission criteria."
+    },
+    {
+      "id": "GMAT",
+      "name": "Graduate Management Admission Test",
+      "authority": "GMAC",
+      "url": "https://www.mba.com",
+      "data_scope": "GMAT score reporting and institution-specific score requirements."
+    },
+    {
+      "id": "ATMA",
+      "name": "AIMS Test for Management Admissions",
+      "authority": "AIMS",
+      "url": "https://www.atmaaims.com",
+      "data_scope": "ATMA examination information and participating institution requirements."
+    },
+    {
+      "id": "NMAT",
+      "name": "NMAT by GMAC",
+      "authority": "GMAC",
+      "url": "https://www.mba.com/exams/nmat",
+      "data_scope": "NMAT examination information and institution-specific selection criteria."
+    },
+    {
+      "id": "SNAP",
+      "name": "Symbiosis National Aptitude Test",
+      "authority": "Symbiosis International University",
+      "url": "https://www.snaptest.org",
+      "data_scope": "SNAP examination information and Symbiosis programme admission criteria."
+    },
+    {
+      "id": "CUET_PG",
+      "name": "Common University Entrance Test PG",
+      "authority": "NTA",
+      "url": "https://exams.nta.nic.in/cuet-pg/",
+      "data_scope": "CUET PG examination information and participating university admission requirements."
+    },
+    {
+      "id": "INSTITUTIONAL",
+      "name": "Institutional Admission Criteria",
+      "authority": "Individual Universities and Institutions",
+      "url": null,
+      "data_scope": "Institution-specific entrance examination, merit, shortlisting and final admission cutoffs."
+    }
+  ],
+  "sources": [],
+  "data_quality": {
+    "official_source_required": true,
+    "source_verification_required": true,
+    "cutoff_unit_required": true,
+    "institution_and_course_identification_required": true,
+    "category_and_quota_identification_required": true,
+    "round_identification_required": true,
+    "historical_cutoffs_must_retain_original_year": true,
+    "qualifying_cutoff_must_not_be_presented_as_admission_cutoff": true,
+    "unverified_cutoffs_publication_allowed": false,
+    "invented_cutoff_values_allowed": false,
+    "estimated_values_allowed": false
+  },
+  "integrity": {
+    "algorithm": "SHA-256",
+    "checksum": null,
+    "revision": 1,
+    "previous_revision": null
+  }
+}

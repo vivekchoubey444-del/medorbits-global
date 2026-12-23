@@ -1,13 +1,14 @@
-# MedOrbits — Source Directory Documentation
+# MedOrbits Global — Source Directory Documentation
 
 **Directory:** `/src/`  
 **Project:** MedOrbits Global  
-**Version:** 3.2.2  
+**Package:** `@medorbits/core`  
+**Version:** `3.2.3`  
 **Runtime:** Node.js  
 **Module System:** ES Modules (ESM)  
-**Backend Framework:** Express 5  
+**Backend Framework:** Express 4  
 **Minimum Node.js:** 22.19.0  
-**Minimum npm:** 10.8.0
+**Minimum npm:** 10.9.0  
 
 —
 
@@ -204,13 +205,42 @@ src/
 │   ├── services.json
 │   └── notifications.json
 │
-└── templates/
-    ├── components/
-    ├── emails/
-    └── documents/
+├── templates/
+│   ├── components/
+│   ├── emails/
+│   └── documents/
+│
+└── workers/
+    ├── README.md
+    ├── cleanup.worker.js
+    ├── document.worker.js
+    ├── email.worker.js
+    ├── image.worker.js
+    ├── notifications.worker.js
+    ├── reminders.worker.js
+    ├── report.worker.js
+    └── worker-runtime.js
 ```
 
 **Important:** This is a reference structure, not a mandatory migration. Preserve existing repository paths and filenames. Do not duplicate resources that already exist elsewhere in the repository.
+
+### 3.1 Frontend architecture distinction
+
+The current project also has a separate frontend workspace:
+
+```text
+apps/
+└── web/
+    ├── package.json
+    ├── index.html
+    ├── vite.config.ts
+    ├── tsconfig.json
+    └── src/
+```
+
+The `/src/js/` structure above is a recommended organization for browser-side JavaScript modules where those modules are actually used. It does not replace or duplicate the existing React/Vite application under `/apps/web/`.
+
+Before creating new frontend modules, check whether the functionality already belongs in `apps/web`.
 
 —
 
@@ -236,6 +266,7 @@ src/
 | Assets | Public images, icons, fonts, and media. |
 | Data | Public structured content. |
 | Templates | Reusable interface, email, and document templates. |
+| Workers | Asynchronous processing and background jobs. |
 
 ### 4.1 Dependency boundaries
 
@@ -619,6 +650,7 @@ Keep documentation close to the code it describes.
 | `/src/js/utils/README.md` | Constants, formatting, and validation utilities. |
 | `/src/js/services/README.md` | API services and domain workflows. |
 | `/src/data/README.md` | Structured data formats and verification requirements. |
+| `/src/workers/README.md` | Background workers and processing contracts. |
 | `/api/README.md` | Backend architecture and API integration. |
 | `/api/openapi.yaml` | API contract, where maintained. |
 
@@ -633,7 +665,7 @@ The `/src/package.json` defines the source package boundary.
 Current package identity:
 
 - Package name: `@medorbits/core`
-- Version: `3.2.2`
+- Version: `3.2.3`
 - Module system: ESM
 - Package visibility: Private
 - License: UNLICENSED
@@ -649,6 +681,7 @@ Current package identity:
 7. Keep root and nested package metadata synchronized.
 8. Use the repository’s authoritative TypeScript and ESLint configurations.
 9. Do not assume TypeScript source files can be imported directly by Node.js without an appropriate runtime or build configuration.
+10. Keep runtime dependencies and development dependencies correctly classified.
 
 —
 
@@ -666,5 +699,6 @@ This document defines development standards and intended architecture. It does n
 
 **Document:** Source Directory Documentation  
 **Project:** MedOrbits Global  
-**Version:** 3.2.2  
+**Package:** `@medorbits/core`  
+**Version:** 3.2.3  
 **Status:** Architecture and Development Guidelines

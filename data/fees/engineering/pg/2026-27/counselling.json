@@ -1,0 +1,264 @@
+{
+  "$schema": "../../../../../schemas/engineering-pg-fee-counselling.schema.json",
+  "version": "2.0.0",
+  "metadata": {
+    "dataset_id": "ENGINEERING-PG-FEE-COUNSELLING-2026-27",
+    "project": "MedOrbits Global",
+    "category": "engineering",
+    "level": "postgraduate",
+    "academic_year": "2026-27",
+    "status": "current_cycle",
+    "verification_status": "pending",
+    "last_updated": null,
+    "currency": "INR",
+    "timezone": "Asia/Kolkata",
+    "description": "Postgraduate engineering admission and counselling fees, registration charges, security deposits, admission deposits, payment deadlines, refund rules and forfeiture conditions."
+  },
+  "supported_courses": [
+    "MTECH",
+    "ME",
+    "MS_ENGINEERING",
+    "INTEGRATED_MTECH",
+    "MTECH_RESEARCH",
+    "PG_DIPLOMA_ENGINEERING",
+    "OTHER"
+  ],
+  "entrance_examinations": [
+    "GATE",
+    "CEED",
+    "CUET_PG",
+    "TANCET",
+    "AP_PGECET",
+    "TS_PGECET",
+    "KARNATAKA_PGCET",
+    "WBUT_PGET",
+    "OJEE_PG",
+    "UNIVERSITY_ENTRANCE_EXAM",
+    "INSTITUTIONAL_EXAM",
+    "MERIT_BASED",
+    "OTHER"
+  ],
+  "counselling_authorities": [
+    {
+      "authority_id": "CCMT",
+      "name": "Centralized Counselling for M.Tech, M.Arch and M.Plan",
+      "scope": [
+        "Participating NITs",
+        "Participating IIITs",
+        "Participating GFTIs",
+        "Other participating institutes as officially notified"
+      ],
+      "official_website": "https://ccmt.admissions.nic.in",
+      "fee_records": []
+    },
+    {
+      "authority_id": "COAP",
+      "name": "Common Offer Acceptance Portal",
+      "scope": [
+        "Participating IIT admission offer acceptance"
+      ],
+      "official_website": "https://coap.iitm.ac.in",
+      "fee_records": [],
+      "notes": "COAP is an offer acceptance portal, not a universal counselling or seat allotment authority."
+    },
+    {
+      "authority_id": "STATE_AUTHORITIES",
+      "name": "State Postgraduate Engineering Admission Authorities",
+      "scope": [
+        "State-level postgraduate engineering admissions",
+        "State entrance examination counselling",
+        "Participating state institutions"
+      ],
+      "official_website": null,
+      "fee_records": []
+    },
+    {
+      "authority_id": "UNIVERSITY_AUTHORITIES",
+      "name": "University Admission Authorities",
+      "scope": [
+        "University-level postgraduate engineering admission",
+        "University counselling and admission payments"
+      ],
+      "official_website": null,
+      "fee_records": []
+    },
+    {
+      "authority_id": "INSTITUTIONAL_AUTHORITIES",
+      "name": "Institutional Admission Authorities",
+      "scope": [
+        "Institution-specific admission charges",
+        "Programme deposits",
+        "Institutional payment schedules"
+      ],
+      "official_website": null,
+      "fee_records": []
+    }
+  ],
+  "fee_categories": [
+    "COUNSELLING_REGISTRATION_FEE",
+    "NON_REFUNDABLE_REGISTRATION_FEE",
+    "REFUNDABLE_SECURITY_DEPOSIT",
+    "SEAT_ACCEPTANCE_FEE",
+    "PARTIAL_ADMISSION_FEE",
+    "INSTITUTE_ADMISSION_FEE",
+    "TUITION_FEE_DEPOSIT",
+    "UNIVERSITY_REGISTRATION_FEE",
+    "DOCUMENT_VERIFICATION_FEE",
+    "HOSTEL_FEE",
+    "MESS_FEE",
+    "OTHER"
+  ],
+  "candidate_categories": [
+    "GENERAL",
+    "EWS",
+    "OBC_NCL",
+    "SC",
+    "ST",
+    "PWD",
+    "STATE_CATEGORY",
+    "HOME_STATE",
+    "OTHER_STATE",
+    "INTERNATIONAL",
+    "OTHER"
+  ],
+  "quota_types": [
+    "OPEN",
+    "HOME_STATE",
+    "OTHER_STATE",
+    "STATE_QUOTA",
+    "INSTITUTE_QUOTA",
+    "SPONSORED",
+    "PART_TIME",
+    "FULL_TIME",
+    "INTERNATIONAL",
+    "OTHER"
+  ],
+  "fee_records": [],
+  "fee_record_schema": {
+    "fee_record_id": null,
+    "academic_year": "2026-27",
+    "authority_id": null,
+    "authority_name": null,
+    "counselling_round": null,
+    "course": "MTECH",
+    "specialisation": null,
+    "entrance_examination": null,
+    "institution_id": null,
+    "institution_name": null,
+    "state": null,
+    "candidate_category": null,
+    "quota": null,
+    "fee_category": null,
+    "amount": null,
+    "currency": "INR",
+    "refundable": null,
+    "refund_percentage": null,
+    "refund_amount": null,
+    "payment_deadline": null,
+    "payment_method": [],
+    "applicable_conditions": [],
+    "forfeiture_conditions": [],
+    "refund_conditions": [],
+    "official_notification_id": null,
+    "publication_date": null,
+    "effective_date": null,
+    "official_source_url": null,
+    "document_url": null,
+    "document_format": null,
+    "document_checksum": null,
+    "checksum_algorithm": "SHA-256",
+    "verification_status": "pending",
+    "verified_at": null,
+    "remarks": null
+  },
+  "refund_and_forfeiture_policy": {
+    "rules": [],
+    "policy_notes": [
+      "Counselling registration fees and security deposits must be recorded separately.",
+      "Refundability must be verified against the applicable official counselling brochure.",
+      "Seat acceptance payments may be adjusted against institutional fees only where officially specified.",
+      "Withdrawal, non-reporting and rejection conditions may result in different refund outcomes.",
+      "CCMT, COAP, state counselling and institutional admission payment rules must not be treated as interchangeable.",
+      "Do not assume that a payment made through one admission portal covers another admission process."
+    ]
+  },
+  "payment_policy": {
+    "accepted_payment_methods": [],
+    "payment_confirmation_required": true,
+    "transaction_reference_required": true,
+    "official_payment_gateway_required": true,
+    "duplicate_payment_handling": null,
+    "failed_transaction_handling": null
+  },
+  "official_source_registry": [
+    {
+      "id": "CCMT",
+      "name": "Centralized Counselling for M.Tech",
+      "url": "https://ccmt.admissions.nic.in",
+      "scope": "Official counselling brochures, registration charges, seat acceptance payments and refund rules."
+    },
+    {
+      "id": "COAP",
+      "name": "Common Offer Acceptance Portal",
+      "url": "https://coap.iitm.ac.in",
+      "scope": "Official offer acceptance instructions and applicable portal payment information."
+    },
+    {
+      "id": "GATE",
+      "name": "Graduate Aptitude Test in Engineering",
+      "url": "https://gate2026.iitg.ac.in",
+      "scope": "Examination information. GATE examination fees are distinct from postgraduate counselling and admission fees."
+    },
+    {
+      "id": "AICTE",
+      "name": "All India Council for Technical Education",
+      "url": "https://www.aicte-india.org",
+      "scope": "Applicable institutional approval and regulatory information."
+    },
+    {
+      "id": "INSTITUTIONS",
+      "name": "Participating Institutions",
+      "url": null,
+      "scope": "Official institutional tuition fee schedules, deposits, hostel charges and admission notices."
+    },
+    {
+      "id": "STATE_AUTHORITIES",
+      "name": "State Admission Authorities",
+      "url": null,
+      "scope": "State-level postgraduate engineering counselling fee notices and payment rules."
+    }
+  ],
+  "data_quality": {
+    "official_source_required": true,
+    "academic_year_match_required": true,
+    "authority_verification_required": true,
+    "course_verification_required": true,
+    "quota_verification_required": true,
+    "category_verification_required": true,
+    "refund_rule_verification_required": true,
+    "amount_verification_required": true,
+    "currency_required": true,
+    "invented_fee_amounts_allowed": false,
+    "estimated_fee_amounts_publishable": false,
+    "unverified_refund_rules_publishable": false
+  },
+  "publication_policy": {
+    "default_visibility": "unpublished",
+    "manual_review_required": true,
+    "require_official_source": true,
+    "require_document_checksum": true,
+    "preserve_original_notifications": true,
+    "preserve_revision_history": true,
+    "allow_unverified_publication": false,
+    "allow_estimated_fees": false
+  },
+  "sources": [],
+  "revision_history": [],
+  "integrity": {
+    "algorithm": "SHA-256",
+    "checksum": null,
+    "revision": 1,
+    "previous_revision": null,
+    "last_verified_at": null
+  }
+}

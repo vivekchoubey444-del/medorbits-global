@@ -1,0 +1,776 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "metadata": {
+    "document": "database-test-summary",
+    "documentVersion": "1.0.0",
+    "project": "MedOrbits Global",
+    "projectVersion": "3.2.3",
+    "recordType": "database-test-summary",
+    "buildId": "BUILD-ID",
+    "environment": "TEST",
+    "databaseEngine": "PostgreSQL",
+    "status": "NOT_VERIFIED",
+    "classification": "RESTRICTED_OPERATIONAL",
+    "createdAt": null,
+    "updatedAt": null
+  },
+  "execution": {
+    "testExecutionId": null,
+    "testRunId": null,
+    "executionStatus": "NOT_RUN",
+    "testSuite": "DATABASE_INTEGRATION",
+    "startedAt": null,
+    "completedAt": null,
+    "durationSeconds": null,
+    "executedBy": null,
+    "executionHost": null,
+    "testRunner": "Node.js Test Runner",
+    "testCommand": "npm run test:db",
+    "buildCommitSha": null,
+    "databaseTestEnvironment": "ISOLATED_TEST_DATABASE",
+    "productionDatabaseUsed": false,
+    "overallResult": "NOT_EVALUATED"
+  },
+  "testConfiguration": {
+    "databaseEngine": "PostgreSQL",
+    "serverVersion": null,
+    "driver": "pg",
+    "driverVersion": null,
+    "databaseNameReference": null,
+    "databaseHostReference": null,
+    "databasePort": null,
+    "connectionPool": {
+      "configured": false,
+      "minimumConnections": null,
+      "maximumConnections": null,
+      "connectionTimeoutMs": null,
+      "idleTimeoutMs": null
+    },
+    "ssl": {
+      "required": null,
+      "verificationMode": null,
+      "certificateValidationStatus": "NOT_EVALUATED"
+    },
+    "testIsolation": {
+      "isolatedDatabase": true,
+      "isolatedSchema": false,
+      "transactionRollbackStrategy": "NOT_CONFIGURED",
+      "parallelExecution": false,
+      "cleanupStrategy": "NOT_CONFIGURED"
+    },
+    "credentialsStoredInEvidence": false
+  },
+  "databaseConnectivity": {
+    "status": "NOT_RUN",
+    "tests": [
+      {
+        "testId": "DB-CONN-001",
+        "name": "Database connection establishment",
+        "required": true,
+        "status": "NOT_RUN",
+        "executedAt": null,
+        "connectionEstablished": false,
+        "responseTimeMs": null,
+        "error": null,
+        "evidenceReference": null
+      },
+      {
+        "testId": "DB-CONN-002",
+        "name": "Database connection pool initialization",
+        "required": true,
+        "status": "NOT_RUN",
+        "executedAt": null,
+        "poolInitialized": false,
+        "error": null,
+        "evidenceReference": null
+      },
+      {
+        "testId": "DB-CONN-003",
+        "name": "Database connection recovery",
+        "required": true,
+        "status": "NOT_RUN",
+        "executedAt": null,
+        "reconnectionVerified": false,
+        "error": null,
+        "evidenceReference": null
+      },
+      {
+        "testId": "DB-CONN-004",
+        "name": "Connection timeout handling",
+        "required": true,
+        "status": "NOT_RUN",
+        "executedAt": null,
+        "timeoutBehaviorVerified": false,
+        "error": null,
+        "evidenceReference": null
+      }
+    ],
+    "summary": {
+      "total": 4,
+      "passed": 0,
+      "failed": 0,
+      "skipped": 0,
+      "notRun": 4
+    }
+  },
+  "schemaValidation": {
+    "status": "NOT_RUN",
+    "tests": [
+      {
+        "testId": "DB-SCHEMA-001",
+        "name": "Required tables availability",
+        "required": true,
+        "status": "NOT_RUN",
+        "executedAt": null,
+        "tablesChecked": null,
+        "tablesMissing": [],
+        "evidenceReference": null
+      },
+      {
+        "testId": "DB-SCHEMA-002",
+        "name": "Column definitions validation",
+        "required": true,
+        "status": "NOT_RUN",
+        "executedAt": null,
+        "columnsChecked": null,
+        "mismatches": [],
+        "evidenceReference": null
+      },
+      {
+        "testId": "DB-SCHEMA-003",
+        "name": "Primary key validation",
+        "required": true,
+        "status": "NOT_RUN",
+        "executedAt": null,
+        "constraintsChecked": null,
+        "invalidConstraints": [],
+        "evidenceReference": null
+      },
+      {
+        "testId": "DB-SCHEMA-004",
+        "name": "Foreign key validation",
+        "required": true,
+        "status": "NOT_RUN",
+        "executedAt": null,
+        "constraintsChecked": null,
+        "invalidConstraints": [],
+        "evidenceReference": null
+      },
+      {
+        "testId": "DB-SCHEMA-005",
+        "name": "Unique and check constraints validation",
+        "required": true,
+        "status": "NOT_RUN",
+        "executedAt": null,
+        "constraintsChecked": null,
+        "invalidConstraints": [],
+        "evidenceReference": null
+      }
+    ],
+    "summary": {
+      "total": 5,
+      "passed": 0,
+      "failed": 0,
+      "skipped": 0,
+      "notRun": 5
+    },
+    "schemaVersion": null,
+    "schemaEvidenceReference": null
+  },
+  "migrationTests": {
+    "status": "NOT_RUN",
+    "tests": [
+      {
+        "testId": "DB-MIG-001",
+        "name": "Migration inventory validation",
+        "required": true,
+        "status": "NOT_RUN",
+        "executedAt": null,
+        "migrationCount": null,
+        "evidenceReference": null
+      },
+      {
+        "testId": "DB-MIG-002",
+        "name": "Migration execution",
+        "required": true,
+        "status": "NOT_RUN",
+        "executedAt": null,
+        "migrationsExecuted": null,
+        "migrationsFailed": null,
+        "evidenceReference": null
+      },
+      {
+        "testId": "DB-MIG-003",
+        "name": "Migration history consistency",
+        "required": true,
+        "status": "NOT_RUN",
+        "executedAt": null,
+        "historyConsistent": false,
+        "evidenceReference": null
+      },
+      {
+        "testId": "DB-MIG-004",
+        "name": "Migration idempotency",
+        "required": true,
+        "status": "NOT_RUN",
+        "executedAt": null,
+        "idempotencyVerified": false,
+        "evidenceReference": null
+      },
+      {
+        "testId": "DB-MIG-005",
+        "name": "Migration failure handling",
+        "required": true,
+        "status": "NOT_RUN",
+        "executedAt": null,
+        "failureHandlingVerified": false,
+        "evidenceReference": null
+      },
+      {
+        "testId": "DB-MIG-006",
+        "name": "Application version compatibility",
+        "required": true,
+        "status": "NOT_RUN",
+        "executedAt": null,
+        "compatibilityVerified": false,
+        "evidenceReference": null
+      }
+    ],
+    "summary": {
+      "total": 6,
+      "passed": 0,
+      "failed": 0,
+      "skipped": 0,
+      "notRun": 6
+    },
+    "currentSchemaVersion": null,
+    "targetSchemaVersion": null,
+    "migrationLogReference": null
+  },
+  "transactionTests": {
+    "status": "NOT_RUN",
+    "tests": [
+      {
+        "testId": "DB-TXN-001",
+        "name": "Transaction commit behavior",
+        "required": true,
+        "status": "NOT_RUN",
+        "executedAt": null,
+        "commitVerified": false,
+        "evidenceReference": null
+      },
+      {
+        "testId": "DB-TXN-002",
+        "name": "Transaction rollback behavior",
+        "required": true,
+        "status": "NOT_RUN",
+        "executedAt": null,
+        "rollbackVerified": false,
+        "evidenceReference": null
+      },
+      {
+        "testId": "DB-TXN-003",
+        "name": "Transaction isolation behavior",
+        "required": true,
+        "status": "NOT_RUN",
+        "executedAt": null,
+        "isolationLevel": null,
+        "isolationVerified": false,
+        "evidenceReference": null
+      },
+      {
+        "testId": "DB-TXN-004",
+        "name": "Concurrent transaction handling",
+        "required": true,
+        "status": "NOT_RUN",
+        "executedAt": null,
+        "concurrencyVerified": false,
+        "evidenceReference": null
+      },
+      {
+        "testId": "DB-TXN-005",
+        "name": "Deadlock handling",
+        "required": true,
+        "status": "NOT_RUN",
+        "executedAt": null,
+        "deadlockHandlingVerified": false,
+        "evidenceReference": null
+      }
+    ],
+    "summary": {
+      "total": 5,
+      "passed": 0,
+      "failed": 0,
+      "skipped": 0,
+      "notRun": 5
+    }
+  },
+  "dataIntegrityTests": {
+    "status": "NOT_RUN",
+    "tests": [
+      {
+        "testId": "DB-DATA-001",
+        "name": "Primary key integrity",
+        "required": true,
+        "status": "NOT_RUN",
+        "executedAt": null,
+        "violations": null,
+        "evidenceReference": null
+      },
+      {
+        "testId": "DB-DATA-002",
+        "name": "Foreign key consistency",
+        "required": true,
+        "status": "NOT_RUN",
+        "executedAt": null,
+        "violations": null,
+        "evidenceReference": null
+      },
+      {
+        "testId": "DB-DATA-003",
+        "name": "Unique constraint consistency",
+        "required": true,
+        "status": "NOT_RUN",
+        "executedAt": null,
+        "violations": null,
+        "evidenceReference": null
+      },
+      {
+        "testId": "DB-DATA-004",
+        "name": "Nullability and required field checks",
+        "required": true,
+        "status": "NOT_RUN",
+        "executedAt": null,
+        "violations": null,
+        "evidenceReference": null
+      },
+      {
+        "testId": "DB-DATA-005",
+        "name": "Sequence consistency",
+        "required": true,
+        "status": "NOT_RUN",
+        "executedAt": null,
+        "violations": null,
+        "evidenceReference": null
+      },
+      {
+        "testId": "DB-DATA-006",
+        "name": "Critical record consistency",
+        "required": true,
+        "status": "NOT_RUN",
+        "executedAt": null,
+        "tablesReviewed": [],
+        "violations": null,
+        "evidenceReference": null
+      }
+    ],
+    "summary": {
+      "total": 6,
+      "passed": 0,
+      "failed": 0,
+      "skipped": 0,
+      "notRun": 6
+    }
+  },
+  "indexTests": {
+    "status": "NOT_RUN",
+    "tests": [
+      {
+        "testId": "DB-INDEX-001",
+        "name": "Required index availability",
+        "required": true,
+        "status": "NOT_RUN",
+        "executedAt": null,
+        "indexesChecked": null,
+        "indexesMissing": [],
+        "evidenceReference": null
+      },
+      {
+        "testId": "DB-INDEX-002",
+        "name": "Index definitions consistency",
+        "required": true,
+        "status": "NOT_RUN",
+        "executedAt": null,
+        "definitionMismatches": [],
+        "evidenceReference": null
+      },
+      {
+        "testId": "DB-INDEX-003",
+        "name": "Query plan review",
+        "required": false,
+        "status": "NOT_RUN",
+        "executedAt": null,
+        "queriesReviewed": null,
+        "evidenceReference": null
+      }
+    ],
+    "summary": {
+      "total": 3,
+      "passed": 0,
+      "failed": 0,
+      "skipped": 0,
+      "notRun": 3
+    }
+  },
+  "queryTests": {
+    "status": "NOT_RUN",
+    "tests": [
+      {
+        "testId": "DB-QUERY-001",
+        "name": "Parameterized query behavior",
+        "required": true,
+        "status": "NOT_RUN",
+        "executedAt": null,
+        "parameterizationVerified": false,
+        "evidenceReference": null
+      },
+      {
+        "testId": "DB-QUERY-002",
+        "name": "Query error handling",
+        "required": true,
+        "status": "NOT_RUN",
+        "executedAt": null,
+        "errorHandlingVerified": false,
+        "evidenceReference": null
+      },
+      {
+        "testId": "DB-QUERY-003",
+        "name": "Query timeout handling",
+        "required": true,
+        "status": "NOT_RUN",
+        "executedAt": null,
+        "timeoutHandlingVerified": false,
+        "evidenceReference": null
+      },
+      {
+        "testId": "DB-QUERY-004",
+        "name": "Query result validation",
+        "required": true,
+        "status": "NOT_RUN",
+        "executedAt": null,
+        "resultValidationVerified": false,
+        "evidenceReference": null
+      }
+    ],
+    "summary": {
+      "total": 4,
+      "passed": 0,
+      "failed": 0,
+      "skipped": 0,
+      "notRun": 4
+    }
+  },
+  "connectionPoolTests": {
+    "status": "NOT_RUN",
+    "tests": [
+      {
+        "testId": "DB-POOL-001",
+        "name": "Pool initialization",
+        "required": true,
+        "status": "NOT_RUN",
+        "executedAt": null,
+        "evidenceReference": null
+      },
+      {
+        "testId": "DB-POOL-002",
+        "name": "Connection reuse",
+        "required": true,
+        "status": "NOT_RUN",
+        "executedAt": null,
+        "evidenceReference": null
+      },
+      {
+        "testId": "DB-POOL-003",
+        "name": "Connection release",
+        "required": true,
+        "status": "NOT_RUN",
+        "executedAt": null,
+        "evidenceReference": null
+      },
+      {
+        "testId": "DB-POOL-004",
+        "name": "Pool exhaustion handling",
+        "required": true,
+        "status": "NOT_RUN",
+        "executedAt": null,
+        "evidenceReference": null
+      },
+      {
+        "testId": "DB-POOL-005",
+        "name": "Connection cleanup after errors",
+        "required": true,
+        "status": "NOT_RUN",
+        "executedAt": null,
+        "evidenceReference": null
+      }
+    ],
+    "summary": {
+      "total": 5,
+      "passed": 0,
+      "failed": 0,
+      "skipped": 0,
+      "notRun": 5
+    }
+  },
+  "securityTests": {
+    "status": "NOT_RUN",
+    "tests": [
+      {
+        "testId": "DB-SEC-001",
+        "name": "SQL injection resistance",
+        "required": true,
+        "status": "NOT_RUN",
+        "executedAt": null,
+        "parameterizedQueriesReviewed": false,
+        "evidenceReference": null
+      },
+      {
+        "testId": "DB-SEC-002",
+        "name": "Database role permissions",
+        "required": true,
+        "status": "NOT_RUN",
+        "executedAt": null,
+        "leastPrivilegeVerified": false,
+        "evidenceReference": null
+      },
+      {
+        "testId": "DB-SEC-003",
+        "name": "Database transport encryption",
+        "required": true,
+        "status": "NOT_RUN",
+        "executedAt": null,
+        "tlsVerificationStatus": "NOT_EVALUATED",
+        "evidenceReference": null
+      },
+      {
+        "testId": "DB-SEC-004",
+        "name": "Sensitive data access restrictions",
+        "required": true,
+        "status": "NOT_RUN",
+        "executedAt": null,
+        "accessControlsVerified": false,
+        "evidenceReference": null
+      },
+      {
+        "testId": "DB-SEC-005",
+        "name": "Database credential exposure review",
+        "required": true,
+        "status": "NOT_RUN",
+        "executedAt": null,
+        "credentialsExposed": null,
+        "evidenceReference": null
+      }
+    ],
+    "summary": {
+      "total": 5,
+      "passed": 0,
+      "failed": 0,
+      "skipped": 0,
+      "notRun": 5
+    },
+    "securityFindings": []
+  },
+  "backupCompatibilityTests": {
+    "status": "NOT_RUN",
+    "required": true,
+    "backupReference": null,
+    "tests": [
+      {
+        "testId": "DB-BACKUP-001",
+        "name": "Backup availability",
+        "status": "NOT_RUN",
+        "executedAt": null,
+        "evidenceReference": null
+      },
+      {
+        "testId": "DB-BACKUP-002",
+        "name": "Backup integrity",
+        "status": "NOT_RUN",
+        "executedAt": null,
+        "evidenceReference": null
+      },
+      {
+        "testId": "DB-BACKUP-003",
+        "name": "Backup restoration compatibility",
+        "status": "NOT_RUN",
+        "executedAt": null,
+        "evidenceReference": null
+      }
+    ],
+    "productionDatabaseModified": false,
+    "summary": {
+      "total": 3,
+      "passed": 0,
+      "failed": 0,
+      "skipped": 0,
+      "notRun": 3
+    }
+  },
+  "applicationIntegrationTests": {
+    "status": "NOT_RUN",
+    "tests": [
+      {
+        "testId": "DB-APP-001",
+        "name": "Backend database integration",
+        "required": true,
+        "status": "NOT_RUN",
+        "executedAt": null,
+        "evidenceReference": null
+      },
+      {
+        "testId": "DB-APP-002",
+        "name": "Authentication data persistence",
+        "required": true,
+        "status": "NOT_RUN",
+        "executedAt": null,
+        "evidenceReference": null
+      },
+      {
+        "testId": "DB-APP-003",
+        "name": "Application transaction persistence",
+        "required": true,
+        "status": "NOT_RUN",
+        "executedAt": null,
+        "evidenceReference": null
+      },
+      {
+        "testId": "DB-APP-004",
+        "name": "Document metadata persistence",
+        "required": true,
+        "status": "NOT_RUN",
+        "executedAt": null,
+        "evidenceReference": null
+      },
+      {
+        "testId": "DB-APP-005",
+        "name": "Audit log persistence",
+        "required": true,
+        "status": "NOT_RUN",
+        "executedAt": null,
+        "evidenceReference": null
+      }
+    ],
+    "summary": {
+      "total": 5,
+      "passed": 0,
+      "failed": 0,
+      "skipped": 0,
+      "notRun": 5
+    }
+  },
+  "performanceTests": {
+    "status": "NOT_EVALUATED",
+    "required": false,
+    "tests": [],
+    "metrics": {
+      "averageQueryTimeMs": null,
+      "p95QueryTimeMs": null,
+      "p99QueryTimeMs": null,
+      "maximumQueryTimeMs": null,
+      "connectionAcquisitionTimeMs": null,
+      "poolUtilizationPercent": null,
+      "deadlocksDetected": null,
+      "slowQueriesDetected": null
+    },
+    "thresholds": {
+      "configured": false,
+      "satisfied": false,
+      "reference": null
+    },
+    "evidenceReference": null
+  },
+  "transactionAndDataSafety": {
+    "status": "NOT_EVALUATED",
+    "productionDatabaseUsed": false,
+    "destructiveTestsExecuted": false,
+    "testTransactionsCleanedUp": false,
+    "testDataIsolationVerified": false,
+    "cleanupFailures": [],
+    "dataIntegrityViolations": [],
+    "evidenceReference": null
+  },
+  "testSummary": {
+    "totalTests": 0,
+    "passed": 0,
+    "failed": 0,
+    "skipped": 0,
+    "notRun": 0,
+    "notApplicable": 0,
+    "warnings": 0,
+    "passRatePercent": null,
+    "failureRatePercent": null,
+    "durationSeconds": null,
+    "summaryMethod": "AGGREGATED_FROM_EXECUTION_RESULTS",
+    "overlappingTestsDoubleCounted": false
+  },
+  "failures": {
+    "failureDetected": false,
+    "totalFailures": 0,
+    "critical": 0,
+    "high": 0,
+    "moderate": 0,
+    "low": 0,
+    "items": [],
+    "rootCauseStatus": "NOT_EVALUATED",
+    "rootCauseSummary": null,
+    "correctiveActions": [],
+    "unresolvedFailures": []
+  },
+  "evidence": {
+    "testCommand": "npm run test:db",
+    "testLogReference": null,
+    "databaseSchemaReference": null,
+    "migrationLogReference": null,
+    "transactionTestReference": null,
+    "dataIntegrityReference": null,
+    "securityTestReference": null,
+    "backupVerificationReference": null,
+    "performanceTestReference": null,
+    "additionalReferences": []
+  },
+  "audit": {
+    "createdBy": null,
+    "createdAt": null,
+    "updatedBy": null,
+    "updatedAt": null,
+    "changeHistory": [],
+    "integrity": {
+      "algorithm": "SHA-256",
+      "digest": null,
+      "verified": false,
+      "verifiedAt": null
+    }
+  },
+  "finalAssessment": {
+    "result": "PENDING",
+    "databaseTestsPassed": false,
+    "connectivityVerified": false,
+    "schemaVerified": false,
+    "migrationsVerified": false,
+    "transactionsVerified": false,
+    "dataIntegrityVerified": false,
+    "securityVerified": false,
+    "backupCompatibilityVerified": false,
+    "applicationIntegrationVerified": false,
+    "blockingFailuresResolved": false,
+    "productionDatabaseSafetyVerified": false,
+    "releaseDatabaseGatePassed": false,
+    "reviewedBy": null,
+    "reviewedAt": null,
+    "reviewComments": null,
+    "evidenceReference": null
+  },
+  "finalStatus": {
+    "status": "NOT_RUN",
+    "executionCompleted": false,
+    "allRequiredTestsPassed": false,
+    "databaseIntegrityVerified": false,
+    "securityVerified": false,
+    "backupVerified": false,
+    "releaseGatePassed": false,
+    "recordApproved": false,
+    "recordClosed": false,
+    "closedAt": null,
+    "closedBy": null
+  }
+}

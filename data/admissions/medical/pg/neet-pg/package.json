@@ -1,0 +1,94 @@
+{
+  "$schema": "https://json.schemastore.org/package.json",
+  "name": "@medorbits/neet-pg-data",
+  "version": "2.0.0",
+  "private": true,
+  "description": "MedOrbits Global NEET PG admissions datasets, counselling information, eligibility criteria, cutoffs, seat matrices, important dates and official notifications.",
+  "license": "UNLICENSED",
+  "type": "module",
+  "engines": {
+    "node": ">=22.19.0",
+    "npm": ">=10.9.0"
+  },
+  "packageManager": "npm@10.9.0",
+  "keywords": [
+    "medorbits",
+    "neet-pg",
+    "medical-admissions",
+    "postgraduate-medical-admissions",
+    "md",
+    "ms",
+    "medical-counselling",
+    "seat-matrix",
+    "cutoffs",
+    "eligibility",
+    "admission-data",
+    "india"
+  ],
+  "files": [
+    "2024-25/",
+    "2025-26/",
+    "2026-27/",
+    "README.md"
+  ],
+  "scripts": {
+    "validate": "npm run validate:json && npm run validate:schemas && npm run validate:integrity",
+    "validate:json": "node ../../../../tools/validate-json.js",
+    "validate:schemas": "node ../../../../tools/validate-json-schemas.js",
+    "validate:integrity": "node ../../../../tools/validate-admission-data.js --dataset neet-pg",
+    "validate:2024-25": "node ../../../../tools/validate-admission-data.js --dataset neet-pg --year 2024-25",
+    "validate:2025-26": "node ../../../../tools/validate-admission-data.js --dataset neet-pg --year 2025-26",
+    "validate:2026-27": "node ../../../../tools/validate-admission-data.js --dataset neet-pg --year 2026-27",
+    "format": "prettier --write \"{2024-25,2025-26,2026-27}/**/*.json\"",
+    "format:check": "prettier --check \"{2024-25,2025-26,2026-27}/**/*.json\"",
+    "audit": "npm audit --audit-level=high",
+    "check": "npm run validate && npm run format:check"
+  },
+  "devDependencies": {
+    "ajv": "^8.17.1",
+    "ajv-formats": "^3.0.1",
+    "check-jsonschema": "^0.33.3",
+    "prettier": "^3.6.2"
+  },
+  "prettier": {
+    "tabWidth": 2,
+    "useTabs": false,
+    "semi": true,
+    "singleQuote": false,
+    "trailingComma": "none",
+    "printWidth": 100,
+    "endOfLine": "lf"
+  },
+  "medorbits": {
+    "module": "admissions",
+    "domain": "medical",
+    "level": "postgraduate",
+    "entranceExam": "NEET-PG",
+    "datasetRoot": "data/admissions/medical/pg/neet-pg",
+    "academicYears": [
+      "2024-25",
+      "2025-26",
+      "2026-27"
+    ],
+    "datasets": [
+      "counselling",
+      "cutoffs",
+      "eligibility",
+      "important-dates",
+      "official-notifications",
+      "seat-matrix"
+    ],
+    "schemaRoot": "data/schemas",
+    "dataPolicy": {
+      "requireOfficialSources": true,
+      "requireSourceReferences": true,
+      "requireVerificationBeforePublication": true,
+      "allowFabricatedRecords": false,
+      "allowUnverifiedPublicRecords": false,
+      "preserveHistoricalSnapshots": true,
+      "preserveOfficialNotifications": true,
+      "preserveSupersededRecords": true,
+      "distinguishNullFromZero": true
+    }
+  }
+}

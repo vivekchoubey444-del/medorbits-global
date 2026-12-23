@@ -1,0 +1,413 @@
+===============================================================================
+MEDORBITS GLOBAL
+SOURCE COMMIT AND REPOSITORY REVISION RECORD
+===============================================================================
+
+DOCUMENT VERSION : 1.0.0
+PROJECT VERSION  : 3.2.3
+BUILD DATE       : YYYYMMDD
+BUILD ID         : BUILD-ID
+RECORD STATUS    : NOT_VERIFIED
+
+-------------------------------------------------------------------------------
+1. REPOSITORY IDENTITY
+-------------------------------------------------------------------------------
+
+PROJECT:
+  MedOrbits Global
+
+REPOSITORY PROVIDER:
+  GitHub
+
+REPOSITORY OWNER:
+  vivekchoubey444-del
+
+REPOSITORY NAME:
+  medorbits-global
+
+REPOSITORY URL:
+  https://github.com/vivekchoubey444-del/medorbits-global
+
+SOURCE BRANCH:
+  NOT_VERIFIED
+
+DEFAULT BRANCH:
+  NOT_VERIFIED
+
+REPOSITORY VISIBILITY:
+  NOT_VERIFIED
+
+-------------------------------------------------------------------------------
+2. SOURCE COMMIT IDENTITY
+-------------------------------------------------------------------------------
+
+COMMIT SHA:
+  NOT_VERIFIED
+
+SHORT COMMIT SHA:
+  NOT_VERIFIED
+
+COMMIT REFERENCE:
+  NOT_VERIFIED
+
+COMMIT MESSAGE:
+  NOT_VERIFIED
+
+COMMIT AUTHOR:
+  NOT_VERIFIED
+
+COMMIT AUTHOR EMAIL:
+  NOT_RECORDED
+
+COMMITTER:
+  NOT_VERIFIED
+
+COMMITTER EMAIL:
+  NOT_RECORDED
+
+AUTHOR DATE:
+  NOT_VERIFIED
+
+COMMIT DATE:
+  NOT_VERIFIED
+
+COMMIT PARENT(S):
+  NOT_VERIFIED
+
+COMMIT SIGNATURE STATUS:
+  NOT_VERIFIED
+
+SIGNATURE VERIFICATION:
+  NOT_RUN
+
+SIGNING IDENTITY:
+  NOT_VERIFIED
+
+-------------------------------------------------------------------------------
+3. SOURCE TREE STATE
+-------------------------------------------------------------------------------
+
+WORKING TREE STATUS:
+  NOT_VERIFIED
+
+WORKING TREE CLEAN:
+  NOT_VERIFIED
+
+UNCOMMITTED CHANGES:
+  NOT_VERIFIED
+
+STAGED CHANGES:
+  NOT_VERIFIED
+
+UNSTAGED CHANGES:
+  NOT_VERIFIED
+
+UNTRACKED FILES:
+  NOT_VERIFIED
+
+IGNORED FILES REVIEWED:
+  NOT_VERIFIED
+
+SUBMODULES PRESENT:
+  NOT_VERIFIED
+
+SUBMODULE REVISIONS:
+  NOT_VERIFIED
+
+SOURCE TREE VERIFICATION:
+  NOT_RUN
+
+SOURCE TREE REPORT:
+  NOT_AVAILABLE
+
+-------------------------------------------------------------------------------
+4. RELEASE AND TAG INFORMATION
+-------------------------------------------------------------------------------
+
+RELEASE TAG:
+  NOT_VERIFIED
+
+TAG COMMIT SHA:
+  NOT_VERIFIED
+
+TAG ANNOTATED:
+  NOT_VERIFIED
+
+TAG SIGNATURE VERIFIED:
+  NOT_RUN
+
+TAG TARGET MATCHES BUILD COMMIT:
+  NOT_EVALUATED
+
+RELEASE VERSION:
+  3.2.3
+
+RELEASE REFERENCE:
+  NOT_VERIFIED
+
+-------------------------------------------------------------------------------
+5. BUILD SOURCE TRACEABILITY
+-------------------------------------------------------------------------------
+
+BUILD ID:
+  BUILD-ID
+
+BUILD DATE:
+  YYYYMMDD
+
+BUILD WORKFLOW:
+  NOT_VERIFIED
+
+WORKFLOW FILE:
+  NOT_VERIFIED
+
+WORKFLOW RUN ID:
+  NOT_VERIFIED
+
+WORKFLOW ATTEMPT:
+  NOT_VERIFIED
+
+WORKFLOW URL:
+  NOT_VERIFIED
+
+BUILD TRIGGER:
+  NOT_VERIFIED
+
+BUILD INITIATOR:
+  NOT_VERIFIED
+
+CHECKOUT ACTION:
+  NOT_VERIFIED
+
+CHECKOUT ACTION VERSION:
+  NOT_VERIFIED
+
+CHECKED-OUT COMMIT SHA:
+  NOT_VERIFIED
+
+CHECKED-OUT BRANCH:
+  NOT_VERIFIED
+
+BUILD SOURCE MATCHES COMMIT:
+  NOT_EVALUATED
+
+SOURCE TRACEABILITY STATUS:
+  NOT_EVALUATED
+
+-------------------------------------------------------------------------------
+6. DEPENDENCY AND LOCKFILE REFERENCES
+-------------------------------------------------------------------------------
+
+ROOT PACKAGE MANIFEST:
+  package.json
+
+ROOT LOCKFILE:
+  package-lock.json
+
+LOCKFILE PRESENT:
+  NOT_VERIFIED
+
+LOCKFILE COMMIT:
+  NOT_VERIFIED
+
+LOCKFILE SHA-256:
+  NOT_GENERATED
+
+FRONTEND WORKSPACE:
+  apps/web
+
+FRONTEND PACKAGE MANIFEST:
+  apps/web/package.json
+
+FRONTEND LOCKFILE:
+  ROOT WORKSPACE LOCKFILE
+
+DEPENDENCY REVISION VERIFIED:
+  NOT_RUN
+
+-------------------------------------------------------------------------------
+7. SOURCE INTEGRITY
+-------------------------------------------------------------------------------
+
+COMMIT SHA FORMAT VALID:
+  NOT_EVALUATED
+
+COMMIT EXISTS IN REPOSITORY:
+  NOT_VERIFIED
+
+COMMIT REACHABLE FROM BRANCH:
+  NOT_VERIFIED
+
+COMMIT SIGNATURE VERIFIED:
+  NOT_RUN
+
+SOURCE TREE STATE VERIFIED:
+  NOT_RUN
+
+SUBMODULE REVISION VERIFIED:
+  NOT_RUN
+
+LOCKFILE REVISION VERIFIED:
+  NOT_RUN
+
+SOURCE ARCHIVE CHECKSUM:
+  NOT_GENERATED
+
+SOURCE ARCHIVE CHECKSUM ALGORITHM:
+  SHA-256
+
+SOURCE INTEGRITY STATUS:
+  NOT_VERIFIED
+
+-------------------------------------------------------------------------------
+8. VERIFICATION COMMANDS
+-------------------------------------------------------------------------------
+
+Inspect repository root:
+
+  git rev-parse --show-toplevel
+
+Read full commit SHA:
+
+  git rev-parse HEAD
+
+Read short commit SHA:
+
+  git rev-parse --short HEAD
+
+Read current branch:
+
+  git branch --show-current
+
+Read commit message:
+
+  git log -1 --format=%B
+
+Read commit author:
+
+  git log -1 --format=%an
+
+Read commit timestamp:
+
+  git log -1 --format=%cI
+
+Inspect working tree:
+
+  git status --short
+
+Inspect submodules:
+
+  git submodule status
+
+Verify commit object:
+
+  git cat-file -e HEAD^{commit}
+
+Verify commit signature when signed:
+
+  git verify-commit HEAD
+
+Inspect latest tag:
+
+  git describe --tags --exact-match HEAD
+
+NOTE:
+  A failed exact-tag lookup does not necessarily mean the commit is invalid.
+  It may simply mean HEAD does not have a tag pointing directly to it.
+
+-------------------------------------------------------------------------------
+9. FINAL SOURCE VERIFICATION
+-------------------------------------------------------------------------------
+
+REPOSITORY VERIFIED:
+  NOT_EVALUATED
+
+SOURCE BRANCH VERIFIED:
+  NOT_EVALUATED
+
+FULL COMMIT SHA VERIFIED:
+  NOT_EVALUATED
+
+BUILD CHECKOUT MATCH VERIFIED:
+  NOT_EVALUATED
+
+SOURCE TREE STATE VERIFIED:
+  NOT_EVALUATED
+
+SUBMODULES VERIFIED:
+  NOT_EVALUATED
+
+LOCKFILE REVISION VERIFIED:
+  NOT_EVALUATED
+
+COMMIT SIGNATURE VERIFIED:
+  NOT_EVALUATED
+
+OVERALL SOURCE STATUS:
+  NOT_VERIFIED
+
+RELEASE GATE:
+  PENDING
+
+-------------------------------------------------------------------------------
+10. APPROVAL AND AUDIT
+-------------------------------------------------------------------------------
+
+SOURCE OWNER:
+  NOT_ASSIGNED
+
+TECHNICAL REVIEWER:
+  NOT_ASSIGNED
+
+SECURITY REVIEWER:
+  NOT_ASSIGNED
+
+REVIEW STATUS:
+  PENDING
+
+APPROVAL STATUS:
+  PENDING
+
+REVIEW TIMESTAMP:
+  NOT_RECORDED
+
+REVIEW REFERENCE:
+  NOT_AVAILABLE
+
+-------------------------------------------------------------------------------
+11. RECORD INTEGRITY
+-------------------------------------------------------------------------------
+
+FILE FORMAT:
+  UTF-8 TEXT
+
+CHECKSUM ALGORITHM:
+  SHA-256
+
+RECORD CHECKSUM:
+  NOT_GENERATED
+
+CHECKSUM VERIFICATION:
+  NOT_RUN
+
+CREDENTIALS INCLUDED:
+  NO
+
+ACCESS TOKENS INCLUDED:
+  NO
+
+PRIVATE KEYS INCLUDED:
+  NO
+
+PERSONAL DATA INCLUDED:
+  NO
+
+EVIDENCE CLASSIFICATION:
+  INTERNAL
+
+RETENTION:
+  FOLLOW APPROVED PROJECT EVIDENCE-RETENTION POLICY
+
+===============================================================================
+END OF SOURCE COMMIT RECORD
+===============================================================================

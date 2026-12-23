@@ -1,26 +1,62 @@
 {
   "$schema": "../../../../../schemas/neet-ug-counselling.schema.json",
   "metadata": {
+    "application": "MedOrbits Global",
     "dataset_id": "MO-NEET-UG-FEES-COUNSELLING-2024-25",
     "dataset_name": "NEET UG Counselling Fee Records",
     "academic_year": "2024-25",
+    "dataset_type": "historical",
     "course": "MBBS",
     "examination": "NEET-UG",
     "country": "India",
     "currency": "INR",
-    "version": "1.0.0",
+    "currency_symbol": "₹",
+    "version": "2.0.0",
     "status": "pending_verification",
     "verification_status": "unverified",
+    "publication_status": "not_approved",
     "last_verified": null,
     "created_at": null,
     "updated_at": null,
-    "description": "Historical counselling fee dataset for NEET UG 2024-25. Official fee values must be verified before publication."
+    "timezone": "Asia/Kolkata",
+    "locale": "en-IN",
+    "description": "Historical NEET UG 2024-25 MBBS counselling fee dataset covering registration fees, counselling charges, security deposits, processing fees and applicable refund policies. Official fee values must be verified against the relevant historical counselling authority notifications before publication.",
+    "historical_data": true,
+    "preserve_original_records": true
   },
-  "counselling_fees": [],
-  "registration_fees": [],
-  "security_deposits": [],
-  "processing_fees": [],
-  "refund_policies": [],
+  "settings": {
+    "enabled": true,
+    "public_display_enabled": false,
+    "show_verified_records_only": true,
+    "show_unverified_records": false,
+    "require_official_source": true,
+    "require_verification_date": true,
+    "require_academic_year": true,
+    "require_admin_approval": true,
+    "allow_null_amounts": true,
+    "allow_historical_display": true,
+    "currency": "INR",
+    "default_sort": "counselling_authority",
+    "default_order": "asc",
+    "date_format": "YYYY-MM-DD",
+    "timezone": "Asia/Kolkata"
+  },
+  "counselling_authorities": [
+    {
+      "id": "mcc",
+      "name": "Medical Counselling Committee",
+      "scope": "All India Quota and applicable central counselling processes",
+      "official_website": "https://mcc.nic.in/",
+      "authority_type": "central"
+    },
+    {
+      "id": "state-authorities",
+      "name": "State Medical Counselling Authorities",
+      "scope": "State quota and applicable state-level counselling processes",
+      "official_website": null,
+      "authority_type": "state"
+    }
+  ],
   "fee_categories": [
     "all_india_quota",
     "state_quota",
@@ -30,11 +66,263 @@
     "nri_quota",
     "other"
   ],
-  "sources": [],
+  "fee_types": [
+    "counselling_registration",
+    "registration",
+    "security_deposit",
+    "refundable_security_deposit",
+    "non_refundable_processing",
+    "choice_filling",
+    "document_verification",
+    "admission_processing",
+    "other"
+  ],
+  "payment_frequencies": [
+    "one_time",
+    "per_round",
+    "per_counselling_cycle",
+    "as_applicable"
+  ],
+  "refund_types": [
+    "refundable",
+    "non_refundable",
+    "partially_refundable",
+    "conditional",
+    "not_applicable"
+  ],
+  "record_statuses": [
+    "verified",
+    "under_verification",
+    "provisional",
+    "superseded",
+    "withdrawn"
+  ],
+  "counselling_fees": [],
+  "registration_fees": [],
+  "security_deposits": [],
+  "processing_fees": [],
+  "refund_policies": [],
+  "payment_schedules": [],
+  "applicability": {
+    "quota_types": [
+      "all_india_quota",
+      "state_quota",
+      "institutional_quota",
+      "deemed_university_quota",
+      "nri_quota",
+      "other"
+    ],
+    "institution_types": [
+      "government",
+      "government_aided",
+      "private",
+      "deemed_university",
+      "other"
+    ],
+    "counselling_rounds": [
+      "round_1",
+      "round_2",
+      "mop_up",
+      "stray_vacancy",
+      "special_round",
+      "not_applicable"
+    ],
+    "candidate_categories": [
+      "general",
+      "ews",
+      "obc",
+      "sc",
+      "st",
+      "pwd",
+      "nri",
+      "other",
+      "not_specified"
+    ]
+  },
+  "record_structure": {
+    "fee_record": {
+      "id": null,
+      "academic_year": "2024-25",
+      "course": "MBBS",
+      "examination": "NEET-UG",
+      "counselling_authority_id": null,
+      "counselling_authority_name": null,
+      "state": null,
+      "quota_type": null,
+      "institution_type": null,
+      "institution_id": null,
+      "institution_name": null,
+      "counselling_round": "not_applicable",
+      "candidate_category": "not_specified",
+      "fee_type": null,
+      "fee_category": null,
+      "amount": null,
+      "currency": "INR",
+      "refund_type": "not_applicable",
+      "payment_frequency": "one_time",
+      "payment_deadline": null,
+      "applicable_conditions": [],
+      "official_source": null,
+      "source_document_title": null,
+      "source_document_url": null,
+      "source_document_reference": null,
+      "last_verified": null,
+      "verification_status": "unverified",
+      "status": "under_verification",
+      "notes": null,
+      "created_at": null,
+      "updated_at": null
+    }
+  },
+  "verification": {
+    "official_source_required": true,
+    "amount_verification_required": true,
+    "academic_year_verification_required": true,
+    "authority_verification_required": true,
+    "refund_policy_verification_required": true,
+    "source_document_reference_required": true,
+    "last_verified_date_required": true,
+    "admin_approval_required": true,
+    "verified_records_must_have_numeric_amount": true,
+    "verified_records_must_have_official_source": true,
+    "unverified_records_must_not_be_public": true,
+    "historical_records_must_preserve_original_values": true,
+    "allow_secondary_sources_as_primary_verification": false,
+    "allow_estimated_amounts_as_verified": false,
+    "verification_history": []
+  },
+  "sources": [
+    {
+      "id": "mcc",
+      "name": "Medical Counselling Committee",
+      "url": "https://mcc.nic.in/",
+      "source_type": "official_counselling_authority",
+      "scope": "All India medical counselling information, fee notices and historical counselling documents",
+      "academic_year": "2024-25",
+      "verified": false,
+      "last_checked": null
+    },
+    {
+      "id": "nta",
+      "name": "National Testing Agency",
+      "url": "https://nta.ac.in/",
+      "source_type": "official_examination_authority",
+      "scope": "NEET UG examination information and official notifications",
+      "academic_year": "2024-25",
+      "verified": false,
+      "last_checked": null
+    },
+    {
+      "id": "nmc",
+      "name": "National Medical Commission",
+      "url": "https://www.nmc.org.in/",
+      "source_type": "official_regulatory_authority",
+      "scope": "Medical education regulatory information",
+      "academic_year": "2024-25",
+      "verified": false,
+      "last_checked": null
+    }
+  ],
   "change_history": [],
+  "audit": {
+    "enabled": true,
+    "append_only": true,
+    "events": [
+      "record_created",
+      "record_updated",
+      "amount_changed",
+      "source_added",
+      "source_changed",
+      "record_verified",
+      "record_approved",
+      "record_rejected",
+      "record_superseded",
+      "record_withdrawn",
+      "refund_policy_changed",
+      "publication_approved",
+      "publication_rejected"
+    ],
+    "records": []
+  },
   "validation": {
     "official_source_required": true,
     "amounts_verified": false,
-    "publication_approved": false
+    "publication_approved": false,
+    "required_fields": [
+      "id",
+      "academic_year",
+      "counselling_authority_id",
+      "fee_type",
+      "fee_category",
+      "amount",
+      "currency",
+      "refund_type",
+      "status"
+    ],
+    "conditional_required_fields": {
+      "verified": [
+        "official_source",
+        "source_document_reference",
+        "last_verified"
+      ]
+    },
+    "allowed_statuses": [
+      "verified",
+      "under_verification",
+      "provisional",
+      "superseded",
+      "withdrawn"
+    ],
+    "rules": {
+      "amount_must_be_non_negative": true,
+      "amount_must_be_numeric_or_null": true,
+      "currency_must_be_inr": true,
+      "academic_year_must_match_dataset": true,
+      "official_source_required_for_verified_records": true,
+      "verification_date_required_for_verified_records": true,
+      "refund_type_required": true,
+      "duplicate_records_not_allowed": true,
+      "unverified_records_must_not_be_public": true,
+      "withdrawn_records_must_not_be_public": true,
+      "superseded_records_must_not_be_public": true,
+      "verified_records_must_not_have_null_amount": true,
+      "estimated_amounts_must_not_be_marked_verified": true,
+      "historical_values_must_not_be_silently_modified": true
+    }
+  },
+  "statistics": {
+    "calculated_from_records": true,
+    "total_records": 0,
+    "verified_records": 0,
+    "unverified_records": 0,
+    "under_verification_records": 0,
+    "provisional_records": 0,
+    "superseded_records": 0,
+    "withdrawn_records": 0,
+    "counselling_authorities_covered": 0,
+    "states_covered": 0,
+    "institutions_covered": 0,
+    "last_calculated": null
+  },
+  "publication": {
+    "enabled": false,
+    "approved": false,
+    "allowed_statuses": [
+      "verified"
+    ],
+    "require_admin_approval": true,
+    "require_official_source": true,
+    "require_verification_date": true,
+    "require_source_document_reference": true,
+    "block_null_amounts": true,
+    "block_unverified_records": true,
+    "block_provisional_records": true,
+    "block_withdrawn_records": true,
+    "block_superseded_records": true,
+    "block_unapproved_records": true
+  },
+  "disclaimer": {
+    "enabled": true,
+    "text": "This dataset contains historical NEET UG 2024-25 counselling fee information. Fee amounts, registration charges, security deposits and refund conditions must be verified against the applicable official counselling authority notifications. Historical fees must not be interpreted as current admission fees. MedOrbits does not collect counselling payments through this informational dataset."
   }
 }

@@ -1,9 +1,9 @@
 {
   "$schema": "../../../../../schemas/neet-ug-admission-important-dates.schema.json",
   "metadata": {
-    "dataset_id": "MO-NEET-UG-ADMISSION-IMPORTANT-DATES-2026-27",
-    "title": "NEET UG 2026-27 Important Dates and Admission Schedule",
-    "description": "Official examination, counselling, registration, choice filling, seat allotment, reporting and admission dates for NEET-UG MBBS admissions in India.",
+    "id": "NEET-UG-IMPORTANT-DATES-2026-27",
+    "name": "NEET UG 2026-27 Important Dates",
+    "description": "Official examination, application, result and counselling schedule for NEET UG 2026-27 medical admissions in India.",
     "academic_year": "2026-27",
     "examination_year": 2026,
     "course": "MBBS",
@@ -11,457 +11,311 @@
     "country": "India",
     "timezone": "Asia/Kolkata",
     "date_format": "YYYY-MM-DD",
-    "status": "pending_verification",
-    "verification_status": "unverified",
-    "last_updated": null,
-    "publication_approved": false
+    "time_format": "HH:mm",
+    "currency": "INR",
+    "status": "partially_verified",
+    "verification_status": "official_source_verified",
+    "publication_approved": false,
+    "last_verified_at": "2026-12-15T19:15:00+05:30",
+    "version": "1.0.0"
   },
-  "schedule_overview": {
-    "examination_schedule_status": "not_verified",
-    "result_schedule_status": "not_verified",
-    "all_india_counselling_status": "not_verified",
-    "state_counselling_status": "not_verified",
-    "admission_completion_status": "not_verified",
-    "official_schedule_published": false,
-    "schedule_subject_to_revision": true,
-    "notes": [
-      "Dates must be taken from official notifications issued by the relevant authority.",
-      "Examination dates and counselling dates are separate schedules.",
-      "State counselling schedules may differ from the MCC schedule.",
-      "Revised dates must supersede earlier dates only after official notification."
-    ]
-  },
+  "authorities": [
+    {
+      "id": "NTA",
+      "name": "National Testing Agency",
+      "role": "Examination authority",
+      "website": "https://nta.ac.in/",
+      "examination_portal": "https://neet.nta.nic.in/"
+    },
+    {
+      "id": "MCC",
+      "name": "Medical Counselling Committee",
+      "role": "All India Quota and centrally administered counselling",
+      "website": "https://mcc.nic.in/"
+    },
+    {
+      "id": "NMC",
+      "name": "National Medical Commission",
+      "role": "Medical education regulatory authority",
+      "website": "https://www.nmc.org.in/"
+    }
+  ],
   "date_categories": [
-    "information_bulletin",
-    "application_start",
-    "application_deadline",
-    "application_correction",
+    "notification",
+    "registration",
+    "fee_payment",
+    "correction",
+    "city_intimation",
     "admit_card",
     "examination",
     "answer_key",
-    "objection_window",
     "result",
-    "scorecard",
     "counselling_registration",
-    "fee_payment",
     "choice_filling",
-    "choice_locking",
     "seat_allotment",
     "reporting",
-    "document_verification",
-    "admission_confirmation",
-    "stray_vacancy",
-    "special_stray_vacancy",
-    "admission_deadline"
+    "admission",
+    "other"
   ],
-  "nta_examination_schedule": {
-    "authority": "National Testing Agency",
-    "abbreviation": "NTA",
-    "events": [
-      {
-        "event_id": "NEET26-NOTIFICATION",
-        "event": "Official Information Bulletin and Notification",
-        "category": "information_bulletin",
-        "start_date": null,
-        "end_date": null,
-        "status": "not_verified",
-        "source_url": "https://exams.nta.ac.in/NEET/"
-      },
-      {
-        "event_id": "NEET26-APPLICATION-START",
-        "event": "Online Application Start",
-        "category": "application_start",
-        "start_date": null,
-        "end_date": null,
-        "status": "not_verified",
-        "source_url": "https://exams.nta.ac.in/NEET/"
-      },
-      {
-        "event_id": "NEET26-APPLICATION-DEADLINE",
-        "event": "Online Application Closing Date",
-        "category": "application_deadline",
-        "start_date": null,
-        "end_date": null,
-        "status": "not_verified",
-        "source_url": "https://exams.nta.ac.in/NEET/"
-      },
-      {
-        "event_id": "NEET26-CORRECTION",
-        "event": "Application Correction Window",
-        "category": "application_correction",
-        "start_date": null,
-        "end_date": null,
-        "status": "not_verified",
-        "source_url": "https://exams.nta.ac.in/NEET/"
-      },
-      {
-        "event_id": "NEET26-ADMIT-CARD",
-        "event": "Admit Card Release",
-        "category": "admit_card",
-        "start_date": null,
-        "end_date": null,
-        "status": "not_verified",
-        "source_url": "https://exams.nta.ac.in/NEET/"
-      },
-      {
-        "event_id": "NEET26-EXAMINATION",
-        "event": "NEET-UG 2026 Examination",
-        "category": "examination",
-        "start_date": null,
-        "end_date": null,
-        "status": "not_verified",
-        "source_url": "https://exams.nta.ac.in/NEET/"
-      },
-      {
-        "event_id": "NEET26-ANSWER-KEY",
-        "event": "Provisional Answer Key Publication",
-        "category": "answer_key",
-        "start_date": null,
-        "end_date": null,
-        "status": "not_verified",
-        "source_url": "https://exams.nta.ac.in/NEET/"
-      },
-      {
-        "event_id": "NEET26-OBJECTION",
-        "event": "Answer Key Challenge Window",
-        "category": "objection_window",
-        "start_date": null,
-        "end_date": null,
-        "status": "not_verified",
-        "source_url": "https://exams.nta.ac.in/NEET/"
-      },
-      {
-        "event_id": "NEET26-RESULT",
-        "event": "NEET-UG 2026 Result Declaration",
-        "category": "result",
-        "start_date": null,
-        "end_date": null,
-        "status": "not_verified",
-        "source_url": "https://exams.nta.ac.in/NEET/"
-      },
-      {
-        "event_id": "NEET26-SCORECARD",
-        "event": "Scorecard Availability",
-        "category": "scorecard",
-        "start_date": null,
-        "end_date": null,
-        "status": "not_verified",
-        "source_url": "https://exams.nta.ac.in/NEET/"
-      }
-    ]
-  },
-  "mcc_all_india_quota_schedule": {
-    "authority": "Medical Counselling Committee",
-    "abbreviation": "MCC",
-    "portal_url": "https://mcc.nic.in/",
-    "counselling_portal_url": "https://mcc.nic.in/ug-medical-counselling/",
-    "events": [
-      {
-        "event_id": "MCC26-REGISTRATION-R1",
-        "event": "Round 1 Registration",
-        "round": "ROUND_1",
-        "category": "counselling_registration",
-        "start_date": null,
-        "end_date": null,
-        "status": "not_verified"
-      },
-      {
-        "event_id": "MCC26-CHOICE-R1",
-        "event": "Round 1 Choice Filling",
-        "round": "ROUND_1",
-        "category": "choice_filling",
-        "start_date": null,
-        "end_date": null,
-        "status": "not_verified"
-      },
-      {
-        "event_id": "MCC26-LOCKING-R1",
-        "event": "Round 1 Choice Locking",
-        "round": "ROUND_1",
-        "category": "choice_locking",
-        "start_date": null,
-        "end_date": null,
-        "status": "not_verified"
-      },
-      {
-        "event_id": "MCC26-ALLOTMENT-R1",
-        "event": "Round 1 Seat Allotment Result",
-        "round": "ROUND_1",
-        "category": "seat_allotment",
-        "start_date": null,
-        "end_date": null,
-        "status": "not_verified"
-      },
-      {
-        "event_id": "MCC26-REPORTING-R1",
-        "event": "Round 1 Reporting and Admission",
-        "round": "ROUND_1",
-        "category": "reporting",
-        "start_date": null,
-        "end_date": null,
-        "status": "not_verified"
-      },
-      {
-        "event_id": "MCC26-REGISTRATION-R2",
-        "event": "Round 2 Registration",
-        "round": "ROUND_2",
-        "category": "counselling_registration",
-        "start_date": null,
-        "end_date": null,
-        "status": "not_verified"
-      },
-      {
-        "event_id": "MCC26-CHOICE-R2",
-        "event": "Round 2 Choice Filling and Locking",
-        "round": "ROUND_2",
-        "category": "choice_filling",
-        "start_date": null,
-        "end_date": null,
-        "status": "not_verified"
-      },
-      {
-        "event_id": "MCC26-ALLOTMENT-R2",
-        "event": "Round 2 Seat Allotment Result",
-        "round": "ROUND_2",
-        "category": "seat_allotment",
-        "start_date": null,
-        "end_date": null,
-        "status": "not_verified"
-      },
-      {
-        "event_id": "MCC26-REPORTING-R2",
-        "event": "Round 2 Reporting and Admission",
-        "round": "ROUND_2",
-        "category": "reporting",
-        "start_date": null,
-        "end_date": null,
-        "status": "not_verified"
-      },
-      {
-        "event_id": "MCC26-REGISTRATION-R3",
-        "event": "Round 3 Registration",
-        "round": "ROUND_3",
-        "category": "counselling_registration",
-        "start_date": null,
-        "end_date": null,
-        "status": "not_verified"
-      },
-      {
-        "event_id": "MCC26-ALLOTMENT-R3",
-        "event": "Round 3 Seat Allotment Result",
-        "round": "ROUND_3",
-        "category": "seat_allotment",
-        "start_date": null,
-        "end_date": null,
-        "status": "not_verified"
-      },
-      {
-        "event_id": "MCC26-REPORTING-R3",
-        "event": "Round 3 Reporting and Admission",
-        "round": "ROUND_3",
-        "category": "reporting",
-        "start_date": null,
-        "end_date": null,
-        "status": "not_verified"
-      },
-      {
-        "event_id": "MCC26-STRAY-REGISTRATION",
-        "event": "Stray Vacancy Round Registration",
-        "round": "STRAY_VACANCY",
-        "category": "counselling_registration",
-        "start_date": null,
-        "end_date": null,
-        "status": "not_verified"
-      },
-      {
-        "event_id": "MCC26-STRAY-ALLOTMENT",
-        "event": "Stray Vacancy Round Allotment",
-        "round": "STRAY_VACANCY",
-        "category": "seat_allotment",
-        "start_date": null,
-        "end_date": null,
-        "status": "not_verified"
-      },
-      {
-        "event_id": "MCC26-SPECIAL-STRAY",
-        "event": "Special Stray Vacancy Round",
-        "round": "SPECIAL_STRAY_VACANCY",
-        "category": "special_stray_vacancy",
-        "start_date": null,
-        "end_date": null,
-        "status": "not_verified"
-      }
-    ]
-  },
-  "state_quota_schedule": {
-    "authority": "Respective State and Union Territory Counselling Authorities",
-    "portal_url": null,
-    "schedule_varies_by_state": true,
-    "states": [],
-    "state_schedule_record_structure": {
-      "state_id": null,
-      "state_name": null,
-      "authority_name": null,
-      "official_portal": null,
-      "notification_date": null,
-      "registration_start_date": null,
-      "registration_end_date": null,
-      "choice_filling_start_date": null,
-      "choice_filling_end_date": null,
-      "allotment_date": null,
-      "reporting_start_date": null,
-      "reporting_end_date": null,
-      "rounds": [],
-      "source_url": null,
-      "verification_status": "unverified"
+  "schedules": [
+    {
+      "schedule_id": "NTA-NEET-2026",
+      "name": "NEET UG 2026 Examination Schedule",
+      "authority_id": "NTA",
+      "schedule_type": "national_examination",
+      "status": "officially_published",
+      "events": [
+        {
+          "event_id": "NEET26-APPLICATION",
+          "title": "Online Application Registration",
+          "category": "registration",
+          "start_date": "2026-02-08",
+          "end_date": "2026-03-08",
+          "status": "completed",
+          "authority_id": "NTA",
+          "description": "Initial application window published in the NEET UG 2026 Information Bulletin.",
+          "verification_status": "verified",
+          "source": "NTA NEET UG 2026 Information Bulletin",
+          "source_url": "https://neet.nta.nic.in/"
+        },
+        {
+          "event_id": "NEET26-FEE",
+          "title": "Application Fee Payment Deadline",
+          "category": "fee_payment",
+          "start_date": null,
+          "end_date": "2026-03-08",
+          "deadline_time": "23:50",
+          "status": "completed",
+          "authority_id": "NTA",
+          "verification_status": "verified",
+          "source": "NTA NEET UG 2026 Information Bulletin",
+          "source_url": "https://neet.nta.nic.in/"
+        },
+        {
+          "event_id": "NEET26-CORRECTION",
+          "title": "Application Correction Window",
+          "category": "correction",
+          "start_date": "2026-03-10",
+          "end_date": "2026-03-12",
+          "status": "completed",
+          "authority_id": "NTA",
+          "verification_status": "verified",
+          "source": "NTA NEET UG 2026 Information Bulletin",
+          "source_url": "https://neet.nta.nic.in/"
+        },
+        {
+          "event_id": "NEET26-CITY",
+          "title": "Examination City Intimation",
+          "category": "city_intimation",
+          "start_date": null,
+          "end_date": null,
+          "status": "announced",
+          "authority_id": "NTA",
+          "verification_status": "date_not_individually_verified",
+          "source_url": "https://neet.nta.nic.in/"
+        },
+        {
+          "event_id": "NEET26-ADMIT",
+          "title": "Admit Card Release",
+          "category": "admit_card",
+          "start_date": null,
+          "end_date": null,
+          "status": "announced",
+          "authority_id": "NTA",
+          "verification_status": "date_not_individually_verified",
+          "source_url": "https://neet.nta.nic.in/"
+        },
+        {
+          "event_id": "NEET26-EXAM",
+          "title": "NEET UG 2026 Examination",
+          "category": "examination",
+          "start_date": "2026-05-03",
+          "end_date": "2026-05-03",
+          "start_time": "14:00",
+          "end_time": "17:00",
+          "status": "completed",
+          "authority_id": "NTA",
+          "verification_status": "verified",
+          "source": "NTA NEET UG 2026 Information Bulletin",
+          "source_url": "https://neet.nta.nic.in/"
+        },
+        {
+          "event_id": "NEET26-REEXAM",
+          "title": "NEET UG 2026 Re-examination",
+          "category": "examination",
+          "start_date": "2026-06-21",
+          "end_date": "2026-06-21",
+          "start_time": "14:00",
+          "end_time": "17:15",
+          "status": "completed",
+          "applicability": "Candidates covered by the official re-examination notification",
+          "authority_id": "NTA",
+          "verification_status": "verified",
+          "source": "NTA Public Notice dated 15 May 2026",
+          "source_url": "https://nta.ac.in/Download/Notice/Notice_20260516152513.pdf"
+        },
+        {
+          "event_id": "NEET26-ANSWER-KEY",
+          "title": "Final Answer Key",
+          "category": "answer_key",
+          "start_date": null,
+          "end_date": null,
+          "status": "released",
+          "authority_id": "NTA",
+          "verification_status": "date_not_individually_verified",
+          "source_url": "https://neet.nta.nic.in/"
+        },
+        {
+          "event_id": "NEET26-RESULT",
+          "title": "NEET UG 2026 Result and Scorecard",
+          "category": "result",
+          "start_date": null,
+          "end_date": null,
+          "status": "released",
+          "authority_id": "NTA",
+          "verification_status": "date_not_individually_verified",
+          "source_url": "https://neet.nta.nic.in/"
+        }
+      ]
     },
-    "notes": [
-      "Each state must have its own verified schedule.",
-      "Do not copy MCC dates into state counselling records.",
-      "State schedules may be revised by the competent authority."
-    ]
-  },
-  "deemed_university_schedule": {
-    "authority": "Medical Counselling Committee",
-    "counselling_managed_by_mcc": true,
-    "events_reference": "mcc_all_india_quota_schedule",
-    "separate_schedule_required": false,
-    "verification_status": "unverified"
-  },
-  "other_counselling_schedules": {
-    "central_universities": {
-      "authority": "Applicable Counselling Authority",
-      "events": [],
-      "verification_status": "unverified"
+    {
+      "schedule_id": "MCC-NEET-2026",
+      "name": "MCC UG Medical Counselling Schedule",
+      "authority_id": "MCC",
+      "schedule_type": "national_counselling",
+      "status": "revised_schedule_published",
+      "applicable_courses": [
+        "MBBS",
+        "BDS",
+        "BSc Nursing"
+      ],
+      "events": [
+        {
+          "event_id": "MCC26-COUNSELLING",
+          "title": "MCC UG Counselling 2026",
+          "category": "counselling_registration",
+          "start_date": null,
+          "end_date": null,
+          "status": "schedule_published",
+          "authority_id": "MCC",
+          "verification_status": "schedule_available_dates_pending_extraction",
+          "description": "Refer to the official round-wise counselling schedules. Do not assume a common registration window across rounds.",
+          "source_url": "https://mcc.nic.in/"
+        },
+        {
+          "event_id": "MCC26-SECOND-STRAY",
+          "title": "Second Stray Vacancy Round - MBBS",
+          "category": "counselling_registration",
+          "start_date": null,
+          "end_date": null,
+          "status": "schedule_published",
+          "authority_id": "MCC",
+          "applicability": "MBBS counselling",
+          "notification_date": "2026-12-08",
+          "verification_status": "schedule_published_dates_pending_extraction",
+          "source": "NEET-UG Schedule 2026 for MBBS AIQ and State Second Stray Round dated 08 December 2026",
+          "source_url": "https://mcc.nic.in/eservices-schedule-ug/"
+        },
+        {
+          "event_id": "MCC26-REPORTING",
+          "title": "College Reporting and Admission",
+          "category": "reporting",
+          "start_date": null,
+          "end_date": null,
+          "status": "pending_verification",
+          "authority_id": "MCC",
+          "verification_status": "unverified",
+          "source_url": "https://mcc.nic.in/"
+        }
+      ]
     },
-    "institution_specific": {
-      "authority": "Applicable Institution or Counselling Authority",
+    {
+      "schedule_id": "STATE-NEET-2026",
+      "name": "State Medical Counselling Schedule",
+      "authority_id": null,
+      "schedule_type": "state_counselling",
+      "status": "authority_wise_updates_required",
       "events": [],
-      "verification_status": "unverified"
-    },
-    "nri_quota": {
-      "authority": "Applicable Counselling Authority",
-      "events": [],
-      "verification_status": "unverified"
+      "description": "State counselling schedules must be maintained separately for each state and Union Territory.",
+      "supported_state_records": true,
+      "source_url": null
     }
-  },
-  "admission_deadlines": {
-    "academic_session_start_date": null,
-    "final_admission_cutoff_date": null,
-    "last_date_for_reporting": null,
-    "last_date_for_document_verification": null,
-    "last_date_for_fee_payment": null,
-    "extension_notifications": [],
-    "verification_status": "unverified"
-  },
-  "event_record_structure": {
-    "event_id": null,
-    "event_name": null,
-    "category": null,
-    "authority": null,
-    "academic_year": "2026-27",
-    "round": null,
-    "start_date": null,
-    "end_date": null,
-    "start_time": null,
-    "end_time": null,
-    "timezone": "Asia/Kolkata",
-    "status": "not_verified",
-    "notification_number": null,
-    "source_url": null,
-    "source_document": null,
-    "last_verified": null,
-    "verification_status": "unverified",
-    "supersedes_event_id": null,
-    "remarks": []
-  },
+  ],
   "date_change_history": [],
-  "official_sources": [
+  "related_datasets": [
     {
-      "authority": "National Testing Agency",
-      "abbreviation": "NTA",
-      "source_type": "NEET-UG examination notifications",
-      "url": "https://exams.nta.ac.in/NEET/",
-      "covers": [
-        "Application dates",
-        "Correction window",
-        "Admit card",
-        "Examination",
-        "Answer key",
-        "Result"
-      ],
-      "verification_status": "pending"
+      "dataset_id": "NEET-ELIGIBILITY-2026-27",
+      "path": "./eligibility.json"
     },
     {
-      "authority": "Medical Counselling Committee",
-      "abbreviation": "MCC",
-      "source_type": "UG medical counselling schedules and notices",
-      "url": "https://mcc.nic.in/",
-      "covers": [
-        "All India Quota counselling",
-        "Deemed university counselling",
-        "Central university counselling",
-        "Counselling rounds",
-        "Seat allotment",
-        "Reporting deadlines"
-      ],
-      "verification_status": "pending"
+      "dataset_id": "NEET-CUTOFFS-2026-27",
+      "path": "./cutoffs.json"
     },
     {
-      "authority": "National Medical Commission",
-      "abbreviation": "NMC",
-      "source_type": "Medical education and admission regulations",
-      "url": "https://www.nmc.org.in/",
-      "covers": [
-        "Medical education regulations",
-        "Academic session requirements",
-        "Admission-related notices"
-      ],
-      "verification_status": "pending"
+      "dataset_id": "NEET-SEAT-MATRIX-2026-27",
+      "path": "./seat-matrix.json"
     },
     {
-      "authority": "State Counselling Authorities",
-      "abbreviation": "STATE_AUTHORITY",
-      "source_type": "State NEET-UG counselling notifications",
-      "url": null,
-      "covers": [
-        "State quota registration",
-        "State choice filling",
-        "State seat allotment",
-        "State reporting deadlines"
-      ],
-      "verification_status": "pending"
+      "dataset_id": "NEET-COUNSELLING-2026-27",
+      "path": "./counselling.json"
+    },
+    {
+      "dataset_id": "NEET-OFFICIAL-NOTIFICATIONS-2026-27",
+      "path": "./official-notifications.json"
     }
   ],
-  "related_datasets": {
-    "eligibility": "data/admissions/medical/ug/neet-ug/2026-27/eligibility.json",
-    "counselling": "data/admissions/medical/ug/neet-ug/2026-27/counselling.json",
-    "seat_matrix": "data/admissions/medical/ug/neet-ug/2026-27/seat-matrix.json",
-    "cutoffs": "data/admissions/medical/ug/neet-ug/2026-27/cutoffs.json",
-    "official_notifications": "data/fees/medical/ug/neet-ug/2026-27/official-notifications.json"
-  },
   "data_quality": {
-    "official_source_required": true,
-    "date_format_validation_required": true,
-    "start_date_must_not_exceed_end_date": true,
-    "authority_verification_required": true,
-    "notification_reference_required": true,
-    "nta_schedule_verified": false,
-    "mcc_schedule_verified": false,
-    "state_schedules_verified": false,
-    "admission_deadline_verified": false,
-    "last_reviewed": null,
-    "reviewed_by": null,
-    "review_notes": []
+    "allow_null_dates": true,
+    "allow_unverified_dates": true,
+    "require_official_source": true,
+    "require_source_url": true,
+    "require_authority_id": true,
+    "require_unique_event_ids": true,
+    "require_academic_year_consistency": true,
+    "require_timezone": true,
+    "require_date_change_history": true,
+    "prohibit_estimated_dates": true,
+    "prohibit_unverified_publication": true,
+    "prohibit_duplicate_events": true
   },
-  "change_history": [],
-  "validation": {
-    "valid_json_required": true,
-    "schema_validation_required": true,
-    "academic_year_consistency_required": true,
-    "official_source_validation_required": true,
-    "revised_dates_must_be_traceable": true,
-    "unverified_dates_must_not_be_published_as_confirmed": true,
-    "publication_approved": false
+  "publication": {
+    "approved": false,
+    "requires_schema_validation": true,
+    "requires_official_source_verification": true,
+    "requires_cross_file_validation": true,
+    "requires_manual_review": true
+  },
+  "sources": [
+    {
+      "source_id": "NTA-NEET-PORTAL",
+      "authority": "NTA",
+      "title": "NEET UG Official Examination Portal",
+      "url": "https://neet.nta.nic.in/"
+    },
+    {
+      "source_id": "NTA-2026-BULLETIN",
+      "authority": "NTA",
+      "title": "NEET UG 2026 Information Bulletin",
+      "url": "https://nta.gov.in/uploads/neet_Information_Bulletin_2026_6aee60b758.pdf"
+    },
+    {
+      "source_id": "MCC-2026-SCHEDULE",
+      "authority": "MCC",
+      "title": "UG Counselling Schedules 2026",
+      "url": "https://mcc.nic.in/eservices-schedule-ug/"
+    },
+    {
+      "source_id": "NTA-2026-REEXAM",
+      "authority": "NTA",
+      "title": "NEET UG 2026 Re-examination Notice",
+      "url": "https://nta.ac.in/Download/Notice/Notice_20260516152513.pdf"
+    }
+  ],
+  "audit": {
+    "created_at": "2026-12-15T19:15:00+05:30",
+    "updated_at": "2026-12-15T19:15:00+05:30",
+    "created_by": "MEDORBITS_DATA_ENGINE",
+    "updated_by": "MEDORBITS_DATA_ENGINE",
+    "change_summary": "Initial structured NEET UG 2026-27 important dates dataset with NTA examination schedule, MCC counselling references, source provenance and verification controls."
   }
 }

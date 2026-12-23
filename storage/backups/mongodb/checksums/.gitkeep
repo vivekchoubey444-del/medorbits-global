@@ -1,0 +1,30 @@
+# MEDORBITS GLOBAL
+# MongoDB Backup Checksum Storage
+
+Policy: MO-MONGODB-CHECKSUM-001
+Version: 1.0.0
+Classification: Internal
+
+PURPOSE
+Reserved for integrity records associated with finalized MongoDB backup artifacts.
+
+GOVERNANCE
+- Generate checksums after backup finalization.
+- Use SHA-256 as the mandatory digest algorithm.
+- Maintain one checksum record per backup artifact.
+- Use matching backup identifiers and UTC timestamps.
+- Record exact artifact filenames, digest values, and file sizes.
+- Verify integrity before restoration.
+- Reject backups that fail checksum verification.
+
+SECURITY
+- Restrict access to authorized backup services.
+- Protect checksum records against unauthorized modification.
+- Never store credentials, tokens, or private keys.
+
+GIT POLICY
+- Never commit production checksum records.
+- Track this directory marker only.
+
+IMPLEMENTATION
+Checksum generation, metadata validation, integrity verification, and reporting are responsibilities of the MongoDB backup service.

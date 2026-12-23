@@ -1,0 +1,96 @@
+{
+  "$schema": "https://json.schemastore.org/package.json",
+  "name": "@medorbits/law-pg-data",
+  "version": "3.2.2",
+  "private": true,
+  "license": "UNLICENSED",
+  "type": "module",
+  "description": "MedOrbits Global postgraduate law admissions datasets, eligibility, counselling, cutoffs, important dates, official notifications and seat matrices.",
+  "engines": {
+    "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
+    "npm": ">=10.9.0"
+  },
+  "packageManager": "npm@10.9.0",
+  "scripts": {
+    "validate": "npm run validate:json && npm run validate:schemas && npm run validate:admissions",
+    "validate:json": "node ../../../../tools/validate-json.js data/education/law/pg",
+    "validate:schemas": "node ../../../../tools/validate-json-schemas.js data/education/law/pg",
+    "validate:admissions": "node ../../../../tools/validate-admission-data.js data/education/law/pg",
+    "validate:2026-27": "npm run validate:json -- --year=2026-27 && npm run validate:schemas -- --year=2026-27 && npm run validate:admissions -- --year=2026-27",
+    "format": "prettier --write \"data/education/law/pg/**/*.json\"",
+    "format:check": "prettier --check \"data/education/law/pg/**/*.json\"",
+    "audit": "npm audit --audit-level=high",
+    "check": "npm run validate && npm run format:check && npm audit --audit-level=high"
+  },
+  "devDependencies": {
+    "ajv": "^8.17.1",
+    "ajv-formats": "^3.0.1",
+    "check-jsonschema": "^0.34.0",
+    "prettier": "^3.6.2"
+  },
+  "medorbits": {
+    "dataRoot": "data/education/law/pg",
+    "schemaRoot": "data/schemas",
+    "academicYears": {
+      "2025-26": {
+        "status": "historical",
+        "directory": "2025-26"
+      },
+      "2026-27": {
+        "status": "current_cycle",
+        "directory": "2026-27"
+      }
+    },
+    "datasets": [
+      "counselling.json",
+      "cutoffs.json",
+      "eligibility.json",
+      "important-dates.json",
+      "official-notifications.json",
+      "seat-matrix.json"
+    ],
+    "courses": [
+      "LLM",
+      "LLM_SPECIALISATION",
+      "POSTGRADUATE_DIPLOMA_LAW",
+      "OTHER"
+    ],
+    "entranceExaminations": [
+      "CLAT_PG",
+      "AILET_PG",
+      "CUET_PG",
+      "SLAT",
+      "LSAT_INDIA",
+      "MH_CET_LAW",
+      "UNIVERSITY_ENTRANCE_EXAM",
+      "INSTITUTIONAL_EXAM",
+      "MERIT_BASED",
+      "OTHER"
+    ],
+    "authorities": [
+      "CNLU_CONSORTIUM",
+      "NLU_DELHI",
+      "NTA",
+      "BCI",
+      "UGC",
+      "STATE_AUTHORITIES",
+      "UNIVERSITY_AUTHORITIES",
+      "INSTITUTIONAL_ADMISSION_AUTHORITIES"
+    ],
+    "dataPolicy": {
+      "requireOfficialSources": true,
+      "requireSourceVerification": true,
+      "preserveOriginalNotifications": true,
+      "preserveRevisionHistory": true,
+      "allowUnverifiedPublication": false,
+      "unknownNumericValues": null,
+      "prohibitInventedDates": true,
+      "prohibitInventedCutoffs": true,
+      "prohibitInventedSeatCounts": true,
+      "separateExaminationAndCounselling": true,
+      "separateClatAndAilet": true,
+      "separateUniversityAdmissionProcesses": true,
+      "preventDuplicateSeatCounting": true
+    }
+  }
+}

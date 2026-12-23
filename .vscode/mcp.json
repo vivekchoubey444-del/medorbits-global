@@ -3,6 +3,7 @@
   "servers": {
     "medorbits-filesystem": {
       "type": "stdio",
+      "description": "Access MedOrbits repository files and documentation.",
       "command": "npx",
       "args": [
         "-y",
@@ -12,6 +13,7 @@
     },
     "medorbits-github": {
       "type": "stdio",
+      "description": "Interact with authorized MedOrbits GitHub repositories, issues and pull requests.",
       "command": "npx",
       "args": [
         "-y",
@@ -23,6 +25,7 @@
     },
     "medorbits-memory": {
       "type": "stdio",
+      "description": "Maintain persistent project knowledge and reusable development context.",
       "command": "npx",
       "args": [
         "-y",
@@ -31,6 +34,7 @@
     },
     "medorbits-postgres": {
       "type": "stdio",
+      "description": "Connect to the authorized MedOrbits PostgreSQL database.",
       "command": "npx",
       "args": [
         "-y",
@@ -43,13 +47,13 @@
     {
       "id": "github-token",
       "type": "promptString",
-      "description": "GitHub Personal Access Token",
+      "description": "GitHub Personal Access Token. Use a dedicated token with minimum required repository permissions.",
       "password": true
     },
     {
       "id": "postgres-connection-string",
       "type": "promptString",
-      "description": "MedOrbits PostgreSQL connection string",
+      "description": "MedOrbits PostgreSQL connection string for the authorized development database.",
       "password": true
     }
   ]

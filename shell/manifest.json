@@ -1,18 +1,18 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://medorbits.in/schemas/shell/manifest.schema.json",
-  "manifestVersion": "1.2.0",
+  "manifestVersion": "2.0.0",
   "name": "@medorbits/shell",
   "displayName": "MedOrbits Shell",
-  "version": "3.0.8",
-  "description": "MedOrbits Global shell command-line utilities, administrative tools, development launchers, filesystem utilities, environment management, deployment operations, PostgreSQL backup and restore utilities, database configuration, and automated shell tests.",
+  "version": "4.1.0",
+  "description": "MedOrbits Global shell command-line utilities, administrative tools, development launchers, filesystem utilities, environment management, deployment operations, PostgreSQL database utilities, backup and restore operations, and automated shell tests.",
   "project": {
-    "name": "MedOrbits",
-    "version": "3.0.8",
+    "name": "MedOrbits Global",
+    "version": "4.1.0",
     "repository": "https://github.com/vivekchoubey366-dot/MedOrbits-global",
     "repositoryDirectory": "shell",
     "website": "https://medorbits.in",
-    "license": "MIT",
+    "license": "UNLICENSED",
     "private": true
   },
   "package": {
@@ -21,15 +21,15 @@
     "packageManager": "npm",
     "packageManagerVersion": "10.9.0",
     "packageType": "private",
-    "moduleType": "bash-shell",
+    "moduleType": "bash-shell-with-node-esm-metadata",
     "name": "@medorbits/shell",
-    "version": "3.0.8",
+    "version": "4.1.0",
     "private": true,
-    "license": "MIT",
-    "description": "MedOrbits Global shell command-line utilities, administrative tools, development launchers, filesystem utilities, environment management, deployment operations, PostgreSQL backup and restore utilities, database configuration, and automated shell tests.",
+    "license": "UNLICENSED",
+    "description": "MedOrbits Global shell command-line utilities, administrative tools, development launchers, filesystem utilities, environment management, deployment operations, PostgreSQL database utilities, backup and restore operations, and automated shell tests.",
     "engines": {
-      "node": ">=22.13.0",
-      "npm": ">=10.8.0"
+      "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
+      "npm": ">=10.9.0"
     },
     "repository": {
       "type": "git",
@@ -54,23 +54,26 @@
     "shell": {
       "standard": "Bash",
       "interpreter": "bash",
-      "minimumCompatibility": "Bash 4.0",
+      "minimumCompatibility": "4.0",
       "extensionsRequired": true,
       "posixCompatibility": false
     },
     "node": {
-      "minimumVersion": "22.13.0",
+      "versionRange": "^22.19.0 || ^24.0.0 || >=26.0.0",
+      "minimumVersion": "22.19.0",
       "required": true,
       "purpose": [
         "Package metadata validation",
         "Node.js application integration",
         "CLI package management",
-        "Shell package orchestration"
+        "Shell package orchestration",
+        "Database configuration validation"
       ]
     },
     "npm": {
-      "minimumVersion": "10.8.0",
+      "minimumVersion": "10.9.0",
       "recommendedVersion": "10.9.0",
+      "packageManagerVersion": "10.9.0",
       "required": true,
       "purpose": [
         "Shell package scripts",
@@ -89,17 +92,21 @@
     },
     "postgresql": {
       "required": false,
+      "provider": "postgres",
       "purpose": [
         "Database connectivity checks",
         "PostgreSQL backup operations",
-        "PostgreSQL restore operations"
+        "PostgreSQL restore operations",
+        "Database migration operations"
       ],
       "clientTools": [
         "pg_isready",
         "pg_dump",
         "pg_restore",
         "psql"
-      ]
+      ],
+      "driverPackage": "pg",
+      "connectionEnvironmentVariable": "DATABASE_URL"
     }
   },
   "entrypoints": {
@@ -200,7 +207,7 @@
       "path": "lib",
       "purpose": "Shared internal shell libraries",
       "files": [],
-      "status": "Reserved for future shared modules"
+      "status": "reserved"
     },
     "scripts": {
       "path": "scripts",
@@ -230,19 +237,23 @@
         "scripts.test.sh",
         "database.test.sh"
       ],
+      "interpreter": "bash",
       "databaseTest": {
         "path": "tests/database.test.sh",
+        "version": "3.0.0",
+        "policy": "MO-DATABASE-TEST-003",
         "purpose": "Database configuration, runtime, driver, schema and optional connectivity validation",
         "interpreter": "bash",
+        "minimumBashVersion": "4.0",
         "strictModeSupported": true,
         "environmentVariables": [
           "DATABASE_URL",
           "DATABASE_CLIENT",
           "DATABASE_TEST_CMD",
-          "DATABASE_REQUIRED"
+          "DATABASE_REQUIRED",
+          "DATABASE_TEST_SKIP_CONNECTIVITY"
         ]
-      },
-      "interpreter": "bash"
+      }
     }
   },
   "configuration": {
@@ -324,25 +335,39 @@
   },
   "database": {
     "engine": "postgresql",
+    "client": "postgres",
     "driver": "pg",
     "connectionVariable": "DATABASE_URL",
     "supportedTestClients": [
-      "postgres",
-      "mysql",
-      "sqlite"
+      "postgres"
+    ],
+    "configurationDirectory": "../src/config/database",
+    "module": "../src/database/database.js",
+    "requiredConfigurationFiles": [
+      "health-check.config.json",
+      "migrations.config.json",
+      "pool.config.json",
+      "retention.config.json",
+      "seeds.config.json",
+      "ssl.config.json",
+      "transactions.config.json"
     ],
     "test": {
       "file": "tests/database.test.sh",
+      "version": "3.0.0",
+      "policy": "MO-DATABASE-TEST-003",
       "command": "npm run test:database",
       "strictCommand": "npm run test:database:strict",
       "helpCommand": "npm run test:database:help",
+      "connectivityCommand": "pg_isready",
       "checks": [
         "Database configuration JSON validation",
         "Database URL format validation",
         "Database client validation",
         "Node.js database driver discovery",
+        "Database module syntax validation",
         "Database schema and migration discovery",
-        "Optional database connectivity",
+        "Optional PostgreSQL connectivity",
         "Optional repository database test command",
         "Database package script discovery"
       ],
@@ -351,10 +376,22 @@
         "DATABASE_CLIENT",
         "DATABASE_TEST_CMD",
         "DATABASE_REQUIRED",
-        "DATABASE_HOST",
-        "DATABASE_USER",
-        "DATABASE_PASSWORD"
-      ]
+        "DATABASE_TEST_SKIP_CONNECTIVITY"
+      ],
+      "migrationExtensions": [
+        ".sql",
+        ".prisma",
+        ".migration.js",
+        ".migration.cjs",
+        ".migration.mjs"
+      ],
+      "connectivity": {
+        "optionalByDefault": true,
+        "strictModeRequiresConnectivity": true,
+        "skipVariable": "DATABASE_TEST_SKIP_CONNECTIVITY",
+        "urlRequired": true,
+        "clientRequired": "postgres"
+      }
     },
     "operations": {
       "check": "db:check",
@@ -372,7 +409,10 @@
       "rollbackEnabledByDefault": false,
       "connectionPresenceIsNotConnectivityProof": true,
       "backupBeforeDestructiveRestore": true,
-      "databaseCreationAutomatic": false
+      "databaseCreationAutomatic": false,
+      "migrationExecutionDuringValidation": false,
+      "databaseModuleImportDuringValidation": false,
+      "connectionCredentialsPrinted": false
     }
   },
   "commands": {
@@ -398,7 +438,7 @@
     },
     "securityCheck": {
       "path": "commands/security-check.sh",
-      "purpose": "Secret exposure, permissions, dependencies, and security checks"
+      "purpose": "Secret exposure, permissions, dependencies and security checks"
     }
   },
   "scripts": {
@@ -419,13 +459,14 @@
     },
     "deploy": {
       "path": "scripts/deploy.sh",
-      "purpose": "Production validation and controlled Git deployment",
+      "purpose": "Production validation and controlled deployment",
       "command": "npm run deploy"
     },
     "dev": {
       "path": "scripts/dev.sh",
       "purpose": "Local backend and frontend development launchers",
-      "command": "npm run dev"
+      "command": "npm run dev:backend",
+      "frontendCommand": "npm run dev:frontend"
     },
     "install": {
       "path": "scripts/install.sh",
@@ -449,20 +490,20 @@
     },
     "test": {
       "path": "scripts/test.sh",
-      "purpose": "Standalone test runner; npm test uses the test:all orchestration",
+      "purpose": "Standalone test runner; package test orchestration uses test:all",
       "command": "bash scripts/test.sh"
     }
   },
   "utilities": {
     "colors": {
       "path": "functions/colors.sh",
-      "purpose": "Terminal colors, formatting, and semantic status labels",
+      "purpose": "Terminal colors, formatting and semantic status labels",
       "supportsNoColor": true,
       "supportsAutomaticDetection": true
     },
     "filesystem": {
       "path": "functions/filesystem.sh",
-      "purpose": "Filesystem validation, path handling, permissions, temporary files, and controlled file operations",
+      "purpose": "Filesystem validation, path handling, permissions, temporary files and controlled file operations",
       "followsSymbolicLinks": false,
       "automaticRecursiveDeletion": false
     },
@@ -516,7 +557,9 @@
       "Configuration flags are not an authorization boundary.",
       "Lexical path checks do not prevent every symbolic-link traversal attack.",
       "Secret pattern scanning cannot guarantee detection of every secret.",
-      "Database URL validation does not prove database connectivity."
+      "Database URL validation does not prove database connectivity.",
+      "A successful syntax check does not prove database module runtime behavior.",
+      "A manifest declaration does not prove that the declared file or operation exists."
     ]
   },
   "testing": {
@@ -552,7 +595,8 @@
       "scriptIntegrityValidation": true,
       "databaseConfigurationValidation": true,
       "databaseConnectivityValidation": "optional",
-      "strictDatabaseConfigurationValidation": true
+      "strictDatabaseConfigurationValidation": true,
+      "automaticProductionDatabaseChanges": false
     }
   },
   "packageScripts": {
@@ -618,7 +662,7 @@
     "ci:full": "npm run validate:strict"
   },
   "integration": {
-    "parentProject": "MedOrbits",
+    "parentProject": "MedOrbits Global",
     "parentPackage": "../package.json",
     "integrationType": "nested-private-package",
     "workspaceEnabled": false,
@@ -666,7 +710,7 @@
     "windows": {
       "nativeCmdSupported": false,
       "wslSupported": true,
-      "gitBashCompatibility": "Best effort"
+      "gitBashCompatibility": "best-effort"
     }
   },
   "documentation": {
@@ -682,18 +726,7 @@
     "releasePolicy": "version-aligned-with-parent-project",
     "versionSource": "package.json",
     "manifestVersionSource": "manifest.json",
-    "breakingChangesRequireVersionUpdate": true
-  },
-  "private": true,
-  "license": "MIT",
-  "engines": {
-    "node": ">=22.13.0",
-    "npm": ">=10.8.0"
-  },
-  "repository": {
-    "type": "git",
-    "url": "https://github.com/vivekchoubey366-dot/MedOrbits-global.git",
-    "directory": "shell"
-  },
-  "packageManager": "npm@10.9.0"
+    "breakingChangesRequireVersionUpdate": true,
+    "manifestVersionIndependent": true
+  }
 }

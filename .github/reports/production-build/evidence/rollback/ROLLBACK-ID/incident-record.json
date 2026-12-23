@@ -1,0 +1,358 @@
+{
+  "evidenceType": "production-incident-record",
+  "schemaVersion": "1.0.0",
+  "project": {
+    "name": "MedOrbits Global",
+    "version": "3.2.3",
+    "repository": "https://github.com/vivekchoubey444-del/medorbits-global"
+  },
+  "incident": {
+    "id": null,
+    "rollbackId": "ROLLBACK-ID",
+    "buildId": null,
+    "incidentTitle": null,
+    "status": "NOT_OPENED",
+    "severity": "NOT_ASSESSED",
+    "priority": "NOT_ASSESSED",
+    "category": null,
+    "environment": null,
+    "service": null,
+    "component": null,
+    "detectedAt": null,
+    "reportedAt": null,
+    "acknowledgedAt": null,
+    "resolvedAt": null,
+    "closedAt": null,
+    "timezone": null
+  },
+  "reporting": {
+    "reportedBy": null,
+    "reportingTeam": null,
+    "detectionSource": null,
+    "alertReference": null,
+    "monitoringReference": null,
+    "supportTicketReference": null,
+    "communicationChannel": null
+  },
+  "ownership": {
+    "incidentCommander": null,
+    "technicalLead": null,
+    "rollbackOperator": null,
+    "databaseOwner": null,
+    "securityReviewer": null,
+    "communicationsOwner": null,
+    "assignedTeam": null,
+    "escalationContactReference": null
+  },
+  "incidentDescription": {
+    "summary": null,
+    "detailedDescription": null,
+    "expectedBehavior": null,
+    "observedBehavior": null,
+    "errorMessages": [],
+    "affectedEndpoints": [],
+    "affectedComponents": [],
+    "reproductionSteps": [],
+    "initialObservations": []
+  },
+  "detection": {
+    "method": null,
+    "monitoringAlertTriggered": null,
+    "healthCheckFailureDetected": null,
+    "userReportReceived": null,
+    "automatedTestFailureDetected": null,
+    "securityAlertDetected": null,
+    "detectionEvidence": [],
+    "detectionDelaySeconds": null,
+    "timeToAcknowledgeSeconds": null
+  },
+  "impactAssessment": {
+    "status": "NOT_ASSESSED",
+    "availability": {
+      "serviceUnavailable": null,
+      "affectedServices": [],
+      "downtimeStartedAt": null,
+      "downtimeEndedAt": null,
+      "downtimeSeconds": null,
+      "degradedPerformance": null
+    },
+    "users": {
+      "affectedUsersEstimate": null,
+      "affectedUserGroups": [],
+      "userImpactDescription": null,
+      "customerReportsReceived": null
+    },
+    "data": {
+      "dataLossSuspected": null,
+      "dataCorruptionSuspected": null,
+      "dataExposureSuspected": null,
+      "recordsPotentiallyAffected": null,
+      "dataIntegrityImpact": null,
+      "recoveryRequired": null
+    },
+    "business": {
+      "businessProcessesAffected": [],
+      "admissionsWorkflowsAffected": null,
+      "careerServicesAffected": null,
+      "recruitmentServicesAffected": null,
+      "documentServicesAffected": null,
+      "paymentServicesAffected": null,
+      "estimatedFinancialImpact": null
+    },
+    "security": {
+      "securityIncidentSuspected": null,
+      "unauthorizedAccessSuspected": null,
+      "credentialExposureSuspected": null,
+      "privacyImpactSuspected": null,
+      "securityIncidentReference": null
+    },
+    "regulatory": {
+      "notificationAssessmentRequired": null,
+      "notificationRequired": null,
+      "notificationDecision": null,
+      "notificationReference": null,
+      "reviewOwner": null
+    }
+  },
+  "timeline": [],
+  "technicalInvestigation": {
+    "status": "NOT_STARTED",
+    "investigationStartedAt": null,
+    "investigationCompletedAt": null,
+    "investigators": [],
+    "findings": [],
+    "logsReviewed": [],
+    "metricsReviewed": [],
+    "deploymentHistoryReviewed": null,
+    "databaseStateReviewed": null,
+    "dependencyChangesReviewed": null,
+    "configurationChangesReviewed": null,
+    "securityEventsReviewed": null,
+    "reproductionConfirmed": null,
+    "investigationLimitations": []
+  },
+  "rootCauseAnalysis": {
+    "status": "NOT_DETERMINED",
+    "primaryCause": null,
+    "contributingFactors": [],
+    "triggeringEvent": null,
+    "technicalCause": null,
+    "processCause": null,
+    "detectionGap": null,
+    "fiveWhys": [],
+    "evidenceReferences": [],
+    "confidence": "NOT_ASSESSED",
+    "reviewRequired": true
+  },
+  "containment": {
+    "status": "NOT_STARTED",
+    "actionsRequired": null,
+    "actions": [],
+    "trafficRestricted": null,
+    "affectedServiceIsolated": null,
+    "backgroundWorkersPaused": null,
+    "scheduledJobsPaused": null,
+    "credentialsRevoked": null,
+    "temporaryMitigationsApplied": null,
+    "containmentStartedAt": null,
+    "containmentCompletedAt": null,
+    "verificationReference": null
+  },
+  "rollbackDecision": {
+    "required": null,
+    "decision": "PENDING",
+    "reason": null,
+    "requestedAt": null,
+    "approvedAt": null,
+    "approvedBy": null,
+    "executedAt": null,
+    "completedAt": null,
+    "previousRelease": null,
+    "targetRelease": null,
+    "sourceCommit": null,
+    "artifactDigest": null,
+    "rollbackEvidence": {
+      "deploymentLog": "deployment-log.txt",
+      "databaseRecovery": "database-recovery.json",
+      "healthChecks": "health-checks.json",
+      "finalAssessment": "final-assessment.md"
+    }
+  },
+  "recovery": {
+    "status": "NOT_STARTED",
+    "startedAt": null,
+    "completedAt": null,
+    "applicationRestored": null,
+    "databaseRecovered": null,
+    "dataIntegrityVerified": null,
+    "criticalWorkflowsValidated": null,
+    "externalIntegrationsValidated": null,
+    "securityControlsValidated": null,
+    "monitoringRestored": null,
+    "reconciliationRequired": null,
+    "reconciliationCompleted": null,
+    "recoveryEvidence": [],
+    "outstandingRecoveryIssues": []
+  },
+  "communications": {
+    "status": "NOT_STARTED",
+    "internalNotifications": [],
+    "customerNotifications": [],
+    "stakeholderNotifications": [],
+    "providerNotifications": [],
+    "regulatoryNotifications": [],
+    "communicationEvents": [],
+    "approvedMessages": [],
+    "communicationOwner": null
+  },
+  "correctiveActions": {
+    "status": "NOT_EVALUATED",
+    "actions": [],
+    "preventiveActions": [],
+    "processImprovements": [],
+    "testingImprovements": [],
+    "monitoringImprovements": [],
+    "securityImprovements": [],
+    "ownersAssigned": null,
+    "completionVerified": null
+  },
+  "riskAssessment": {
+    "status": "NOT_EVALUATED",
+    "risks": [],
+    "acceptedRisks": [],
+    "openRisks": [],
+    "residualRiskLevel": "UNKNOWN",
+    "riskOwner": null,
+    "nextReviewDate": null
+  },
+  "serviceRestoration": {
+    "status": "NOT_STARTED",
+    "restorationAuthorized": null,
+    "restorationAuthorizedBy": null,
+    "restorationStartedAt": null,
+    "restorationCompletedAt": null,
+    "healthChecksPassed": null,
+    "functionalTestsPassed": null,
+    "databaseChecksPassed": null,
+    "securityChecksPassed": null,
+    "monitoringActive": null,
+    "stabilityObservationCompleted": null,
+    "serviceStable": null,
+    "restorationEvidence": []
+  },
+  "metrics": {
+    "timeToDetectSeconds": null,
+    "timeToAcknowledgeSeconds": null,
+    "timeToContainSeconds": null,
+    "timeToRecoverSeconds": null,
+    "totalIncidentDurationSeconds": null,
+    "totalDowntimeSeconds": null,
+    "affectedUsersEstimate": null,
+    "affectedTransactionsEstimate": null,
+    "recoveryPointObjectiveMinutes": null,
+    "actualRecoveryPointMinutes": null,
+    "recoveryTimeObjectiveMinutes": null,
+    "actualRecoveryTimeMinutes": null
+  },
+  "evidence": {
+    "deploymentLogs": [],
+    "applicationLogs": [],
+    "databaseLogs": [],
+    "monitoringReports": [],
+    "securityReports": [],
+    "testReports": [],
+    "screenshots": [],
+    "externalReferences": [],
+    "evidenceDirectory": ".github/reports/production-build/evidence/rollback/ROLLBACK-ID/",
+    "integrityChecksums": []
+  },
+  "securityAndPrivacy": {
+    "sensitiveDataIncluded": false,
+    "credentialsIncluded": false,
+    "personalDataIncluded": false,
+    "accessRestricted": true,
+    "redactionReviewed": null,
+    "retentionPolicyApplied": null,
+    "securityReviewCompleted": null,
+    "privacyReviewCompleted": null
+  },
+  "incidentClosure": {
+    "status": "NOT_CLOSED",
+    "closureCriteria": {
+      "incidentCauseDocumented": false,
+      "containmentCompleted": false,
+      "serviceRestorationVerified": false,
+      "dataIntegrityVerified": false,
+      "securityImpactAssessed": false,
+      "communicationsCompleted": false,
+      "correctiveActionsAssigned": false,
+      "outstandingRisksDocumented": false,
+      "evidenceCollected": false,
+      "closureApproved": false
+    },
+    "failedCriteria": [],
+    "closureSummary": null,
+    "closedBy": null,
+    "closedAt": null,
+    "closureApprovalReference": null
+  },
+  "approvals": {
+    "incidentCommander": {
+      "name": null,
+      "decision": "PENDING",
+      "approvedAt": null,
+      "reference": null
+    },
+    "technicalLead": {
+      "name": null,
+      "decision": "PENDING",
+      "approvedAt": null,
+      "reference": null
+    },
+    "databaseOwner": {
+      "name": null,
+      "decision": "PENDING",
+      "approvedAt": null,
+      "reference": null
+    },
+    "securityReviewer": {
+      "name": null,
+      "decision": "PENDING",
+      "approvedAt": null,
+      "reference": null
+    },
+    "finalApprover": {
+      "name": null,
+      "decision": "PENDING",
+      "approvedAt": null,
+      "reference": null
+    }
+  },
+  "provenance": {
+    "workflow": null,
+    "workflowFile": null,
+    "workflowRunUrl": null,
+    "sourceCommit": null,
+    "incidentProcedureVersion": "1.0.0",
+    "recordSha256": null
+  },
+  "verification": {
+    "status": "NOT_VERIFIED",
+    "verifiedBy": null,
+    "verifiedAt": null,
+    "verificationMethod": null,
+    "evidenceReferences": [],
+    "limitations": [
+      "This file is a template until populated from an actual incident.",
+      "Incident timestamps must include timezone information.",
+      "Incident severity must follow the organization's approved severity policy.",
+      "Root cause must be supported by investigation evidence.",
+      "Do not record raw credentials, passwords, access tokens, or private keys.",
+      "Sensitive personal information must be minimized and appropriately redacted.",
+      "Potential data loss and payment discrepancies require separate reconciliation.",
+      "Application rollback does not automatically reverse database writes or external transactions.",
+      "Incident closure requires documented approval and evidence of completed closure criteria.",
+      "No regulatory notification or compliance determination is implied by this template."
+    ]
+  }
+}

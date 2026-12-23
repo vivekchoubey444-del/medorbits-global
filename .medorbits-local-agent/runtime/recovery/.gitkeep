@@ -1,0 +1,466 @@
+MEDORBITS GLOBAL
+MEDORBITS LOCAL AGENT
+============================================================
+
+DIRECTORY GOVERNANCE MARKER
+============================================================
+
+Directory:
+runtime/recovery
+
+Component:
+MedOrbits Local Agent
+Runtime Recovery Management
+
+DOCUMENT VERSION: 7.0.0
+AGENT VERSION: 4.4.0
+PROJECT VERSION: 4.3.0
+RUNTIME POLICY VERSION: 5.8.0
+
+DOCUMENT CLASSIFICATION:
+Directory Preservation and Governance
+
+DOCUMENT STATUS:
+Reserved / Inactive / Not Implemented
+
+============================================================
+1. PURPOSE
+============================================================
+
+This directory is reserved for future runtime recovery
+management components.
+
+It provides a controlled location for recovery metadata,
+failure analysis records, recovery plans, integrity
+verification results, restoration specifications,
+and recovery audit documentation.
+
+This marker preserves the directory in version control.
+
+It does not initiate, execute, authorise, or complete
+any runtime recovery operation.
+
+============================================================
+2. DIRECTORY STATUS
+============================================================
+
+Directory reserved: true
+Directory available: true
+Directory initialized: false
+
+Recovery subsystem enabled: false
+Recovery detection enabled: false
+Recovery planning enabled: false
+Recovery execution enabled: false
+State restoration enabled: false
+Rollback enabled: false
+Reconciliation enabled: false
+
+Automatic recovery enabled: false
+Automatic restart enabled: false
+Automatic resource replacement enabled: false
+Automatic stale-resource cleanup enabled: false
+
+Recovery monitoring enabled: false
+Recovery audit logging enabled: false
+
+Registered recovery plans: 0
+Active recovery operations: 0
+Pending recovery operations: 0
+Runtime recovery instances: none
+
+Recovery subsystem state: disabled
+
+============================================================
+3. RECOVERY MANAGEMENT SCOPE
+============================================================
+
+Future recovery-management components may include:
+
+- Recovery policy definitions
+- Recovery plan metadata
+- Failure classification records
+- Recovery eligibility assessments
+- State restoration specifications
+- Resource reconciliation records
+- Integrity verification results
+- Rollback definitions
+- Recovery checkpoints
+- Recovery audit records
+- Recovery validation schemas
+- Recovery event definitions
+- Manual recovery approval records
+
+No recovery-management functionality is currently active.
+
+============================================================
+4. FAILURE CLASSIFICATION
+============================================================
+
+Failure classification: not implemented
+
+Future failure categories may include:
+
+- Startup failure
+- Runtime failure
+- Process interruption
+- Configuration failure
+- Permission failure
+- Resource conflict
+- State corruption
+- Data integrity failure
+- Storage failure
+- Dependency failure
+- Shutdown failure
+- Unknown failure
+
+These are proposed classifications, not observed
+runtime failures.
+
+Failure classification must not automatically
+authorise recovery execution.
+
+============================================================
+5. RECOVERY AUTHORIZATION
+============================================================
+
+Recovery authorization: required
+Authorization enforcement: not implemented
+
+Security model: default-deny
+Failure handling: fail-closed
+
+Unauthorised recovery: denied
+Implicit recovery permissions: prohibited
+Remote recovery: prohibited
+
+Future recovery operations must require:
+
+- Verified recovery request
+- Authorised operator or principal
+- Identified target resource
+- Verified resource ownership
+- Defined recovery scope
+- Integrity assessment
+- Recovery plan approval
+- Audit record
+
+Recovery approval must not be inferred from
+the existence of a recovery plan.
+
+============================================================
+6. RESOURCE OWNERSHIP AND PROTECTION
+============================================================
+
+Ownership verification: required
+Ownership enforcement: not implemented
+
+Future recovery operations must verify:
+
+- Resource identity
+- Agent instance identity
+- Process identifier
+- Process start time
+- Resource ownership evidence
+- Current resource state
+- Recovery target identity
+
+A process identifier alone is insufficient
+to establish resource ownership.
+
+Unverified resources must not be replaced,
+removed, modified, or recovered automatically.
+
+Foreign process termination is prohibited.
+
+============================================================
+7. STATE RESTORATION GOVERNANCE
+============================================================
+
+State restoration: disabled
+Automatic state restoration: prohibited
+
+Future state restoration must address:
+
+- Source-state identification
+- Target-state identification
+- State version compatibility
+- Integrity verification
+- Ownership verification
+- Partial restoration handling
+- Atomic update requirements
+- Recovery authorization
+- Post-restoration validation
+
+Persisted state must not automatically be treated
+as current, valid, or authoritative runtime state.
+
+============================================================
+8. ROLLBACK AND RECONCILIATION
+============================================================
+
+Rollback execution: disabled
+Automatic rollback: prohibited
+Automatic reconciliation: disabled
+
+Future rollback and reconciliation procedures must define:
+
+- Approved rollback conditions
+- Source and target versions
+- Resource ownership checks
+- State compatibility
+- Data integrity checks
+- Partial-operation handling
+- Conflict detection
+- Recovery approval
+- Post-operation verification
+
+Rollback must not overwrite newer or independently
+modified resources without explicit authorization.
+
+============================================================
+9. INTEGRITY AND CONSISTENCY
+============================================================
+
+Recovery integrity verification: not implemented
+Cross-file consistency verification: not implemented
+Recovery state validation: not implemented
+
+Future implementations must verify:
+
+- Recovery plan integrity
+- Source-state integrity
+- Target-state integrity
+- Resource identity consistency
+- Schema compatibility
+- Version compatibility
+- Recovery metadata consistency
+- Audit record integrity
+
+A successful structural validation alone must not
+be treated as proof of runtime correctness.
+
+============================================================
+10. RETRY AND FAILURE HANDLING
+============================================================
+
+Automatic recovery retries: disabled
+Automatic retry scheduling: disabled
+Automatic process restart: disabled
+
+Future retry policies must define:
+
+- Eligible failure categories
+- Maximum retry attempts
+- Retry intervals
+- Backoff strategy
+- Retry authorization
+- Repeated-failure handling
+- Recovery timeout
+- Escalation procedure
+- Manual intervention requirements
+
+Repeated failures must not cause uncontrolled
+restart or recovery loops.
+
+============================================================
+11. RECOVERY LIFECYCLE
+============================================================
+
+Recovery lifecycle management: disabled
+
+Future lifecycle states may include:
+
+- not_requested
+- requested
+- assessment_pending
+- assessment_completed
+- approval_pending
+- approved
+- rejected
+- recovery_pending
+- recovering
+- verification_pending
+- completed
+- failed
+- cancelled
+- unknown
+
+These are proposed state names, not observed runtime states.
+
+Every future lifecycle transition must be authorised
+and recorded in an audit trail.
+
+============================================================
+12. SECURITY AND DATA PROTECTION
+============================================================
+
+Credential storage: prohibited
+Private key storage: prohibited
+Unprotected secret storage: prohibited
+
+Future recovery mechanisms must protect:
+
+- Recovery credentials
+- Recovery metadata
+- Backup references
+- State records
+- Sensitive application data
+- Ownership evidence
+- Audit records
+
+Recovery operations must not bypass the agent's
+existing authentication and authorization boundaries.
+
+Sensitive data must not be exposed through recovery logs.
+
+============================================================
+13. LOGGING AND MONITORING
+============================================================
+
+Recovery monitoring: disabled
+Recovery audit logging: disabled
+Recovery health checks: disabled
+
+Future audit events may include:
+
+- Recovery request
+- Failure classification
+- Recovery assessment
+- Authorization decision
+- Recovery approval
+- Recovery rejection
+- Restoration attempt
+- Rollback attempt
+- Integrity verification
+- Recovery completion
+- Recovery failure
+- Manual intervention
+
+Audit records must identify the operation and its
+outcome without exposing secrets.
+
+============================================================
+14. IMPLEMENTATION REQUIREMENTS
+============================================================
+
+Before activation, the following must be independently
+designed, implemented, and reviewed:
+
+[ ] Recovery architecture
+[ ] Failure classification model
+[ ] Recovery eligibility rules
+[ ] Recovery authorization mechanism
+[ ] Resource ownership verification
+[ ] Recovery plan specification
+[ ] State restoration mechanism
+[ ] Rollback controls
+[ ] Reconciliation controls
+[ ] Integrity verification
+[ ] Schema and version compatibility
+[ ] Atomic recovery operations
+[ ] Partial-operation handling
+[ ] Retry and timeout controls
+[ ] Recovery lifecycle management
+[ ] Audit logging
+[ ] Monitoring integration
+[ ] Secure shutdown integration
+[ ] Manual intervention procedure
+[ ] Automated security testing
+[ ] Recovery simulation testing
+[ ] Integration testing
+[ ] Documentation and approval
+
+Checklist completion must be supported by implementation
+and test evidence.
+
+============================================================
+15. VERSION CONTROL AND INTEGRITY
+============================================================
+
+File purpose: preserve directory structure.
+
+Git tracking: required
+Runtime execution: not applicable
+Runtime registration: disabled
+Automatic modification: prohibited
+Automatic cleanup: disabled
+
+Recovery plans, policies, and schemas must be
+version-controlled and independently reviewed.
+
+Runtime recovery records must not be committed
+to version control unless explicitly approved.
+
+This marker does not establish recovery integrity
+or runtime recovery enforcement.
+
+============================================================
+16. DEPENDENCIES
+============================================================
+
+Parent component:
+runtime
+
+Related runtime components:
+runtime/state
+runtime/health
+runtime/logs
+runtime/tmp
+runtime/sessions
+runtime/ipc
+
+Related recovery state:
+runtime/state/recovery-state.json
+
+Agent entry point:
+index.js
+
+Runtime endpoint:
+127.0.0.1:4317
+
+Recovery subsystem:
+Disabled
+
+No dependency listed here activates recovery operations.
+
+============================================================
+17. ACTIVATION CONDITIONS
+============================================================
+
+Recovery-management activation is prohibited until:
+
+1. Recovery architecture is approved.
+2. Failure classification is implemented.
+3. Recovery authorization is enforced.
+4. Resource ownership verification is operational.
+5. State restoration and rollback are tested.
+6. Integrity and consistency checks are implemented.
+7. Retry and failure-loop protections are verified.
+8. Audit and monitoring mechanisms are implemented.
+9. Manual intervention procedures are approved.
+10. Security and recovery testing are completed.
+11. Explicit activation approval is recorded.
+
+No automatic activation is permitted.
+
+============================================================
+18. FINAL DECLARATION
+============================================================
+
+This directory is reserved exclusively for future
+MedOrbits Local Agent runtime recovery management.
+
+The recovery subsystem remains inactive.
+
+No recovery request is executed, no state is restored,
+no resource is replaced, no process is terminated,
+and no rollback is performed by this marker.
+
+All future implementations must follow approved
+authorization, ownership, integrity, lifecycle,
+and resource-protection policies.
+
+============================================================
+END OF DIRECTORY GOVERNANCE MARKER
+============================================================

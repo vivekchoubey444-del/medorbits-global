@@ -1,14 +1,15 @@
 /**
  * =============================================================================
- * MEDORBITS -- EXPRESS APPLICATION
+ * MEDORBITS GLOBAL -- EXPRESS APPLICATION
  * =============================================================================
  *
  * File: src/app.js
- * Version: 4.0.0
+ * Version: 5.0.0
+ * Policy: MO-EXPRESS-APP-005
  *
- * Runtime: Node.js >= 22
+ * Runtime: Node.js >=22.19.0
  * Module system: ES Modules
- * Framework: Express
+ * Framework: Express 4 compatible
  *
  * RESPONSIBILITIES
  *   - Configure Express application settings.
@@ -19,13 +20,15 @@
  *   - Generate and propagate request identifiers.
  *   - Expose liveness and readiness endpoints.
  *   - Provide application route registration points.
- *   - Normalize 404 and centralized error responses.
+ *   - Normalize 404 responses.
+ *   - Provide centralized error handling.
  *
  * NON-RESPONSIBILITIES
  *   - Listening on a network port.
  *   - Starting background workers.
  *   - Connecting to databases directly.
  *   - Performing business logic.
+ *   - Automatically executing migrations.
  *
  * =============================================================================
  */
@@ -40,7 +43,7 @@ import { corsMiddleware } from './config/cors.js';
 import { securityHeadersMiddleware } from './config/security.js';
 
 // =============================================================================
-// APPLICATION CONSTANTS
+// 1. APPLICATION CONSTANTS
 // =============================================================================
 
 const SERVICE_NAME = 'medorbits';
@@ -49,11 +52,14 @@ const DEFAULT_API_PREFIX = '/api';
 
 const BODY_LIMIT = '1mb';
 
+const URLENCODED_PARAMETER_LIMIT = 100;
+
 const REQUEST_ID_HEADER = 'x-request-id';
 
 const RESPONSE_REQUEST_ID_HEADER = 'X-Request-ID';
 
-const VALID_REQUEST_ID = /^[a-zA-Z0-9._:-]{1,128}$/;
+const VALID_REQUEST_ID =
+  /^[a-zA-Z0-9._:-]{1,128}$/;
 
 const BODY_METHODS = new Set([
   'POST',
@@ -64,12 +70,23 @@ const BODY_METHODS = new Set([
 
 const SUPPORTED_CONTENT_TYPES = [
   'application/json',
+  'application/*+json',
   'application/x-www-form-urlencoded',
   'multipart/form-data',
 ];
 
+const HEALTH_PATHS = Object.freeze({
+  liveness: [
+    '/health',
+    '/health/live',
+  ],
+  readiness: [
+    '/health/ready',
+  ],
+});
+
 // =============================================================================
-// APPLICATION INITIALIZATION
+// 2. EXPRESS APPLICATION INITIALIZATION
 // =============================================================================
 
 const app = express();
@@ -77,16 +94,39 @@ const app = express();
 app.disable('x-powered-by');
 app.disable('etag');
 
+app.set('case sensitive routing', true);
+app.set('strict routing', false);
+
 // =============================================================================
-// API PREFIX VALIDATION
+// 3. API PREFIX VALIDATION
 // =============================================================================
 
+/**
+ * Normalize the API URL prefix.
+ *
+ * @param {unknown} value
+ * @returns {string}
+ */
 function normalizeApiPrefix(value) {
-  if (typeof value !== 'string' || !value.trim()) {
+  if (
+    value === undefined ||
+    value === null ||
+    value === ''
+  ) {
     return DEFAULT_API_PREFIX;
   }
 
+  if (typeof value !== 'string') {
+    throw new TypeError(
+      'API_PREFIX must be a string.'
+    );
+  }
+
   const trimmed = value.trim();
+
+  if (!trimmed) {
+    return DEFAULT_API_PREFIX;
+  }
 
   if (
     !trimmed.startsWith('/') ||
@@ -94,7 +134,7 @@ function normalizeApiPrefix(value) {
     trimmed.includes('?') ||
     trimmed.includes('#') ||
     trimmed.includes('\\') ||
-    /[\u0000-\u001f\u007f%]/.test(trimmed)
+    /[\u0000-\u0020\u007f%]/.test(trimmed)
   ) {
     throw new TypeError(
       'API_PREFIX must be a valid URL path prefix.'
@@ -125,9 +165,17 @@ const API_PREFIX = normalizeApiPrefix(
 );
 
 // =============================================================================
-// TRUST PROXY CONFIGURATION
+// 4. TRUST PROXY CONFIGURATION
 // =============================================================================
 
+/**
+ * Configure Express proxy trust.
+ *
+ * TRUST_PROXY should only describe infrastructure that is
+ * actually trusted by the deployment.
+ *
+ * @returns {void}
+ */
 function configureTrustProxy() {
   const value = env.TRUST_PROXY;
 
@@ -136,15 +184,21 @@ function configureTrustProxy() {
     value === null ||
     value === false ||
     value === 0 ||
-    value === '0'
+    value === '0' ||
+    value === 'false'
   ) {
     app.set('trust proxy', false);
     return;
   }
 
-  if (value === true || value === 1) {
-    app.set('trust proxy', 1);
-    return;
+  if (
+    value === true ||
+    value === 1 ||
+    value === 'true'
+  ) {
+    throw new TypeError(
+      'TRUST_PROXY must specify a trusted proxy hop count or trusted proxy range, not an unrestricted boolean.'
+    );
   }
 
   if (
@@ -163,11 +217,10 @@ function configureTrustProxy() {
     const normalized = value.trim();
 
     if (
-      normalized === 'true' ||
-      normalized === 'false'
+      /[\u0000-\u0020\u007f]/.test(normalized)
     ) {
       throw new TypeError(
-        'TRUST_PROXY must use a boolean, hop count, or trusted proxy specification.'
+        'TRUST_PROXY contains invalid whitespace or control characters.'
       );
     }
 
@@ -183,9 +236,17 @@ function configureTrustProxy() {
 configureTrustProxy();
 
 // =============================================================================
-// LOGGING UTILITIES
+// 5. LOGGING UTILITIES
 // =============================================================================
 
+/**
+ * Send structured log messages.
+ *
+ * @param {'info'|'warn'|'error'} level
+ * @param {object} fields
+ * @param {string} message
+ * @returns {void}
+ */
 function log(level, fields, message) {
   if (
     logger &&
@@ -195,10 +256,15 @@ function log(level, fields, message) {
   }
 }
 
+// =============================================================================
+// 6. REQUEST IDENTIFICATION UTILITIES
+// =============================================================================
+
 /**
- * Obtain the request pathname without query parameters.
+ * Get request pathname without query parameters.
  *
- * Express req.path excludes the query string.
+ * @param {object} req
+ * @returns {string}
  */
 function getRequestPath(req) {
   return typeof req.path === 'string'
@@ -207,7 +273,10 @@ function getRequestPath(req) {
 }
 
 /**
- * Validate a client-provided request ID.
+ * Validate a request ID.
+ *
+ * @param {unknown} value
+ * @returns {string|null}
  */
 function normalizeRequestId(value) {
   if (
@@ -222,14 +291,14 @@ function normalizeRequestId(value) {
 
 /**
  * Resolve or generate a request ID.
+ *
+ * Untrusted client-provided identifiers are validated
+ * before they are propagated.
+ *
+ * @param {object} req
+ * @returns {string}
  */
 function getRequestId(req) {
-  const existingId = normalizeRequestId(req.id);
-
-  if (existingId) {
-    return existingId;
-  }
-
   const suppliedId = normalizeRequestId(
     req.headers[REQUEST_ID_HEADER]
   );
@@ -238,7 +307,10 @@ function getRequestId(req) {
 }
 
 /**
- * Determine whether a request belongs to the configured API.
+ * Determine whether a request belongs to the API.
+ *
+ * @param {string} pathname
+ * @returns {boolean}
  */
 function isApiPath(pathname) {
   if (API_PREFIX === '/') {
@@ -252,28 +324,62 @@ function isApiPath(pathname) {
 }
 
 // =============================================================================
-// HTTP ERROR FACTORY
+// 7. HTTP ERROR FACTORY
 // =============================================================================
 
+/**
+ * Create a standardized HTTP error.
+ *
+ * @param {number} status
+ * @param {string} code
+ * @param {string} message
+ * @returns {Error}
+ */
 function createHttpError(status, code, message) {
+  if (
+    !Number.isInteger(status) ||
+    status < 400 ||
+    status > 599
+  ) {
+    throw new TypeError(
+      'HTTP error status must be an integer between 400 and 599.'
+    );
+  }
+
+  if (
+    typeof code !== 'string' ||
+    !/^[A-Z][A-Z0-9_]{1,63}$/.test(code)
+  ) {
+    throw new TypeError(
+      'HTTP error code is invalid.'
+    );
+  }
+
+  if (
+    typeof message !== 'string' ||
+    !message.trim()
+  ) {
+    throw new TypeError(
+      'HTTP error message must be a non-empty string.'
+    );
+  }
+
   const error = new Error(message);
 
+  error.name = 'HttpError';
   error.status = status;
+  error.statusCode = status;
   error.code = code;
 
   return error;
 }
 
 // =============================================================================
-// SECURITY AND CORS MIDDLEWARE
+// 8. REQUEST IDENTIFICATION AND LIFECYCLE METRICS
 // =============================================================================
 
-app.use(securityHeadersMiddleware);
-app.use(corsMiddleware);
-
-// =============================================================================
-// REQUEST IDENTIFICATION AND LIFECYCLE LOGGING
-// =============================================================================
+// Register request identification before security and CORS middleware.
+// This ensures request identifiers are available to subsequent middleware.
 
 app.use((req, res, next) => {
   const startedAt = process.hrtime.bigint();
@@ -310,21 +416,17 @@ app.use((req, res, next) => {
         method: req.method,
         path: getRequestPath(req),
         statusCode: res.statusCode,
-        durationMs:
-          Math.round(durationMs * 100) / 100,
+        durationMs: Math.round(durationMs * 100) / 100,
       },
       'HTTP request completed'
     );
   }
 
-  res.once('finish', writeCompletionLog);
-
-  res.once('close', () => {
-    if (res.writableFinished) {
-      return;
-    }
-
-    if (completed) {
+  function writeAbortedLog() {
+    if (
+      completed ||
+      res.writableFinished
+    ) {
       return;
     }
 
@@ -342,13 +444,23 @@ app.use((req, res, next) => {
       },
       'HTTP request connection closed before completion'
     );
-  });
+  }
+
+  res.once('finish', writeCompletionLog);
+  res.once('close', writeAbortedLog);
 
   next();
 });
 
 // =============================================================================
-// REQUEST CONTENT-TYPE VALIDATION
+// 9. SECURITY AND CORS MIDDLEWARE
+// =============================================================================
+
+app.use(securityHeadersMiddleware);
+app.use(corsMiddleware);
+
+// =============================================================================
+// 10. REQUEST CONTENT-TYPE VALIDATION
 // =============================================================================
 
 app.use((req, res, next) => {
@@ -366,25 +478,23 @@ app.use((req, res, next) => {
   const transferEncoding =
     req.headers['transfer-encoding'];
 
-  const declaredLength =
-    contentLength === undefined
-      ? 0
-      : Number(contentLength);
+  let declaredLength = 0;
 
-  if (
-    contentLength !== undefined &&
-    (
+  if (contentLength !== undefined) {
+    declaredLength = Number(contentLength);
+
+    if (
       !Number.isSafeInteger(declaredLength) ||
       declaredLength < 0
-    )
-  ) {
-    return next(
-      createHttpError(
-        400,
-        'INVALID_CONTENT_LENGTH',
-        'Invalid Content-Length header.'
-      )
-    );
+    ) {
+      return next(
+        createHttpError(
+          400,
+          'INVALID_CONTENT_LENGTH',
+          'Invalid Content-Length header.'
+        )
+      );
+    }
   }
 
   const hasDeclaredBody =
@@ -395,7 +505,9 @@ app.use((req, res, next) => {
     return next();
   }
 
-  if (!req.is(SUPPORTED_CONTENT_TYPES)) {
+  const contentType = req.get('content-type');
+
+  if (!contentType || !req.is(SUPPORTED_CONTENT_TYPES)) {
     return next(
       createHttpError(
         415,
@@ -409,14 +521,17 @@ app.use((req, res, next) => {
 });
 
 // =============================================================================
-// REQUEST BODY PARSING
+// 11. REQUEST BODY PARSING
 // =============================================================================
 
 app.use(
   express.json({
     limit: BODY_LIMIT,
     strict: true,
-    type: 'application/json',
+    type: [
+      'application/json',
+      'application/*+json',
+    ],
   })
 );
 
@@ -424,30 +539,39 @@ app.use(
   express.urlencoded({
     extended: false,
     limit: BODY_LIMIT,
-    parameterLimit: 100,
+    parameterLimit: URLENCODED_PARAMETER_LIMIT,
   })
 );
 
 /**
- * Multipart uploads must use route-specific middleware.
+ * Multipart requests are intentionally not parsed globally.
  *
- * Do not install a global multipart parser.
+ * Upload routes must install dedicated multipart middleware.
  *
- * Upload routes must validate:
+ * Required upload controls:
  *   - Authentication and authorization.
- *   - File extension and actual file signature.
- *   - MIME type.
- *   - File size.
- *   - Generated storage filename.
+ *   - File size restrictions.
+ *   - File extension validation.
+ *   - Actual file-signature validation.
+ *   - MIME-type validation.
+ *   - Generated storage filenames.
+ *   - Private storage destinations.
  *   - Malware scanning where required.
- *   - Private storage destination.
  */
 
 // =============================================================================
-// HEALTH ENDPOINTS
+// 12. HEALTH RESPONSE UTILITIES
 // =============================================================================
 
-function sendHealthResponse(res) {
+/**
+ * Send liveness response.
+ *
+ * Liveness does not depend on database availability.
+ *
+ * @param {object} res
+ * @returns {object}
+ */
+function sendLivenessResponse(res) {
   return res.status(200).json({
     status: 'ok',
     service: SERVICE_NAME,
@@ -455,15 +579,12 @@ function sendHealthResponse(res) {
   });
 }
 
-/**
- * Liveness:
- * Indicates that the application process is running.
- *
- * Does not depend on database or external services.
- */
+// =============================================================================
+// 13. LIVENESS ENDPOINTS
+// =============================================================================
+
 const livenessPaths = [
-  '/health',
-  '/health/live',
+  ...HEALTH_PATHS.liveness,
   `${API_PREFIX}/health`,
   `${API_PREFIX}/health/live`,
 ];
@@ -471,16 +592,18 @@ const livenessPaths = [
 app.get(
   [...new Set(livenessPaths)],
   (req, res) => {
-    return sendHealthResponse(res);
+    return sendLivenessResponse(res);
   }
 );
 
 // =============================================================================
-// READINESS ENDPOINTS
+// 14. READINESS CHECK MANAGEMENT
 // =============================================================================
 
 /**
- * Register checks during application bootstrap.
+ * Register application readiness checks.
+ *
+ * Registration must happen during application bootstrap.
  *
  * Example:
  *
@@ -491,36 +614,77 @@ app.get(
  *   },
  * ];
  *
- * A check should throw or return false when unhealthy.
+ * A check should return false or throw when unhealthy.
+ *
+ * @param {Array<Function|object>} checks
+ * @returns {void}
  */
-async function executeReadinessCheck(entry) {
-  if (typeof entry === 'function') {
-    const result = await entry();
-
-    if (result === false) {
-      throw new Error('Readiness check failed.');
-    }
-
-    return;
-  }
-
-  if (
-    !entry ||
-    typeof entry.check !== 'function'
-  ) {
+function registerReadinessChecks(checks) {
+  if (!Array.isArray(checks)) {
     throw new TypeError(
-      'Invalid readiness check configuration.'
+      'Readiness checks must be an array.'
     );
   }
 
-  const result = await entry.check();
+  for (const entry of checks) {
+    if (
+      typeof entry === 'function'
+    ) {
+      continue;
+    }
+
+    if (
+      !entry ||
+      typeof entry !== 'object' ||
+      typeof entry.check !== 'function'
+    ) {
+      throw new TypeError(
+        'Each readiness check must be a function or an object containing a check function.'
+      );
+    }
+
+    if (
+      entry.name !== undefined &&
+      (
+        typeof entry.name !== 'string' ||
+        !entry.name.trim()
+      )
+    ) {
+      throw new TypeError(
+        'Readiness check names must be non-empty strings.'
+      );
+    }
+  }
+
+  app.locals.readinessChecks = [...checks];
+}
+
+/**
+ * Execute an individual readiness check.
+ *
+ * @param {Function|object} entry
+ * @returns {Promise<void>}
+ */
+async function executeReadinessCheck(entry) {
+  const check = typeof entry === 'function'
+    ? entry
+    : entry.check;
+
+  const result = await check();
 
   if (result === false) {
-    throw new Error('Readiness check failed.');
+    throw new Error(
+      'Readiness check returned false.'
+    );
   }
 }
 
-async function readinessHandler(req, res) {
+/**
+ * Execute all registered readiness checks.
+ *
+ * @returns {Promise<object>}
+ */
+async function collectReadinessResults() {
   const checks = Array.isArray(
     app.locals.readinessChecks
   )
@@ -531,36 +695,77 @@ async function readinessHandler(req, res) {
     checks.map(executeReadinessCheck)
   );
 
-  const ready = results.every(
-    (result) => result.status === 'fulfilled'
-  );
+  const failedChecks = results
+    .map((result, index) => ({
+      result,
+      entry: checks[index],
+    }))
+    .filter(
+      ({ result }) => result.status === 'rejected'
+    )
+    .map(({ result, entry }) => ({
+      name:
+        typeof entry === 'function'
+          ? entry.name || 'unnamed'
+          : entry.name || 'unnamed',
+      error:
+        result.status === 'rejected'
+          ? result.reason
+          : null,
+    }));
 
-  const failedChecks = results.filter(
-    (result) => result.status === 'rejected'
-  ).length;
+  return {
+    ready: failedChecks.length === 0,
+    totalChecks: checks.length,
+    failedChecks,
+  };
+}
 
-  if (!ready) {
+// =============================================================================
+// 15. READINESS ENDPOINTS
+// =============================================================================
+
+/**
+ * Readiness indicates whether required application dependencies
+ * are available.
+ *
+ * Failed dependency details are logged internally, not exposed.
+ */
+async function readinessHandler(req, res) {
+  const readiness = await collectReadinessResults();
+
+  if (!readiness.ready) {
     log(
       'error',
       {
         event: 'readiness_check_failed',
         service: SERVICE_NAME,
-        failedChecks,
+        totalChecks: readiness.totalChecks,
+        failedChecks: readiness.failedChecks.map(
+          (entry) => ({
+            name: entry.name,
+            errorName: entry.error?.name ?? 'UnknownError',
+          })
+        ),
       },
       'Application readiness check failed'
     );
   }
 
-  return res.status(ready ? 200 : 503).json({
-    status: ready ? 'ready' : 'not_ready',
+  return res.status(
+    readiness.ready ? 200 : 503
+  ).json({
+    status: readiness.ready
+      ? 'ready'
+      : 'not_ready',
     service: SERVICE_NAME,
     timestamp: new Date().toISOString(),
   });
 }
 
 const readinessPaths = [
+  ...HEALTH_PATHS.readiness,
   '/ready',
-  '/health/ready',
   `${API_PREFIX}/ready`,
   `${API_PREFIX}/health/ready`,
 ];
@@ -571,26 +776,38 @@ app.get(
 );
 
 // =============================================================================
-// APPLICATION ROUTE REGISTRATION
+// 16. APPLICATION ROUTE REGISTRATION
 // =============================================================================
 //
-// Mount actual application routes here.
+// Mount implemented application routes here.
 //
 // Example:
+//
 // import authRoutes from './routes/auth.routes.js';
 // app.use(`${API_PREFIX}/auth`, authRoutes);
 //
-// Do not register unimplemented route modules.
-// Do not expose administrative routes without authorization middleware.
+// Rules:
+//   - Do not register unimplemented route modules.
+//   - Apply authentication to private resources.
+//   - Apply authorization to administrative routes.
+//   - Validate incoming external data.
+//   - Keep business logic in services.
+//   - Keep database operations in repositories.
 //
-// Payment webhooks requiring raw request-body signature verification must
-// receive their route-specific raw-body handling before the global JSON
-// parser, or use a dedicated raw-body capture strategy.
+// PAYMENT WEBHOOKS
+//
+// Webhook routes that require raw request-body signature verification
+// must be configured before the global JSON parser, or use a dedicated
+// raw-body capture strategy.
+//
+// MULTIPART UPLOADS
+//
+// Use route-specific multipart middleware rather than global parsing.
 //
 // =============================================================================
 
 // =============================================================================
-// 404 HANDLER
+// 17. NOT FOUND HANDLER
 // =============================================================================
 
 app.use((req, res) => {
@@ -603,15 +820,24 @@ app.use((req, res) => {
 });
 
 // =============================================================================
-// CENTRALIZED ERROR HANDLER
+// 18. ERROR NORMALIZATION
 // =============================================================================
 
+/**
+ * Resolve an HTTP status code from an error.
+ *
+ * @param {Error} error
+ * @returns {number}
+ */
 function resolveErrorStatus(error) {
   if (error?.type === 'entity.too.large') {
     return 413;
   }
 
-  if (error?.type === 'entity.parse.failed') {
+  if (
+    error?.type === 'entity.parse.failed' ||
+    error?.type === 'entity.verify.failed'
+  ) {
     return 400;
   }
 
@@ -634,6 +860,13 @@ function resolveErrorStatus(error) {
   return 500;
 }
 
+/**
+ * Resolve a stable public error code.
+ *
+ * @param {number} statusCode
+ * @param {Error} error
+ * @returns {string}
+ */
 function resolveErrorCode(statusCode, error) {
   const codes = {
     400: 'INVALID_REQUEST',
@@ -654,10 +887,20 @@ function resolveErrorCode(statusCode, error) {
   }
 
   return codes[statusCode] ??
-    error?.code ??
-    'REQUEST_ERROR';
+    (
+      typeof error?.code === 'string' &&
+      /^[A-Z][A-Z0-9_]{1,63}$/.test(error.code)
+        ? error.code
+        : 'REQUEST_ERROR'
+    );
 }
 
+/**
+ * Resolve a safe public error message.
+ *
+ * @param {number} statusCode
+ * @returns {string}
+ */
 function resolvePublicMessage(statusCode) {
   const messages = {
     400: 'The request is invalid.',
@@ -671,13 +914,20 @@ function resolvePublicMessage(statusCode) {
     503: 'The service is temporarily unavailable.',
   };
 
-  if (statusCode >= 500 && statusCode !== 503) {
+  if (
+    statusCode >= 500 &&
+    statusCode !== 503
+  ) {
     return 'An unexpected server error occurred.';
   }
 
   return messages[statusCode] ??
     'The request could not be processed.';
 }
+
+// =============================================================================
+// 19. CENTRALIZED ERROR HANDLER
+// =============================================================================
 
 app.use((error, req, res, next) => {
   if (res.headersSent) {
@@ -716,7 +966,7 @@ app.use((error, req, res, next) => {
 });
 
 // =============================================================================
-// EXPORTS
+// 20. PUBLIC APPLICATION EXPORTS
 // =============================================================================
 
 export {
@@ -725,6 +975,8 @@ export {
   SERVICE_NAME,
   normalizeApiPrefix,
   createHttpError,
+  registerReadinessChecks,
+  collectReadinessResults,
 };
 
 export default app;

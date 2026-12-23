@@ -1,0 +1,259 @@
+{
+  "$schema": "../../../../../schemas/management-ug-official-notifications.schema.json",
+  "version": "2.0.0",
+  "metadata": {
+    "dataset_id": "MANAGEMENT-UG-OFFICIAL-NOTIFICATIONS-2026-27",
+    "project": "MedOrbits Global",
+    "category": "management",
+    "level": "undergraduate",
+    "academic_year": "2026-27",
+    "status": "current_cycle",
+    "verification_status": "pending",
+    "last_updated": null,
+    "timezone": "Asia/Kolkata",
+    "description": "Official undergraduate management admission notifications, entrance examination bulletins, application announcements, eligibility notices, corrigenda, results, merit lists, counselling updates and institutional admission notices."
+  },
+  "supported_courses": [
+    "BBA",
+    "BMS",
+    "BBM",
+    "BHM",
+    "BCA",
+    "INTEGRATED_MBA",
+    "INTEGRATED_MCA",
+    "OTHER"
+  ],
+  "entrance_examinations": [
+    "CUET_UG",
+    "IPMAT",
+    "JIPMAT",
+    "NPAT",
+    "SET",
+    "AIMA_UGAT",
+    "INSTITUTIONAL_EXAM",
+    "MERIT_BASED",
+    "OTHER"
+  ],
+  "notification_types": [
+    "ADMISSION_NOTIFICATION",
+    "INFORMATION_BULLETIN",
+    "APPLICATION_INVITATION",
+    "APPLICATION_EXTENSION",
+    "APPLICATION_CORRECTION",
+    "ELIGIBILITY_NOTICE",
+    "ENTRANCE_EXAM_NOTIFICATION",
+    "EXAM_SCHEDULE",
+    "ADMIT_CARD_NOTICE",
+    "ANSWER_KEY_NOTICE",
+    "ANSWER_KEY_CORRECTION",
+    "RESULT_DECLARATION",
+    "SCORECARD_NOTICE",
+    "MERIT_LIST",
+    "SHORTLIST_NOTICE",
+    "INTERVIEW_SCHEDULE",
+    "COUNSELLING_NOTICE",
+    "CHOICE_FILLING_NOTICE",
+    "SEAT_ALLOTMENT_NOTICE",
+    "DOCUMENT_VERIFICATION_NOTICE",
+    "FEE_PAYMENT_NOTICE",
+    "REFUND_NOTICE",
+    "SEAT_MATRIX_NOTICE",
+    "VACANT_SEAT_NOTICE",
+    "CORRIGENDUM",
+    "POSTPONEMENT",
+    "CANCELLATION",
+    "WITHDRAWAL_NOTICE",
+    "PROGRAMME_COMMENCEMENT",
+    "OTHER"
+  ],
+  "notification_status_types": [
+    "ANNOUNCED",
+    "REVISED",
+    "EXTENDED",
+    "POSTPONED",
+    "CANCELLED",
+    "WITHDRAWN",
+    "SUPERSEDED",
+    "ARCHIVED"
+  ],
+  "notifications": [],
+  "notification_record_schema": {
+    "notification_id": null,
+    "academic_year": "2026-27",
+    "title": null,
+    "summary": null,
+    "notification_type": null,
+    "status": "ANNOUNCED",
+    "authority_id": null,
+    "authority_name": null,
+    "course": null,
+    "specialisation": null,
+    "entrance_examination": null,
+    "institution_id": null,
+    "institution_name": null,
+    "university_name": null,
+    "state": null,
+    "category": null,
+    "quota": null,
+    "publication_date": null,
+    "effective_date": null,
+    "application_start_date": null,
+    "application_end_date": null,
+    "event_date": null,
+    "supersedes_notification_id": null,
+    "related_notification_ids": [],
+    "official_url": null,
+    "document_url": null,
+    "document_format": null,
+    "document_language": "en",
+    "document_checksum": null,
+    "checksum_algorithm": "SHA-256",
+    "source_type": "official",
+    "verification_status": "pending",
+    "verified_at": null,
+    "remarks": null
+  },
+  "revision_tracking": {
+    "enabled": true,
+    "preserve_original_notifications": true,
+    "preserve_corrigenda": true,
+    "track_extensions": true,
+    "track_postponements": true,
+    "track_cancellations": true,
+    "track_superseded_documents": true,
+    "maintain_notification_relationships": true,
+    "revision_history": []
+  },
+  "official_source_registry": [
+    {
+      "id": "NTA_CUET_UG",
+      "name": "Common University Entrance Test Undergraduate",
+      "authority": "National Testing Agency",
+      "url": "https://exams.nta.nic.in/cuet-ug/",
+      "scope": "CUET UG information bulletins, application notices, examination schedules, admit cards, answer keys and results."
+    },
+    {
+      "id": "NTA_JIPMAT",
+      "name": "Joint Integrated Programme in Management Admission Test",
+      "authority": "National Testing Agency",
+      "url": "https://exams.nta.nic.in/jipmat/",
+      "scope": "JIPMAT examination notices, registration, admit cards, answer keys and results. Admission decisions are made by participating institutions."
+    },
+    {
+      "id": "IPMAT_IIMA",
+      "name": "Integrated Programme in Management Admission Test - IIM Indore",
+      "authority": "Indian Institute of Management Indore",
+      "url": "https://www.iimidr.ac.in",
+      "scope": "IIM Indore integrated programme application, examination and admission notices."
+    },
+    {
+      "id": "IPMAT_IIMR",
+      "name": "Integrated Programme in Management Admission Test - IIM Rohtak",
+      "authority": "Indian Institute of Management Rohtak",
+      "url": "https://www.iimrohtak.ac.in",
+      "scope": "IIM Rohtak integrated programme eligibility, selection and admission announcements."
+    },
+    {
+      "id": "NMIMS_NPAT",
+      "name": "NMIMS Programs After Twelfth",
+      "authority": "Narsee Monjee Institute of Management Studies",
+      "url": "https://www.nmims.edu",
+      "scope": "NPAT examination and NMIMS undergraduate programme admission notices."
+    },
+    {
+      "id": "SYMBIOSIS_SET",
+      "name": "Symbiosis Entrance Test",
+      "authority": "Symbiosis International University",
+      "url": "https://www.set-test.org",
+      "scope": "SET examination bulletins, application notices, results and programme admission announcements."
+    },
+    {
+      "id": "AIMA_UGAT",
+      "name": "Under Graduate Aptitude Test",
+      "authority": "All India Management Association",
+      "url": "https://apps.aima.in/UGAT2026/",
+      "scope": "UGAT examination bulletins, registration, scorecards and participating institution information."
+    },
+    {
+      "id": "UGC",
+      "name": "University Grants Commission",
+      "authority": "University Grants Commission",
+      "url": "https://www.ugc.gov.in",
+      "scope": "University recognition and applicable higher education regulatory notifications."
+    },
+    {
+      "id": "AICTE",
+      "name": "All India Council for Technical Education",
+      "authority": "All India Council for Technical Education",
+      "url": "https://www.aicte-india.org",
+      "scope": "Applicable institutional approval and programme-related regulatory notices."
+    },
+    {
+      "id": "STATE_AUTHORITIES",
+      "name": "State Admission Authorities",
+      "authority": "State Governments and Designated Admission Bodies",
+      "url": null,
+      "scope": "State-specific entrance examinations, admission schedules, counselling, reservation and merit-list notices."
+    },
+    {
+      "id": "UNIVERSITY_AUTHORITIES",
+      "name": "University Admission Authorities",
+      "authority": "Individual Universities",
+      "url": null,
+      "scope": "University-specific applications, eligibility, selection, merit lists, counselling and admission notices."
+    },
+    {
+      "id": "INSTITUTIONAL_AUTHORITIES",
+      "name": "Institutional Admission Authorities",
+      "authority": "Individual Institutions",
+      "url": null,
+      "scope": "Institution-specific entrance examinations, interviews, selection, fee payment and reporting notices."
+    }
+  ],
+  "source_verification": {
+    "official_domain_required": true,
+    "original_document_required": true,
+    "publication_date_required": true,
+    "academic_year_match_required": true,
+    "authority_identity_verification_required": true,
+    "course_and_programme_verification_required": true,
+    "document_integrity_check_required": true,
+    "revised_notice_relationship_required": true,
+    "third_party_sources_accepted_as_primary": false,
+    "unverified_notifications_publishable": false
+  },
+  "publication_policy": {
+    "default_visibility": "unpublished",
+    "require_manual_review": true,
+    "require_source_verification": true,
+    "require_document_checksum": true,
+    "preserve_original_document": true,
+    "preserve_revision_history": true,
+    "allow_unverified_publication": false,
+    "allow_duplicate_notifications": false,
+    "allow_fabricated_notifications": false
+  },
+  "data_quality": {
+    "official_source_required": true,
+    "source_url_required": true,
+    "notification_title_required": true,
+    "authority_required": true,
+    "academic_year_required": true,
+    "publication_date_required": true,
+    "document_checksum_required": true,
+    "notification_status_required": true,
+    "revision_tracking_required": true,
+    "invented_publication_dates_allowed": false,
+    "invented_deadlines_allowed": false,
+    "invented_notification_content_allowed": false,
+    "unverified_data_publication_allowed": false
+  },
+  "sources": [],
+  "integrity": {
+    "algorithm": "SHA-256",
+    "checksum": null,
+    "revision": 1,
+    "previous_revision": null,
+    "last_verified_at": null
+  }
+}

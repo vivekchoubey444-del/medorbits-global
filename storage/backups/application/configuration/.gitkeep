@@ -1,0 +1,32 @@
+# MEDORBITS GLOBAL
+# Application Configuration Backup Storage
+
+Policy: MO-APPLICATION-CONFIG-BACKUP-001
+Version: 1.0.0
+Classification: Restricted
+
+PURPOSE
+Reserved for approved backups of application configuration files and deployment settings.
+
+GOVERNANCE
+- Store only finalized and validated configuration backups.
+- Preserve original filenames and required directory structures.
+- Use unique backup identifiers and UTC timestamps.
+- Generate SHA-256 checksums and corresponding manifests.
+- Validate configuration integrity before restoration.
+- Exclude temporary files and runtime-generated secrets.
+
+SECURITY
+- Encrypt sensitive configuration backups.
+- Never store plaintext passwords, tokens, private keys, or credentials.
+- Restrict access to authorized services and personnel.
+- Protect configuration artifacts against unauthorized modification.
+- Apply approved retention and secure deletion policies.
+
+GIT POLICY
+- Never commit production configuration backups.
+- Track this directory marker only.
+- Exclude operational backup artifacts through repository ignore rules.
+
+IMPLEMENTATION
+Configuration collection, sanitization, encryption, validation, integrity verification, retention, and restoration are responsibilities of the application backup service.

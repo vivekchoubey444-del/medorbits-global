@@ -1,26 +1,41 @@
 {
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "2.0.0",
   "name": "medorbits-ci-test-suite",
-  "description": "Explicit allowlist of test files approved for execution by the Node.js CI test runner. Other test files remain pending until their dependencies and implementation are verified.",
+  "description": "Explicit allowlist and execution policy for the MedOrbits continuous integration test suite.",
   "project": {
-    "name": "MedOrbits",
+    "name": "MedOrbits Global",
+    "version": "5.0.0",
     "minimumNodeVersion": "22.19.0",
-    "testRunner": "node:test",
-    "moduleFormat": "esm"
+    "moduleFormat": "esm",
+    "primaryTestRunner": "node:test",
+    "secondaryTestRunner": "vitest",
+    "configurationOwner": "tests"
   },
   "execution": {
-    "defaultCommand": "node --test",
+    "mode": "allowlist",
+    "defaultCommand": "npm run test:ci",
+    "nodeCommand": "node --test",
     "allowlistOnly": true,
     "failOnMissingFiles": true,
     "failOnDuplicateEntries": true,
     "failOnEmptySuite": true,
     "failOnSyntaxErrors": true,
     "failOnTestFailures": true,
-    "failOnUnexpectedFiles": false
+    "failOnUnexpectedFiles": false,
+    "stopOnFailure": true,
+    "shellExecution": false,
+    "timeoutSeconds": 120,
+    "environment": {
+      "CI": "true",
+      "NODE_ENV": "test",
+      "TZ": "UTC"
+    },
+    "setupFiles": [
+      "tests/setup.js"
+    ]
   },
   "verified": {
-    "description": "Approved files for standard CI execution. Inclusion indicates intended suite membership, not confirmed test success.",
+    "description": "Approved test files for standard CI execution. Inclusion indicates intended suite membership and does not establish successful execution.",
     "files": [
       "openai/tests/api-security.test.js",
       "src/tests/accessibility/color-contrast.test.js",
@@ -48,14 +63,22 @@
       "tests/security/rate-limit.security.test.js",
       "tests/security/unauthorized-downloads.security.test.js",
       "tests/unit/policies/policy-utils.test.js"
-    ]
+    ],
+    "required": [],
+    "allowEmpty": false,
+    "requireSuccessfulExecutionBeforePromotion": true,
+    "requireReviewBeforePromotion": true
   },
   "pending": {
-    "description": "Unapproved test files that may require incomplete modules or unavailable infrastructure. They must not automatically enter the verified suite.",
+    "description": "Discovered test files that have not been approved for standard CI execution.",
     "discovery": {
       "patterns": [
         "**/*.test.js",
-        "**/*.spec.js"
+        "**/*.spec.js",
+        "**/*.test.mjs",
+        "**/*.spec.mjs",
+        "**/*.test.cjs",
+        "**/*.spec.cjs"
       ],
       "excludeVerifiedFiles": true,
       "excludeDirectories": [
@@ -63,37 +86,98 @@
         "coverage",
         "dist",
         "build",
-        ".git"
-      ]
+        ".git",
+        ".next",
+        "playwright-report",
+        "test-results"
+      ],
+      "followSymlinks": false
     },
-    "executionCommand": "npm run test:pending",
-    "allowFailures": true,
-    "requiredForRelease": false
+    "execution": {
+      "enabled": false,
+      "allowFailures": true,
+      "requiredForRelease": false,
+      "automaticPromotion": false
+    }
   },
   "validation": {
     "requireRelativePaths": true,
+    "requirePosixSeparators": true,
     "requireJavaScriptFiles": true,
     "rejectAbsolutePaths": true,
     "rejectParentDirectoryTraversal": true,
+    "rejectEmptyPathSegments": true,
     "rejectDuplicatePaths": true,
+    "rejectSymlinks": true,
     "verifyFilesExist": true,
-    "verifyPathsRemainInsideRepository": true
+    "verifyRegularFiles": true,
+    "verifyPathsRemainInsideRepository": true,
+    "requireApprovedExtensions": [
+      ".js",
+      ".mjs",
+      ".cjs"
+    ],
+    "rejectUnsupportedRunners": true
+  },
+  "database": {
+    "enabled": true,
+    "provider": "postgresql",
+    "databaseName": "medorbits_test",
+    "requireDedicatedTestDatabase": true,
+    "allowProductionDatabase": false,
+    "allowRemoteDatabaseHost": false,
+    "setupModule": "tests/setup.js",
+    "automaticDatabaseCreation": false,
+    "automaticDatabaseReset": false,
+    "automaticMigration": false,
+    "automaticSeeding": false,
+    "requireCleanup": true
+  },
+  "security": {
+    "allowProductionEnvironment": false,
+    "allowProductionCredentials": false,
+    "allowProductionDatabase": false,
+    "allowRemoteDatabaseConnections": false,
+    "allowShellExecution": false,
+    "allowAutomaticTestPromotion": false,
+    "rejectSymlinkEscapes": true,
+    "preventSecretLogging": true,
+    "requireIsolatedTestData": true
   },
   "reporting": {
-    "format": [
-      "spec",
-      "junit"
+    "enabled": true,
+    "formats": [
+      "console",
+      "json"
     ],
+    "includeSuiteName": true,
+    "includeApprovedCount": true,
+    "includeExecutedCount": true,
+    "includePassedCount": true,
+    "includeFailedCount": true,
+    "includeSkippedCount": true,
     "includePendingCount": true,
-    "includeVerifiedCount": true,
     "includeMissingFiles": true,
-    "includeExecutionDuration": true
+    "includeExecutionDuration": true,
+    "includeExitCodes": true,
+    "includeFailureDetails": true,
+    "jsonOutput": "reports/tests/ci-test-report.json",
+    "logOutput": "reports/tests/ci-test-suite.log"
   },
   "governance": {
     "policy": "explicit-test-suite-allowlist",
     "automaticPromotion": false,
     "requireSuccessfulExecutionBeforePromotion": true,
-    "requireReviewBeforePromotion": true,
-    "preserveHistoricalTestStatus": true
+    "requireCodeReviewBeforePromotion": true,
+    "preserveHistoricalTestStatus": true,
+    "requireFailureInvestigation": true,
+    "requireDocumentedExceptions": true,
+    "releaseGate": {
+      "requireAllApprovedTestsExecuted": true,
+      "requireZeroTestFailures": true,
+      "requireZeroMissingFiles": true,
+      "allowPendingTests": true,
+      "allowSkippedApprovedTests": false
+    }
   }
 }

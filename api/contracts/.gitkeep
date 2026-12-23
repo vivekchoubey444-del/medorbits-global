@@ -1,1 +1,7 @@
-This directory stores API contracts, endpoint specifications, request and response schemas, interface definitions, and versioned API compatibility documentation.
+# This directory contains API contract definitions for MedOrbits Global.
+# Contracts cover endpoint specifications, request and response structures,
+# HTTP methods, parameters, authentication requirements, status codes,
+# data validation rules, JSON Schema references, OpenAPI definitions,
+# API versioning, compatibility requirements, and integration agreements.
+# All contracts must follow approved API standards and remain synchronized
+# with the corresponding schemas, paths, and API implementations.

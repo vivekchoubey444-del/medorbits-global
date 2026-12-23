@@ -1,0 +1,89 @@
+{
+  "$schema": "../../../../schemas/law-pg-eligibility.schema.json",
+  "version": "2.0.0",
+  "metadata": {
+    "dataset_id": "LAW-PG-ELIGIBILITY-2026-27",
+    "academic_year": "2026-2027",
+    "status": "current_cycle",
+    "verification_status": "pending",
+    "last_updated": null
+  },
+  "supported_courses": [
+    "LLM",
+    "LLM_SPECIALISATION",
+    "POSTGRADUATE_DIPLOMA_LAW",
+    "OTHER"
+  ],
+  "qualification_levels": [
+    "LLB",
+    "INTEGRATED_LAW_DEGREE",
+    "EQUIVALENT_LAW_QUALIFICATION",
+    "OTHER"
+  ],
+  "eligibility_records": [],
+  "record_structure": {
+    "eligibility_id": null,
+    "academic_year": "2026-2027",
+    "institution_id": null,
+    "institution_name": null,
+    "university": null,
+    "course": null,
+    "specialisation": null,
+    "campus": null,
+    "nationality": [
+      "indian",
+      "nri",
+      "oci",
+      "foreign"
+    ],
+    "minimum_qualification": "LLB",
+    "accepted_qualifications": [
+      "three_year_llb",
+      "five_year_integrated_llb",
+      "equivalent_recognised_law_degree",
+      "other"
+    ],
+    "minimum_aggregate_percentage": null,
+    "category_relaxation": null,
+    "calculation_method": null,
+    "entrance_exam_required": null,
+    "accepted_entrance_exams": [],
+    "minimum_entrance_score": null,
+    "minimum_percentile": null,
+    "age_limit": {
+      "minimum": null,
+      "maximum": null,
+      "cutoff_date": null
+    },
+    "bar_council_registration_required": null,
+    "work_experience_required": null,
+    "additional_requirements": [],
+    "reservation_policy": null,
+    "domicile_requirement": null,
+    "official_source": null,
+    "verification_status": "unverified",
+    "last_verified": null
+  },
+  "general_guidelines": {
+    "academic_qualification": "Applicants generally need a recognised bachelor's degree in law, such as a three-year LL.B. or five-year integrated law degree. Programme-specific rules apply.",
+    "recognition": "The qualifying law degree must satisfy applicable recognition and regulatory requirements.",
+    "minimum_marks": "Minimum aggregate marks and category-based relaxations must be confirmed from the relevant university or examination admission bulletin.",
+    "entrance_examinations": "Admission may use CLAT PG, AILET PG, CUET PG, university-level examinations or institutional selection procedures.",
+    "specialisations": "Some LLM specialisations may prescribe additional academic prerequisites.",
+    "reservation": "Reservation and category relaxations depend on applicable government regulations and institutional admission policies.",
+    "professional_registration": "Bar Council enrolment should not be assumed to be universally required for LLM admission; verify individual programme rules."
+  },
+  "verification": {
+    "official_source_required": true,
+    "require_course_specific_criteria": true,
+    "require_institution_specific_criteria": true,
+    "require_regulatory_compliance": true,
+    "require_admin_approval": true,
+    "allow_unverified_publication": false
+  },
+  "publication": {
+    "status": "draft",
+    "verified": false
+  },
+  "disclaimer": "Postgraduate law eligibility varies by institution, university, LLM specialisation, entrance examination and admission category. Verify all 2026-27 requirements against the current official admission prospectus and notifications."
+}

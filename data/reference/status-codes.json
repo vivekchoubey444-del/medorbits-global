@@ -1,1472 +1,907 @@
 {
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://medorbits.in/schemas/reference/status-codes.schema.json",
-  "title": "MedOrbits Global Status Codes Registry",
-  "description": "Centralized, governed status-code definitions for admissions, education, documents, payments, verification, workflows, publishing, integrations, and platform operations.",
-  "version": "1.0.0",
-  "policy": {
-    "policy_id": "MO-REFERENCE-STATUS-CODES-001",
-    "policy_version": "1.0.0",
-    "owner": "MedOrbits Global",
-    "academic_year": "2026-2027",
-    "environment": "production",
-    "record_status": "draft",
-    "created_at": null,
-    "updated_at": null,
-    "effective_from": null,
-    "review_due_at": null,
-    "approval_required": true,
-    "approved_by": null,
-    "approved_at": null
+  "$schema": "../schemas/status-codes.schema.json",
+  "version": "2.0.0",
+  "id": "MO-REFERENCE-STATUS-CODES-001",
+  "name": "MedOrbits Global Status Codes Registry",
+  "description": "Canonical status vocabulary for dataset verification, publication authorization, admissions, counselling, documents, payments, scholarships, education loans, recruitment, support and system operations.",
+  "status": "configured",
+  "last_updated": null,
+  "policy": "MO-DATA-README-001",
+  "package": {
+    "name": "medorbits-data",
+    "version": "3.2.2"
   },
-  "governance": {
-    "code_format": "lowercase_snake_case",
-    "code_immutable": true,
-    "description_required": true,
-    "category_required": true,
-    "terminal_status_required": true,
-    "deprecated_codes_must_not_be_reused": true,
-    "unknown_codes_policy": "reject",
-    "custom_status_policy": "require_registry_registration",
-    "case_sensitive": true,
-    "allow_null_status": false,
-    "allow_free_text_status": false,
-    "allow_implicit_status_transition": false,
-    "transition_validation_required": true,
-    "audit_required": true,
-    "backward_compatibility_required": true
-  },
-  "status_categories": [
-    {
-      "id": "general",
-      "name": "General Lifecycle",
-      "description": "Common record lifecycle states."
-    },
-    {
-      "id": "admission",
-      "name": "Admissions",
-      "description": "Admission application and counselling lifecycle states."
-    },
-    {
-      "id": "verification",
-      "name": "Verification",
-      "description": "Evidence review and verification outcomes."
-    },
-    {
-      "id": "document",
-      "name": "Documents",
-      "description": "Document upload, scanning, review, and archival states."
-    },
-    {
-      "id": "payment",
-      "name": "Payments",
-      "description": "Payment processing, settlement, refund, and reconciliation states."
-    },
-    {
-      "id": "workflow",
-      "name": "Workflow",
-      "description": "Task, job, approval, and process execution states."
-    },
-    {
-      "id": "publication",
-      "name": "Publication",
-      "description": "Content and dataset publication lifecycle states."
-    },
-    {
-      "id": "integration",
-      "name": "Integrations",
-      "description": "External service and integration health states."
-    },
-    {
-      "id": "support",
-      "name": "Support",
-      "description": "Customer support and issue resolution states."
-    },
-    {
-      "id": "security",
-      "name": "Security",
-      "description": "Security review, incident, and access-control states."
-    },
-    {
-      "id": "system",
-      "name": "System Operations",
-      "description": "Platform health and maintenance states."
-    }
-  ],
-  "statuses": [
-    {
-      "code": "draft",
-      "label": "Draft",
-      "category": "general",
-      "description": "Record is being prepared and is not yet submitted or published.",
-      "terminal": false,
-      "is_public": false,
-      "is_success": false,
-      "is_error": false,
-      "allowed_next": ["pending", "submitted", "cancelled", "archived"]
-    },
-    {
-      "code": "pending",
-      "label": "Pending",
-      "category": "general",
-      "description": "Record is awaiting an action, decision, or processing step.",
-      "terminal": false,
-      "is_public": true,
-      "is_success": false,
-      "is_error": false,
-      "allowed_next": ["in_progress", "under_review", "approved", "rejected", "cancelled", "expired"]
-    },
-    {
-      "code": "submitted",
-      "label": "Submitted",
-      "category": "general",
-      "description": "Record has been formally submitted for processing.",
-      "terminal": false,
-      "is_public": true,
-      "is_success": false,
-      "is_error": false,
-      "allowed_next": ["received", "under_review", "in_progress", "rejected", "withdrawn"]
-    },
-    {
-      "code": "received",
-      "label": "Received",
-      "category": "general",
-      "description": "Submission has been received by the platform or designated recipient.",
-      "terminal": false,
-      "is_public": true,
-      "is_success": false,
-      "is_error": false,
-      "allowed_next": ["under_review", "in_progress", "rejected", "withdrawn"]
-    },
-    {
-      "code": "in_progress",
-      "label": "In Progress",
-      "category": "general",
-      "description": "Processing or execution is actively underway.",
-      "terminal": false,
-      "is_public": true,
-      "is_success": false,
-      "is_error": false,
-      "allowed_next": ["under_review", "completed", "approved", "rejected", "failed", "cancelled", "on_hold"]
-    },
-    {
-      "code": "under_review",
-      "label": "Under Review",
-      "category": "general",
-      "description": "Record is undergoing human or authorized procedural review.",
-      "terminal": false,
-      "is_public": true,
-      "is_success": false,
-      "is_error": false,
-      "allowed_next": ["approved", "rejected", "partially_approved", "revision_required", "on_hold", "withdrawn"]
-    },
-    {
-      "code": "on_hold",
-      "label": "On Hold",
-      "category": "general",
-      "description": "Processing is temporarily suspended pending a condition or decision.",
-      "terminal": false,
-      "is_public": true,
-      "is_success": false,
-      "is_error": false,
-      "allowed_next": ["pending", "in_progress", "under_review", "cancelled", "expired"]
-    },
-    {
-      "code": "revision_required",
-      "label": "Revision Required",
-      "category": "general",
-      "description": "The submitted record requires correction or additional information.",
-      "terminal": false,
-      "is_public": true,
-      "is_success": false,
-      "is_error": false,
-      "allowed_next": ["draft", "resubmitted", "withdrawn"]
-    },
-    {
-      "code": "resubmitted",
-      "label": "Resubmitted",
-      "category": "general",
-      "description": "A corrected or updated record has been submitted again.",
-      "terminal": false,
-      "is_public": true,
-      "is_success": false,
-      "is_error": false,
-      "allowed_next": ["received", "under_review", "rejected", "withdrawn"]
-    },
-    {
-      "code": "partially_approved",
-      "label": "Partially Approved",
-      "category": "general",
-      "description": "Only specified portions of a record or request have been approved.",
-      "terminal": false,
-      "is_public": true,
-      "is_success": false,
-      "is_error": false,
-      "allowed_next": ["approved", "rejected", "under_review", "cancelled"]
-    },
-    {
-      "code": "approved",
-      "label": "Approved",
-      "category": "general",
-      "description": "The authorized reviewer or authority has approved the record.",
-      "terminal": true,
-      "is_public": true,
-      "is_success": true,
-      "is_error": false,
-      "allowed_next": []
-    },
-    {
-      "code": "rejected",
-      "label": "Rejected",
-      "category": "general",
-      "description": "The authorized reviewer or authority has rejected the record.",
-      "terminal": true,
-      "is_public": true,
-      "is_success": false,
-      "is_error": true,
-      "allowed_next": []
-    },
-    {
-      "code": "completed",
-      "label": "Completed",
-      "category": "general",
-      "description": "The requested process has been completed successfully.",
-      "terminal": true,
-      "is_public": true,
-      "is_success": true,
-      "is_error": false,
-      "allowed_next": []
-    },
-    {
-      "code": "failed",
-      "label": "Failed",
-      "category": "general",
-      "description": "The process could not complete because of an error or unsuccessful outcome.",
-      "terminal": true,
-      "is_public": false,
-      "is_success": false,
-      "is_error": true,
-      "allowed_next": []
-    },
-    {
-      "code": "cancelled",
-      "label": "Cancelled",
-      "category": "general",
-      "description": "The record or process has been cancelled by an authorized action.",
-      "terminal": true,
-      "is_public": true,
-      "is_success": false,
-      "is_error": false,
-      "allowed_next": []
-    },
-    {
-      "code": "withdrawn",
-      "label": "Withdrawn",
-      "category": "general",
-      "description": "The applicant or authorized owner has withdrawn the record or request.",
-      "terminal": true,
-      "is_public": true,
-      "is_success": false,
-      "is_error": false,
-      "allowed_next": []
-    },
-    {
-      "code": "expired",
-      "label": "Expired",
-      "category": "general",
-      "description": "The record or authorization is no longer valid because its validity period ended.",
-      "terminal": true,
-      "is_public": true,
-      "is_success": false,
-      "is_error": false,
-      "allowed_next": []
-    },
-    {
-      "code": "superseded",
-      "label": "Superseded",
-      "category": "general",
-      "description": "A newer authorized record has replaced this record.",
-      "terminal": true,
-      "is_public": false,
-      "is_success": false,
-      "is_error": false,
-      "allowed_next": []
-    },
-    {
-      "code": "archived",
-      "label": "Archived",
-      "category": "general",
-      "description": "Record has been moved to controlled long-term storage.",
-      "terminal": true,
-      "is_public": false,
-      "is_success": false,
-      "is_error": false,
-      "allowed_next": []
-    },
-    {
-      "code": "active",
-      "label": "Active",
-      "category": "general",
-      "description": "Record, account, or service is currently enabled and operational.",
-      "terminal": false,
-      "is_public": true,
-      "is_success": true,
-      "is_error": false,
-      "allowed_next": ["inactive", "suspended", "expired", "revoked", "archived"]
-    },
-    {
-      "code": "inactive",
-      "label": "Inactive",
-      "category": "general",
-      "description": "Record, account, or service is currently disabled.",
-      "terminal": false,
-      "is_public": false,
-      "is_success": false,
-      "is_error": false,
-      "allowed_next": ["active", "suspended", "archived", "deleted"]
-    },
-    {
-      "code": "suspended",
-      "label": "Suspended",
-      "category": "general",
-      "description": "Access or operation has been temporarily restricted.",
-      "terminal": false,
-      "is_public": true,
-      "is_success": false,
-      "is_error": false,
-      "allowed_next": ["active", "revoked", "cancelled"]
-    },
-    {
-      "code": "revoked",
-      "label": "Revoked",
-      "category": "general",
-      "description": "A previously granted permission, authorization, or credential has been withdrawn.",
-      "terminal": true,
-      "is_public": false,
-      "is_success": false,
-      "is_error": false,
-      "allowed_next": []
-    },
-    {
-      "code": "deleted",
-      "label": "Deleted",
-      "category": "general",
-      "description": "Record has been deleted under the applicable retention and deletion policy.",
-      "terminal": true,
-      "is_public": false,
-      "is_success": false,
-      "is_error": false,
-      "allowed_next": []
-    },
-    {
-      "code": "admission_announced",
-      "label": "Admission Announced",
-      "category": "admission",
-      "description": "An admission process has been officially announced by its responsible authority.",
-      "terminal": false,
-      "is_public": true,
-      "is_success": false,
-      "is_error": false,
-      "allowed_next": ["registration_open", "postponed", "cancelled", "under_verification"]
-    },
-    {
-      "code": "registration_open",
-      "label": "Registration Open",
-      "category": "admission",
-      "description": "Applications or counselling registrations are officially open.",
-      "terminal": false,
-      "is_public": true,
-      "is_success": false,
-      "is_error": false,
-      "allowed_next": ["registration_closed", "postponed", "cancelled", "under_verification"]
-    },
-    {
-      "code": "registration_closed",
-      "label": "Registration Closed",
-      "category": "admission",
-      "description": "The registration window has officially closed.",
-      "terminal": false,
-      "is_public": true,
-      "is_success": false,
-      "is_error": false,
-      "allowed_next": ["choice_filling", "under_review", "postponed", "cancelled"]
-    },
-    {
-      "code": "counselling_started",
-      "label": "Counselling Started",
-      "category": "admission",
-      "description": "The official counselling process has commenced.",
-      "terminal": false,
-      "is_public": true,
-      "is_success": false,
-      "is_error": false,
-      "allowed_next": ["choice_filling", "seat_allotment", "postponed", "cancelled"]
-    },
-    {
-      "code": "choice_filling",
-      "label": "Choice Filling",
-      "category": "admission",
-      "description": "Eligible applicants may submit or modify permitted course and institution preferences.",
-      "terminal": false,
-      "is_public": true,
-      "is_success": false,
-      "is_error": false,
-      "allowed_next": ["choice_filling_closed", "seat_allotment", "postponed", "cancelled"]
-    },
-    {
-      "code": "choice_filling_closed",
-      "label": "Choice Filling Closed",
-      "category": "admission",
-      "description": "The applicable choice-filling window has closed.",
-      "terminal": false,
-      "is_public": true,
-      "is_success": false,
-      "is_error": false,
-      "allowed_next": ["seat_allotment", "postponed", "cancelled"]
-    },
-    {
-      "code": "seat_allotment",
-      "label": "Seat Allotment",
-      "category": "admission",
-      "description": "The competent counselling authority is processing or publishing seat allocation.",
-      "terminal": false,
-      "is_public": true,
-      "is_success": false,
-      "is_error": false,
-      "allowed_next": ["seat_allotted", "no_seat_allotted", "postponed", "cancelled"]
-    },
-    {
-      "code": "seat_allotted",
-      "label": "Seat Allotted",
-      "category": "admission",
-      "description": "A seat has been allotted in an official allotment result.",
-      "terminal": false,
-      "is_public": true,
-      "is_success": true,
-      "is_error": false,
-      "allowed_next": ["reporting_pending", "admission_confirmed", "allotment_cancelled", "upgraded"]
-    },
-    {
-      "code": "no_seat_allotted",
-      "label": "No Seat Allotted",
-      "category": "admission",
-      "description": "No seat was allotted in the applicable round.",
-      "terminal": true,
-      "is_public": true,
-      "is_success": false,
-      "is_error": false,
-      "allowed_next": []
-    },
-    {
-      "code": "reporting_pending",
-      "label": "Reporting Pending",
-      "category": "admission",
-      "description": "The allotted candidate must complete the applicable reporting process.",
-      "terminal": false,
-      "is_public": true,
-      "is_success": false,
-      "is_error": false,
-      "allowed_next": ["reported", "reporting_expired", "allotment_cancelled"]
-    },
-    {
-      "code": "reported",
-      "label": "Reported",
-      "category": "admission",
-      "description": "The candidate has reported to the designated institution or authority.",
-      "terminal": false,
-      "is_public": true,
-      "is_success": false,
-      "is_error": false,
-      "allowed_next": ["document_verification", "admission_confirmed", "admission_rejected"]
-    },
-    {
-      "code": "document_verification",
-      "label": "Document Verification",
-      "category": "admission",
-      "description": "Admission documents are undergoing the applicable verification process.",
-      "terminal": false,
-      "is_public": true,
-      "is_success": false,
-      "is_error": false,
-      "allowed_next": ["fee_payment_pending", "admission_confirmed", "admission_rejected", "resubmission_required"]
-    },
-    {
-      "code": "fee_payment_pending",
-      "label": "Fee Payment Pending",
-      "category": "admission",
-      "description": "Required admission fees remain unpaid or unconfirmed.",
-      "terminal": false,
-      "is_public": true,
-      "is_success": false,
-      "is_error": false,
-      "allowed_next": ["admission_confirmed", "admission_rejected", "payment_failed", "allotment_cancelled"]
-    },
-    {
-      "code": "admission_confirmed",
-      "label": "Admission Confirmed",
-      "category": "admission",
-      "description": "Admission has been confirmed by the authorized institution or counselling authority.",
-      "terminal": true,
-      "is_public": true,
-      "is_success": true,
-      "is_error": false,
-      "allowed_next": []
-    },
-    {
-      "code": "admission_rejected",
-      "label": "Admission Rejected",
-      "category": "admission",
-      "description": "The competent authority has rejected the admission after the applicable process.",
-      "terminal": true,
-      "is_public": true,
-      "is_success": false,
-      "is_error": true,
-      "allowed_next": []
-    },
-    {
-      "code": "allotment_cancelled",
-      "label": "Allotment Cancelled",
-      "category": "admission",
-      "description": "An official seat allotment has been cancelled by the competent authority.",
-      "terminal": true,
-      "is_public": true,
-      "is_success": false,
-      "is_error": false,
-      "allowed_next": []
-    },
-    {
-      "code": "reporting_expired",
-      "label": "Reporting Expired",
-      "category": "admission",
-      "description": "The permitted reporting period ended without completion of reporting.",
-      "terminal": true,
-      "is_public": true,
-      "is_success": false,
-      "is_error": false,
-      "allowed_next": []
-    },
-    {
-      "code": "upgraded",
-      "label": "Upgraded",
-      "category": "admission",
-      "description": "A candidate's allotment has been upgraded under the applicable counselling rules.",
-      "terminal": false,
-      "is_public": true,
-      "is_success": true,
-      "is_error": false,
-      "allowed_next": ["reporting_pending", "admission_confirmed", "allotment_cancelled"]
-    },
-    {
-      "code": "postponed",
-      "label": "Postponed",
-      "category": "admission",
-      "description": "The authority has postponed the applicable admission or counselling activity.",
-      "terminal": false,
-      "is_public": true,
-      "is_success": false,
-      "is_error": false,
-      "allowed_next": ["admission_announced", "registration_open", "counselling_started", "cancelled"]
-    },
-    {
-      "code": "under_verification",
-      "label": "Under Verification",
-      "category": "verification",
-      "description": "The claim, source, record, or evidence has not yet completed verification.",
-      "terminal": false,
-      "is_public": true,
-      "is_success": false,
-      "is_error": false,
-      "allowed_next": ["partially_verified", "verified", "approved", "rejected", "conflicting", "expired"]
-    },
-    {
-      "code": "not_verified",
-      "label": "Not Verified",
-      "category": "verification",
-      "description": "No successful verification has been recorded.",
-      "terminal": false,
-      "is_public": false,
-      "is_success": false,
-      "is_error": false,
-      "allowed_next": ["pending_verification", "under_verification", "withdrawn"]
-    },
-    {
-      "code": "pending_verification",
-      "label": "Pending Verification",
-      "category": "verification",
-      "description": "Verification is awaiting assignment, evidence, or review.",
-      "terminal": false,
-      "is_public": true,
-      "is_success": false,
-      "is_error": false,
-      "allowed_next": ["under_verification", "partially_verified", "verified", "rejected", "withdrawn"]
-    },
-    {
-      "code": "partially_verified",
-      "label": "Partially Verified",
-      "category": "verification",
-      "description": "Some verification checks have passed, but outstanding checks remain.",
-      "terminal": false,
-      "is_public": true,
-      "is_success": false,
-      "is_error": false,
-      "allowed_next": ["verified", "rejected", "conflicting", "expired"]
-    },
-    {
-      "code": "verified",
-      "label": "Verified",
-      "category": "verification",
-      "description": "The defined verification checks have passed against recorded evidence.",
-      "terminal": true,
-      "is_public": true,
-      "is_success": true,
-      "is_error": false,
-      "allowed_next": []
-    },
-    {
-      "code": "conflicting",
-      "label": "Conflicting",
-      "category": "verification",
-      "description": "Evidence or authoritative sources contain unresolved conflicting information.",
-      "terminal": false,
-      "is_public": true,
-      "is_success": false,
-      "is_error": true,
-      "allowed_next": ["under_verification", "verified", "rejected", "withdrawn"]
-    },
-    {
-      "code": "verification_expired",
-      "label": "Verification Expired",
-      "category": "verification",
-      "description": "A previously valid verification has passed its configured validity period.",
-      "terminal": true,
-      "is_public": true,
-      "is_success": false,
-      "is_error": false,
-      "allowed_next": []
-    },
-    {
-      "code": "document_uploaded",
-      "label": "Document Uploaded",
-      "category": "document",
-      "description": "A document file has been received by the platform.",
-      "terminal": false,
-      "is_public": true,
-      "is_success": false,
-      "is_error": false,
-      "allowed_next": ["pending_scan", "scan_failed", "withdrawn"]
-    },
-    {
-      "code": "pending_scan",
-      "label": "Pending Scan",
-      "category": "document",
-      "description": "The uploaded document is awaiting malware and file-integrity scanning.",
-      "terminal": false,
-      "is_public": false,
-      "is_success": false,
-      "is_error": false,
-      "allowed_next": ["scan_passed", "scan_failed", "quarantined"]
-    },
-    {
-      "code": "scan_passed",
-      "label": "Scan Passed",
-      "category": "document",
-      "description": "Configured file-security checks have passed; authenticity is not thereby established.",
-      "terminal": false,
-      "is_public": false,
-      "is_success": true,
-      "is_error": false,
-      "allowed_next": ["pending_review", "under_review", "rejected"]
-    },
-    {
-      "code": "scan_failed",
-      "label": "Scan Failed",
-      "category": "document",
-      "description": "A file-security or integrity check failed.",
-      "terminal": true,
-      "is_public": false,
-      "is_success": false,
-      "is_error": true,
-      "allowed_next": []
-    },
-    {
-      "code": "quarantined",
-      "label": "Quarantined",
-      "category": "document",
-      "description": "The file has been isolated due to a security or integrity concern.",
-      "terminal": true,
-      "is_public": false,
-      "is_success": false,
-      "is_error": true,
-      "allowed_next": []
-    },
-    {
-      "code": "pending_review",
-      "label": "Pending Review",
-      "category": "document",
-      "description": "A document is awaiting reviewer assignment or assessment.",
-      "terminal": false,
-      "is_public": true,
-      "is_success": false,
-      "is_error": false,
-      "allowed_next": ["under_review", "verified", "rejected", "resubmission_required"]
-    },
-    {
-      "code": "resubmission_required",
-      "label": "Resubmission Required",
-      "category": "document",
-      "description": "The applicant must upload a corrected or replacement document.",
-      "terminal": false,
-      "is_public": true,
-      "is_success": false,
-      "is_error": false,
-      "allowed_next": ["document_uploaded", "withdrawn"]
-    },
-    {
-      "code": "document_verified",
-      "label": "Document Verified",
-      "category": "document",
-      "description": "The document has passed the configured authorized review process.",
-      "terminal": true,
-      "is_public": true,
-      "is_success": true,
-      "is_error": false,
-      "allowed_next": []
-    },
-    {
-      "code": "document_rejected",
-      "label": "Document Rejected",
-      "category": "document",
-      "description": "The document has been rejected with a recorded reason.",
-      "terminal": true,
-      "is_public": true,
-      "is_success": false,
-      "is_error": true,
-      "allowed_next": []
-    },
-    {
-      "code": "document_expired",
-      "label": "Document Expired",
-      "category": "document",
-      "description": "The document is no longer valid under its applicable validity rule.",
-      "terminal": true,
-      "is_public": true,
-      "is_success": false,
-      "is_error": false,
-      "allowed_next": []
-    },
-    {
-      "code": "payment_created",
-      "label": "Payment Created",
-      "category": "payment",
-      "description": "A payment transaction has been created but not yet initiated.",
-      "terminal": false,
-      "is_public": false,
-      "is_success": false,
-      "is_error": false,
-      "allowed_next": ["payment_pending", "payment_cancelled"]
-    },
-    {
-      "code": "payment_pending",
-      "label": "Payment Pending",
-      "category": "payment",
-      "description": "Payment is awaiting provider confirmation or processing.",
-      "terminal": false,
-      "is_public": true,
-      "is_success": false,
-      "is_error": false,
-      "allowed_next": ["payment_processing", "payment_successful", "payment_failed", "payment_cancelled", "payment_expired"]
-    },
-    {
-      "code": "payment_processing",
-      "label": "Payment Processing",
-      "category": "payment",
-      "description": "The payment provider is processing the transaction.",
-      "terminal": false,
-      "is_public": true,
-      "is_success": false,
-      "is_error": false,
-      "allowed_next": ["payment_successful", "payment_failed", "payment_pending"]
-    },
-    {
-      "code": "payment_successful",
-      "label": "Payment Successful",
-      "category": "payment",
-      "description": "The payment provider has confirmed successful payment.",
-      "terminal": true,
-      "is_public": true,
-      "is_success": true,
-      "is_error": false,
-      "allowed_next": []
-    },
-    {
-      "code": "payment_failed",
-      "label": "Payment Failed",
-      "category": "payment",
-      "description": "The payment provider has confirmed an unsuccessful transaction.",
-      "terminal": true,
-      "is_public": true,
-      "is_success": false,
-      "is_error": true,
-      "allowed_next": []
-    },
-    {
-      "code": "payment_cancelled",
-      "label": "Payment Cancelled",
-      "category": "payment",
-      "description": "The payment transaction was cancelled before successful completion.",
-      "terminal": true,
-      "is_public": true,
-      "is_success": false,
-      "is_error": false,
-      "allowed_next": []
-    },
-    {
-      "code": "payment_expired",
-      "label": "Payment Expired",
-      "category": "payment",
-      "description": "The payment session or payment request expired without confirmed success.",
-      "terminal": true,
-      "is_public": true,
-      "is_success": false,
-      "is_error": false,
-      "allowed_next": []
-    },
-    {
-      "code": "refund_pending",
-      "label": "Refund Pending",
-      "category": "payment",
-      "description": "A refund has been requested and awaits processing.",
-      "terminal": false,
-      "is_public": true,
-      "is_success": false,
-      "is_error": false,
-      "allowed_next": ["refund_processing", "refund_rejected", "refund_cancelled"]
-    },
-    {
-      "code": "refund_processing",
-      "label": "Refund Processing",
-      "category": "payment",
-      "description": "The refund provider or payment processor is processing the refund.",
-      "terminal": false,
-      "is_public": true,
-      "is_success": false,
-      "is_error": false,
-      "allowed_next": ["refund_successful", "refund_failed"]
-    },
-    {
-      "code": "refund_successful",
-      "label": "Refund Successful",
-      "category": "payment",
-      "description": "The payment provider has confirmed successful refund processing.",
-      "terminal": true,
-      "is_public": true,
-      "is_success": true,
-      "is_error": false,
-      "allowed_next": []
-    },
-    {
-      "code": "refund_failed",
-      "label": "Refund Failed",
-      "category": "payment",
-      "description": "The refund process failed and requires reconciliation or further action.",
-      "terminal": true,
-      "is_public": true,
-      "is_success": false,
-      "is_error": true,
-      "allowed_next": []
-    },
-    {
-      "code": "refund_rejected",
-      "label": "Refund Rejected",
-      "category": "payment",
-      "description": "The refund request was rejected by the authorized decision-maker or provider.",
-      "terminal": true,
-      "is_public": true,
-      "is_success": false,
-      "is_error": false,
-      "allowed_next": []
-    },
-    {
-      "code": "refund_cancelled",
-      "label": "Refund Cancelled",
-      "category": "payment",
-      "description": "The refund request was cancelled before completion.",
-      "terminal": true,
-      "is_public": true,
-      "is_success": false,
-      "is_error": false,
-      "allowed_next": []
-    },
-    {
-      "code": "reconciliation_pending",
-      "label": "Reconciliation Pending",
-      "category": "payment",
-      "description": "Transaction records await comparison with provider settlement or financial records.",
-      "terminal": false,
-      "is_public": false,
-      "is_success": false,
-      "is_error": false,
-      "allowed_next": ["reconciled", "reconciliation_failed", "under_review"]
-    },
-    {
-      "code": "reconciled",
-      "label": "Reconciled",
-      "category": "payment",
-      "description": "The transaction has been reconciled against the required financial records.",
-      "terminal": true,
-      "is_public": false,
-      "is_success": true,
-      "is_error": false,
-      "allowed_next": []
-    },
-    {
-      "code": "reconciliation_failed",
-      "label": "Reconciliation Failed",
-      "category": "payment",
-      "description": "The transaction could not be reconciled and requires investigation.",
-      "terminal": false,
-      "is_public": false,
-      "is_success": false,
-      "is_error": true,
-      "allowed_next": ["reconciliation_pending", "under_review", "reconciled"]
-    },
-    {
-      "code": "queued",
-      "label": "Queued",
-      "category": "workflow",
-      "description": "A task or job is waiting in a processing queue.",
-      "terminal": false,
-      "is_public": false,
-      "is_success": false,
-      "is_error": false,
-      "allowed_next": ["in_progress", "cancelled", "failed"]
-    },
-    {
-      "code": "scheduled",
-      "label": "Scheduled",
-      "category": "workflow",
-      "description": "A task or job is scheduled for future execution.",
-      "terminal": false,
-      "is_public": false,
-      "is_success": false,
-      "is_error": false,
-      "allowed_next": ["queued", "in_progress", "cancelled", "failed"]
-    },
-    {
-      "code": "retrying",
-      "label": "Retrying",
-      "category": "workflow",
-      "description": "A failed or interrupted operation is undergoing an authorized retry.",
-      "terminal": false,
-      "is_public": false,
-      "is_success": false,
-      "is_error": false,
-      "allowed_next": ["in_progress", "completed", "failed", "cancelled"]
-    },
-    {
-      "code": "blocked",
-      "label": "Blocked",
-      "category": "workflow",
-      "description": "A workflow cannot proceed until a dependency or condition is resolved.",
-      "terminal": false,
-      "is_public": false,
-      "is_success": false,
-      "is_error": false,
-      "allowed_next": ["pending", "queued", "in_progress", "cancelled"]
-    },
-    {
-      "code": "published",
-      "label": "Published",
-      "category": "publication",
-      "description": "Content or a dataset has been authorized and made publicly available.",
-      "terminal": true,
-      "is_public": true,
-      "is_success": true,
-      "is_error": false,
-      "allowed_next": []
-    },
-    {
-      "code": "unpublished",
-      "label": "Unpublished",
-      "category": "publication",
-      "description": "Previously published content has been removed from public presentation.",
-      "terminal": false,
-      "is_public": false,
-      "is_success": false,
-      "is_error": false,
-      "allowed_next": ["under_review", "approved", "archived"]
-    },
-    {
-      "code": "publication_pending",
-      "label": "Publication Pending",
-      "category": "publication",
-      "description": "Content is awaiting publication authorization or scheduled release.",
-      "terminal": false,
-      "is_public": false,
-      "is_success": false,
-      "is_error": false,
-      "allowed_next": ["published", "rejected", "cancelled"]
-    },
-    {
-      "code": "publication_blocked",
-      "label": "Publication Blocked",
-      "category": "publication",
-      "description": "Publication is prevented by unresolved verification, compliance, or approval requirements.",
-      "terminal": false,
-      "is_public": false,
-      "is_success": false,
-      "is_error": true,
-      "allowed_next": ["publication_pending", "under_review", "rejected", "cancelled"]
-    },
-    {
-      "code": "connected",
-      "label": "Connected",
-      "category": "integration",
-      "description": "An external integration has an established connection.",
-      "terminal": false,
-      "is_public": false,
-      "is_success": true,
-      "is_error": false,
-      "allowed_next": ["degraded", "disconnected", "error", "suspended"]
-    },
-    {
-      "code": "disconnected",
-      "label": "Disconnected",
-      "category": "integration",
-      "description": "An external integration currently has no active connection.",
-      "terminal": false,
-      "is_public": false,
-      "is_success": false,
-      "is_error": false,
-      "allowed_next": ["connecting", "connected", "error"]
-    },
-    {
-      "code": "connecting",
-      "label": "Connecting",
-      "category": "integration",
-      "description": "The platform is attempting to establish an external connection.",
-      "terminal": false,
-      "is_public": false,
-      "is_success": false,
-      "is_error": false,
-      "allowed_next": ["connected", "disconnected", "error"]
-    },
-    {
-      "code": "degraded",
-      "label": "Degraded",
-      "category": "integration",
-      "description": "An integration is available but operating with reduced functionality or reliability.",
-      "terminal": false,
-      "is_public": false,
-      "is_success": false,
-      "is_error": true,
-      "allowed_next": ["connected", "disconnected", "error"]
-    },
-    {
-      "code": "error",
-      "label": "Error",
-      "category": "integration",
-      "description": "An integration has encountered an operational error.",
-      "terminal": false,
-      "is_public": false,
-      "is_success": false,
-      "is_error": true,
-      "allowed_next": ["connecting", "connected", "disconnected"]
-    },
-    {
-      "code": "open",
-      "label": "Open",
-      "category": "support",
-      "description": "A support ticket has been created and is awaiting handling.",
-      "terminal": false,
-      "is_public": true,
-      "is_success": false,
-      "is_error": false,
-      "allowed_next": ["assigned", "in_progress", "on_hold", "resolved", "closed"]
-    },
-    {
-      "code": "assigned",
-      "label": "Assigned",
-      "category": "support",
-      "description": "A support ticket has been assigned to a responsible team or agent.",
-      "terminal": false,
-      "is_public": true,
-      "is_success": false,
-      "is_error": false,
-      "allowed_next": ["in_progress", "on_hold", "resolved", "closed"]
-    },
-    {
-      "code": "resolved",
-      "label": "Resolved",
-      "category": "support",
-      "description": "A proposed or completed resolution has been recorded for the support issue.",
-      "terminal": false,
-      "is_public": true,
-      "is_success": true,
-      "is_error": false,
-      "allowed_next": ["closed", "reopened"]
-    },
-    {
-      "code": "reopened",
-      "label": "Reopened",
-      "category": "support",
-      "description": "A previously resolved support ticket has been reopened.",
-      "terminal": false,
-      "is_public": true,
-      "is_success": false,
-      "is_error": false,
-      "allowed_next": ["assigned", "in_progress", "on_hold", "resolved", "closed"]
-    },
-    {
-      "code": "closed",
-      "label": "Closed",
-      "category": "support",
-      "description": "A support ticket has been formally closed.",
-      "terminal": true,
-      "is_public": true,
-      "is_success": true,
-      "is_error": false,
-      "allowed_next": []
-    },
-    {
-      "code": "security_review_pending",
-      "label": "Security Review Pending",
-      "category": "security",
-      "description": "A security-related event or change is awaiting review.",
-      "terminal": false,
-      "is_public": false,
-      "is_success": false,
-      "is_error": false,
-      "allowed_next": ["security_review_in_progress", "approved", "rejected", "contained"]
-    },
-    {
-      "code": "security_review_in_progress",
-      "label": "Security Review In Progress",
-      "category": "security",
-      "description": "A security reviewer is actively assessing the event or change.",
-      "terminal": false,
-      "is_public": false,
-      "is_success": false,
-      "is_error": false,
-      "allowed_next": ["approved", "rejected", "contained", "resolved"]
-    },
-    {
-      "code": "contained",
-      "label": "Contained",
-      "category": "security",
-      "description": "An incident has been contained to prevent further known impact.",
-      "terminal": false,
-      "is_public": false,
-      "is_success": false,
-      "is_error": false,
-      "allowed_next": ["resolved", "under_review", "closed"]
-    },
-    {
-      "code": "resolved_security",
-      "label": "Security Resolved",
-      "category": "security",
-      "description": "The security incident has been addressed and its resolution recorded.",
-      "terminal": true,
-      "is_public": false,
-      "is_success": true,
-      "is_error": false,
-      "allowed_next": []
-    },
-    {
-      "code": "healthy",
-      "label": "Healthy",
-      "category": "system",
-      "description": "The system component is operating within configured health thresholds.",
-      "terminal": false,
-      "is_public": false,
-      "is_success": true,
-      "is_error": false,
-      "allowed_next": ["degraded", "unhealthy", "maintenance"]
-    },
-    {
-      "code": "unhealthy",
-      "label": "Unhealthy",
-      "category": "system",
-      "description": "The system component has failed one or more configured health checks.",
-      "terminal": false,
-      "is_public": false,
-      "is_success": false,
-      "is_error": true,
-      "allowed_next": ["degraded", "healthy", "maintenance"]
-    },
-    {
-      "code": "maintenance",
-      "label": "Maintenance",
-      "category": "system",
-      "description": "The system component is undergoing planned or emergency maintenance.",
-      "terminal": false,
-      "is_public": false,
-      "is_success": false,
-      "is_error": false,
-      "allowed_next": ["healthy", "degraded", "unhealthy"]
-    }
-  ],
-  "transition_policy": {
-    "enforce_allowed_next": true,
-    "require_transition_actor": true,
-    "require_transition_timestamp": true,
-    "require_reason_for_rejection": true,
-    "require_reason_for_cancellation": true,
-    "require_reason_for_withdrawal": true,
-    "require_reason_for_override": true,
-    "require_authorization_for_terminal_override": true,
-    "prevent_direct_terminal_state_reversal": true,
-    "reversal_strategy": "create_new_record_or_authorized_reopening_event",
-    "preserve_transition_history": true,
-    "use_optimistic_concurrency": true,
-    "prevent_duplicate_transition_events": true,
-    "payment_state_must_be_provider_confirmed": true,
-    "admission_confirmation_requires_authoritative_evidence": true,
-    "verification_requires_recorded_evidence": true,
-    "publication_requires_approval": true
-  },
-  "transition_event_schema": {
-    "required_fields": [
-      "event_id",
-      "entity_type",
-      "entity_id",
-      "from_status",
-      "to_status",
-      "actor_id",
-      "actor_role",
-      "occurred_at"
-    ],
-    "optional_fields": [
-      "reason",
-      "evidence_reference",
-      "source_reference",
-      "request_id",
-      "correlation_id",
-      "ip_address",
-      "user_agent",
-      "metadata"
-    ],
-    "immutable": true,
-    "append_only": true,
-    "sensitive_metadata_policy": "exclude_credentials_tokens_and_unnecessary_personal_data"
-  },
-  "display": {
-    "default_unknown_label": "Unknown Status",
-    "default_unknown_behavior": "reject_and_log",
-    "localization_required": true,
-    "default_locale": "en-IN",
-    "supported_locales": [
-      "en",
-      "hi",
-      "bn",
-      "as",
-      "ne",
-      "mr",
-      "gu",
-      "pa",
-      "ur",
-      "or",
-      "ps",
-      "fa",
-      "fr",
-      "de",
-      "es",
-      "zh",
-      "ar",
-      "ru",
-      "ka",
-      "kk",
-      "uz",
-      "ky"
-    ],
-    "labels_must_not_change_codes": true,
-    "color_mapping": {
-      "draft": "neutral",
-      "pending": "warning",
-      "submitted": "info",
-      "received": "info",
-      "in_progress": "info",
-      "under_review": "warning",
-      "approved": "success",
-      "verified": "success",
-      "completed": "success",
-      "published": "success",
-      "active": "success",
-      "rejected": "danger",
-      "failed": "danger",
-      "expired": "neutral",
-      "cancelled": "neutral",
-      "suspended": "warning",
-      "on_hold": "warning",
-      "conflicting": "danger",
-      "payment_pending": "warning",
-      "payment_successful": "success",
-      "payment_failed": "danger",
-      "refund_pending": "warning",
-      "refund_successful": "success",
-      "refund_failed": "danger",
-      "degraded": "warning",
-      "unhealthy": "danger",
-      "healthy": "success"
-    }
-  },
-  "deprecation": {
-    "policy": "Do not delete or reuse published status codes. Mark obsolete codes as deprecated and provide a migration mapping.",
-    "deprecated_codes": [],
-    "migration_records": []
-  },
-  "integration_contract": {
-    "admissions": {
-      "dataset": "/data/admissions/current.json",
-      "recommended_status_codes": [
-        "admission_announced",
-        "registration_open",
-        "registration_closed",
-        "counselling_started",
-        "choice_filling",
-        "choice_filling_closed",
-        "seat_allotment",
-        "seat_allotted",
-        "no_seat_allotted",
-        "reporting_pending",
-        "reported",
-        "document_verification",
-        "fee_payment_pending",
-        "admission_confirmed",
-        "admission_rejected",
-        "allotment_cancelled",
-        "reporting_expired",
-        "upgraded",
-        "postponed",
-        "cancelled",
-        "under_verification"
-      ]
-    },
-    "education": {
-      "dataset": "/data/education/current.json",
-      "recommended_status_codes": [
-        "draft",
-        "pending_verification",
-        "under_verification",
-        "verified",
-        "approved",
-        "published",
-        "superseded",
-        "archived"
-      ]
-    },
-    "documents": {
-      "dataset": "/data/reference/document-types.json",
-      "recommended_status_codes": [
-        "document_uploaded",
-        "pending_scan",
-        "scan_passed",
-        "scan_failed",
-        "quarantined",
-        "pending_review",
-        "under_review",
-        "document_verified",
-        "document_rejected",
-        "resubmission_required",
-        "document_expired",
-        "withdrawn",
-        "archived"
-      ]
-    },
-    "fees": {
-      "dataset": "/data/fees/current.json",
-      "recommended_status_codes": [
-        "draft",
-        "pending_verification",
-        "under_verification",
-        "verified",
-        "approved",
-        "published",
-        "superseded",
-        "expired"
-      ]
-    },
-    "payments": {
-      "recommended_status_codes": [
-        "payment_created",
-        "payment_pending",
-        "payment_processing",
-        "payment_successful",
-        "payment_failed",
-        "payment_cancelled",
-        "payment_expired",
-        "refund_pending",
-        "refund_processing",
-        "refund_successful",
-        "refund_failed",
-        "refund_rejected",
-        "refund_cancelled",
-        "reconciliation_pending",
-        "reconciled",
-        "reconciliation_failed"
-      ]
-    },
-    "source_registry": {
-      "dataset": "/data/sources/source-registry.json",
-      "recommended_status_codes": [
-        "pending_verification",
-        "under_verification",
-        "verified",
-        "conflicting",
-        "expired",
-        "superseded",
-        "inactive",
-        "archived"
+  "status_domains": {
+    "dataset_verification": {
+      "description": "Tracks the evidentiary verification state of a dataset or data record.",
+      "statuses": [
+        {
+          "code": "not_verified",
+          "name": "Not Verified",
+          "description": "No verification has been completed.",
+          "terminal": false
+        },
+        {
+          "code": "pending",
+          "name": "Pending",
+          "description": "Awaiting verification or review.",
+          "terminal": false
+        },
+        {
+          "code": "under_review",
+          "name": "Under Review",
+          "description": "Evidence and data are currently being reviewed.",
+          "terminal": false
+        },
+        {
+          "code": "partially_verified",
+          "name": "Partially Verified",
+          "description": "Some claims or fields have been verified, while others remain unresolved.",
+          "terminal": false
+        },
+        {
+          "code": "verified",
+          "name": "Verified",
+          "description": "Required evidence checks have been completed successfully.",
+          "terminal": false
+        },
+        {
+          "code": "rejected",
+          "name": "Rejected",
+          "description": "The data or evidence has been rejected following review.",
+          "terminal": true
+        },
+        {
+          "code": "conflicting",
+          "name": "Conflicting",
+          "description": "Authoritative or otherwise relevant sources contain unresolved conflicting information.",
+          "terminal": false
+        },
+        {
+          "code": "expired",
+          "name": "Expired",
+          "description": "The verification is no longer valid for the applicable period.",
+          "terminal": true
+        },
+        {
+          "code": "superseded",
+          "name": "Superseded",
+          "description": "The verified information has been replaced by a newer authoritative record.",
+          "terminal": true
+        },
+        {
+          "code": "withdrawn",
+          "name": "Withdrawn",
+          "description": "The data or verification record has been formally withdrawn.",
+          "terminal": true
+        }
       ]
     },
     "publication": {
-      "recommended_status_codes": [
-        "draft",
-        "publication_pending",
-        "publication_blocked",
-        "published",
-        "unpublished",
-        "rejected",
-        "archived"
+      "description": "Tracks authorization and public availability independently of data verification.",
+      "statuses": [
+        {
+          "code": "draft",
+          "name": "Draft",
+          "description": "Data is being prepared and is not approved for publication.",
+          "terminal": false
+        },
+        {
+          "code": "approved",
+          "name": "Approved",
+          "description": "An authorized reviewer has approved the data for publication.",
+          "terminal": false
+        },
+        {
+          "code": "published",
+          "name": "Published",
+          "description": "The approved data is publicly available.",
+          "terminal": false
+        },
+        {
+          "code": "unpublished",
+          "name": "Unpublished",
+          "description": "The data is not currently publicly available.",
+          "terminal": false
+        }
+      ]
+    },
+    "dataset_lifecycle": {
+      "description": "Tracks dataset preparation, maintenance and archival.",
+      "statuses": [
+        {
+          "code": "planned",
+          "name": "Planned",
+          "description": "Dataset is included in the target architecture but has not been implemented.",
+          "terminal": false
+        },
+        {
+          "code": "configured",
+          "name": "Configured",
+          "description": "Dataset configuration has been defined.",
+          "terminal": false
+        },
+        {
+          "code": "registered",
+          "name": "Registered",
+          "description": "Dataset has been registered in the applicable manifest.",
+          "terminal": false
+        },
+        {
+          "code": "active",
+          "name": "Active",
+          "description": "Dataset is available for its intended operational use.",
+          "terminal": false
+        },
+        {
+          "code": "inactive",
+          "name": "Inactive",
+          "description": "Dataset is not currently active.",
+          "terminal": false
+        },
+        {
+          "code": "in_progress",
+          "name": "In Progress",
+          "description": "Dataset preparation or maintenance is underway.",
+          "terminal": false
+        },
+        {
+          "code": "on_hold",
+          "name": "On Hold",
+          "description": "Dataset processing has been temporarily suspended.",
+          "terminal": false
+        },
+        {
+          "code": "archived",
+          "name": "Archived",
+          "description": "Dataset has been preserved in the historical archive.",
+          "terminal": true
+        },
+        {
+          "code": "deprecated",
+          "name": "Deprecated",
+          "description": "Dataset is retained for compatibility or historical reference but is no longer recommended for new use.",
+          "terminal": true
+        },
+        {
+          "code": "deleted",
+          "name": "Deleted",
+          "description": "Dataset has been deleted under an authorized retention or governance procedure.",
+          "terminal": true
+        }
+      ]
+    },
+    "application": {
+      "description": "Tracks MedOrbits application processing.",
+      "statuses": [
+        {
+          "code": "application_started",
+          "name": "Application Started",
+          "description": "Application creation has started.",
+          "terminal": false
+        },
+        {
+          "code": "application_draft",
+          "name": "Application Draft",
+          "description": "Application is saved but not submitted.",
+          "terminal": false
+        },
+        {
+          "code": "application_submitted",
+          "name": "Application Submitted",
+          "description": "Application has been formally submitted.",
+          "terminal": false
+        },
+        {
+          "code": "application_received",
+          "name": "Application Received",
+          "description": "Application receipt has been acknowledged.",
+          "terminal": false
+        },
+        {
+          "code": "application_under_review",
+          "name": "Application Under Review",
+          "description": "Application is being reviewed.",
+          "terminal": false
+        },
+        {
+          "code": "application_shortlisted",
+          "name": "Application Shortlisted",
+          "description": "Application has passed a screening stage.",
+          "terminal": false
+        },
+        {
+          "code": "application_waitlisted",
+          "name": "Application Waitlisted",
+          "description": "Application has been placed on a waiting list.",
+          "terminal": false
+        },
+        {
+          "code": "application_approved",
+          "name": "Application Approved",
+          "description": "Application has been approved by an authorized decision-maker.",
+          "terminal": true
+        },
+        {
+          "code": "application_rejected",
+          "name": "Application Rejected",
+          "description": "Application has been rejected.",
+          "terminal": true
+        },
+        {
+          "code": "application_incomplete",
+          "name": "Application Incomplete",
+          "description": "Required information or documents are missing.",
+          "terminal": false
+        },
+        {
+          "code": "application_resubmission_required",
+          "name": "Application Resubmission Required",
+          "description": "Applicant must correct or resubmit application information.",
+          "terminal": false
+        },
+        {
+          "code": "application_withdrawn",
+          "name": "Application Withdrawn",
+          "description": "Application has been withdrawn.",
+          "terminal": true
+        }
+      ]
+    },
+    "admission": {
+      "description": "Tracks admission eligibility, allotment and confirmation.",
+      "statuses": [
+        {
+          "code": "admission_eligible",
+          "name": "Eligible",
+          "description": "Applicant meets the applicable admission eligibility requirements.",
+          "terminal": false
+        },
+        {
+          "code": "admission_provisionally_eligible",
+          "name": "Provisionally Eligible",
+          "description": "Eligibility is conditional on outstanding requirements.",
+          "terminal": false
+        },
+        {
+          "code": "admission_ineligible",
+          "name": "Ineligible",
+          "description": "Applicant does not meet applicable admission eligibility requirements.",
+          "terminal": true
+        },
+        {
+          "code": "admission_registration_open",
+          "name": "Registration Open",
+          "description": "Admission registration is available.",
+          "terminal": false
+        },
+        {
+          "code": "admission_registration_closed",
+          "name": "Registration Closed",
+          "description": "Admission registration is closed.",
+          "terminal": true
+        },
+        {
+          "code": "admission_seat_allotted",
+          "name": "Seat Allotted",
+          "description": "An authorized admission process has allotted a seat.",
+          "terminal": false
+        },
+        {
+          "code": "admission_seat_accepted",
+          "name": "Seat Accepted",
+          "description": "Applicant has accepted the allotted seat.",
+          "terminal": false
+        },
+        {
+          "code": "admission_seat_declined",
+          "name": "Seat Declined",
+          "description": "Applicant has declined the allotted seat.",
+          "terminal": true
+        },
+        {
+          "code": "admission_document_verification",
+          "name": "Document Verification",
+          "description": "Admission documents are undergoing verification.",
+          "terminal": false
+        },
+        {
+          "code": "admission_fee_pending",
+          "name": "Admission Fee Pending",
+          "description": "Required admission payment remains outstanding.",
+          "terminal": false
+        },
+        {
+          "code": "admission_confirmed",
+          "name": "Admission Confirmed",
+          "description": "Admission has been confirmed by the authorized institution or authority.",
+          "terminal": true
+        },
+        {
+          "code": "admission_not_confirmed",
+          "name": "Admission Not Confirmed",
+          "description": "Admission has not been confirmed.",
+          "terminal": true
+        }
+      ]
+    },
+    "counselling": {
+      "description": "Tracks counselling registration, preferences and allotment.",
+      "statuses": [
+        {
+          "code": "counselling_registration_pending",
+          "name": "Registration Pending",
+          "description": "Counselling registration is pending.",
+          "terminal": false
+        },
+        {
+          "code": "counselling_registered",
+          "name": "Registered",
+          "description": "Applicant has completed counselling registration.",
+          "terminal": false
+        },
+        {
+          "code": "counselling_choice_filling_open",
+          "name": "Choice Filling Open",
+          "description": "Applicant can submit or modify preferences during the permitted period.",
+          "terminal": false
+        },
+        {
+          "code": "counselling_choices_submitted",
+          "name": "Choices Submitted",
+          "description": "Applicant has submitted counselling preferences.",
+          "terminal": false
+        },
+        {
+          "code": "counselling_choices_locked",
+          "name": "Choices Locked",
+          "description": "Submitted choices have been locked.",
+          "terminal": false
+        },
+        {
+          "code": "counselling_result_pending",
+          "name": "Result Pending",
+          "description": "Counselling result has not yet been published.",
+          "terminal": false
+        },
+        {
+          "code": "counselling_allotted",
+          "name": "Seat Allotted",
+          "description": "A seat has been allotted through counselling.",
+          "terminal": false
+        },
+        {
+          "code": "counselling_upgradation_pending",
+          "name": "Upgradation Pending",
+          "description": "Applicant is awaiting an upgradation outcome.",
+          "terminal": false
+        },
+        {
+          "code": "counselling_exited",
+          "name": "Counselling Exited",
+          "description": "Applicant has exited the counselling process.",
+          "terminal": true
+        },
+        {
+          "code": "counselling_round_completed",
+          "name": "Round Completed",
+          "description": "The relevant counselling round has concluded.",
+          "terminal": true
+        }
+      ]
+    },
+    "documents": {
+      "description": "Tracks document submission, review and verification.",
+      "statuses": [
+        {
+          "code": "document_requested",
+          "name": "Requested",
+          "description": "Document has been requested.",
+          "terminal": false
+        },
+        {
+          "code": "document_not_submitted",
+          "name": "Not Submitted",
+          "description": "Required document has not been received.",
+          "terminal": false
+        },
+        {
+          "code": "document_uploaded",
+          "name": "Uploaded",
+          "description": "Applicant has uploaded the document.",
+          "terminal": false
+        },
+        {
+          "code": "document_received",
+          "name": "Received",
+          "description": "Document receipt has been acknowledged.",
+          "terminal": false
+        },
+        {
+          "code": "document_under_review",
+          "name": "Under Review",
+          "description": "Document is being examined.",
+          "terminal": false
+        },
+        {
+          "code": "document_verified",
+          "name": "Verified",
+          "description": "Document verification has been completed successfully.",
+          "terminal": true
+        },
+        {
+          "code": "document_partially_verified",
+          "name": "Partially Verified",
+          "description": "Some required document attributes have been verified.",
+          "terminal": false
+        },
+        {
+          "code": "document_rejected",
+          "name": "Rejected",
+          "description": "Document has been rejected following review.",
+          "terminal": true
+        },
+        {
+          "code": "document_resubmission_required",
+          "name": "Resubmission Required",
+          "description": "A corrected or replacement document is required.",
+          "terminal": false
+        },
+        {
+          "code": "document_expired",
+          "name": "Expired",
+          "description": "Document validity has expired.",
+          "terminal": true
+        },
+        {
+          "code": "document_archived",
+          "name": "Archived",
+          "description": "Document has been archived.",
+          "terminal": true
+        }
+      ]
+    },
+    "payments": {
+      "description": "Tracks payment and refund processing.",
+      "statuses": [
+        {
+          "code": "payment_not_initiated",
+          "name": "Not Initiated",
+          "description": "No payment attempt has been initiated.",
+          "terminal": false
+        },
+        {
+          "code": "payment_initiated",
+          "name": "Initiated",
+          "description": "Payment request has been initiated.",
+          "terminal": false
+        },
+        {
+          "code": "payment_pending",
+          "name": "Pending",
+          "description": "Payment confirmation is pending.",
+          "terminal": false
+        },
+        {
+          "code": "payment_processing",
+          "name": "Processing",
+          "description": "Payment is being processed.",
+          "terminal": false
+        },
+        {
+          "code": "payment_successful",
+          "name": "Successful",
+          "description": "Payment success has been confirmed by the payment provider.",
+          "terminal": true
+        },
+        {
+          "code": "payment_failed",
+          "name": "Failed",
+          "description": "Payment attempt failed.",
+          "terminal": true
+        },
+        {
+          "code": "payment_cancelled",
+          "name": "Cancelled",
+          "description": "Payment attempt was cancelled.",
+          "terminal": true
+        },
+        {
+          "code": "payment_refund_initiated",
+          "name": "Refund Initiated",
+          "description": "Refund request has been initiated.",
+          "terminal": false
+        },
+        {
+          "code": "payment_refund_processing",
+          "name": "Refund Processing",
+          "description": "Refund is being processed.",
+          "terminal": false
+        },
+        {
+          "code": "payment_refunded",
+          "name": "Refunded",
+          "description": "Refund completion has been confirmed.",
+          "terminal": true
+        },
+        {
+          "code": "payment_partially_refunded",
+          "name": "Partially Refunded",
+          "description": "A partial refund has been confirmed.",
+          "terminal": true
+        },
+        {
+          "code": "payment_disputed",
+          "name": "Disputed",
+          "description": "Payment is subject to an active dispute or chargeback.",
+          "terminal": false
+        },
+        {
+          "code": "payment_reconciliation_required",
+          "name": "Reconciliation Required",
+          "description": "Payment records require reconciliation.",
+          "terminal": false
+        }
+      ]
+    },
+    "scholarships": {
+      "description": "Tracks scholarship applications and disbursement.",
+      "statuses": [
+        {
+          "code": "scholarship_application_submitted",
+          "name": "Application Submitted",
+          "description": "Scholarship application has been submitted.",
+          "terminal": false
+        },
+        {
+          "code": "scholarship_under_review",
+          "name": "Under Review",
+          "description": "Scholarship application is under assessment.",
+          "terminal": false
+        },
+        {
+          "code": "scholarship_eligible",
+          "name": "Eligible",
+          "description": "Applicant meets the assessed scholarship eligibility requirements.",
+          "terminal": false
+        },
+        {
+          "code": "scholarship_approved",
+          "name": "Approved",
+          "description": "Scholarship has been approved by its authorized provider.",
+          "terminal": true
+        },
+        {
+          "code": "scholarship_rejected",
+          "name": "Rejected",
+          "description": "Scholarship application has been rejected.",
+          "terminal": true
+        },
+        {
+          "code": "scholarship_disbursal_pending",
+          "name": "Disbursal Pending",
+          "description": "Approved scholarship funds are awaiting disbursement.",
+          "terminal": false
+        },
+        {
+          "code": "scholarship_disbursed",
+          "name": "Disbursed",
+          "description": "Scholarship disbursement has been confirmed.",
+          "terminal": true
+        }
+      ]
+    },
+    "education_loans": {
+      "description": "Tracks education loan applications and lender decisions.",
+      "statuses": [
+        {
+          "code": "loan_application_submitted",
+          "name": "Application Submitted",
+          "description": "Education loan application has been submitted.",
+          "terminal": false
+        },
+        {
+          "code": "loan_under_review",
+          "name": "Under Review",
+          "description": "Loan application is under lender assessment.",
+          "terminal": false
+        },
+        {
+          "code": "loan_document_verification",
+          "name": "Document Verification",
+          "description": "Loan documents are undergoing verification.",
+          "terminal": false
+        },
+        {
+          "code": "loan_approved",
+          "name": "Approved",
+          "description": "Lender has approved the loan.",
+          "terminal": false
+        },
+        {
+          "code": "loan_sanctioned",
+          "name": "Sanctioned",
+          "description": "Loan sanction has been formally issued.",
+          "terminal": false
+        },
+        {
+          "code": "loan_disbursement_pending",
+          "name": "Disbursement Pending",
+          "description": "Approved loan funds are awaiting disbursement.",
+          "terminal": false
+        },
+        {
+          "code": "loan_disbursed",
+          "name": "Disbursed",
+          "description": "Loan funds have been disbursed.",
+          "terminal": true
+        },
+        {
+          "code": "loan_rejected",
+          "name": "Rejected",
+          "description": "Lender has rejected the loan application.",
+          "terminal": true
+        },
+        {
+          "code": "loan_withdrawn",
+          "name": "Withdrawn",
+          "description": "Loan application has been withdrawn.",
+          "terminal": true
+        }
+      ]
+    },
+    "recruitment": {
+      "description": "Tracks candidate screening and hiring workflows.",
+      "statuses": [
+        {
+          "code": "candidate_registered",
+          "name": "Registered",
+          "description": "Candidate profile has been registered.",
+          "terminal": false
+        },
+        {
+          "code": "candidate_screening",
+          "name": "Screening",
+          "description": "Candidate is undergoing screening.",
+          "terminal": false
+        },
+        {
+          "code": "candidate_shortlisted",
+          "name": "Shortlisted",
+          "description": "Candidate has been shortlisted.",
+          "terminal": false
+        },
+        {
+          "code": "interview_scheduled",
+          "name": "Interview Scheduled",
+          "description": "An interview has been scheduled.",
+          "terminal": false
+        },
+        {
+          "code": "interview_completed",
+          "name": "Interview Completed",
+          "description": "Interview has been completed.",
+          "terminal": false
+        },
+        {
+          "code": "candidate_selected",
+          "name": "Selected",
+          "description": "Candidate has been selected by the employer.",
+          "terminal": false
+        },
+        {
+          "code": "offer_extended",
+          "name": "Offer Extended",
+          "description": "Employment offer has been issued.",
+          "terminal": false
+        },
+        {
+          "code": "offer_accepted",
+          "name": "Offer Accepted",
+          "description": "Candidate has accepted the employment offer.",
+          "terminal": true
+        },
+        {
+          "code": "offer_declined",
+          "name": "Offer Declined",
+          "description": "Candidate has declined the employment offer.",
+          "terminal": true
+        },
+        {
+          "code": "candidate_hired",
+          "name": "Hired",
+          "description": "Hiring has been confirmed.",
+          "terminal": true
+        },
+        {
+          "code": "candidate_not_selected",
+          "name": "Not Selected",
+          "description": "Candidate was not selected.",
+          "terminal": true
+        }
+      ]
+    },
+    "support": {
+      "description": "Tracks support requests and service resolution.",
+      "statuses": [
+        {
+          "code": "ticket_open",
+          "name": "Open",
+          "description": "Support request has been created.",
+          "terminal": false
+        },
+        {
+          "code": "ticket_assigned",
+          "name": "Assigned",
+          "description": "Support request has been assigned.",
+          "terminal": false
+        },
+        {
+          "code": "ticket_in_progress",
+          "name": "In Progress",
+          "description": "Support request is being handled.",
+          "terminal": false
+        },
+        {
+          "code": "ticket_waiting_for_user",
+          "name": "Waiting for User",
+          "description": "Support team is awaiting user information or action.",
+          "terminal": false
+        },
+        {
+          "code": "ticket_escalated",
+          "name": "Escalated",
+          "description": "Support request has been escalated.",
+          "terminal": false
+        },
+        {
+          "code": "ticket_resolved",
+          "name": "Resolved",
+          "description": "Support request has been resolved.",
+          "terminal": true
+        },
+        {
+          "code": "ticket_closed",
+          "name": "Closed",
+          "description": "Support request has been formally closed.",
+          "terminal": true
+        },
+        {
+          "code": "ticket_reopened",
+          "name": "Reopened",
+          "description": "Previously resolved or closed support request has been reopened.",
+          "terminal": false
+        }
+      ]
+    },
+    "system": {
+      "description": "Tracks system components, operational conditions and processing outcomes.",
+      "statuses": [
+        {
+          "code": "enabled",
+          "name": "Enabled",
+          "description": "Feature or configuration is enabled.",
+          "terminal": false
+        },
+        {
+          "code": "disabled",
+          "name": "Disabled",
+          "description": "Feature or configuration is disabled.",
+          "terminal": false
+        },
+        {
+          "code": "suspended",
+          "name": "Suspended",
+          "description": "Access or operation is temporarily suspended.",
+          "terminal": false
+        },
+        {
+          "code": "locked",
+          "name": "Locked",
+          "description": "Record or account is locked against specified operations.",
+          "terminal": false
+        },
+        {
+          "code": "quarantined",
+          "name": "Quarantined",
+          "description": "Record or file has been isolated pending security or integrity review.",
+          "terminal": false
+        },
+        {
+          "code": "error",
+          "name": "Error",
+          "description": "An operation encountered an error.",
+          "terminal": false
+        },
+        {
+          "code": "failed",
+          "name": "Failed",
+          "description": "An operation did not complete successfully.",
+          "terminal": true
+        },
+        {
+          "code": "retry_required",
+          "name": "Retry Required",
+          "description": "An operation may be retried after the relevant issue is addressed.",
+          "terminal": false
+        },
+        {
+          "code": "maintenance",
+          "name": "Maintenance",
+          "description": "Service or component is undergoing maintenance.",
+          "terminal": false
+        }
       ]
     }
   },
-  "data_quality": {
-    "unique_codes_required": true,
-    "unique_category_ids_required": true,
-    "all_categories_must_resolve": true,
-    "all_allowed_next_codes_must_resolve": true,
-    "all_color_mapping_codes_must_resolve": true,
-    "terminal_statuses_should_have_no_next_states": true,
-    "nonterminal_statuses_should_define_next_states": true,
-    "no_circular_transition_without_explicit_policy": true,
-    "status_labels_must_be_non_empty": true,
-    "status_descriptions_must_be_non_empty": true,
-    "unknown_status_must_not_be_silently_coerced": true,
-    "verification_and_approval_must_remain_distinct": true,
-    "payment_success_must_not_be_inferred_from_client_redirect": true
+  "governance_rules": {
+    "verification_and_publication_are_separate": true,
+    "verified_does_not_imply_approved": true,
+    "approved_does_not_imply_published": true,
+    "registered_does_not_imply_verified": true,
+    "configured_does_not_imply_implemented": true,
+    "planned_does_not_imply_registered": true,
+    "publication_requires_explicit_authorization": true,
+    "historical_records_must_preserve_original_status_history": true,
+    "status_changes_must_be_auditable": true,
+    "unverified_data_must_not_be_presented_as_verified": true
   },
-  "statistics": {
-    "calculation_mode": "runtime_derived",
-    "total_statuses": null,
-    "total_categories": null,
-    "terminal_statuses": null,
-    "nonterminal_statuses": null,
-    "deprecated_statuses": null,
-    "last_calculated_at": null
+  "transition_policy": {
+    "explicit_transitions_required": true,
+    "invalid_transitions_must_be_rejected": true,
+    "terminal_states_require_authorized_reopening": true,
+    "rejected_records_cannot_be_automatically_approved": true,
+    "conflicting_data_requires_review": true,
+    "expired_verification_requires_reverification": true,
+    "payment_success_requires_provider_confirmation": true,
+    "refund_completion_requires_provider_confirmation": true,
+    "admission_confirmation_requires_authoritative_evidence": true,
+    "document_verification_requires_verification_evidence": true,
+    "publication_requires_approval": true,
+    "status_changes_require_audit_events": true
   },
-  "data_sources": [],
-  "verification_history": [],
-  "change_log": [],
-  "notes": [
-    "This registry defines internal MedOrbits application status codes; it is not an official government or regulatory status list.",
-    "Status codes are stable machine-readable identifiers. Display labels may be localized without changing stored codes.",
-    "A verified record is not automatically approved for publication.",
-    "A payment is successful only after trusted payment-provider confirmation and server-side verification.",
-    "An uploaded or malware-scanned document is not automatically authentic or verified.",
-    "Admission and counselling statuses must be supported by the responsible authority's official notification or record.",
-    "Terminal states should not be reversed by directly overwriting the status; use an authorized new event or a new record.",
-    "Allowed transitions are defaults. Domain-specific authorization, evidence, and business rules must also be enforced by the backend.",
-    "This file must be validated against the repository's JSON Schema and all dataset integrations before production activation."
-  ]
+  "api_and_integration": {
+    "status_code_case": "snake_case",
+    "status_code_immutable": true,
+    "display_name_separate_from_code": true,
+    "api_responses_use_machine_readable_codes": true,
+    "frontend_labels_may_be_localized": true,
+    "external_status_mapping_required": true,
+    "unknown_external_status_must_not_be_silently_mapped": true,
+    "workflow_specific_statuses_must_not_be_interchanged": true
+  },
+  "localization": {
+    "default_language": "en",
+    "translation_required": false,
+    "translation_key_pattern": "status_codes.<domain>.<code>",
+    "display_labels_must_not_be_database_identifiers": true
+  },
+  "audit": {
+    "enabled": true,
+    "record_previous_status": true,
+    "record_new_status": true,
+    "record_actor": true,
+    "record_timestamp": true,
+    "record_reason": true,
+    "record_source": true,
+    "record_related_entity": true,
+    "immutable_status_history_required": true
+  },
+  "source_registry": {
+    "source_authorities": [],
+    "sources": [],
+    "verification_status": "pending"
+  },
+  "validation_rules": {
+    "unique_status_codes_across_domains": true,
+    "status_code_required": true,
+    "status_name_required": true,
+    "status_description_required": true,
+    "terminal_flag_required": true,
+    "unknown_status_codes_rejected": true,
+    "verification_statuses_must_match_data_governance_policy": true,
+    "publication_statuses_must_remain_separate": true,
+    "payment_status_must_not_be_used_as_admission_status": true,
+    "verification_status_must_not_be_used_as_publication_status": true
+  }
 }

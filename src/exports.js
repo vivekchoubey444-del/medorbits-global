@@ -1,43 +1,58 @@
 /**
  * =============================================================================
- * MEDORBITS -- CENTRAL EXPORT REGISTRY
+ * MEDORBITS GLOBAL -- CENTRAL PUBLIC EXPORT REGISTRY
  * =============================================================================
  *
  * File: src/exports.js
- * Version: 1.0.0
+ * Version: 2.0.0
+ * Policy: MO-EXPORT-REGISTRY-002
  *
- * Runtime: Node.js >= 22
+ * Runtime: Node.js >=22.19.0
  * Module system: ES Modules
  *
  * PURPOSE
  *   Centralize approved public exports from the MedOrbits source layer.
  *
- * DESIGN RULES
+ * DESIGN PRINCIPLES
  *   - Export only stable, intentionally public interfaces.
- *   - Avoid wildcard exports that can create naming collisions.
- *   - Do not initialize services or infrastructure during import.
- *   - Do not expose secrets, credentials, or private configuration.
- *   - Keep internal implementation modules private by default.
+ *   - Use explicit named exports.
+ *   - Avoid wildcard exports and naming collisions.
+ *   - Keep internal implementation modules private.
+ *   - Avoid exposing secrets or private configuration.
+ *   - Avoid automatic infrastructure initialization.
+ *   - Maintain predictable module import behavior.
  *
  * IMPORTANT
- *   Add an export only after confirming that its target module exists
- *   and provides the named export.
+ *   Every export target and named export must exist.
+ *   Domain exports must be added only after implementation.
  *
  * =============================================================================
  */
 
 // =============================================================================
-// APPLICATION
+// 1. APPLICATION EXPORTS
 // =============================================================================
 
 export {
   app,
   API_PREFIX,
   SERVICE_NAME,
+  normalizeApiPrefix,
+  createHttpError
 } from './app.js';
 
 // =============================================================================
-// HTTP SERVER LIFECYCLE
+// 2. HTTP SERVER CONFIGURATION
+// =============================================================================
+
+export {
+  DEFAULT_CONFIG,
+  normalizeConfig,
+  getServerConfig
+} from './server.js';
+
+// =============================================================================
+// 3. HTTP SERVER LIFECYCLE
 // =============================================================================
 
 export {
@@ -46,16 +61,15 @@ export {
   startServer,
   closeHttpServer,
   shutdownServer,
-  installShutdownHandlers,
-  getServerConfig,
+  installShutdownHandlers
 } from './server.js';
 
 // =============================================================================
-// DOMAIN EXPORTS
+// 4. DOMAIN SERVICE EXPORTS
 // =============================================================================
 //
-// Add explicitly approved domain exports here after their modules and
-// public interfaces have been implemented.
+// Add exports only after confirming that the target files and named exports
+// exist.
 //
 // Examples:
 //
@@ -67,5 +81,32 @@ export {
 // export { createNotificationService } from './services/notification.service.js';
 //
 // =============================================================================
-// END OF FILE
+// 5. REPOSITORY EXPORTS
+// =============================================================================
+//
+// Examples:
+//
+// export { createUserRepository } from './repositories/user.repository.js';
+// export { createCollegeRepository } from './repositories/college.repository.js';
+//
+// =============================================================================
+// 6. VALIDATION EXPORTS
+// =============================================================================
+//
+// Examples:
+//
+// export { validateUser } from './validators/user.validator.js';
+// export { validateApplication } from './validators/application.validator.js';
+//
+// =============================================================================
+// 7. UTILITY EXPORTS
+// =============================================================================
+//
+// Examples:
+//
+// export { createLogger } from './utils/logger.js';
+// export { normalizeEmail } from './utils/email.js';
+//
+// =============================================================================
+// 8. END OF FILE
 // =============================================================================

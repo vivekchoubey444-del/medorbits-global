@@ -1,0 +1,29 @@
+# MEDORBITS GLOBAL
+# MySQL Backup Checksum Storage
+
+Policy: MO-MYSQL-CHECKSUM-001
+Version: 1.0.0
+Classification: Internal
+
+PURPOSE
+Reserved for integrity records associated with finalized MySQL backup artifacts.
+
+GOVERNANCE
+- Generate checksums only after backup finalization.
+- Use SHA-256 as the mandatory digest algorithm.
+- Maintain one checksum record per backup artifact.
+- Use matching backup identifiers and UTC timestamps.
+- Verify checksum and file-size consistency before restoration.
+- Reject backups that fail integrity verification.
+
+SECURITY
+- Restrict access to authorized backup services.
+- Protect checksum records against unauthorized modification.
+- Never store credentials, tokens, or private keys.
+
+GIT POLICY
+- Never commit production checksum records.
+- Track this directory marker only.
+
+IMPLEMENTATION
+Checksum generation, verification, and integrity reporting are responsibilities of the MySQL backup service.

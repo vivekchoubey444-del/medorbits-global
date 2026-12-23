@@ -1,0 +1,175 @@
+{
+  "$schema": "./schemas/activity-report.schema.json",
+  "schema_version": "1.0.0",
+  "report_type": "activity",
+  "report_status": "not_generated",
+  "generated_at": null,
+
+  "reporting_period": {
+    "start_at": null,
+    "end_at": null,
+    "timezone": "UTC",
+    "duration_ms": null,
+    "period_type": "not_configured"
+  },
+
+  "source": {
+    "source_type": "structured_activity_log",
+    "source_file": "logs/activity.log.jsonl",
+    "source_available": false,
+    "source_status": "not_checked",
+    "source_completeness": "not_checked",
+    "source_size_bytes": null,
+    "source_modified_at": null,
+    "source_identity": null,
+    "rotation_detected": null,
+    "truncation_detected": null,
+    "processing_started_at": null,
+    "processing_completed_at": null
+  },
+
+  "record_processing": {
+    "status": "not_checked",
+    "records_scanned": null,
+    "records_validated": null,
+    "records_rejected": null,
+    "records_outside_period": null,
+    "records_aggregated": null,
+    "duplicate_records": null,
+    "malformed_records": null,
+    "unreadable_records": null,
+    "processing_duration_ms": null,
+    "errors": []
+  },
+
+  "summary": {
+    "total_events": null,
+    "successful_events": null,
+    "failed_events": null,
+    "pending_events": null,
+    "cancelled_events": null,
+    "unknown_outcome_events": null,
+    "unique_actions": null,
+    "unique_categories": null,
+    "unique_components": null,
+    "average_duration_ms": null,
+    "minimum_duration_ms": null,
+    "maximum_duration_ms": null,
+    "total_duration_ms": null
+  },
+
+  "activity_by_category": {
+    "status": "not_checked",
+    "items": []
+  },
+
+  "activity_by_action": {
+    "status": "not_checked",
+    "items": []
+  },
+
+  "activity_by_status": {
+    "status": "not_checked",
+    "items": []
+  },
+
+  "activity_by_component": {
+    "status": "not_checked",
+    "items": []
+  },
+
+  "duration_statistics": {
+    "status": "not_checked",
+    "sample_count": null,
+    "average_ms": null,
+    "median_ms": null,
+    "minimum_ms": null,
+    "maximum_ms": null,
+    "p90_ms": null,
+    "p95_ms": null,
+    "p99_ms": null
+  },
+
+  "time_distribution": {
+    "status": "not_checked",
+    "interval": "not_configured",
+    "items": []
+  },
+
+  "recent_events": {
+    "status": "not_checked",
+    "limit": 20,
+    "count": null,
+    "items": []
+  },
+
+  "operational_trends": {
+    "status": "not_assessed",
+    "comparison_period_available": false,
+    "comparison_period": {
+      "start_at": null,
+      "end_at": null
+    },
+    "event_volume_change_percent": null,
+    "failure_rate_change_percent": null,
+    "average_duration_change_percent": null,
+    "trend_direction": "unknown",
+    "findings": []
+  },
+
+  "data_quality": {
+    "status": "not_checked",
+    "validation_completed": false,
+    "source_completely_processed": false,
+    "duplicate_detection_applied": false,
+    "deduplication_strategy": "not_configured",
+    "timestamp_validation": "not_checked",
+    "event_schema_validation": "not_checked",
+    "missing_required_fields": null,
+    "invalid_timestamps": null,
+    "invalid_event_types": null,
+    "invalid_status_values": null,
+    "findings": []
+  },
+
+  "privacy": {
+    "status": "not_checked",
+    "redaction_applied": false,
+    "sensitive_data_detected": null,
+    "sensitive_fields_removed": null,
+    "request_bodies_included": false,
+    "response_bodies_included": false,
+    "personal_data_minimized": false
+  },
+
+  "generation": {
+    "status": "not_generated",
+    "generator_name": "MedOrbits Local Agent",
+    "generator_version": null,
+    "generation_started_at": null,
+    "generation_completed_at": null,
+    "generation_duration_ms": null,
+    "schema_validation": "not_checked",
+    "atomic_write": "not_checked",
+    "output_permissions": "not_checked",
+    "output_size_bytes": null,
+    "warnings": [],
+    "errors": []
+  },
+
+  "findings": {
+    "status": "not_assessed",
+    "count": null,
+    "items": []
+  },
+
+  "final_result": {
+    "status": "not_checked",
+    "activity_assessed": false,
+    "source_data_sufficient": false,
+    "aggregation_complete": false,
+    "data_quality_acceptable": null,
+    "summary_reliable": null,
+    "limitations": []
+  }
+}

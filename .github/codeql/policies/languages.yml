@@ -1,49 +1,85 @@
 # =============================================================================
 # MEDORBITS GLOBAL | CODEQL LANGUAGE SECURITY POLICY
-# File: /.github/codeql/policies/languages.yml
-# Version: 2.0.0
+# File: .github/codeql/policies/languages.yml
+# Version: 3.0.0
+# Project Version: 3.2.3
 #
 # Policy: MO-CODEQL-LANG-001
+# Classification: Internal Security
 #
 # PURPOSE
 #   Centralized language configuration for repository-wide CodeQL analysis.
 #
 # SUPPORTED LANGUAGES
 #   - JavaScript
-#   - TypeScript (analyzed through the JavaScript CodeQL extractor)
+#   - TypeScript (JavaScript CodeQL extractor)
 #   - Python
+#   - GitHub Actions workflows (Actions CodeQL extractor)
 #
-# POLICY SCOPE
-#   - Language discovery and source extensions
-#   - Custom query pack selection
-#   - Query compilation and validation
-#   - SARIF reporting and security enforcement
+# IMPORTANT
+#   This file is a MedOrbits governance policy.
+#   CodeQL does not automatically interpret this YAML file.
+#   A workflow or policy-validation script must explicitly load and enforce it.
 # =============================================================================
 
 policy:
   id: MO-CODEQL-LANG-001
   name: MedOrbits CodeQL Language Security Policy
-  version: 2.0.0
+  version: 3.0.0
   enabled: true
+
   description: >
-    Central policy governing supported CodeQL languages, custom query
-    packs, validation requirements, analysis execution, and security
-    reporting across MedOrbits Global repositories.
+    Central policy governing supported CodeQL languages, source discovery,
+    standard and custom query packs, dependency resolution, query validation,
+    analysis execution, SARIF reporting and security enforcement.
+
+  owner: MedOrbits Global Security Engineering
+
+  classification: Internal Security
+
+  framework: GitHub CodeQL
+
+  native_configuration:
+    path: .github/codeql/codeql-config.yml
+    authoritative_for_codeql_action: true
+
+  policy_enforcement:
+    requires_external_loader: true
+    requires_schema_validation: true
+    requires_workflow_integration: true
+
+# -----------------------------------------------------------------------------
+# LANGUAGE DEFINITIONS
+# -----------------------------------------------------------------------------
 
 languages:
 
   javascript:
     enabled: true
+    required: true
+
     display_name: JavaScript
+
     codeql_language: javascript
-    extractor: javascript-typescript
+    extractor: javascript
 
-    query_pack: .github/codeql/queries/customs/javascript
-    custom_queries: .github/codeql/queries/customs/javascript/queries
-
-    supported_languages:
+    source_languages:
       - javascript
       - typescript
+
+    query_packs:
+      central:
+        path: .github/codeql/packs/javascript
+        name: medorbits/javascript-security
+        enabled: true
+
+      custom:
+        path: .github/codeql/queries/customs/javascript
+        name: medorbits/custom-javascript-security
+        enabled: true
+
+    query_directories:
+      custom: .github/codeql/queries/customs/javascript/queries
 
     extensions:
       - .js
@@ -57,17 +93,45 @@ languages:
 
     analysis:
       enabled: true
-      compile_custom_queries: true
       include_standard_security_queries: true
+      include_custom_queries: true
+
+      compile_custom_queries: true
+      run_regression_tests: true
+
+      require_database_creation: true
+      require_sarif_generation: true
+
+    database:
+      name: javascript
+      path: codeql-db/javascript
+
+    reporting:
+      artifact_name: codeql-javascript-security.sarif
+      format: sarif-latest
 
   python:
     enabled: true
+    required: true
+
     display_name: Python
+
     codeql_language: python
     extractor: python
 
-    query_pack: .github/codeql/queries/customs/python
-    custom_queries: .github/codeql/queries/customs/python/queries
+    query_packs:
+      central:
+        path: .github/codeql/packs/python
+        name: medorbits/python-security-queries
+        enabled: true
+
+      custom:
+        path: .github/codeql/queries/customs/python
+        name: medorbits/python-security
+        enabled: true
+
+    query_directories:
+      custom: .github/codeql/queries/customs/python/queries
 
     extensions:
       - .py
@@ -75,8 +139,123 @@ languages:
 
     analysis:
       enabled: true
-      compile_custom_queries: true
       include_standard_security_queries: true
+      include_custom_queries: true
+
+      compile_custom_queries: true
+      run_regression_tests: true
+
+      require_database_creation: true
+      require_sarif_generation: true
+
+    database:
+      name: python
+      path: codeql-db/python
+
+    reporting:
+      artifact_name: codeql-python-security.sarif
+      format: sarif-latest
+
+  actions:
+    enabled: true
+    required: true
+
+    display_name: GitHub Actions
+
+    codeql_language: actions
+    extractor: actions
+
+    source_languages:
+      - github-actions-workflows
+
+    query_packs:
+      central:
+        path: null
+        name: codeql/actions-queries
+        enabled: true
+        provider: github
+
+      custom:
+        path: .github/codeql/queries/customs/actions
+        name: medorbits/custom-actions-security
+        enabled: true
+
+    query_directories:
+      custom: .github/codeql/queries/customs/actions/queries
+
+    extensions:
+      - .yml
+      - .yaml
+
+    source_paths:
+      - .github/workflows
+
+    analysis:
+      enabled: true
+      include_standard_security_queries: true
+      include_custom_queries: true
+
+      compile_custom_queries: true
+      run_regression_tests: true
+
+      require_database_creation: true
+      require_sarif_generation: true
+
+    database:
+      name: actions
+      path: codeql-db/actions
+
+    reporting:
+      artifact_name: codeql-actions-security.sarif
+      format: sarif-latest
+
+# -----------------------------------------------------------------------------
+# GLOBAL SOURCE DISCOVERY
+# -----------------------------------------------------------------------------
+
+source_discovery:
+  enabled: true
+
+  repository_root: .
+
+  respect_gitignore: true
+
+  exclude:
+    - node_modules
+    - vendor
+    - .venv
+    - venv
+    - __pycache__
+    - coverage
+    - .pytest_cache
+    - .mypy_cache
+    - .ruff_cache
+    - .next
+    - dist
+    - build
+    - target
+    - codeql-db
+    - codeql-results
+
+  preserve_security_sensitive_sources: true
+
+  protected_source_categories:
+    - authentication
+    - authorization
+    - api
+    - database
+    - payments
+    - transactions
+    - file_uploads
+    - document_processing
+    - middleware
+    - configuration
+    - integrations
+    - security
+
+# -----------------------------------------------------------------------------
+# EXECUTION POLICY
+# -----------------------------------------------------------------------------
 
 execution:
   enabled: true
@@ -86,15 +265,38 @@ execution:
   database:
     create: true
     cleanup_after_analysis: false
+    require_successful_creation: true
+
+  query_packs:
+    install_dependencies: true
+    compile_all_query_packs: true
+    validate_manifests: true
+    resolve_query_suites: true
 
   compile_custom_queries: true
-  compile_all_query_packs: true
 
-  fail_on_query_compilation_error: true
-  fail_on_query_test_error: true
+  tests:
+    enabled: true
+    require_positive_tests: true
+    require_negative_tests: true
+    fail_on_test_error: true
 
-  upload_sarif: true
-  continue_independent_language_checks: true
+  failure_policy:
+    fail_on_query_compilation_error: true
+    fail_on_manifest_validation_error: true
+    fail_on_dependency_resolution_error: true
+    fail_on_query_test_error: true
+    fail_on_database_creation_error: true
+    fail_on_sarif_generation_error: true
+    continue_independent_language_checks: true
+
+  reporting:
+    upload_sarif: true
+    fail_if_upload_fails: true
+
+# -----------------------------------------------------------------------------
+# VALIDATION POLICY
+# -----------------------------------------------------------------------------
 
 validation:
   enabled: true
@@ -112,8 +314,33 @@ validation:
   validate_language_extensions: true
   validate_custom_query_paths: true
 
+  validate_query_language_compatibility: true
+  validate_pack_identifier_uniqueness: true
+  validate_dependency_constraints: true
+  validate_suite_references: true
+
   reject_missing_query_files: true
   reject_duplicate_query_ids: true
+  reject_invalid_query_metadata: true
+  reject_unresolved_dependencies: true
+  reject_unsupported_language_imports: true
+
+  metadata:
+    require_name: true
+    require_description: true
+    require_kind: true
+    require_problem_severity: true
+    require_precision: true
+    require_query_id: true
+
+  query_tests:
+    require_positive_fixture: true
+    require_negative_fixture: true
+    reject_unexpected_results: true
+
+# -----------------------------------------------------------------------------
+# SECURITY POLICY
+# -----------------------------------------------------------------------------
 
 security:
   enabled: true
@@ -129,15 +356,36 @@ security:
   secret_handling:
     allow_real_credentials_in_tests: false
     require_synthetic_test_credentials: true
+    redact_secrets_from_logs: true
+    retain_secret_scan_evidence: true
 
   dependency_security:
     require_locked_dependencies: true
     reject_unresolved_dependencies: true
+    require_dependency_review: true
+
+  workflow_security:
+    require_least_privilege: true
+    review_third_party_action_references: true
+    review_pull_request_triggers: true
+    review_expression_interpolation: true
+    review_workflow_permissions: true
+
+  finding_management:
+    require_triage: true
+    require_remediation_owner: true
+    require_exception_approval: true
+    require_exception_expiration: true
+
+# -----------------------------------------------------------------------------
+# SARIF REPORTING
+# -----------------------------------------------------------------------------
 
 reporting:
   enabled: true
 
   format: sarif-latest
+
   retain_artifacts: true
   include_source_locations: true
 
@@ -148,23 +396,96 @@ reporting:
   artifact_names:
     javascript: codeql-javascript-security.sarif
     python: codeql-python-security.sarif
+    actions: codeql-actions-security.sarif
 
   upload:
     enabled: true
     fail_if_upload_fails: true
 
+    target: github-code-scanning
+
+    require_security_events_permission: true
+
+  validation:
+    require_valid_sarif: true
+    require_supported_sarif_version: true
+    preserve_analysis_metadata: true
+
+  retention:
+    retain_execution_logs: true
+    retain_query_results: true
+    retain_failure_evidence: true
+
+# -----------------------------------------------------------------------------
+# BASELINE POLICY
+# -----------------------------------------------------------------------------
+
+baseline:
+  enabled: true
+
+  path: .github/codeql/baselines/baseline.json
+
+  require_finding_fingerprints: true
+  detect_new_findings: true
+
+  require_exception_justification: true
+  require_exception_owner: true
+  require_exception_expiration: true
+
+  prevent_silent_suppression: true
+
+  comparison:
+    enabled: true
+    compare_against_approved_baseline: true
+    retain_comparison_results: true
+
+# -----------------------------------------------------------------------------
+# GOVERNANCE
+# -----------------------------------------------------------------------------
+
 governance:
-  owner: MedOrbits Global
+  owner: MedOrbits Global Security Engineering
+
   policy_classification: Internal Security
 
   review_required_for:
     - language_changes
+    - extractor_changes
+    - source_extension_changes
+    - source_path_changes
     - query_pack_changes
     - dependency_changes
     - severity_changes
     - suppression_changes
+    - baseline_changes
+    - reporting_changes
+    - workflow_permission_changes
 
   change_control:
     require_version_update: true
     require_documentation_update: true
     require_validation_before_release: true
+    require_security_review: true
+
+  approval:
+    require_owner_review: true
+    require_validation_evidence: true
+    require_release_authorization: true
+
+# -----------------------------------------------------------------------------
+# POLICY STATUS
+# -----------------------------------------------------------------------------
+
+status:
+  policy_defined: true
+  schema_validation: pending
+  workflow_integration: pending
+  dependency_resolution: pending
+  query_compilation: pending
+  regression_testing: pending
+  sarif_upload_verification: pending
+  production_enforcement: pending
+
+# =============================================================================
+# END OF POLICY
+# =============================================================================

@@ -1,0 +1,265 @@
+{
+  "$schema": "../../../../../schemas/law-ug-counselling.schema.json",
+  "version": "2.0.0",
+  "dataset_id": "MO-EDUCATION-LAW-UG-COUNSELLING-2026-27",
+  "dataset_name": "Undergraduate Law Counselling",
+  "category": "law",
+  "level": "ug",
+  "academic_year": "2026-27",
+  "status": "current_cycle",
+  "description": "Verified undergraduate law admission counselling authorities, admission routes, registration processes, choice filling, seat allotment, document verification and reporting information for the 2026-27 academic year.",
+  "metadata": {
+    "project": "MedOrbits Global",
+    "domain": "https://medorbits.in",
+    "data_type": "education",
+    "currency": null,
+    "timezone": "Asia/Kolkata",
+    "language": "en",
+    "last_updated": null,
+    "last_verified_at": null
+  },
+  "programmes": [
+    "BA_LLB",
+    "BBA_LLB",
+    "BSC_LLB",
+    "BCOM_LLB",
+    "BLS_LLB",
+    "LLB_INTEGRATED",
+    "OTHER"
+  ],
+  "entrance_examinations": [
+    "CLAT_UG",
+    "AILET_UG",
+    "CUET_UG",
+    "MH_CET_LAW",
+    "KLEE",
+    "TS_LAWCET",
+    "AP_LAWCET",
+    "TG_LAWCET",
+    "RULET",
+    "ULSAT",
+    "SLAT",
+    "UNIVERSITY_ENTRANCE_EXAM",
+    "INSTITUTIONAL_EXAM",
+    "MERIT_BASED",
+    "OTHER"
+  ],
+  "counselling_authorities": [
+    {
+      "authority_id": "CLAT_CONSORTIUM",
+      "name": "Consortium of National Law Universities",
+      "abbreviation": "CNLU_CONSORTIUM",
+      "scope": "Participating National Law Universities",
+      "examination": "CLAT_UG",
+      "official_website": "https://consortiumofnlus.ac.in/",
+      "counselling_portal": "https://consortiumofnlus.ac.in/",
+      "admission_route": "CENTRALISED_CLAT_COUNSELLING",
+      "applicable_programmes": [
+        "BA_LLB",
+        "BBA_LLB",
+        "BSC_LLB",
+        "BCOM_LLB",
+        "OTHER"
+      ],
+      "process": [
+        "CLAT registration and examination",
+        "Counselling registration when notified",
+        "Preference submission",
+        "Merit-based allotment",
+        "Seat acceptance and applicable payment",
+        "Document verification",
+        "Admission confirmation"
+      ],
+      "schedule": {
+        "registration_start": null,
+        "registration_end": null,
+        "choice_filling_start": null,
+        "choice_filling_end": null,
+        "allotment_dates": [],
+        "reporting_deadline": null
+      },
+      "verified_records": [],
+      "verification_status": "official_schedule_not_verified",
+      "source_references": []
+    },
+    {
+      "authority_id": "NLU_DELHI",
+      "name": "National Law University Delhi",
+      "abbreviation": "NLU_DELHI",
+      "scope": "Institution-specific undergraduate law admissions",
+      "examination": "AILET_UG",
+      "official_website": "https://nludelhi.ac.in/",
+      "counselling_portal": null,
+      "admission_route": "INSTITUTIONAL_AILET_ADMISSION",
+      "applicable_programmes": [
+        "BA_LLB"
+      ],
+      "process": [
+        "AILET examination",
+        "Publication of merit information",
+        "Admission invitation or counselling notification",
+        "Document verification",
+        "Admission confirmation"
+      ],
+      "schedule": {
+        "registration_start": null,
+        "registration_end": null,
+        "choice_filling_start": null,
+        "choice_filling_end": null,
+        "allotment_dates": [],
+        "reporting_deadline": null
+      },
+      "verified_records": [],
+      "verification_status": "official_schedule_not_verified",
+      "source_references": []
+    },
+    {
+      "authority_id": "STATE_LAW_COUNSELLING",
+      "name": "State and Union Territory Law Admission Authorities",
+      "abbreviation": "STATE_LAW_AUTHORITIES",
+      "scope": "State-level undergraduate law admissions",
+      "examination": "STATE_OR_INSTITUTIONAL_ENTRANCE",
+      "official_website": null,
+      "counselling_portal": null,
+      "admission_route": "STATE_CENTRALISED_OR_INSTITUTIONAL",
+      "applicable_programmes": [
+        "BA_LLB",
+        "BBA_LLB",
+        "BSC_LLB",
+        "BCOM_LLB",
+        "BLS_LLB",
+        "LLB_INTEGRATED",
+        "OTHER"
+      ],
+      "process": [
+        "Applicable entrance examination or merit assessment",
+        "State counselling registration, where applicable",
+        "Choice filling, where applicable",
+        "Merit-based allotment or institutional selection",
+        "Document verification",
+        "Admission confirmation"
+      ],
+      "schedule": {
+        "registration_start": null,
+        "registration_end": null,
+        "choice_filling_start": null,
+        "choice_filling_end": null,
+        "allotment_dates": [],
+        "reporting_deadline": null
+      },
+      "verified_records": [],
+      "verification_status": "authority_specific_verification_required",
+      "source_references": []
+    }
+  ],
+  "counselling_stages": [
+    {
+      "stage_id": "REGISTRATION",
+      "name": "Counselling Registration",
+      "description": "Candidate registration through the applicable official counselling authority.",
+      "mandatory": null,
+      "date": null
+    },
+    {
+      "stage_id": "DOCUMENT_VERIFICATION",
+      "name": "Document Verification",
+      "description": "Verification of academic, identity, category and other applicable admission documents.",
+      "mandatory": null,
+      "date": null
+    },
+    {
+      "stage_id": "CHOICE_FILLING",
+      "name": "Choice Filling",
+      "description": "Submission and ordering of eligible institutions and programmes where the counselling authority provides choice filling.",
+      "mandatory": null,
+      "date": null
+    },
+    {
+      "stage_id": "SEAT_ALLOTMENT",
+      "name": "Seat Allotment",
+      "description": "Allotment based on applicable merit, preferences, eligibility, reservation and seat availability.",
+      "mandatory": null,
+      "date": null
+    },
+    {
+      "stage_id": "SEAT_ACCEPTANCE",
+      "name": "Seat Acceptance",
+      "description": "Candidate acceptance of an allotted seat under the applicable admission rules.",
+      "mandatory": null,
+      "date": null
+    },
+    {
+      "stage_id": "INSTITUTION_REPORTING",
+      "name": "Institution Reporting",
+      "description": "Reporting to the allotted institution and completion of admission formalities.",
+      "mandatory": null,
+      "date": null
+    }
+  ],
+  "document_requirements": {
+    "note": "The final document list must be confirmed from the relevant authority's 2026-27 admission notification.",
+    "commonly_requested_documents": [
+      "Class 10 certificate or marksheet",
+      "Class 12 certificate or marksheet",
+      "Entrance examination admit card, where applicable",
+      "Entrance examination scorecard or rank document, where applicable",
+      "Valid photo identity document",
+      "Recent passport-size photographs",
+      "Category certificate, where applicable",
+      "PwD certificate, where applicable",
+      "Domicile certificate, where applicable",
+      "Transfer certificate, where applicable",
+      "Migration certificate, where applicable",
+      "Character certificate, where applicable"
+    ],
+    "official_confirmation_required": true
+  },
+  "reservation": {
+    "policy": "Authority and institution specific",
+    "categories": [
+      "GENERAL",
+      "EWS",
+      "OBC",
+      "SC",
+      "ST",
+      "PWD",
+      "OTHER_AUTHORIZED_CATEGORY"
+    ],
+    "reservation_percentages": null,
+    "verification_required": true
+  },
+  "financial_data_separation": {
+    "enabled": true,
+    "fee_dataset": "data/fees/law/ug",
+    "excluded_information": [
+      "Application fees",
+      "Counselling registration charges",
+      "Seat acceptance fees",
+      "Tuition fees",
+      "Hostel fees",
+      "Refundable deposits",
+      "Scholarship amounts"
+    ],
+    "policy": "All monetary admission and counselling information must be maintained in the corresponding law UG fee datasets."
+  },
+  "records": [],
+  "source_registry": [],
+  "data_quality": {
+    "official_sources_required": true,
+    "source_traceability_required": true,
+    "academic_year_validation_required": true,
+    "authority_validation_required": true,
+    "programme_validation_required": true,
+    "date_validation_required": true,
+    "allow_empty_records": true,
+    "allow_unverified_publication": false,
+    "fabricated_schedule_allowed": false,
+    "fabricated_allotment_allowed": false
+  },
+  "integrity": {
+    "algorithm": "SHA-256",
+    "checksum": null,
+    "verified_at": null,
+    "status": "pending"
+  }
+}

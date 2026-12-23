@@ -1,0 +1,4 @@
+# This directory contains reusable JSON Schema definitions for MedOrbits changelog APIs.
+# Schemas cover release notes, version history, change records, feature updates,
+# bug fixes, security patches, breaking changes, deprecations, migration notices,
+# release classifications, publication status, and software release tracking.

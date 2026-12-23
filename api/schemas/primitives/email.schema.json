@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://medorbits.in/schemas/primitives/email.schema.json",
+  "title": "MedOrbits Email Address",
+  "description": "Reusable email address definition for MedOrbits API request payloads, response contracts, account registration, authentication, applications, institutional records and communication workflows.",
+  "type": "string",
+  "format": "email",
+  "minLength": 3,
+  "maxLength": 254,
+  "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$",
+  "examples": [
+    "student@example.com",
+    "admissions@medorbits.in",
+    "support@university.edu"
+  ],
+  "x-medorbits": {
+    "schemaVersion": "1.0.0",
+    "category": "primitive",
+    "dataType": "email-address",
+    "format": "RFC-compatible email",
+    "normalization": "trim surrounding whitespace before validation",
+    "caseSensitivity": {
+      "domain": "case-insensitive",
+      "localPart": "preserve original representation; do not assume universal case-insensitivity"
+    },
+    "nullable": false,
+    "coercion": "disabled",
+    "verification": "must be handled by the relevant authentication or communication workflow",
+    "owner": "Backend Engineering",
+    "status": "draft"
+  }
+}

@@ -1,0 +1,178 @@
+{
+  "$schema": "../../../schemas/admission-manifest.schema.json",
+  "version": "3.2.2",
+  "manifest_id": "MO-LAW-UG-MANIFEST-001",
+  "policy_id": "MO-LAW-UG-MANIFEST-POLICY-001",
+  "name": "MedOrbits Global Undergraduate Law Admissions",
+  "description": "Central manifest for undergraduate law admission datasets, including counselling, cutoffs, eligibility, important dates, official notifications and seat matrices.",
+  "project": {
+    "name": "MedOrbits Global",
+    "domain": "https://medorbits.in",
+    "category": "law",
+    "level": "ug"
+  },
+  "data_root": "data/admissions/law/ug/",
+  "schema_root": "data/schemas/",
+  "academic_years": [
+    {
+      "year": "2025-26",
+      "status": "historical",
+      "directory": "2025-26/",
+      "datasets": [
+        "counselling.json",
+        "cutoffs.json",
+        "eligibility.json",
+        "important-dates.json",
+        "official-notifications.json",
+        "seat-matrix.json"
+      ]
+    },
+    {
+      "year": "2026-27",
+      "status": "current_cycle",
+      "directory": "2026-27/",
+      "datasets": [
+        "counselling.json",
+        "cutoffs.json",
+        "eligibility.json",
+        "important-dates.json",
+        "official-notifications.json",
+        "seat-matrix.json"
+      ]
+    }
+  ],
+  "dataset_definitions": {
+    "counselling": {
+      "file": "counselling.json",
+      "schema": "data/schemas/law-ug-counselling.schema.json",
+      "description": "Admission counselling authorities, registration, choice filling, rounds and seat allotment."
+    },
+    "cutoffs": {
+      "file": "cutoffs.json",
+      "schema": "data/schemas/law-ug-cutoffs.schema.json",
+      "description": "Entrance examination cutoffs, category-wise thresholds, scores and ranks."
+    },
+    "eligibility": {
+      "file": "eligibility.json",
+      "schema": "data/schemas/law-ug-eligibility.schema.json",
+      "description": "Academic qualifications, subject requirements, age rules and institution-specific eligibility."
+    },
+    "important-dates": {
+      "file": "important-dates.json",
+      "schema": "data/schemas/law-ug-important-dates.schema.json",
+      "description": "Official application, examination, result and counselling schedules."
+    },
+    "official-notifications": {
+      "file": "official-notifications.json",
+      "schema": "data/schemas/law-ug-official-notifications.schema.json",
+      "description": "Verified official admission notifications, corrigenda and revisions."
+    },
+    "seat-matrix": {
+      "file": "seat-matrix.json",
+      "schema": "data/schemas/law-ug-seat-matrix.schema.json",
+      "description": "Institution-wise, programme-wise, category-wise and quota-wise seat information."
+    }
+  },
+  "supported_courses": [
+    "BA_LLB",
+    "BBA_LLB",
+    "BCom_LLB",
+    "BSc_LLB",
+    "BTech_LLB",
+    "LLB",
+    "INTEGRATED_LAW",
+    "OTHER"
+  ],
+  "entrance_examinations": [
+    "CLAT_UG",
+    "AILET_UG",
+    "CUET_UG",
+    "SLAT",
+    "LSAT_INDIA",
+    "MH_CET_LAW",
+    "UNIVERSITY_ENTRANCE_EXAM",
+    "INSTITUTIONAL_EXAM",
+    "MERIT_BASED",
+    "OTHER"
+  ],
+  "authorities": [
+    "CONSORTIUM_OF_NLUS",
+    "NTA",
+    "NATIONAL_LAW_UNIVERSITY",
+    "STATE_AUTHORITY",
+    "UNIVERSITY",
+    "INSTITUTION",
+    "BAR_COUNCIL_OF_INDIA",
+    "OTHER"
+  ],
+  "dependency_graph": {
+    "counselling": [
+      "eligibility",
+      "cutoffs",
+      "seat-matrix",
+      "important-dates",
+      "official-notifications"
+    ],
+    "cutoffs": [
+      "official-notifications",
+      "counselling"
+    ],
+    "eligibility": [
+      "official-notifications"
+    ],
+    "important-dates": [
+      "official-notifications"
+    ],
+    "official-notifications": [],
+    "seat-matrix": [
+      "official-notifications",
+      "counselling"
+    ]
+  },
+  "governance": {
+    "official_sources_required": true,
+    "institution_specific_verification": true,
+    "course_specific_eligibility": true,
+    "preserve_historical_data": true,
+    "preserve_notification_revisions": true,
+    "preserve_source_documents": true,
+    "prevent_duplicate_seat_counting": true,
+    "allow_unverified_publication": false,
+    "allow_fabricated_data": false
+  },
+  "validation": {
+    "validate_json_syntax": true,
+    "validate_json_schemas": true,
+    "validate_academic_year": true,
+    "validate_dataset_references": true,
+    "validate_source_integrity": true,
+    "validate_cross_dataset_consistency": true,
+    "require_official_source_for_publication": true
+  },
+  "publication": {
+    "default_status": "draft",
+    "require_admin_approval": true,
+    "require_verification": true,
+    "publish_historical_data": true,
+    "publish_unverified_records": false
+  },
+  "security": {
+    "exclude_personal_data": true,
+    "exclude_credentials": true,
+    "validate_external_urls": true,
+    "sanitize_imported_content": true,
+    "preserve_audit_trail": true
+  },
+  "integrity": {
+    "hash_algorithm": "SHA-256",
+    "verify_source_documents": true,
+    "detect_duplicate_records": true,
+    "preserve_revision_history": true
+  },
+  "maintenance": {
+    "owner": "MedOrbits Global",
+    "review_frequency": "per_admission_cycle",
+    "last_reviewed": null,
+    "next_review": null
+  }
+}

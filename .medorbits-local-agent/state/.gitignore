@@ -1,23 +1,28 @@
 # =============================================================================
-# MedOrbits Local Agent -- State Directory Exclusions
+# MEDORBITS LOCAL AGENT
 # File: .medorbits-local-agent/state/.gitignore
+# Version: 2.0.0
 # Policy: MO-LOCAL-STATE-001
 #
 # PURPOSE
 #   - Exclude generated runtime state from version control.
 #   - Prevent accidental commits of session and execution data.
-#   - Preserve the approved directory structure.
+#   - Preserve approved state configuration and documentation.
+#   - Preserve approved directory placeholders only.
+#   - Prevent accidental exposure of credentials and sensitive state.
 # =============================================================================
 
 # -----------------------------------------------------------------------------
-# Default policy: exclude all runtime state
+# Default deny: ignore all state-directory contents
 # -----------------------------------------------------------------------------
 *
 !.gitignore
 !README.md
 !state.config.json
 
-# Preserve approved directories
+# -----------------------------------------------------------------------------
+# Re-include approved directory structure
+# -----------------------------------------------------------------------------
 !agent/
 !sessions/
 !checkpoints/
@@ -29,33 +34,27 @@
 !quarantine/
 
 # -----------------------------------------------------------------------------
-# Preserve directory placeholders only
+# Ignore all contents within approved runtime directories
 # -----------------------------------------------------------------------------
 agent/*
-!agent/.gitkeep
-
 sessions/*
-!sessions/.gitkeep
-
 checkpoints/*
-!checkpoints/.gitkeep
-
 tasks/*
-!tasks/.gitkeep
-
 workflows/*
-!workflows/.gitkeep
-
 integrations/*
-!integrations/.gitkeep
-
 synchronization/*
-!synchronization/.gitkeep
-
 recovery/*
-!recovery/.gitkeep
-
 quarantine/*
+
+# Preserve directory placeholders only
+!agent/.gitkeep
+!sessions/.gitkeep
+!checkpoints/.gitkeep
+!tasks/.gitkeep
+!workflows/.gitkeep
+!integrations/.gitkeep
+!synchronization/.gitkeep
+!recovery/.gitkeep
 !quarantine/.gitkeep
 
 # -----------------------------------------------------------------------------
@@ -187,10 +186,22 @@ desktop.ini
 .vscode/
 
 # -----------------------------------------------------------------------------
-# Preserve only approved documentation and placeholders
+# Final allowlist: approved documentation and placeholders
 # -----------------------------------------------------------------------------
 !README.md
 !state.config.json
+!.gitignore
+
+!agent/
+!sessions/
+!checkpoints/
+!tasks/
+!workflows/
+!integrations/
+!synchronization/
+!recovery/
+!quarantine/
+
 !agent/.gitkeep
 !sessions/.gitkeep
 !checkpoints/.gitkeep

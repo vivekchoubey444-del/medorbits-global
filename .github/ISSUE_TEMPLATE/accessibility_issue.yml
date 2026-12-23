@@ -1,67 +1,49 @@
 # =============================================================================
-# MEDORBITS -- ENTERPRISE ACCESSIBILITY ISSUE REPORT
-# =============================================================================
-# File        : .github/ISSUE_TEMPLATE/accessibility_issue.yml
-# Project     : MedOrbits
-# Platform    : GitHub Issue Forms
-# Policy      : MO-ACCESSIBILITY-001
-# Version     : 2.0.0
-# Status      : ACTIVE
+# MEDORBITS GLOBAL
+# GitHub Issue Form: Enterprise Accessibility Issue Report
+# File: .github/ISSUE_TEMPLATE/accessibility_issue.yml
+# Project: MedOrbits
+# Platform: GitHub Issue Forms
+# Policy: MO-ACCESSIBILITY-001
+# Version: 3.0.0
+# Status: Maintained - implementation verification required
 #
 # PURPOSE
-#   Identify, document, classify, reproduce and resolve accessibility
-#   barriers throughout the MedOrbits platform.
-#
-# COVERAGE
-#   - WCAG 2.2 Level A, AA and AAA
-#   - Semantic HTML and accessible document structure
-#   - Keyboard navigation and interaction
-#   - Screen reader compatibility
-#   - ARIA attributes and accessible components
-#   - Color contrast and visual accessibility
-#   - Forms, errors and validation accessibility
-#   - Responsive and mobile accessibility
-#   - Focus management and focus visibility
-#   - Captions, transcripts and alternative text
-#   - Accessible authentication and navigation
-#   - Motion, animation and reduced-motion support
-#   - Cognitive accessibility and understandable content
-#   - Accessibility regression and browser compatibility
-#
-# GOVERNANCE
-#   - Structured accessibility reporting
-#   - Impact-based prioritization
-#   - Reproducible testing instructions
-#   - Assistive technology compatibility
-#   - Evidence-based remediation
-#   - Accessibility regression prevention
-#   - Inclusive design improvements
+#   - Identify and document accessibility barriers.
+#   - Support WCAG 2.2 Level AA-oriented assessment.
+#   - Capture reproducible assistive technology test results.
+#   - Support impact-based triage and remediation.
+#   - Establish measurable accessibility acceptance criteria.
 #
 # STANDARD
 #   Target: WCAG 2.2 Level AA
 #   Reference: https://www.w3.org/TR/WCAG22/
 #
+# AUTOMATION
+#   Workflow: .github/workflows/accessibility-triage.yml
+#   Initial labels: accessibility, needs-triage
+#
+# SECURITY AND PRIVACY
+#   - Do not submit confidential personal or medical information.
+#   - Do not upload private student or applicant records.
+#   - Do not disclose security vulnerabilities through this form.
+#
 # =============================================================================
 
 name: "♿ Accessibility Issue"
-
 description: >
-  Report accessibility barriers, WCAG violations, assistive technology
+  Report accessibility barriers, WCAG concerns, assistive technology
   incompatibilities, accessibility regressions or inclusive design
   improvements throughout MedOrbits.
-
 title: "[ACCESSIBILITY]: "
-
 labels:
   - accessibility
   - needs-triage
-
 assignees: []
 
 body:
-
   # ---------------------------------------------------------------------------
-  # SECTION 01 -- INTRODUCTION
+  # 01. INTRODUCTION
   # ---------------------------------------------------------------------------
 
   - type: markdown
@@ -69,11 +51,11 @@ body:
       value: |
         # MedOrbits -- Enterprise Accessibility Report
 
-        Thank you for helping make MedOrbits accessible, inclusive and
-        usable for everyone.
+        Help make MedOrbits accessible, inclusive and usable for everyone.
 
-        Use this form to report accessibility barriers affecting people
-        using different abilities, devices, browsers and assistive technologies.
+        Use this form to report accessibility barriers affecting users
+        across different abilities, devices, browsers and assistive
+        technologies.
 
         **Accessibility target: WCAG 2.2 Level AA.**
 
@@ -102,8 +84,11 @@ body:
         - ARIA Authoring Practices: https://www.w3.org/WAI/ARIA/apg/
         - WCAG Understanding: https://www.w3.org/WAI/WCAG22/Understanding/
 
+        Automated testing can identify some accessibility problems but
+        does not independently establish full WCAG conformance.
+
   # ---------------------------------------------------------------------------
-  # SECTION 02 -- ACCESSIBILITY CLASSIFICATION
+  # 02. ACCESSIBILITY CLASSIFICATION
   # ---------------------------------------------------------------------------
 
   - type: dropdown
@@ -178,7 +163,7 @@ body:
       required: true
 
   # ---------------------------------------------------------------------------
-  # SECTION 03 -- AFFECTED COMPONENT
+  # 03. AFFECTED COMPONENT
   # ---------------------------------------------------------------------------
 
   - type: dropdown
@@ -225,7 +210,7 @@ body:
     attributes:
       label: "5. Affected Page or URL"
       description: "Provide the public URL or application route."
-      placeholder: "Example: /admissions/mbbs"
+      placeholder: "Example: https://medorbits.in/admissions/mbbs"
     validations:
       required: true
 
@@ -242,13 +227,13 @@ body:
     id: affected_file
     attributes:
       label: "7. Relevant Source File"
-      description: "Provide the repository path if known."
-      placeholder: "Example: components/navigation/header.html"
+      description: "Provide the repository-relative path if known."
+      placeholder: "Example: apps/web/src/components/navigation/Header.tsx"
     validations:
       required: false
 
   # ---------------------------------------------------------------------------
-  # SECTION 04 -- USER IMPACT
+  # 04. USER IMPACT
   # ---------------------------------------------------------------------------
 
   - type: dropdown
@@ -288,13 +273,14 @@ body:
         - Which interaction or journey is affected.
         - Whether the problem blocks essential functionality.
         - Whether an accessible workaround exists.
-        - Whether the issue affects multiple pages or components.
+        - Whether multiple pages or components are affected.
         - Whether the barrier is persistent or intermittent.
+      render: markdown
     validations:
       required: true
 
   # ---------------------------------------------------------------------------
-  # SECTION 05 -- ACCESSIBILITY STANDARDS
+  # 05. ACCESSIBILITY STANDARDS
   # ---------------------------------------------------------------------------
 
   - type: dropdown
@@ -332,11 +318,12 @@ body:
         WAI-ARIA reference:
         HTML specification:
         Other accessibility guidance:
+      render: markdown
     validations:
       required: false
 
   # ---------------------------------------------------------------------------
-  # SECTION 06 -- ASSISTIVE TECHNOLOGY
+  # 06. ASSISTIVE TECHNOLOGY
   # ---------------------------------------------------------------------------
 
   - type: dropdown
@@ -391,7 +378,7 @@ body:
       required: false
 
   # ---------------------------------------------------------------------------
-  # SECTION 07 -- REPRODUCTION DETAILS
+  # 07. REPRODUCTION DETAILS
   # ---------------------------------------------------------------------------
 
   - type: textarea
@@ -426,6 +413,7 @@ body:
         - Screen reader announcement
         - Error identification
         - Alternative interaction methods
+      render: markdown
     validations:
       required: true
 
@@ -442,11 +430,12 @@ body:
         - Which accessibility expectation is not met.
         - Whether the failure is reproducible.
         - Whether a workaround is available.
+      render: markdown
     validations:
       required: true
 
   # ---------------------------------------------------------------------------
-  # SECTION 08 -- TECHNICAL AND VISUAL EVIDENCE
+  # 08. TECHNICAL AND VISUAL EVIDENCE
   # ---------------------------------------------------------------------------
 
   - type: textarea
@@ -483,6 +472,7 @@ body:
         Expected versus actual visual behaviour:
 
         Attach files after submitting the issue.
+      render: markdown
     validations:
       required: false
 
@@ -506,11 +496,12 @@ body:
         - Responsive viewport testing
 
         Include relevant results when available.
+      render: markdown
     validations:
       required: false
 
   # ---------------------------------------------------------------------------
-  # SECTION 09 -- RECOMMENDED IMPROVEMENT
+  # 09. REMEDIATION AND ACCEPTANCE
   # ---------------------------------------------------------------------------
 
   - type: textarea
@@ -533,6 +524,7 @@ body:
         - Improve form instructions and error messages.
 
         Include technical implementation details if known.
+      render: markdown
     validations:
       required: false
 
@@ -555,11 +547,12 @@ body:
         - [ ] Automated accessibility checks pass.
         - [ ] Relevant manual assistive technology tests pass.
         - [ ] No accessibility regressions are introduced.
+      render: markdown
     validations:
       required: false
 
   # ---------------------------------------------------------------------------
-  # SECTION 10 -- CONTRIBUTION
+  # 10. CONTRIBUTION
   # ---------------------------------------------------------------------------
 
   - type: dropdown
@@ -580,14 +573,14 @@ body:
       required: false
 
   # ---------------------------------------------------------------------------
-  # SECTION 11 -- ADDITIONAL CONTEXT
+  # 11. ADDITIONAL CONTEXT
   # ---------------------------------------------------------------------------
 
   - type: textarea
     id: additional_context
     attributes:
       label: "26. Additional Information"
-      description: "Provide any additional information relevant to investigation."
+      description: "Provide additional information relevant to investigation."
       placeholder: |
         Additional observations:
         Related accessibility issues:
@@ -595,11 +588,12 @@ body:
         Affected releases:
         Regression history:
         Other relevant context:
+      render: markdown
     validations:
       required: false
 
   # ---------------------------------------------------------------------------
-  # SECTION 12 -- SUBMISSION VERIFICATION
+  # 12. SUBMISSION VERIFICATION
   # ---------------------------------------------------------------------------
 
   - type: checkboxes
@@ -610,33 +604,62 @@ body:
       options:
         - label: I have searched existing accessibility issues.
           required: true
-
         - label: I have identified the affected page or component.
           required: true
-
         - label: I have provided reproducible testing instructions.
           required: true
-
         - label: I have described the expected accessible behaviour.
           required: true
-
         - label: I have described the actual accessibility barrier.
           required: true
-
         - label: I have included relevant WCAG information where known.
           required: true
-
         - label: I have removed personal and confidential information.
           required: true
-
         - label: I understand that accessibility issues require technical verification.
           required: true
-
-        - label: I understand that automated accessibility tools do not replace manual testing.
+        - label: I understand that automated tools do not replace manual testing.
           required: true
+
+  # ---------------------------------------------------------------------------
+  # 13. REVIEW AND REMEDIATION PROCESS
+  # ---------------------------------------------------------------------------
+
+  - type: markdown
+    attributes:
+      value: |
+        ---
+
+        ## MedOrbits Accessibility Review Process
+
+        1. **Report received:** The issue is recorded in the repository.
+        2. **Initial triage:** Reported impact and affected component are classified.
+        3. **Reproduction:** The accessibility barrier is tested using the
+           supplied steps and environment.
+        4. **Standards assessment:** Applicable WCAG criteria are evaluated.
+        5. **Technical investigation:** Relevant components, semantics,
+           keyboard behaviour and assistive technology output are reviewed.
+        6. **Remediation:** A suitable correction is developed and reviewed.
+        7. **Validation:** Relevant automated and manual tests are performed.
+        8. **Regression review:** Related components and user journeys are checked.
+        9. **Resolution:** The accepted correction and verification evidence
+           are recorded.
+
+        ### Important
+
+        - The submitted impact level is a reporter assessment.
+        - Maintainers may revise severity after investigation.
+        - A suspected WCAG issue is not automatically a confirmed violation.
+        - Automated scan results must be interpreted and manually verified.
+        - WCAG conformance requires evaluation of applicable criteria and
+          the relevant page or process scope.
+        - Issue closure does not independently establish complete platform
+          accessibility conformance.
+
+        Thank you for helping make MedOrbits more accessible and inclusive.
 
 # =============================================================================
 # END OF MEDORBITS ACCESSIBILITY ISSUE FORM
 # POLICY: MO-ACCESSIBILITY-001
-# VERSION: 2.0.0
+# VERSION: 3.0.0
 # =============================================================================

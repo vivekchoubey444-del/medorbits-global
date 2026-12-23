@@ -1,0 +1,378 @@
+{
+  "evidenceType": "database-recovery-record",
+  "schemaVersion": "1.0.0",
+  "project": {
+    "name": "MedOrbits Global",
+    "version": "3.2.3",
+    "repository": "https://github.com/vivekchoubey444-del/medorbits-global"
+  },
+  "rollback": {
+    "id": "ROLLBACK-ID",
+    "buildId": null,
+    "incidentId": null,
+    "releaseVersion": null,
+    "previousReleaseVersion": null,
+    "requestedAt": null,
+    "startedAt": null,
+    "completedAt": null,
+    "environment": null,
+    "reason": null,
+    "severity": null,
+    "status": "NOT_STARTED"
+  },
+  "database": {
+    "engine": "PostgreSQL",
+    "version": null,
+    "environment": null,
+    "hostReference": null,
+    "databaseNameRedacted": true,
+    "databaseName": null,
+    "region": null,
+    "availabilityZone": null,
+    "connectionPoolConfiguration": null,
+    "highAvailabilityEnabled": null,
+    "replicationEnabled": null,
+    "replicationMode": null
+  },
+  "recoveryPlan": {
+    "strategy": "NOT_SELECTED",
+    "description": null,
+    "selectedRecoveryPoint": null,
+    "recoveryPointObjectiveMinutes": null,
+    "recoveryTimeObjectiveMinutes": null,
+    "estimatedRecoveryDurationMinutes": null,
+    "approvedBy": null,
+    "approvedAt": null,
+    "approvalReference": null,
+    "dataLossRiskAccepted": null,
+    "customerImpactExpected": null
+  },
+  "preRecoveryAssessment": {
+    "status": "NOT_RUN",
+    "applicationWritesStopped": null,
+    "maintenanceModeEnabled": null,
+    "backgroundWorkersStopped": null,
+    "scheduledJobsPaused": null,
+    "activeTransactionsReviewed": null,
+    "databaseHealthChecked": null,
+    "replicationHealthChecked": null,
+    "backupAvailabilityVerified": null,
+    "backupIntegrityVerified": null,
+    "availableStorageVerified": null,
+    "recoveryPermissionsVerified": null,
+    "currentStatePreserved": null,
+    "preRecoverySnapshotReference": null,
+    "checks": [],
+    "warnings": []
+  },
+  "backup": {
+    "backupId": null,
+    "backupType": null,
+    "backupSource": null,
+    "backupCreatedAt": null,
+    "backupCompletedAt": null,
+    "backupLocationReference": null,
+    "backupFormat": null,
+    "backupSizeBytes": null,
+    "backupEncryptionEnabled": null,
+    "encryptionKeyReference": null,
+    "checksumAlgorithm": "SHA-256",
+    "checksum": null,
+    "checksumVerified": null,
+    "backupRestoreTested": null,
+    "backupRetentionPolicy": null,
+    "backupStatus": "NOT_VERIFIED"
+  },
+  "recoveryExecution": {
+    "status": "NOT_STARTED",
+    "method": null,
+    "startedAt": null,
+    "completedAt": null,
+    "durationSeconds": null,
+    "operator": null,
+    "executionReference": null,
+    "commandsExecuted": [],
+    "steps": [
+      {
+        "id": "DBR-001",
+        "name": "Confirm rollback authorization",
+        "status": "NOT_STARTED",
+        "startedAt": null,
+        "completedAt": null,
+        "evidenceReference": null,
+        "notes": null
+      },
+      {
+        "id": "DBR-002",
+        "name": "Preserve current database state",
+        "status": "NOT_STARTED",
+        "startedAt": null,
+        "completedAt": null,
+        "evidenceReference": null,
+        "notes": null
+      },
+      {
+        "id": "DBR-003",
+        "name": "Verify selected backup or recovery point",
+        "status": "NOT_STARTED",
+        "startedAt": null,
+        "completedAt": null,
+        "evidenceReference": null,
+        "notes": null
+      },
+      {
+        "id": "DBR-004",
+        "name": "Execute approved database recovery",
+        "status": "NOT_STARTED",
+        "startedAt": null,
+        "completedAt": null,
+        "evidenceReference": null,
+        "notes": null
+      },
+      {
+        "id": "DBR-005",
+        "name": "Validate schema and migration state",
+        "status": "NOT_STARTED",
+        "startedAt": null,
+        "completedAt": null,
+        "evidenceReference": null,
+        "notes": null
+      },
+      {
+        "id": "DBR-006",
+        "name": "Validate database integrity",
+        "status": "NOT_STARTED",
+        "startedAt": null,
+        "completedAt": null,
+        "evidenceReference": null,
+        "notes": null
+      },
+      {
+        "id": "DBR-007",
+        "name": "Validate application database connectivity",
+        "status": "NOT_STARTED",
+        "startedAt": null,
+        "completedAt": null,
+        "evidenceReference": null,
+        "notes": null
+      },
+      {
+        "id": "DBR-008",
+        "name": "Authorize application write resumption",
+        "status": "NOT_STARTED",
+        "startedAt": null,
+        "completedAt": null,
+        "evidenceReference": null,
+        "notes": null
+      }
+    ],
+    "errors": [],
+    "warnings": []
+  },
+  "migrationRecovery": {
+    "status": "NOT_EVALUATED",
+    "previousSchemaVersion": null,
+    "currentSchemaVersion": null,
+    "targetSchemaVersion": null,
+    "migrationTool": null,
+    "migrationHistoryReviewed": null,
+    "reversibleMigrationsIdentified": null,
+    "forwardFixRequired": null,
+    "migrationRollbackExecuted": null,
+    "migrationRollbackReference": null,
+    "incompatibleChangesDetected": null,
+    "schemaValidationPassed": null,
+    "migrations": []
+  },
+  "dataIntegrity": {
+    "status": "NOT_VERIFIED",
+    "checks": {
+      "databaseConnectivity": null,
+      "tableAvailability": null,
+      "schemaConsistency": null,
+      "foreignKeyIntegrity": null,
+      "uniqueConstraintIntegrity": null,
+      "indexIntegrity": null,
+      "sequenceIntegrity": null,
+      "transactionConsistency": null,
+      "rowCountComparison": null,
+      "criticalRecordValidation": null,
+      "referentialIntegrity": null,
+      "applicationDataConsistency": null
+    },
+    "records": {
+      "recordsBeforeRecovery": null,
+      "recordsAfterRecovery": null,
+      "recordsAffected": null,
+      "recordsPotentiallyLost": null,
+      "recordsRecovered": null,
+      "recordsReconciled": null
+    },
+    "validationQueriesReference": [],
+    "integrityReports": [],
+    "discrepancies": []
+  },
+  "replicationRecovery": {
+    "applicable": null,
+    "status": "NOT_EVALUATED",
+    "primaryHealth": null,
+    "replicaHealth": null,
+    "replicationLagSeconds": null,
+    "replicationConsistencyVerified": null,
+    "failoverRequired": null,
+    "failoverCompleted": null,
+    "failbackRequired": null,
+    "failbackCompleted": null,
+    "replicationEvidence": []
+  },
+  "applicationCompatibility": {
+    "status": "NOT_VERIFIED",
+    "targetApplicationVersion": null,
+    "databaseVersionCompatible": null,
+    "schemaCompatible": null,
+    "queriesValidated": null,
+    "repositoryOperationsValidated": null,
+    "authenticationPersistenceValidated": null,
+    "applicationWorkflowsValidated": null,
+    "healthChecksPassed": null,
+    "integrationTestsPassed": null,
+    "evidenceReferences": []
+  },
+  "serviceRestoration": {
+    "status": "NOT_STARTED",
+    "databaseConnectionsRestored": null,
+    "connectionPoolRestored": null,
+    "backgroundWorkersRestored": null,
+    "scheduledJobsRestored": null,
+    "applicationWritesResumed": null,
+    "readinessChecksPassed": null,
+    "monitoringRestored": null,
+    "restorationAt": null,
+    "verificationReference": null
+  },
+  "dataLossAndReconciliation": {
+    "dataLossDetected": null,
+    "dataLossWindowStart": null,
+    "dataLossWindowEnd": null,
+    "estimatedLostTransactions": null,
+    "affectedBusinessProcesses": [],
+    "reconciliationRequired": null,
+    "reconciliationStatus": "NOT_EVALUATED",
+    "reconciliationReference": null,
+    "paymentRecordsReviewed": null,
+    "paymentProviderReconciliationRequired": null,
+    "documentRecordsReviewed": null,
+    "applicationRecordsReviewed": null,
+    "userNotificationsRequired": null,
+    "notificationsCompleted": null
+  },
+  "securityAndAccess": {
+    "recoveryOperatorAuthorized": null,
+    "leastPrivilegeApplied": null,
+    "credentialsProtected": null,
+    "encryptionMaintained": null,
+    "auditLoggingEnabled": null,
+    "accessLogsReviewed": null,
+    "sensitiveDataExposed": null,
+    "unauthorizedAccessDetected": null,
+    "securityIncidentReference": null
+  },
+  "impactAssessment": {
+    "serviceDowntimeSeconds": null,
+    "affectedServices": [],
+    "affectedUsersEstimate": null,
+    "affectedTransactionsEstimate": null,
+    "businessImpact": null,
+    "customerImpact": null,
+    "financialImpact": null,
+    "regulatoryNotificationAssessment": null
+  },
+  "qualityGate": {
+    "status": "NOT_EVALUATED",
+    "criteria": {
+      "rollbackAuthorized": false,
+      "backupVerified": false,
+      "currentStatePreserved": false,
+      "recoveryCompleted": false,
+      "schemaValidated": false,
+      "dataIntegrityVerified": false,
+      "applicationCompatibilityVerified": false,
+      "replicationHealthVerified": false,
+      "dataLossAssessed": false,
+      "reconciliationCompleted": false,
+      "securityChecksPassed": false,
+      "serviceRestorationVerified": false,
+      "recoveryEvidenceCollected": false,
+      "recoveryApprovalReceived": false
+    },
+    "failedCriteria": [],
+    "blockingIssues": [],
+    "approvalRequired": true
+  },
+  "artifacts": {
+    "backupManifest": null,
+    "backupChecksumReport": null,
+    "restoreLogs": null,
+    "migrationLogs": null,
+    "databaseDiagnosticLogs": null,
+    "integrityReport": null,
+    "reconciliationReport": null,
+    "applicationValidationReport": null,
+    "monitoringEvidence": [],
+    "sha256": null
+  },
+  "approvals": {
+    "databaseOperator": {
+      "name": null,
+      "approved": null,
+      "approvedAt": null,
+      "reference": null
+    },
+    "databaseOwner": {
+      "name": null,
+      "approved": null,
+      "approvedAt": null,
+      "reference": null
+    },
+    "incidentCommander": {
+      "name": null,
+      "approved": null,
+      "approvedAt": null,
+      "reference": null
+    },
+    "finalRecoveryApprover": {
+      "name": null,
+      "approved": null,
+      "approvedAt": null,
+      "reference": null
+    }
+  },
+  "provenance": {
+    "workflow": null,
+    "workflowFile": null,
+    "workflowRunUrl": null,
+    "sourceCommit": null,
+    "databaseConfigurationReference": null,
+    "backupManifestSha256": null,
+    "recoveryProcedureSha256": null
+  },
+  "verification": {
+    "status": "NOT_VERIFIED",
+    "verifiedBy": null,
+    "verifiedAt": null,
+    "verificationMethod": null,
+    "evidenceReferences": [],
+    "limitations": [
+      "This file is a template until populated from an actual recovery event.",
+      "Database restoration can discard transactions committed after the selected recovery point.",
+      "Application rollback does not automatically reverse database writes or payment-provider transactions.",
+      "Database migrations may be irreversible; verify compatibility before attempting schema rollback.",
+      "Preserve the current database state before destructive recovery operations.",
+      "Verify backup integrity and restore viability before using a backup for recovery.",
+      "Do not store database passwords, connection strings, private keys, or access tokens in this record.",
+      "Do not resume application writes until database integrity and application compatibility are verified.",
+      "Payment, document, and admission records may require separate business-level reconciliation.",
+      "A completed database restore does not independently establish production service recovery."
+    ]
+  }
+}

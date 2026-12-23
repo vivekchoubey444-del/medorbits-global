@@ -1,79 +1,443 @@
 # =============================================================================
-# MEDORBITS ACCOUNT MODULE
-# File: account/.gitignore
-# Purpose: Ignore local, generated, temporary and sensitive files.
+# MEDORBITS GLOBAL
+# MODULE: ACCOUNT
+# FILE: account/.gitignore
+# VERSION: 2.0.0
+# POLICY: MO-ACCOUNT-GITIGNORE-002
+#
+# PURPOSE
+#   Ignore local, generated, temporary and sensitive files.
+#   Preserve application source, documentation, approved configuration
+#   and reproducible dependency manifests.
+#
+# SECURITY
+#   Never commit credentials, private uploads, local databases or secrets.
 # =============================================================================
 
-# IDE and editors
+
+# =============================================================================
+# 1. IDE AND EDITORS
+# =============================================================================
+
 .idea/
 .vscode/
 *.swp
 *.swo
 *.swn
+*.sublime-workspace
+*.code-workspace
 *~
 
-# Operating system
+# Keep intentionally shared workspace configuration at repository level.
+# Add exceptions only when the repository explicitly requires them.
+
+
+# =============================================================================
+# 2. OPERATING SYSTEM FILES
+# =============================================================================
+
 .DS_Store
 .DS_Store?
+._*
 Thumbs.db
+Thumbs.db:encryptable
 Desktop.ini
+$RECYCLE.BIN/
+.Spotlight-V100/
+.Trashes/
+ehthumbs.db
 
-# Node.js
+
+# =============================================================================
+# 3. NODE.JS AND PACKAGE MANAGER ARTIFACTS
+# =============================================================================
+
 node_modules/
+
 npm-debug.log*
 yarn-debug.log*
 pnpm-debug.log*
+lerna-debug.log*
 *.tgz
 
-# Keep lockfiles version-controlled for reproducible installs.
-# package-lock.json
+# Package manager temporary files
+.npm/
+.yarn/cache/
+.yarn/unplugged/
+.yarn/install-state.gz
+.pnpm-store/
 
-# Python
+# Preserve dependency lockfiles.
+# package-lock.json
+# npm-shrinkwrap.json
+# yarn.lock
+# pnpm-lock.yaml
+
+
+# =============================================================================
+# 4. PYTHON ARTIFACTS
+# =============================================================================
+
 __pycache__/
 *.py[cod]
+*$py.class
+
+*.egg
 *.egg-info/
+.eggs/
+
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
+.pytype/
+.dmypy.json
+.pyre/
+
 .venv/
 venv/
+ENV/
+env/
+virtualenv/
 
-# Environment and secrets
+pip-wheel-metadata/
+wheels/
+share/python-wheels/
+
+.coverage
+.coverage.*
+htmlcov/
+
+
+# =============================================================================
+# 5. ENVIRONMENT VARIABLES AND SECRETS
+# =============================================================================
+
 .env
 .env.*
 !.env.example
 !.env.template
-*.local
 
-# Build output
+*.local
+*.secret
+*.secrets
+*.credentials
+*.credential
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+
+# Local certificate authorities and private certificates
+ca-key.pem
+private-key.pem
+server-key.pem
+client-key.pem
+
+# Cloud and service credentials
+service-account*.json
+credentials.json
+secrets.json
+token.json
+
+# SSH private keys
+id_rsa
+id_rsa.*
+id_ed25519
+id_ed25519.*
+*.ppk
+
+# NOTE:
+# Review exceptions carefully. Never commit actual credentials,
+# private keys or production environment files.
+
+
+# =============================================================================
+# 6. BUILD AND DISTRIBUTION OUTPUT
+# =============================================================================
+
 dist/
 build/
 out/
+release/
+releases/
+artifacts/
+target/
+
 coverage/
 .nyc_output/
+test-results/
+playwright-report/
+blob-report/
 
-# Cache
+*.tsbuildinfo
+
+
+# =============================================================================
+# 7. FRONTEND BUILD AND CACHE
+# =============================================================================
+
 .cache/
 .parcel-cache/
 .vite/
-.eslintcache/
+.next/
+.nuxt/
+.svelte-kit/
+.angular/
+.turbo/
+.webpack/
+.rollup.cache/
 
-# Logs
+.eslintcache
+.prettier-cache/
+.stylelintcache/
+
+
+# =============================================================================
+# 8. LOGS AND DIAGNOSTICS
+# =============================================================================
+
 *.log
 logs/
+log/
 
-# Temporary files
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+debug.log
+error.log
+access.log
+application.log
+
+*.trace
+*.stackdump
+*.dump
+
+
+# =============================================================================
+# 9. TEMPORARY AND BACKUP FILES
+# =============================================================================
+
 *.tmp
 *.temp
 *.bak
+*.backup
 *.old
 *.orig
+*.rej
+*.swp
+*.swo
 
-# Runtime files
-*.pid
-*.pid.lock
+temp/
+tmp/
+temporary/
+backups/
+backup/
+
 
 # =============================================================================
-# Keep source code, documentation, public assets and approved configuration
-# files under version control.
+# 10. RUNTIME AND PROCESS FILES
+# =============================================================================
+
+*.pid
+*.pid.lock
+*.seed
+
+pids/
+run/
+runtime/
+
+*.sock
+*.socket
+
+
+# =============================================================================
+# 11. DATABASE AND LOCAL DATA FILES
+# =============================================================================
+
+*.sqlite
+*.sqlite3
+*.db
+*.db-journal
+*.sqlite-journal
+
+*.sql.gz
+*.dump
+*.backup.sql
+
+# Local database storage
+data/local/
+data/runtime/
+database/local/
+database/runtime/
+
+# Keep migration source files and approved seed files tracked.
+# Do not ignore migrations/ or database/seeds/ globally.
+
+
+# =============================================================================
+# 12. UPLOADS AND PRIVATE USER DOCUMENTS
+# =============================================================================
+
+uploads/
+private-uploads/
+user-uploads/
+document-uploads/
+storage/private/
+storage/uploads/
+
+# Sensitive development fixtures and exports
+private-data/
+personal-data/
+sensitive-data/
+user-data/
+student-documents/
+identity-documents/
+
+# Generated exports
+exports/
+generated-exports/
+downloads/
+
+# IMPORTANT:
+# Store production uploads outside the repository.
+# Use synthetic fixtures for development and testing.
+
+
+# =============================================================================
+# 13. GENERATED APPLICATION FILES
+# =============================================================================
+
+*.generated.js
+*.generated.ts
+*.generated.json
+*.generated.css
+*.generated.html
+
+generated/
+generated-files/
+
+# Do not ignore hand-maintained API schemas, source files,
+# approved JSON data or migration definitions.
+
+
+# =============================================================================
+# 14. TEST AND QUALITY REPORTS
+# =============================================================================
+
+junit.xml
+test-report.xml
+test-results.xml
+coverage-final.json
+
+reports/coverage/
+reports/test/
+reports/security/
+reports/performance/
+
+# Preserve approved documentation and manually maintained reports.
+
+
+# =============================================================================
+# 15. BROWSER AND AUTOMATION ARTIFACTS
+# =============================================================================
+
+.playwright/
+.puppeteer/
+.selenium/
+.browser-cache/
+
+downloads/
+screenshots/
+videos/
+
+# Test-generated browser recordings and traces
+*.webm
+*.har
+
+
+# =============================================================================
+# 16. SECURITY SCAN AND ANALYSIS OUTPUT
+# =============================================================================
+
+security-reports/
+audit-reports/
+vulnerability-reports/
+
+*.sarif
+*.scan.json
+*.security-report.json
+
+# Review before committing any generated security report.
+# Approved sanitized reports may be explicitly force-added.
+
+
+# =============================================================================
+# 17. OPERATING AND CLOUD TOOLING
+# =============================================================================
+
+.terraform/
+.terraform.lock.hcl.tmp
+terraform.tfstate
+terraform.tfstate.*
+crash.log
+crash.*.log
+
+.serverless/
+.aws-sam/
+.docker/
+.devcontainer/.cache/
+
+# Preserve source configuration such as:
+# Dockerfile
+# docker-compose.yml
+# compose.yaml
+# terraform source files
+# approved deployment manifests
+
+
+# =============================================================================
+# 18. EDITOR, PATCH AND MERGE ARTIFACTS
+# =============================================================================
+
+*.orig
+*.rej
+*.patch.tmp
+
+.mergetmp/
+*.merge-backup
+
+
+# =============================================================================
+# 19. OPTIONAL LOCAL OVERRIDES
+# =============================================================================
+
+.env.development.local
+.env.test.local
+.env.production.local
+
+config.local.json
+settings.local.json
+secrets.local.json
+
+# =============================================================================
+# 20. END OF MEDORBITS ACCOUNT IGNORE POLICY
+#
+# KEEP TRACKED:
+#   - Application source code
+#   - TypeScript and JavaScript source
+#   - HTML, CSS and approved static assets
+#   - Documentation and README files
+#   - Package manifests and lockfiles
+#   - Database migrations
+#   - Approved schema definitions
+#   - Sanitized configuration templates
+#   - Tests and maintained test fixtures
+#   - CI/CD workflow source files
+#
+# SECURITY REMINDER:
+#   .gitignore does not remove files already tracked by Git.
+#   It does not replace secret scanning, access controls or backups.
 # =============================================================================

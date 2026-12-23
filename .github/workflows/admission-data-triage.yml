@@ -1,0 +1,482 @@
+# =============================================================================
+# MEDORBITS GLOBAL
+# Workflow: Automated Admission Data Issue Triage
+# File: .github/workflows/admission-data-triage.yml
+# Version: 1.0.0
+# Policy: MO-ADMISSION-DATA-TRIAGE-001
+#
+# PURPOSE
+#   - Classify admission data correction requests.
+#   - Apply request, category, priority and environment labels.
+#   - Create missing managed labels.
+#   - Synchronize labels after issue edits and reopening.
+#
+# SECURITY
+#   - No repository checkout.
+#   - No secrets required.
+#   - Issue content is treated as untrusted input.
+#   - Permissions are limited to issue management.
+#
+# DATA GOVERNANCE
+#   - Preserve verification-required.
+#   - Never automatically publish submitted admission data.
+#   - Never automatically modify JSON files or databases.
+#   - Maintainers retain final verification authority.
+#
+# =============================================================================
+
+name: "🎓 Automated Admission Data Triage"
+
+on:
+  issues:
+    types:
+      - opened
+      - edited
+      - reopened
+
+permissions:
+  issues: write
+
+concurrency:
+  group: admission-data-triage-${{ github.event.issue.number }}
+  cancel-in-progress: true
+
+jobs:
+  classify:
+    name: Classify Admission Data Request
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    if: contains(github.event.issue.labels.*.name, 'admission-data')
+
+    steps:
+      - name: Classify and synchronize admission labels
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const issue = context.payload.issue;
+            const body = issue.body || "";
+
+            const owner = context.repo.owner;
+            const repo = context.repo.repo;
+            const issue_number = issue.number;
+
+            // --------------------------------------------------------------
+            // Extract a rendered GitHub Issue Form field.
+            // --------------------------------------------------------------
+
+            function getField(heading) {
+              const escaped = heading.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+              const expression = new RegExp(
+                "^###\\s+" + escaped + "\\s*\\r?\\n+([\\s\\S]*?)(?=\\r?\\n###\\s|$)",
+                "mi"
+              );
+
+              const match = body.match(expression);
+
+              if (!match) {
+                return "";
+              }
+
+              return match[1]
+                .trim()
+                .replace(/^_No response_$/i, "");
+            }
+
+            // --------------------------------------------------------------
+            // Read classification fields.
+            // --------------------------------------------------------------
+
+            const requestType = getField("01. Request Type");
+            const dataCategory = getField("02. Primary Data Category");
+            const priority = getField("04. Requested Priority");
+            const environment = getField("05. Affected Environment");
+
+            core.info(`Issue: #${issue_number}`);
+            core.info(`Request type: ${requestType || "Not available"}`);
+            core.info(`Data category: ${dataCategory || "Not available"}`);
+            core.info(`Priority: ${priority || "Not available"}`);
+            core.info(`Environment: ${environment || "Not available"}`);
+
+            // --------------------------------------------------------------
+            // Classification mappings.
+            // --------------------------------------------------------------
+
+            const requestMap = [
+              {
+                match: /^Correct Existing Record$/i,
+                label: "admission-request: correction"
+              },
+              {
+                match: /^Update Existing Record$/i,
+                label: "admission-request: update"
+              },
+              {
+                match: /^Add New Record$/i,
+                label: "admission-request: addition"
+              },
+              {
+                match: /^Remove Incorrect Record$/i,
+                label: "admission-request: removal"
+              },
+              {
+                match: /^Merge Duplicate Records$/i,
+                label: "admission-request: merge"
+              },
+              {
+                match: /^Replace Outdated Information$/i,
+                label: "admission-request: replacement"
+              },
+              {
+                match: /^Correct Official Link$/i,
+                label: "admission-request: link-correction"
+              },
+              {
+                match: /^Update Admission Notification$/i,
+                label: "admission-request: notification"
+              },
+              {
+                match: /^Update Financial Information$/i,
+                label: "admission-request: financial"
+              },
+              {
+                match: /^Update Counselling Information$/i,
+                label: "admission-request: counselling"
+              },
+              {
+                match: /^Other$/i,
+                label: "admission-request: other"
+              }
+            ];
+
+            const categoryMap = [
+              {
+                match: /^College Information$/i,
+                label: "admission-category: colleges"
+              },
+              {
+                match: /^University Information$/i,
+                label: "admission-category: universities"
+              },
+              {
+                match: /^Institution Recognition$/i,
+                label: "admission-category: recognition"
+              },
+              {
+                match: /^Course \/ Program Information$/i,
+                label: "admission-category: courses"
+              },
+              {
+                match: /^Admission Eligibility$/i,
+                label: "admission-category: eligibility"
+              },
+              {
+                match: /^Entrance Examination$/i,
+                label: "admission-category: examinations"
+              },
+              {
+                match: /^Counselling Authority$/i,
+                label: "admission-category: counselling-authority"
+              },
+              {
+                match: /^Counselling Schedule$/i,
+                label: "admission-category: counselling-schedule"
+              },
+              {
+                match: /^Counselling Registration$/i,
+                label: "admission-category: counselling-registration"
+              },
+              {
+                match: /^Seat Matrix$/i,
+                label: "admission-category: seat-matrix"
+              },
+              {
+                match: /^Reservation Policy$/i,
+                label: "admission-category: reservation"
+              },
+              {
+                match: /^Quota Information$/i,
+                label: "admission-category: quota"
+              },
+              {
+                match: /^Cutoff Information$/i,
+                label: "admission-category: cutoffs"
+              },
+              {
+                match: /^Merit List$/i,
+                label: "admission-category: merit-lists"
+              },
+              {
+                match: /^Fee Structure$/i,
+                label: "admission-category: fees"
+              },
+              {
+                match: /^Scholarship$/i,
+                label: "admission-category: scholarships"
+              },
+              {
+                match: /^Domicile Requirements$/i,
+                label: "admission-category: domicile"
+              },
+              {
+                match: /^Document Requirements$/i,
+                label: "admission-category: documents"
+              },
+              {
+                match: /^Admission Notifications$/i,
+                label: "admission-category: notifications"
+              },
+              {
+                match: /^Admission Deadlines$/i,
+                label: "admission-category: deadlines"
+              },
+              {
+                match: /^Hostel Information$/i,
+                label: "admission-category: hostels"
+              },
+              {
+                match: /^Internship Information$/i,
+                label: "admission-category: internships"
+              },
+              {
+                match: /^Career Information$/i,
+                label: "admission-category: careers"
+              },
+              {
+                match: /^Other$/i,
+                label: "admission-category: other"
+              }
+            ];
+
+            const priorityMap = [
+              {
+                match: /^Critical\s*-/i,
+                label: "admission-priority: critical",
+                color: "b60205",
+                description: "Reporter-requested critical admission data priority"
+              },
+              {
+                match: /^High\s*-/i,
+                label: "admission-priority: high",
+                color: "d93f0b",
+                description: "Reporter-requested high admission data priority"
+              },
+              {
+                match: /^Normal\s*-/i,
+                label: "admission-priority: normal",
+                color: "fbca04",
+                description: "Reporter-requested normal admission data priority"
+              },
+              {
+                match: /^Low\s*-/i,
+                label: "admission-priority: low",
+                color: "0e8a16",
+                description: "Reporter-requested low admission data priority"
+              }
+            ];
+
+            const environmentMap = [
+              {
+                match: /^Production$/i,
+                label: "admission-environment: production"
+              },
+              {
+                match: /^Staging$/i,
+                label: "admission-environment: staging"
+              },
+              {
+                match: /^Development$/i,
+                label: "admission-environment: development"
+              },
+              {
+                match: /^Testing$/i,
+                label: "admission-environment: testing"
+              },
+              {
+                match: /^Preview Deployment$/i,
+                label: "admission-environment: preview"
+              },
+              {
+                match: /^Local Environment$/i,
+                label: "admission-environment: local"
+              },
+              {
+                match: /^Multiple Environments$/i,
+                label: "admission-environment: multiple"
+              },
+              {
+                match: /^Unknown$/i,
+                label: "admission-environment: unknown"
+              }
+            ];
+
+            function findMapping(value, mappings) {
+              return mappings.find((item) => item.match.test(value));
+            }
+
+            const selected = [
+              findMapping(requestType, requestMap),
+              findMapping(dataCategory, categoryMap),
+              findMapping(priority, priorityMap),
+              findMapping(environment, environmentMap)
+            ].filter(Boolean);
+
+            const desiredLabels = selected.map((item) => item.label);
+
+            // --------------------------------------------------------------
+            // Define label appearance and descriptions.
+            // --------------------------------------------------------------
+
+            const definitions = new Map();
+
+            for (const item of requestMap) {
+              definitions.set(item.label, {
+                color: "1d76db",
+                description: `Admission request type: ${item.label.replace("admission-request: ", "")}`
+              });
+            }
+
+            for (const item of categoryMap) {
+              definitions.set(item.label, {
+                color: "0052cc",
+                description: `Admission data category: ${item.label.replace("admission-category: ", "")}`
+              });
+            }
+
+            for (const item of priorityMap) {
+              definitions.set(item.label, {
+                color: item.color,
+                description: item.description
+              });
+            }
+
+            for (const item of environmentMap) {
+              definitions.set(item.label, {
+                color: "5319e7",
+                description: `Affected environment: ${item.label.replace("admission-environment: ", "")}`
+              });
+            }
+
+            // --------------------------------------------------------------
+            // Create missing labels.
+            // --------------------------------------------------------------
+
+            for (const label of desiredLabels) {
+              const definition = definitions.get(label);
+
+              try {
+                await github.rest.issues.getLabel({
+                  owner,
+                  repo,
+                  name: label
+                });
+              } catch (error) {
+                if (error.status !== 404) {
+                  throw error;
+                }
+
+                try {
+                  await github.rest.issues.createLabel({
+                    owner,
+                    repo,
+                    name: label,
+                    color: definition.color,
+                    description: definition.description
+                  });
+
+                  core.info(`Created label: ${label}`);
+                } catch (createError) {
+                  // A concurrent workflow or maintainer may have created it.
+                  if (createError.status !== 422) {
+                    throw createError;
+                  }
+
+                  core.info(`Label already exists: ${label}`);
+                }
+              }
+            }
+
+            // --------------------------------------------------------------
+            // Remove outdated labels managed by this workflow.
+            // --------------------------------------------------------------
+
+            const managedPrefixes = [
+              "admission-request:",
+              "admission-category:",
+              "admission-priority:",
+              "admission-environment:"
+            ];
+
+            const currentLabels = issue.labels.map((label) =>
+              typeof label === "string" ? label : label.name
+            );
+
+            const currentManagedLabels = currentLabels.filter((name) =>
+              managedPrefixes.some((prefix) => name.startsWith(prefix))
+            );
+
+            for (const label of currentManagedLabels) {
+              if (desiredLabels.includes(label)) {
+                continue;
+              }
+
+              try {
+                await github.rest.issues.removeLabel({
+                  owner,
+                  repo,
+                  issue_number,
+                  name: label
+                });
+
+                core.info(`Removed outdated managed label: ${label}`);
+              } catch (error) {
+                if (error.status !== 404) {
+                  throw error;
+                }
+              }
+            }
+
+            // --------------------------------------------------------------
+            // Apply new classification labels.
+            // --------------------------------------------------------------
+
+            if (desiredLabels.length > 0) {
+              await github.rest.issues.addLabels({
+                owner,
+                repo,
+                issue_number,
+                labels: desiredLabels
+              });
+
+              core.info(`Applied labels: ${desiredLabels.join(", ")}`);
+            } else {
+              core.warning("No recognized admission classification was found.");
+            }
+
+            // --------------------------------------------------------------
+            // Preserve mandatory intake and verification labels.
+            // --------------------------------------------------------------
+
+            const requiredLabels = [
+              "admission-data",
+              "verification-required",
+              "needs-triage"
+            ];
+
+            for (const label of requiredLabels) {
+              if (currentLabels.includes(label)) {
+                continue;
+              }
+
+              await github.rest.issues.addLabels({
+                owner,
+                repo,
+                issue_number,
+                labels: [label]
+              });
+            }
+
+            core.info(
+              `Admission data triage completed for issue #${issue_number}.`
+            );

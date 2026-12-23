@@ -1,0 +1,350 @@
+{
+  "$schema": "../../../../../schemas/law-ug-fee-official-notifications.schema.json",
+  "version": "2.0.0",
+  "dataset": "law-ug-fee-official-notifications",
+  "academic_year": "2026-27",
+  "status": "current_cycle",
+  "category": "law",
+  "level": "ug",
+  "currency": "INR",
+  "timezone": "Asia/Kolkata",
+  "last_updated": null,
+  "verification": {
+    "status": "partially_verified",
+    "verified_at": null,
+    "verified_by": null,
+    "review_required": true,
+    "notes": "The records below are based on official institutional sources. Confirm applicability, amendments and current validity before displaying payment instructions. Historical deadlines must not be presented as upcoming."
+  },
+  "scope": {
+    "description": "Official financial notifications for undergraduate law programmes, including counselling payments, admission fees, tuition charges, deposits, scholarships, concessions and refund policies.",
+    "included_programmes": [
+      "BA_LLB",
+      "BBA_LLB",
+      "BSC_LLB",
+      "BCOM_LLB",
+      "BLS_LLB",
+      "LLB_INTEGRATED",
+      "OTHER"
+    ],
+    "included_examinations": [
+      "CLAT_UG",
+      "AILET_UG",
+      "CUET_UG",
+      "MH_CET_LAW",
+      "KLEE",
+      "TS_LAWCET",
+      "AP_LAWCET",
+      "TG_LAWCET",
+      "RULET",
+      "ULSAT",
+      "SLAT",
+      "UNIVERSITY_ENTRANCE_EXAM",
+      "INSTITUTIONAL_EXAM",
+      "MERIT_BASED",
+      "OTHER"
+    ],
+    "included_notification_types": [
+      "COUNSELLING_FEE_NOTICE",
+      "ADMISSION_FEE_NOTICE",
+      "TUITION_FEE_NOTICE",
+      "INSTITUTIONAL_FEE_STRUCTURE",
+      "SECURITY_DEPOSIT_NOTICE",
+      "SCHOLARSHIP_NOTICE",
+      "FEE_WAIVER_NOTICE",
+      "FEE_REIMBURSEMENT_NOTICE",
+      "REFUND_POLICY_NOTICE",
+      "WITHDRAWAL_NOTICE",
+      "OTHER"
+    ],
+    "excluded_information": [
+      "Entrance examination application fees",
+      "Academic admission eligibility",
+      "Entrance examination marks and ranks",
+      "Admission cutoff ranks",
+      "Actual seat counts",
+      "Unverified fee estimates"
+    ]
+  },
+  "authorities": [
+    {
+      "id": "CLAT_CONSORTIUM",
+      "name": "Consortium of National Law Universities",
+      "scope": "CLAT UG counselling and participating university admission processes",
+      "official_website": "https://consortiumofnlus.ac.in/",
+      "verification_status": "pending"
+    },
+    {
+      "id": "NLUJA_ASSAM",
+      "name": "National Law University and Judicial Academy, Assam",
+      "scope": "Institutional undergraduate law admission fees and payment notifications",
+      "official_website": "https://www.nluassam.ac.in/",
+      "verification_status": "partially_verified"
+    },
+    {
+      "id": "NLU_DELHI",
+      "name": "National Law University Delhi",
+      "scope": "AILET UG admission and institutional fee structure",
+      "official_website": "https://nludelhi.ac.in/",
+      "verification_status": "partially_verified"
+    },
+    {
+      "id": "NTA",
+      "name": "National Testing Agency",
+      "scope": "CUET UG examination; participating universities publish their own admission fee notices",
+      "official_website": "https://exams.nta.ac.in/CUET-UG/",
+      "verification_status": "pending"
+    },
+    {
+      "id": "STATE_AUTHORITIES",
+      "name": "State counselling and admission authorities",
+      "scope": "State-specific undergraduate law admission financial notifications",
+      "official_website": null,
+      "verification_status": "pending"
+    }
+  ],
+  "notifications": [
+    {
+      "notification_id": "LAW-UG-2026-27-NLUJA-001",
+      "title": "Important Instructions for Candidates Allotted UG Seats -- First, Second and Third Allotment Lists",
+      "authority_id": "NLUJA_ASSAM",
+      "institution": "National Law University and Judicial Academy, Assam",
+      "programme": "BA_LLB",
+      "programme_name": "B.A., LL.B. (Hons.) Five Year Integrated Course",
+      "academic_year": "2026-27",
+      "notification_type": "ADMISSION_FEE_NOTICE",
+      "notification_number": null,
+      "notification_date": "2026-01-07",
+      "effective_date": null,
+      "deadline": "2026-04-24T12:00:00+05:30",
+      "deadline_timezone": "Asia/Kolkata",
+      "summary": "Allotted candidates under the specified CLAT counselling lists were instructed to pay the remaining admission fee by the published deadline.",
+      "financial_details": [
+        {
+          "fee_type": "ADMISSION_FEE_BALANCE",
+          "candidate_condition": "Candidates who paid ₹20,000 confirmation fee and ₹30,000 counselling fee",
+          "amount": 203600,
+          "currency": "INR",
+          "payment_status": "remaining_amount_payable"
+        },
+        {
+          "fee_type": "ADMISSION_FEE_BALANCE",
+          "candidate_condition": "Candidates who paid ₹20,000 confirmation fee and ₹20,000 counselling fee",
+          "amount": 213600,
+          "currency": "INR",
+          "payment_status": "remaining_amount_payable"
+        }
+      ],
+      "previous_payment_context": {
+        "confirmation_fee": 20000,
+        "counselling_fee_options": [
+          20000,
+          30000
+        ],
+        "currency": "INR"
+      },
+      "payment_methods": [
+        {
+          "provider": "Axis Bank EasyPay",
+          "url": "https://easypay.axis.bank.in/easyPay/makePayment?mid=NTgwMzQ%3D"
+        },
+        {
+          "provider": "CCAvenue / Bandhan Bank",
+          "url": "https://formbuilder.ccavenue.com/live/bandhan-bank/national-law-university-and-judicial-academy-assam"
+        }
+      ],
+      "refund_policy": {
+        "status": "partially_documented",
+        "summary": "Candidates withdrawing after admission may claim partial refund according to UGC guidelines and NLUJA Assam fee refund regulations.",
+        "conditions": null,
+        "source_document": "https://www.nluassam.ac.in/docs/admissions/2026/UG-Notification.pdf"
+      },
+      "document": {
+        "document_type": "official_pdf_notification",
+        "url": "https://www.nluassam.ac.in/docs/admissions/2026/UG-Notification.pdf",
+        "document_hash": null,
+        "revision": null
+      },
+      "verification_status": "partially_verified",
+      "publication_status": "historical_deadline",
+      "notes": [
+        "The notice is dated January 7, 2026.",
+        "The stated payment deadline has passed and must not be displayed as an upcoming deadline.",
+        "The payable amounts are specific to the stated prior-payment conditions and must not be treated as universal tuition rates.",
+        "Applicable category certificates and other admission documents remain subject to institutional requirements."
+      ]
+    },
+    {
+      "notification_id": "LAW-UG-2026-27-NLUDELHI-FEE-001",
+      "title": "B.A.LL.B. (Hons.) Fee Details -- AILET 2026",
+      "authority_id": "NLU_DELHI",
+      "institution": "National Law University Delhi",
+      "programme": "BA_LLB",
+      "programme_name": "B.A.LL.B. (Hons.)",
+      "academic_year": "2026-27",
+      "notification_type": "INSTITUTIONAL_FEE_STRUCTURE",
+      "notification_number": null,
+      "notification_date": null,
+      "effective_date": null,
+      "deadline": null,
+      "deadline_timezone": "Asia/Kolkata",
+      "summary": "Official AILET 2026 fee details page lists annual programme charges, one-time admission charges and refundable deposits.",
+      "financial_details": [
+        {
+          "fee_type": "ADMISSION_FEE",
+          "amount": 10000,
+          "currency": "INR",
+          "frequency": "one_time",
+          "refundability": "not_specified"
+        },
+        {
+          "fee_type": "TUITION_FEE",
+          "amount": 156000,
+          "currency": "INR",
+          "frequency": "annual",
+          "refundability": "not_specified"
+        },
+        {
+          "fee_type": "ACADEMIC_SERVICES_AND_FACILITIES",
+          "amount": 43000,
+          "currency": "INR",
+          "frequency": "annual",
+          "refundability": "not_specified"
+        },
+        {
+          "fee_type": "STUDENT_WELFARE_FUND",
+          "amount": 7000,
+          "currency": "INR",
+          "frequency": "annual",
+          "refundability": "not_specified"
+        },
+        {
+          "fee_type": "UTILITY_SERVICES",
+          "amount": 20000,
+          "currency": "INR",
+          "frequency": "annual",
+          "refundability": "not_specified"
+        },
+        {
+          "fee_type": "ESTATE_DEPOSIT",
+          "amount": 25000,
+          "currency": "INR",
+          "frequency": "one_time",
+          "refundability": "refundable"
+        },
+        {
+          "fee_type": "HOSTEL_CHARGES",
+          "amount": 89000,
+          "currency": "INR",
+          "frequency": "annual",
+          "applicability": "hostel_residents",
+          "refundability": "not_specified"
+        },
+        {
+          "fee_type": "MESS_CHARGES",
+          "amount": 45000,
+          "currency": "INR",
+          "frequency": "annual",
+          "applicability": "hostel_residents",
+          "refundability": "not_specified"
+        }
+      ],
+      "annual_fee_increase": {
+        "tuition_fee_increase": 7000,
+        "hostel_charge_increase": 3000,
+        "currency": "INR",
+        "frequency": "annual",
+        "notes": "The official page states annual increases for Indian national students."
+      },
+      "foreign_national_fee_details": {
+        "tuition_fee_sa ar_countries": null,
+        "tuition_fee_non_sa ar_countries": null,
+        "currency": "USD",
+        "notes": "The official page states USD 6,300 for SAARC countries and USD 12,600 for non-SAARC countries. These values are described in the source page and are not converted into INR."
+      },
+      "hostel_policy": {
+        "status": "limited_availability",
+        "summary": "Hostel accommodation is not guaranteed to all newly admitted students. Allocation is subject to university policy and availability."
+      },
+      "document": {
+        "document_type": "official_institutional_fee_page",
+        "url": "https://2026.nationallawuniversitydelhi.in/ballb/fees.html",
+        "document_hash": null,
+        "revision": null
+      },
+      "verification_status": "partially_verified",
+      "publication_status": "official_source_record",
+      "notes": [
+        "Entrance examination application fees shown on the source page are intentionally excluded from this financial fee dataset.",
+        "Hostel and mess charges apply only where the student is allotted hostel accommodation.",
+        "The refundable estate deposit is separately identified from recurring charges.",
+        "The source does not provide a specific publication date in the retrieved page.",
+        "Confirm the fee schedule with the university before using it for payment advice."
+      ]
+    }
+  ],
+  "notification_registry": {
+    "total_records": 2,
+    "verified_records": 0,
+    "partially_verified_records": 2,
+    "pending_records": 0,
+    "rejected_records": 0
+  },
+  "source_policy": {
+    "official_sources_required": true,
+    "primary_documents_preferred": true,
+    "institution_domain_must_be_checked": true,
+    "document_hash_required_for_final_verification": true,
+    "notification_date_must_not_be_invented": true,
+    "academic_year_must_be_explicit": true,
+    "financial_amounts_must_be_preserved_as_published": true,
+    "revisions_must_be_preserved": true,
+    "historical_deadlines_must_not_be_presented_as_upcoming": true,
+    "entrance_exam_application_fees_must_be_excluded": true
+  },
+  "publication_policy": {
+    "allow_unverified_publication": false,
+    "allow_estimated_fee_publication": false,
+    "require_manual_review": true,
+    "require_source_url": true,
+    "require_institution_and_programme": true,
+    "require_academic_year": true,
+    "require_verification_status": true,
+    "preserve_original_document": true,
+    "preserve_document_hash": true
+  },
+  "sources": [
+    {
+      "source_id": "SRC-NLUJA-UG-2026-001",
+      "authority_id": "NLUJA_ASSAM",
+      "title": "Important Instructions for UG Allotted Candidates -- 2026-27",
+      "url": "https://www.nluassam.ac.in/docs/admissions/2026/UG-Notification.pdf",
+      "source_type": "official_pdf",
+      "publication_date": "2026-01-07",
+      "accessed_at": null,
+      "document_hash": null,
+      "verification_status": "partially_verified"
+    },
+    {
+      "source_id": "SRC-NLUDELHI-UG-2026-001",
+      "authority_id": "NLU_DELHI",
+      "title": "B.A.LL.B. (Hons.) Fee Details -- AILET 2026",
+      "url": "https://2026.nationallawuniversitydelhi.in/ballb/fees.html",
+      "source_type": "official_institutional_fee_page",
+      "publication_date": null,
+      "accessed_at": null,
+      "document_hash": null,
+      "verification_status": "partially_verified"
+    }
+  ],
+  "change_history": [],
+  "notes": [
+    "This registry contains institution-specific financial notifications and must not be interpreted as a universal law UG fee schedule.",
+    "NLUJA Assam payment figures apply to the specific prior-payment conditions in its official notice.",
+    "NLU Delhi charges are recorded from its AILET 2026 B.A.LL.B. fee page.",
+    "The CLAT 2027 application fee is an entrance examination fee and is excluded from this dataset.",
+    "AILET application fees are also excluded from institutional admission and tuition fee records.",
+    "The NLU Delhi 2027-28 counselling schedule must not be mixed into the 2026-27 dataset.",
+    "Always check the latest official notification for amendments, payment extensions and revised fee structures."
+  ]
+}

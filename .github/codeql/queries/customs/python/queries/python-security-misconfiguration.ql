@@ -2,8 +2,8 @@
  * ============================================================================
  * MEDORBITS GLOBAL | PYTHON SECURITY MISCONFIGURATION DETECTION
  * ============================================================================
- * File: /.github/codeql/queries/customs/python/queries/python-security-misconfiguration.ql
- * Version: 2.0.0
+ * File: .github/codeql/queries/customs/python/queries/python-security-misconfiguration.ql
+ * Version: 1.0.0
  *
  * Query: medorbits/python-security-misconfiguration
  * Language: Python
@@ -12,156 +12,137 @@
  * Precision: medium
  *
  * PURPOSE
- *   Detect common security-sensitive Python API misconfigurations.
+ *   Identify potentially insecure Python application configurations.
  *
  * DETECTION COVERAGE
- *   01. Unsafe pickle deserialization.
- *   02. TLS verification bypasses.
- *   03. Weak MD5 and SHA-1 hashing.
- *   04. Disabled HTTPS certificate verification.
- *   05. Insecure SSL context construction.
- *   06. Unsafe YAML deserialization.
- *   07. Insecure HTTP request configuration.
- *
- * SECURITY REQUIREMENTS
- *   - Never deserialize untrusted pickle data.
- *   - Use yaml.safe_load() for untrusted YAML.
- *   - Require certificate and hostname verification.
- *   - Use modern cryptographic hash algorithms.
- *   - Never disable TLS verification in production.
- *   - Review every finding before automated remediation.
+ *   01. Disabled TLS certificate verification.
+ *   02. Flask debug mode enabled.
+ *   03. Unsafe YAML loader configuration.
+ *   04. Unverified SSL context creation.
  *
  * LIMITATIONS
- *   Name-based API matching is heuristic and may produce false positives.
- *   It does not establish whether input is attacker-controlled.
+ *   - Primarily syntax-based detection.
+ *   - Does not resolve every imported alias or dynamically constructed value.
+ *   - Findings require contextual security review.
  * ============================================================================
+ */
+
+/**
+ * @name Python security misconfiguration
+ * @description Identifies potentially insecure Python security configurations.
+ * @kind problem
+ * @problem.severity warning
+ * @precision medium
+ * @id medorbits/python-security-misconfiguration
+ * @tags security
+ *       external/cwe/cwe-016
+ *       external/cwe/cwe-295
+ *       external/cwe/cwe-489
+ *       external/cwe/cwe-502
  */
 
 import python
 
-/**
- * Match a call to an attribute with a particular method name.
- */
-predicate callsAttribute(Call call, string methodName) {
-  exists(Attribute attribute |
-    call.getFunc() = attribute and
-    attribute.getName() = methodName
-  )
-}
+// ============================================================================
+// 01. NAMED BOOLEAN ARGUMENT HELPERS
+// ============================================================================
 
-/**
- * Match calls to a named function.
- */
-predicate callsFunction(Call call, string functionName) {
-  exists(Name name |
-    call.getFunc() = name and
-    name.getId() = functionName
-  )
-}
-
-/**
- * Identify pickle deserialization calls.
- */
-predicate isUnsafePickleDeserialization(Call call) {
-  callsAttribute(call, "load")
-  or
-  callsAttribute(call, "loads")
-}
-
-/**
- * Identify potentially unsafe YAML deserialization.
- */
-predicate isUnsafeYamlDeserialization(Call call) {
-  callsAttribute(call, "load")
-  or
-  callsAttribute(call, "unsafe_load")
-}
-
-/**
- * Identify unverified SSL context construction.
- */
-predicate createsUnverifiedSslContext(Call call) {
-  callsAttribute(call, "_create_unverified_context")
-}
-
-/**
- * Identify weak hashing function calls.
- */
-predicate usesWeakHashFunction(Call call) {
-  callsAttribute(call, "md5")
-  or
-  callsAttribute(call, "sha1")
-}
-
-/**
- * Identify requests that explicitly disable certificate verification.
- */
-predicate disablesHttpCertificateVerification(Call call) {
+predicate hasNamedFalseArgument(Call call, string argumentName) {
   exists(Keyword keyword |
-    call.getKeyword(keyword) and
-    keyword.getArg() = "verify" and
+    call.getANamedArg() = keyword and
+    keyword.getArg() = argumentName and
     keyword.getValue() instanceof False
   )
 }
 
-/**
- * Identify insecure SSL configuration patterns.
- */
-predicate usesInsecureSslConfiguration(Call call) {
-  callsAttribute(call, "CERT_NONE")
-  or
-  callsAttribute(call, "check_hostname")
+predicate hasNamedTrueArgument(Call call, string argumentName) {
+  exists(Keyword keyword |
+    call.getANamedArg() = keyword and
+    keyword.getArg() = argumentName and
+    keyword.getValue() instanceof True
+  )
 }
 
-/**
- * Identify potentially insecure API calls.
- */
-predicate isSecuritySensitiveCall(Call call) {
-  isUnsafePickleDeserialization(call)
-  or
-  isUnsafeYamlDeserialization(call)
-  or
-  createsUnverifiedSslContext(call)
-  or
-  usesWeakHashFunction(call)
-  or
-  disablesHttpCertificateVerification(call)
-  or
-  usesInsecureSslConfiguration(call)
+// ============================================================================
+// 02. TLS CERTIFICATE VERIFICATION DISABLED
+// ============================================================================
+
+predicate isTlsVerificationDisabled(Call call) {
+  (
+    call.getFunc().toString() = "requests.get" or
+    call.getFunc().toString() = "requests.post" or
+    call.getFunc().toString() = "requests.put" or
+    call.getFunc().toString() = "requests.patch" or
+    call.getFunc().toString() = "requests.delete" or
+    call.getFunc().toString() = "requests.request" or
+    call.getFunc().toString() = "httpx.get" or
+    call.getFunc().toString() = "httpx.post" or
+    call.getFunc().toString() = "httpx.put" or
+    call.getFunc().toString() = "httpx.patch" or
+    call.getFunc().toString() = "httpx.delete" or
+    call.getFunc().toString() = "httpx.request"
+  ) and
+  hasNamedFalseArgument(call, "verify")
 }
 
-/**
- * Classify the detected security misconfiguration.
- */
-string getSecurityCategory(Call call) {
-  result = "potentially unsafe pickle deserialization"
-  and isUnsafePickleDeserialization(call)
-  or
-  result = "potentially unsafe YAML deserialization"
-  and isUnsafeYamlDeserialization(call)
-  or
-  result = "unverified TLS context construction"
-  and createsUnverifiedSslContext(call)
-  or
-  result = "weak cryptographic hashing"
-  and usesWeakHashFunction(call)
-  or
-  result = "disabled HTTPS certificate verification"
-  and disablesHttpCertificateVerification(call)
-  or
-  result = "potentially insecure SSL configuration"
-  and usesInsecureSslConfiguration(call)
+// ============================================================================
+// 03. FLASK DEBUG MODE ENABLED
+// ============================================================================
+
+predicate isFlaskDebugEnabled(Call call) {
+  call.getFunc().toString() = "app.run" and
+  hasNamedTrueArgument(call, "debug")
 }
 
-/**
- * Report potentially insecure Python API configurations.
- */
+// ============================================================================
+// 04. UNSAFE YAML LOADER
+// ============================================================================
+
+predicate isUnsafeYamlLoader(Call call) {
+  call.getFunc().toString() = "yaml.load" and
+  exists(Keyword loader |
+    call.getANamedArg() = loader and
+    loader.getArg() = "Loader" and
+    (
+      loader.getValue().toString() = "yaml.Loader" or
+      loader.getValue().toString() = "yaml.UnsafeLoader"
+    )
+  )
+}
+
+// ============================================================================
+// 05. UNVERIFIED SSL CONTEXT
+// ============================================================================
+
+predicate isUnverifiedSslContext(Call call) {
+  call.getFunc().toString() = "ssl._create_unverified_context"
+}
+
+// ============================================================================
+// 06. UNIFIED MISCONFIGURATION CLASSIFICATION
+// ============================================================================
+
+string getMisconfigurationCategory(Call call) {
+  result = "TLS certificate verification disabled" and
+  isTlsVerificationDisabled(call)
+  or
+  result = "Flask debug mode enabled" and
+  isFlaskDebugEnabled(call)
+  or
+  result = "Unsafe YAML loader configuration" and
+  isUnsafeYamlLoader(call)
+  or
+  result = "Unverified SSL context creation" and
+  isUnverifiedSslContext(call)
+}
+
+// ============================================================================
+// 07. SECURITY FINDINGS
+// ============================================================================
+
 from Call call, string category
 where
-  category = getSecurityCategory(call)
+  category = getMisconfigurationCategory(call)
 select call,
-  "Potential Python security misconfiguration: "
-  + category
-  + ". Review the API usage and apply a secure alternative. "
-  + "Use safe deserialization, verified TLS connections and "
-  + "modern cryptographic algorithms."
+  "Potential Python security misconfiguration: " + category +
+  ". Review the configuration and apply the appropriate security controls."

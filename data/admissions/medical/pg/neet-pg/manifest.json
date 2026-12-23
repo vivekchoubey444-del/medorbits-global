@@ -1,0 +1,401 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "manifest_version": "2.0.0",
+  "metadata": {
+    "manifest_id": "MEDORBITS-NEET-PG-MANIFEST",
+    "name": "MedOrbits Global NEET PG Dataset Registry",
+    "description": "Central manifest for NEET PG postgraduate medical admission datasets, academic-year archives, official notifications, counselling information, cutoffs, eligibility, important dates and seat matrices.",
+    "module": "admissions",
+    "domain": "medical",
+    "level": "postgraduate",
+    "entrance_exam": "NEET-PG",
+    "country": "India",
+    "maintained_by": "MedOrbits Global",
+    "version": "2.0.0",
+    "status": "active",
+    "created_at": null,
+    "updated_at": null,
+    "last_verified_at": null
+  },
+  "module": {
+    "id": "neet-pg",
+    "name": "NEET PG",
+    "full_name": "National Eligibility cum Entrance Test for Postgraduate Medical Courses",
+    "description": "Postgraduate medical admission data and counselling resources for eligible candidates seeking MD, MS and other applicable postgraduate medical qualifications in India.",
+    "parent": {
+      "id": "medical",
+      "path": "data/admissions/medical"
+    },
+    "package": {
+      "name": "@medorbits/neet-pg-data",
+      "manifest_path": "package.json",
+      "private": true
+    },
+    "root_path": "data/admissions/medical/pg/neet-pg",
+    "schema_root": "data/schemas",
+    "enabled": true,
+    "public_access": true,
+    "api_access": true
+  },
+  "academic_years": [
+    {
+      "id": "2024-25",
+      "academic_year": "2024-2025",
+      "examination_year": 2024,
+      "admission_year": 2024,
+      "path": "2024-25",
+      "status": "historical",
+      "is_current": false,
+      "is_published": false,
+      "datasets": {
+        "counselling": "2024-25/counselling.json",
+        "cutoffs": "2024-25/cutoffs.json",
+        "eligibility": "2024-25/eligibility.json",
+        "important_dates": "2024-25/important-dates.json",
+        "official_notifications": "2024-25/official-notifications.json",
+        "seat_matrix": "2024-25/seat-matrix.json"
+      }
+    },
+    {
+      "id": "2025-26",
+      "academic_year": "2025-2026",
+      "examination_year": 2025,
+      "admission_year": 2025,
+      "path": "2025-26",
+      "status": "historical",
+      "is_current": false,
+      "is_published": false,
+      "datasets": {
+        "counselling": "2025-26/counselling.json",
+        "cutoffs": "2025-26/cutoffs.json",
+        "eligibility": "2025-26/eligibility.json",
+        "important_dates": "2025-26/important-dates.json",
+        "official_notifications": "2025-26/official-notifications.json",
+        "seat_matrix": "2025-26/seat-matrix.json"
+      }
+    },
+    {
+      "id": "2026-27",
+      "academic_year": "2026-2027",
+      "examination_year": 2026,
+      "admission_year": 2026,
+      "path": "2026-27",
+      "status": "current_cycle",
+      "is_current": true,
+      "is_published": false,
+      "datasets": {
+        "counselling": "2026-27/counselling.json",
+        "cutoffs": "2026-27/cutoffs.json",
+        "eligibility": "2026-27/eligibility.json",
+        "important_dates": "2026-27/important-dates.json",
+        "official_notifications": "2026-27/official-notifications.json",
+        "seat_matrix": "2026-27/seat-matrix.json"
+      }
+    }
+  ],
+  "dataset_registry": [
+    {
+      "id": "counselling",
+      "name": "NEET PG Counselling",
+      "description": "Counselling authorities, rounds, quotas, fee structures, registration, allotment, reporting and refund information.",
+      "filename": "counselling.json",
+      "schema": "neet-pg-counselling.schema.json",
+      "required": true,
+      "enabled": true,
+      "public_access": true,
+      "requires_verification": true,
+      "dependencies": [
+        "official-notifications",
+        "seat-matrix",
+        "eligibility"
+      ]
+    },
+    {
+      "id": "cutoffs",
+      "name": "NEET PG Cutoffs",
+      "description": "Qualifying cutoffs, admission cutoffs, marks, percentiles, opening ranks and closing ranks.",
+      "filename": "cutoffs.json",
+      "schema": "neet-pg-cutoffs.schema.json",
+      "required": true,
+      "enabled": true,
+      "public_access": true,
+      "requires_verification": true,
+      "dependencies": [
+        "official-notifications",
+        "counselling"
+      ]
+    },
+    {
+      "id": "eligibility",
+      "name": "NEET PG Eligibility",
+      "description": "Educational qualifications, internship requirements, registration, nationality, category, domicile and counselling eligibility.",
+      "filename": "eligibility.json",
+      "schema": "neet-pg-eligibility.schema.json",
+      "required": true,
+      "enabled": true,
+      "public_access": true,
+      "requires_verification": true,
+      "dependencies": [
+        "official-notifications"
+      ]
+    },
+    {
+      "id": "important-dates",
+      "name": "NEET PG Important Dates",
+      "description": "Official examination calendar, application deadlines, internship deadlines, counselling schedules and admission dates.",
+      "filename": "important-dates.json",
+      "schema": "neet-pg-important-dates.schema.json",
+      "required": true,
+      "enabled": true,
+      "public_access": true,
+      "requires_verification": true,
+      "dependencies": [
+        "official-notifications",
+        "counselling"
+      ]
+    },
+    {
+      "id": "official-notifications",
+      "name": "NEET PG Official Notifications",
+      "description": "Official information bulletins, corrigenda, extensions, examination notices, counselling notifications and admission updates.",
+      "filename": "official-notifications.json",
+      "schema": "neet-pg-official-notifications.schema.json",
+      "required": true,
+      "enabled": true,
+      "public_access": true,
+      "requires_verification": true,
+      "dependencies": []
+    },
+    {
+      "id": "seat-matrix",
+      "name": "NEET PG Seat Matrix",
+      "description": "Institution-wise, speciality-wise, course-wise, quota-wise, category-wise and round-wise postgraduate medical seat information.",
+      "filename": "seat-matrix.json",
+      "schema": "neet-pg-seat-matrix.schema.json",
+      "required": true,
+      "enabled": true,
+      "public_access": true,
+      "requires_verification": true,
+      "dependencies": [
+        "official-notifications",
+        "counselling"
+      ]
+    }
+  ],
+  "course_categories": [
+    {
+      "code": "MD",
+      "name": "Doctor of Medicine",
+      "enabled": true
+    },
+    {
+      "code": "MS",
+      "name": "Master of Surgery",
+      "enabled": true
+    },
+    {
+      "code": "PG_DIPLOMA",
+      "name": "Postgraduate Diploma",
+      "enabled": true
+    },
+    {
+      "code": "OTHER_PG",
+      "name": "Other Postgraduate Medical Courses",
+      "enabled": true
+    },
+    {
+      "code": "DNB",
+      "name": "Diplomate of National Board",
+      "enabled": false,
+      "note": "Maintain separate datasets where the admission and counselling workflow differs."
+    }
+  ],
+  "authorities": {
+    "examination": [
+      {
+        "id": "NBEMS",
+        "name": "National Board of Examinations in Medical Sciences",
+        "website": "https://natboard.edu.in/",
+        "role": "examination"
+      }
+    ],
+    "counselling": [
+      {
+        "id": "MCC",
+        "name": "Medical Counselling Committee",
+        "website": "https://mcc.nic.in/",
+        "role": "central_counselling"
+      }
+    ],
+    "regulatory": [
+      {
+        "id": "NMC",
+        "name": "National Medical Commission",
+        "website": "https://www.nmc.org.in/",
+        "role": "medical_education_regulation"
+      }
+    ],
+    "government": [
+      {
+        "id": "MOHFW",
+        "name": "Ministry of Health and Family Welfare",
+        "website": "https://mohfw.gov.in/",
+        "role": "government_policy"
+      }
+    ],
+    "state_counselling": [],
+    "institutional": []
+  },
+  "data_governance": {
+    "official_source_required": true,
+    "source_reference_required": true,
+    "document_preservation_required": true,
+    "verification_required": true,
+    "verification_before_publication": true,
+    "unverified_publication_allowed": false,
+    "fabricated_data_allowed": false,
+    "inferred_official_values_allowed": false,
+    "historical_snapshots_required": true,
+    "preserve_superseded_records": true,
+    "preserve_original_notifications": true,
+    "preserve_source_hashes": true,
+    "null_is_not_zero": true,
+    "source_priority": [
+      "official_examination_authority",
+      "official_counselling_authority",
+      "official_regulatory_authority",
+      "official_government_notification",
+      "official_institution"
+    ],
+    "verification_statuses": [
+      "unverified",
+      "pending",
+      "verified",
+      "rejected",
+      "superseded"
+    ],
+    "publication_statuses": [
+      "draft",
+      "review",
+      "approved",
+      "published",
+      "archived",
+      "withdrawn"
+    ]
+  },
+  "file_integrity": {
+    "enabled": true,
+    "algorithm": "SHA-256",
+    "require_hash_for_official_documents": true,
+    "require_hash_for_published_datasets": true,
+    "verify_file_exists": true,
+    "verify_json_syntax": true,
+    "verify_schema": true,
+    "verify_dataset_references": true,
+    "detect_duplicate_records": true,
+    "preserve_original_documents": true
+  },
+  "validation": {
+    "enabled": true,
+    "validate_all_academic_years": true,
+    "validate_all_registered_datasets": true,
+    "validate_schema_references": true,
+    "validate_file_references": true,
+    "validate_dataset_dependencies": true,
+    "reject_missing_required_files": true,
+    "reject_invalid_json": true,
+    "reject_invalid_schema": true,
+    "reject_unknown_dataset_ids": true,
+    "reject_duplicate_academic_years": true,
+    "require_exactly_one_current_year": true,
+    "require_source_for_verified_records": true,
+    "require_approval_for_publication": true
+  },
+  "publication": {
+    "enabled": true,
+    "default_status": "draft",
+    "require_admin_approval": true,
+    "require_all_required_datasets": true,
+    "require_schema_validation": true,
+    "require_source_verification": true,
+    "allow_partial_publication": false,
+    "show_academic_year": true,
+    "show_last_updated": true,
+    "show_source_references": true,
+    "show_verification_status": true,
+    "show_disclaimer": true,
+    "export_formats": [
+      "json",
+      "csv",
+      "pdf"
+    ]
+  },
+  "api": {
+    "enabled": true,
+    "base_path": "/api/admissions/medical/pg/neet-pg",
+    "version": "v1",
+    "endpoints": {
+      "manifest": "/manifest",
+      "academic_years": "/academic-years",
+      "counselling": "/counselling",
+      "cutoffs": "/cutoffs",
+      "eligibility": "/eligibility",
+      "important_dates": "/important-dates",
+      "official_notifications": "/official-notifications",
+      "seat_matrix": "/seat-matrix"
+    },
+    "pagination": {
+      "enabled": true,
+      "default_limit": 25,
+      "maximum_limit": 100
+    },
+    "cache": {
+      "enabled": true,
+      "public_cache_seconds": 300,
+      "invalidate_on_dataset_update": true
+    }
+  },
+  "security": {
+    "allow_direct_file_upload": false,
+    "allow_public_file_mutation": false,
+    "require_admin_authentication": true,
+    "require_authorization_for_updates": true,
+    "validate_uploaded_files": true,
+    "scan_uploaded_documents": true,
+    "prevent_path_traversal": true,
+    "reject_executable_uploads": true,
+    "restrict_file_access_to_dataset_root": true,
+    "protect_source_documents": true,
+    "audit_admin_actions": true
+  },
+  "monitoring": {
+    "enabled": true,
+    "monitor_missing_datasets": true,
+    "monitor_invalid_datasets": true,
+    "monitor_schema_failures": true,
+    "monitor_broken_source_links": true,
+    "monitor_stale_verification": true,
+    "monitor_duplicate_records": true,
+    "monitor_publication_status": true,
+    "last_health_check": null,
+    "last_successful_validation": null
+  },
+  "statistics": {
+    "enabled": true,
+    "calculate_academic_year_count": true,
+    "calculate_dataset_count": true,
+    "calculate_verified_record_count": true,
+    "calculate_institution_count": true,
+    "calculate_course_count": true,
+    "calculate_seat_statistics": true,
+    "exclude_unverified_records": true,
+    "exclude_duplicate_records": true,
+    "last_calculated_at": null
+  },
+  "disclaimer": {
+    "title": "NEET PG Admissions Information Disclaimer",
+    "message": "MedOrbits Global provides educational and admission guidance information for reference purposes. Examination rules, eligibility requirements, seat availability, counselling schedules, fees and admission cutoffs may change through official notifications. Candidates must verify current information with the relevant official examination, counselling and regulatory authorities. Publication in this dataset does not constitute an admission guarantee or an official government notice.",
+    "official_verification_required": true,
+    "admission_guarantee": false
+  }
+}

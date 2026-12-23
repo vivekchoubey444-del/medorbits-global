@@ -1,0 +1,86 @@
+{
+  "$schema": "../../../../schemas/management-ug-eligibility.schema.json",
+  "version": "2.0.0",
+  "metadata": {
+    "dataset_id": "MANAGEMENT-UG-ELIGIBILITY-2025-26",
+    "academic_year": "2025-2026",
+    "status": "historical",
+    "verification_status": "pending",
+    "last_updated": null
+  },
+  "supported_courses": [
+    "BBA",
+    "BMS",
+    "BBM",
+    "BHM",
+    "BCA",
+    "INTEGRATED_MBA",
+    "INTEGRATED_MCA",
+    "OTHER"
+  ],
+  "qualification_levels": [
+    "class_12",
+    "equivalent_qualification",
+    "diploma",
+    "other"
+  ],
+  "eligibility_records": [],
+  "record_structure": {
+    "eligibility_id": null,
+    "academic_year": "2025-2026",
+    "institution_id": null,
+    "institution_name": null,
+    "university": null,
+    "course": null,
+    "specialisation": null,
+    "campus": null,
+    "nationality": [
+      "indian",
+      "nri",
+      "oci",
+      "foreign"
+    ],
+    "minimum_qualification": "class_12",
+    "accepted_streams": [],
+    "required_subjects": [],
+    "minimum_aggregate_percentage": null,
+    "subject_wise_minimum_percentage": null,
+    "calculation_method": null,
+    "entrance_exam_required": null,
+    "accepted_entrance_exams": [],
+    "minimum_entrance_score": null,
+    "minimum_percentile": null,
+    "age_limit": {
+      "minimum": null,
+      "maximum": null,
+      "cutoff_date": null
+    },
+    "reservation_policy": null,
+    "domicile_requirement": null,
+    "work_experience_required": false,
+    "additional_requirements": [],
+    "official_source": null,
+    "verification_status": "unverified",
+    "last_verified": null
+  },
+  "general_guidelines": {
+    "class_12_or_equivalent": "Many undergraduate management programmes require completion of Class 12 or an accepted equivalent qualification. Exact requirements are institution-specific.",
+    "subject_requirements": "Mathematics, English or other subject requirements may apply depending on the programme and institution.",
+    "entrance_examinations": "Some institutions accept national, university-level or institution-specific entrance examinations; others may use qualifying examination merit.",
+    "minimum_marks": "Minimum aggregate and subject-wise marks must be taken from the applicable official admission notice.",
+    "reservation": "Reservation and category relaxations depend on applicable government rules and institutional policies.",
+    "integrated_programmes": "Integrated MBA and MCA programmes may have distinct subject, aptitude and examination requirements."
+  },
+  "verification": {
+    "official_source_required": true,
+    "require_course_specific_criteria": true,
+    "require_institution_specific_criteria": true,
+    "require_admin_approval": true,
+    "allow_unverified_publication": false
+  },
+  "publication": {
+    "status": "draft",
+    "verified": false
+  },
+  "disclaimer": "Eligibility criteria vary by institution, course, university, entrance examination and admission category. This dataset provides a structure for verified historical 2025-26 requirements and does not establish universal eligibility rules."
+}

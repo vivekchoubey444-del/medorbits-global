@@ -1,0 +1,336 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://medorbits.in/api/schemas/common/pagination.schema.json",
+  "title": "MedOrbits Pagination Schema",
+  "description": "Reusable pagination definitions for API requests and responses, including page-based, offset-based, and cursor-based pagination.",
+  "$defs": {
+    "page": {
+      "type": "integer",
+      "minimum": 1,
+      "default": 1
+    },
+    "pageSize": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 200,
+      "default": 20
+    },
+    "offset": {
+      "type": "integer",
+      "minimum": 0,
+      "default": 0
+    },
+    "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 200,
+      "default": 20
+    },
+    "cursor": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1,
+      "maxLength": 2048
+    },
+    "sortDirection": {
+      "type": "string",
+      "enum": [
+        "asc",
+        "desc"
+      ],
+      "default": "desc"
+    },
+    "sort": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "field": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "pattern": "^[A-Za-z][A-Za-z0-9_.]*$"
+          },
+          "direction": {
+            "$ref": "#/$defs/sortDirection"
+          }
+        },
+        "required": [
+          "field",
+          "direction"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1,
+      "maxItems": 5
+    },
+    "pageRequest": {
+      "type": "object",
+      "properties": {
+        "page": {
+          "$ref": "#/$defs/page"
+        },
+        "pageSize": {
+          "$ref": "#/$defs/pageSize"
+        },
+        "sort": {
+          "$ref": "#/$defs/sort"
+        }
+      },
+      "additionalProperties": false
+    },
+    "offsetRequest": {
+      "type": "object",
+      "properties": {
+        "offset": {
+          "$ref": "#/$defs/offset"
+        },
+        "limit": {
+          "$ref": "#/$defs/limit"
+        },
+        "sort": {
+          "$ref": "#/$defs/sort"
+        }
+      },
+      "additionalProperties": false
+    },
+    "cursorRequest": {
+      "type": "object",
+      "properties": {
+        "cursor": {
+          "$ref": "#/$defs/cursor"
+        },
+        "limit": {
+          "$ref": "#/$defs/limit"
+        },
+        "direction": {
+          "type": "string",
+          "enum": [
+            "forward",
+            "backward"
+          ],
+          "default": "forward"
+        }
+      },
+      "additionalProperties": false
+    },
+    "pageResponse": {
+      "type": "object",
+      "properties": {
+        "page": {
+          "$ref": "#/$defs/page"
+        },
+        "pageSize": {
+          "$ref": "#/$defs/pageSize"
+        },
+        "totalItems": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "totalPages": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "hasNextPage": {
+          "type": "boolean"
+        },
+        "hasPreviousPage": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "page",
+        "pageSize",
+        "totalItems",
+        "totalPages",
+        "hasNextPage",
+        "hasPreviousPage"
+      ],
+      "additionalProperties": false
+    },
+    "offsetResponse": {
+      "type": "object",
+      "properties": {
+        "offset": {
+          "$ref": "#/$defs/offset"
+        },
+        "limit": {
+          "$ref": "#/$defs/limit"
+        },
+        "totalItems": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "hasMore": {
+          "type": "boolean"
+        },
+        "nextOffset": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        }
+      },
+      "required": [
+        "offset",
+        "limit",
+        "totalItems",
+        "hasMore",
+        "nextOffset"
+      ],
+      "additionalProperties": false
+    },
+    "cursorResponse": {
+      "type": "object",
+      "properties": {
+        "limit": {
+          "$ref": "#/$defs/limit"
+        },
+        "hasNextPage": {
+          "type": "boolean"
+        },
+        "hasPreviousPage": {
+          "type": "boolean"
+        },
+        "nextCursor": {
+          "$ref": "#/$defs/cursor"
+        },
+        "previousCursor": {
+          "$ref": "#/$defs/cursor"
+        }
+      },
+      "required": [
+        "limit",
+        "hasNextPage",
+        "hasPreviousPage",
+        "nextCursor",
+        "previousCursor"
+      ],
+      "additionalProperties": false
+    },
+    "navigationLinks": {
+      "type": "object",
+      "properties": {
+        "self": {
+          "type": "string",
+          "format": "uri",
+          "maxLength": 2048
+        },
+        "first": {
+          "type": "string",
+          "format": "uri",
+          "maxLength": 2048
+        },
+        "last": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uri",
+          "maxLength": 2048
+        },
+        "next": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uri",
+          "maxLength": 2048
+        },
+        "previous": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uri",
+          "maxLength": 2048
+        }
+      },
+      "required": [
+        "self",
+        "first",
+        "last",
+        "next",
+        "previous"
+      ],
+      "additionalProperties": false
+    },
+    "paginationMetadata": {
+      "type": "object",
+      "properties": {
+        "strategy": {
+          "type": "string",
+          "enum": [
+            "page",
+            "offset",
+            "cursor"
+          ]
+        },
+        "page": {
+          "$ref": "#/$defs/pageResponse"
+        },
+        "offset": {
+          "$ref": "#/$defs/offsetResponse"
+        },
+        "cursor": {
+          "$ref": "#/$defs/cursorResponse"
+        },
+        "links": {
+          "$ref": "#/$defs/navigationLinks"
+        }
+      },
+      "required": [
+        "strategy"
+      ],
+      "additionalProperties": false
+    },
+    "filter": {
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^[A-Za-z][A-Za-z0-9_.]*$"
+      },
+      "additionalProperties": {
+        "type": [
+          "string",
+          "number",
+          "integer",
+          "boolean",
+          "null",
+          "array"
+        ]
+      },
+      "maxProperties": 30
+    }
+  },
+  "type": "object",
+  "properties": {
+    "page": {
+      "$ref": "#/$defs/page"
+    },
+    "pageSize": {
+      "$ref": "#/$defs/pageSize"
+    },
+    "offset": {
+      "$ref": "#/$defs/offset"
+    },
+    "limit": {
+      "$ref": "#/$defs/limit"
+    },
+    "cursor": {
+      "$ref": "#/$defs/cursor"
+    },
+    "sort": {
+      "$ref": "#/$defs/sort"
+    },
+    "filter": {
+      "$ref": "#/$defs/filter"
+    },
+    "metadata": {
+      "$ref": "#/$defs/paginationMetadata"
+    }
+  },
+  "additionalProperties": false
+}

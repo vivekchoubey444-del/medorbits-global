@@ -1,0 +1,252 @@
+# =============================================================================
+# MEDORBITS GLOBAL | PRIVATE ADMISSION DOCUMENT STORAGE
+# =============================================================================
+#
+# File       : .gitkeep
+# Directory  : /storage/uploads/documents/admission/
+# Version    : 4.0.0
+# Policy     : MO-STORAGE-ADMISSION-003
+# Classification : RESTRICTED / CONFIDENTIAL
+# Environment    : Production
+# Storage Model  : Private Flat-File Storage
+# Repository     : MedOrbits Global
+#
+# =============================================================================
+# 1. PURPOSE
+# =============================================================================
+#
+# Preserve this directory structure in Git when the directory contains no
+# production admission documents.
+#
+# This directory is reserved for securely stored admission-related documents
+# uploaded by authenticated and authorized MedOrbits applicants.
+#
+# Supported document categories include:
+# - Identity and personal identification documents.
+# - Academic certificates and marksheets.
+# - Entrance examination admit cards and scorecards.
+# - Domicile and residence certificates.
+# - Reservation and category certificates.
+# - Income and financial eligibility documents.
+# - Medical fitness and disability certificates.
+# - Counselling registration and seat allotment documents.
+# - Admission offer letters and payment receipts.
+# - Other institution-approved supporting documents.
+#
+# =============================================================================
+# 2. SECURITY CLASSIFICATION
+# =============================================================================
+#
+# SECURITY LEVEL : RESTRICTED
+# CONFIDENTIALITY: HIGH
+# INTEGRITY      : HIGH
+# AVAILABILITY   : CONTROLLED
+#
+# All documents stored in this directory must be treated as confidential
+# applicant information.
+#
+# Access is restricted to authenticated users with explicitly authorized
+# permissions and legitimate admission-related purposes.
+#
+# =============================================================================
+# 3. GIT VERSION CONTROL POLICY
+# =============================================================================
+#
+# ALLOWED:
+# - This .gitkeep file.
+# - No production applicant documents.
+#
+# PROHIBITED:
+# - Applicant-uploaded PDF documents.
+# - Passport photographs and identity images.
+# - Academic certificates and marksheets.
+# - Medical and financial records.
+# - Counselling and admission documents.
+# - Temporary uploads and incomplete files.
+# - Quarantined or malware-infected files.
+# - Encrypted document payloads.
+# - Encryption keys, passwords and access tokens.
+# - Production document metadata containing personal information.
+# - Backup archives containing applicant documents.
+#
+# Production document storage must remain independent of Git history.
+#
+# =============================================================================
+# 4. STORAGE SECURITY REQUIREMENTS
+# =============================================================================
+#
+# STORAGE ROOT:
+# /storage/uploads/documents/admission/
+#
+# REQUIRED CONTROLS:
+# - Store documents outside the publicly accessible web root.
+# - Disable directory listing and direct public file access.
+# - Use server-generated, cryptographically random filenames.
+# - Prevent path traversal and arbitrary filesystem access.
+# - Prevent symbolic-link attacks.
+# - Apply least-privilege filesystem permissions.
+# - Enforce authenticated and role-based access control.
+# - Verify applicant and application ownership.
+# - Encrypt documents at rest and in transit.
+# - Keep encryption keys in an external key management service.
+# - Calculate and verify SHA-256 document checksums.
+# - Maintain document version and integrity records.
+# - Never trust client-provided MIME types or filenames.
+#
+# =============================================================================
+# 5. UPLOAD VALIDATION POLICY
+# =============================================================================
+#
+# Every uploaded document must undergo:
+#
+# 1. Authentication and authorization validation.
+# 2. Application ownership verification.
+# 3. Document type registry validation.
+# 4. JSON metadata schema validation.
+# 5. File extension validation.
+# 6. Actual MIME type validation.
+# 7. File signature and magic-byte verification.
+# 8. File size and structural validation.
+# 9. Malware and malicious-content scanning.
+# 10. SHA-256 integrity verification.
+# 11. Encryption and secure storage processing.
+# 12. Metadata persistence and audit logging.
+#
+# Documents must remain quarantined until all mandatory security checks pass.
+#
+# Failed or incomplete validation must never result in document availability.
+#
+# =============================================================================
+# 6. FILESYSTEM PERMISSIONS
+# =============================================================================
+#
+# RECOMMENDED DIRECTORY PERMISSIONS : 0700
+# RECOMMENDED DOCUMENT PERMISSIONS  : 0600
+#
+# REQUIREMENTS:
+# - Dedicated application storage identity.
+# - No world-readable or world-writable permissions.
+# - No unnecessary group permissions.
+# - No executable permission for uploaded documents.
+# - No public static-file middleware exposure.
+# - Validate permissions during production startup.
+#
+# Actual permissions must be enforced by the deployment environment.
+#
+# =============================================================================
+# 7. DOCUMENT LIFECYCLE
+# =============================================================================
+#
+# INITIATED
+#    |
+#    v
+# UPLOADING
+#    |
+#    v
+# UPLOADED
+#    |
+#    v
+# QUARANTINED
+#    |
+#    v
+# SCANNING
+#    |
+#    +---- Validation failure ---> FAILED / QUARANTINED
+#    |
+#    v
+# SECURITY VERIFIED
+#    |
+#    v
+# ENCRYPTED AND STORED
+#    |
+#    v
+# AVAILABLE
+#
+# Document verification status must remain independent of upload status.
+#
+# =============================================================================
+# 8. AUDIT AND MONITORING
+# =============================================================================
+#
+# Record security-relevant events, including:
+# - Upload initiation and completion.
+# - Upload validation failures.
+# - Malware scanning results.
+# - Document encryption and integrity checks.
+# - Document access and downloads.
+# - Document replacement and deletion.
+# - Authorization failures.
+# - Storage errors and recovery operations.
+# - Administrative access and configuration changes.
+#
+# Audit records must be protected against unauthorized modification.
+#
+# Never record document contents, passwords, authentication tokens or
+# encryption keys in application logs.
+#
+# =============================================================================
+# 9. RETENTION AND DELETION
+# =============================================================================
+#
+# - Follow applicable institutional and legal retention requirements.
+# - Support legal holds and retention exceptions.
+# - Prevent unauthorized document deletion.
+# - Require authorization for permanent deletion.
+# - Record deletion operations in protected audit logs.
+# - Preserve required audit and compliance evidence.
+# - Never delete active applicant documents through Git operations.
+#
+# =============================================================================
+# 10. BACKUP AND DISASTER RECOVERY
+# =============================================================================
+#
+# - Maintain encrypted backups independently of Git.
+# - Use separate backup credentials and encryption keys.
+# - Verify backup integrity.
+# - Test document restoration periodically.
+# - Reconcile restored documents against their metadata.
+# - Re-scan restored documents before making them available.
+# - Never expose backup files through public endpoints.
+#
+# =============================================================================
+# 11. RELATED CONFIGURATION FILES
+# =============================================================================
+#
+# admission-document-types.json
+# admission-document.schema.json
+# admission-security.config.json
+# admission-storage.config.json
+# admission-upload.config.json
+#
+# These files define document types, metadata validation, security controls,
+# physical storage requirements and upload processing policies.
+#
+# =============================================================================
+# 12. PRODUCTION ENFORCEMENT
+# =============================================================================
+#
+# This marker file does not implement or activate security controls.
+#
+# Security enforcement must be implemented in the backend, filesystem,
+# encryption service, malware scanner, access-control layer and deployment
+# infrastructure.
+#
+# Production startup must validate required dependencies and configuration.
+#
+# Missing critical security controls must result in fail-closed behaviour.
+#
+# =============================================================================
+# 13. FINAL REPOSITORY POLICY
+# =============================================================================
+#
+# Git tracks the directory marker.
+# The application manages private admission documents.
+# The storage service enforces access and integrity.
+# The security layer controls document availability.
+# The audit system records sensitive operations.
+#
+# NEVER COMMIT REAL APPLICANT DOCUMENTS.
+#
+# =============================================================================
+# END OF MEDORBITS ADMISSION STORAGE DIRECTORY MARKER
+# =============================================================================

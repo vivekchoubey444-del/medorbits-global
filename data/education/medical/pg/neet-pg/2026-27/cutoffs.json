@@ -1,0 +1,300 @@
+{
+  "$schema": "../../../../../schemas/neet-pg-cutoffs.schema.json",
+  "version": "2.0.0",
+  "metadata": {
+    "dataset_id": "NEET-PG-CUTOFFS-2026-27",
+    "project": "MedOrbits Global",
+    "category": "medical",
+    "level": "postgraduate",
+    "entrance_examination": "NEET_PG",
+    "academic_year": "2026-2027",
+    "status": "current_cycle",
+    "verification_status": "pending",
+    "last_updated": null,
+    "timezone": "Asia/Kolkata",
+    "language": "en",
+    "description": "NEET PG qualifying cutoffs and postgraduate medical admission closing ranks, scores, categories, quotas, specializations, institutions and counselling-round results."
+  },
+  "supported_courses": [
+    "MD",
+    "MS",
+    "PG_DIPLOMA",
+    "DNB",
+    "OTHER"
+  ],
+  "specializations": [
+    "GENERAL_MEDICINE",
+    "GENERAL_SURGERY",
+    "OBSTETRICS_AND_GYNAECOLOGY",
+    "PAEDIATRICS",
+    "ORTHOPAEDICS",
+    "ANAESTHESIOLOGY",
+    "RADIO_DIAGNOSIS",
+    "RADIOTHERAPY",
+    "DERMATOLOGY",
+    "PSYCHIATRY",
+    "RESPIRATORY_MEDICINE",
+    "PATHOLOGY",
+    "MICROBIOLOGY",
+    "PHARMACOLOGY",
+    "FORENSIC_MEDICINE",
+    "COMMUNITY_MEDICINE",
+    "ANATOMY",
+    "PHYSIOLOGY",
+    "BIOCHEMISTRY",
+    "OPHTHALMOLOGY",
+    "OTORHINOLARYNGOLOGY",
+    "EMERGENCY_MEDICINE",
+    "OTHER"
+  ],
+  "categories": [
+    "GENERAL",
+    "EWS",
+    "OBC",
+    "OBC_NCL",
+    "SC",
+    "ST",
+    "PWD",
+    "STATE_CATEGORY",
+    "INSTITUTIONAL_CATEGORY",
+    "OTHER"
+  ],
+  "quota_types": [
+    "ALL_INDIA_QUOTA",
+    "STATE_QUOTA",
+    "DEEMED_UNIVERSITY",
+    "CENTRAL_UNIVERSITY",
+    "CENTRAL_INSTITUTION",
+    "INSTITUTIONAL",
+    "MANAGEMENT",
+    "NRI",
+    "OTHER"
+  ],
+  "cutoff_definitions": {
+    "qualifying_cutoff": "Minimum NEET PG percentile and corresponding marks required to qualify under the applicable examination rules.",
+    "admission_cutoff": "Institution, course, specialization, category, quota and counselling-round specific closing rank or other officially published admission threshold.",
+    "opening_rank": "Best rank admitted in the specified institution, course, category, quota and counselling round.",
+    "closing_rank": "Last rank admitted in the specified institution, course, category, quota and counselling round.",
+    "cutoff_percentile": "Candidate percentile threshold published by the examination authority.",
+    "cutoff_marks": "Corresponding NEET PG marks associated with a qualifying threshold or admission record."
+  },
+  "cutoff_types": [
+    "QUALIFYING_PERCENTILE",
+    "QUALIFYING_MARKS",
+    "OPENING_RANK",
+    "CLOSING_RANK",
+    "ALLOTMENT_RANK",
+    "MERIT_RANK",
+    "ADMISSION_SCORE",
+    "INSTITUTIONAL_CUTOFF",
+    "SPECIALIZATION_CUTOFF",
+    "ROUND_WISE_CUTOFF",
+    "OTHER"
+  ],
+  "qualifying_cutoffs": {
+    "description": "Official NEET PG examination qualifying thresholds. These are distinct from admission closing ranks.",
+    "authority": "NBEMS",
+    "records": [],
+    "category_wise_cutoffs": [],
+    "revision_history": [],
+    "source_urls": [],
+    "verification_status": "pending"
+  },
+  "admission_cutoffs": {
+    "description": "Institution-wise postgraduate medical admission cutoff records from official counselling allotment results.",
+    "records": [],
+    "source_urls": [],
+    "verification_status": "pending"
+  },
+  "round_wise_cutoffs": {
+    "records": [],
+    "round_types": [
+      "ROUND_1",
+      "ROUND_2",
+      "ROUND_3",
+      "ROUND_4",
+      "STRAY_VACANCY_ROUND",
+      "SPECIAL_ROUND",
+      "STATE_ROUND",
+      "INSTITUTIONAL_ROUND",
+      "OTHER"
+    ]
+  },
+  "course_wise_cutoffs": {
+    "MD": [],
+    "MS": [],
+    "PG_DIPLOMA": [],
+    "DNB": [],
+    "OTHER": []
+  },
+  "specialization_wise_cutoffs": {
+    "records": [],
+    "fields": [
+      "specialization",
+      "course",
+      "institution",
+      "category",
+      "quota",
+      "round",
+      "opening_rank",
+      "closing_rank",
+      "source"
+    ]
+  },
+  "state_wise_cutoffs": {
+    "records": [],
+    "states": [],
+    "state_specific_rules": [],
+    "source_urls": []
+  },
+  "institution_wise_cutoffs": {
+    "records": [],
+    "institution_types": [
+      "GOVERNMENT_MEDICAL_COLLEGE",
+      "PRIVATE_MEDICAL_COLLEGE",
+      "DEEMED_UNIVERSITY",
+      "CENTRAL_INSTITUTION",
+      "STATE_UNIVERSITY",
+      "OTHER"
+    ]
+  },
+  "cutoff_record_schema": {
+    "required_fields": [
+      "record_id",
+      "academic_year",
+      "entrance_examination",
+      "cutoff_type",
+      "institution",
+      "course",
+      "specialization",
+      "category",
+      "value",
+      "unit",
+      "source"
+    ],
+    "fields": {
+      "record_id": null,
+      "academic_year": "2026-2027",
+      "entrance_examination": "NEET_PG",
+      "cutoff_type": null,
+      "institution": {
+        "institution_id": null,
+        "name": null,
+        "college_code": null,
+        "university": null,
+        "institution_type": null,
+        "state": null,
+        "city": null
+      },
+      "course": null,
+      "specialization": null,
+      "category": null,
+      "quota": null,
+      "round": null,
+      "opening_rank": null,
+      "closing_rank": null,
+      "allotted_rank": null,
+      "cutoff_percentile": null,
+      "cutoff_marks": null,
+      "value": null,
+      "unit": null,
+      "seat_type": null,
+      "candidate_type": null,
+      "publication_date": null,
+      "source": {
+        "authority": null,
+        "title": null,
+        "url": null,
+        "document_date": null,
+        "page_number": null
+      },
+      "verification_status": "pending",
+      "notes": []
+    }
+  },
+  "counselling_rounds": [
+    "ROUND_1",
+    "ROUND_2",
+    "ROUND_3",
+    "ROUND_4",
+    "STRAY_VACANCY_ROUND",
+    "STATE_ROUND",
+    "OTHER"
+  ],
+  "comparison_rules": {
+    "compare_same_academic_year": true,
+    "compare_same_entrance_examination": true,
+    "compare_same_course": true,
+    "compare_same_specialization": true,
+    "compare_same_category": true,
+    "compare_same_quota": true,
+    "compare_same_counselling_round": true,
+    "compare_same_cutoff_type": true,
+    "qualifying_and_admission_cutoffs_must_remain_separate": true,
+    "marks_percentile_and_rank_must_remain_separate": true,
+    "state_and_all_india_quota_must_remain_separate": true,
+    "institution_type_must_be_preserved": true,
+    "missing_values_must_not_be_inferred": true
+  },
+  "display_configuration": {
+    "show_academic_year": true,
+    "show_qualifying_cutoff": true,
+    "show_admission_cutoff": true,
+    "show_institution": true,
+    "show_course": true,
+    "show_specialization": true,
+    "show_category": true,
+    "show_quota": true,
+    "show_round": true,
+    "show_opening_rank": true,
+    "show_closing_rank": true,
+    "show_percentile": true,
+    "show_marks": true,
+    "show_source": true,
+    "show_verification_status": true,
+    "allow_search": true,
+    "allow_filters": true,
+    "allow_sorting": true,
+    "allow_college_comparison": true,
+    "allow_specialization_comparison": true,
+    "allow_year_comparison": true
+  },
+  "source_policy": {
+    "qualifying_cutoffs_authority": "NBEMS",
+    "national_counselling_cutoffs_authority": "MCC",
+    "state_counselling_cutoffs_authority": "STATE_COUNSELLING_AUTHORITY",
+    "official_allotment_results_required": true,
+    "source_url_required": true,
+    "revised_cutoffs_must_preserve_history": true,
+    "third_party_estimates_must_not_be_published_as_official": true
+  },
+  "data_quality": {
+    "official_source_required": true,
+    "source_document_required_when_available": true,
+    "category_verification_required": true,
+    "quota_verification_required": true,
+    "institution_verification_required": true,
+    "specialization_verification_required": true,
+    "round_verification_required": true,
+    "rank_and_score_scale_validation_required": true,
+    "duplicate_detection_required": true,
+    "verification_before_publication": true,
+    "unverified_records_publishable": false,
+    "last_verified_at": null,
+    "review_notes": [
+      "NEET PG qualifying percentile is not the same as the admission cutoff.",
+      "Qualifying marks and admission closing ranks must be maintained separately.",
+      "Admission cutoffs vary by institution, course, specialization, category, quota and counselling round.",
+      "MCC and state counselling allotment records must not be mixed.",
+      "Do not treat predicted cutoffs as official admission results.",
+      "Do not fabricate 2026-27 qualifying marks, percentiles, opening ranks or closing ranks."
+    ]
+  },
+  "sources": [],
+  "integrity": {
+    "checksum_algorithm": "SHA-256",
+    "checksum": null,
+    "revision": 1,
+    "previous_revision": null
+  }
+}

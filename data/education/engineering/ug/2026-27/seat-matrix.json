@@ -1,0 +1,387 @@
+{
+  "$schema": "../../../../../schemas/engineering-ug-seat-matrix.schema.json",
+  "version": "2.0.0",
+  "metadata": {
+    "dataset_id": "ENGINEERING-UG-SEAT-MATRIX-2026-27",
+    "project": "MedOrbits Global",
+    "category": "engineering",
+    "level": "undergraduate",
+    "academic_year": "2026-27",
+    "status": "current_cycle",
+    "verification_status": "pending",
+    "last_updated": null,
+    "timezone": "Asia/Kolkata",
+    "language": "en",
+    "description": "Institution-wise, programme-wise, branch-wise, category-wise and quota-wise undergraduate engineering seat availability, sanctioned intake and counselling allocation data for India."
+  },
+  "supported_courses": [
+    "BE",
+    "BTECH",
+    "INTEGRATED_BTECH",
+    "DUAL_DEGREE",
+    "BTECH_MTECH",
+    "OTHER"
+  ],
+  "seat_types": [
+    "SANCTIONED_INTAKE",
+    "APPROVED_INTAKE",
+    "COUNSELLING_AVAILABLE",
+    "TOTAL_SEATS",
+    "CATEGORY_SEATS",
+    "QUOTA_SEATS",
+    "GENDER_SUPERNUMERARY",
+    "NRI_SEATS",
+    "FOREIGN_NATIONAL_SEATS",
+    "INTERNATIONAL_SEATS",
+    "ALLOTTED_SEATS",
+    "ACCEPTED_SEATS",
+    "OCCUPIED_SEATS",
+    "VACANT_SEATS",
+    "WITHHELD_SEATS",
+    "OTHER"
+  ],
+  "counselling_systems": [
+    {
+      "system_id": "JOSAA",
+      "name": "Joint Seat Allocation Authority",
+      "authority": "JOSAA",
+      "official_portal": "https://josaa.nic.in",
+      "applicable_institutions": [
+        "IIT",
+        "NIT",
+        "IIEST",
+        "IIIT",
+        "GFTI",
+        "OTHER_PARTICIPATING_INSTITUTIONS"
+      ],
+      "applicable_courses": [
+        "BE",
+        "BTECH",
+        "DUAL_DEGREE",
+        "INTEGRATED_BTECH",
+        "BTECH_MTECH"
+      ],
+      "seat_data": [],
+      "notes": [
+        "Use the official 2026-27 seat matrix published for the relevant counselling process.",
+        "Preserve institute, programme, academic programme code, quota, category and gender-seat distinctions.",
+        "Do not combine IIT and NIT+ system records without retaining their counselling-system identifiers.",
+        "Record sanctioned intake and counselling-available seats as separate values."
+      ],
+      "verification_status": "pending"
+    },
+    {
+      "system_id": "CSAB",
+      "name": "Central Seat Allocation Board",
+      "authority": "CSAB",
+      "official_portal": "https://csab.nic.in",
+      "applicable_institutions": [
+        "NIT",
+        "IIEST",
+        "IIIT",
+        "GFTI",
+        "OTHER_PARTICIPATING_INSTITUTIONS"
+      ],
+      "applicable_courses": [
+        "BE",
+        "BTECH",
+        "OTHER"
+      ],
+      "seat_data": [],
+      "notes": [
+        "Maintain CSAB special-round seat data separately from JoSAA.",
+        "Record the applicable round and source matrix.",
+        "Do not add CSAB seats to JoSAA seats when they represent the same underlying intake."
+      ],
+      "verification_status": "pending"
+    },
+    {
+      "system_id": "STATE_COUNSELLING",
+      "name": "State Engineering Counselling",
+      "authority": "STATE_COUNSELLING_AUTHORITIES",
+      "official_portal": null,
+      "applicable_institutions": [
+        "STATE_GOVERNMENT_COLLEGES",
+        "STATE_PRIVATE_COLLEGES",
+        "STATE_UNIVERSITIES",
+        "OTHER_PARTICIPATING_INSTITUTIONS"
+      ],
+      "applicable_courses": [
+        "BE",
+        "BTECH",
+        "OTHER"
+      ],
+      "seat_data": [],
+      "notes": [
+        "Maintain an independent matrix for each state and counselling authority.",
+        "Preserve home-state, other-state, domicile, category and institutional quota distinctions.",
+        "Do not assume identical reservation or seat-allocation rules across states.",
+        "Record state-level and national-level counselling separately when an institution participates in both."
+      ],
+      "verification_status": "pending"
+    },
+    {
+      "system_id": "INSTITUTIONAL_ADMISSION",
+      "name": "Institutional Engineering Admission",
+      "authority": "INSTITUTIONAL_ADMISSION_AUTHORITIES",
+      "official_portal": null,
+      "applicable_institutions": [
+        "PRIVATE_UNIVERSITIES",
+        "DEEMED_UNIVERSITIES",
+        "AUTONOMOUS_INSTITUTIONS",
+        "OTHER_INSTITUTIONS"
+      ],
+      "applicable_courses": [
+        "BE",
+        "BTECH",
+        "INTEGRATED_BTECH",
+        "DUAL_DEGREE",
+        "BTECH_MTECH",
+        "OTHER"
+      ],
+      "seat_data": [],
+      "notes": [
+        "Use institution-published intake and admission data.",
+        "Keep institutional merit, entrance examination, management, NRI and other applicable quotas separate.",
+        "Do not infer seat availability from approved programme intake.",
+        "Verify programme and campus separately."
+      ],
+      "verification_status": "pending"
+    }
+  ],
+  "institution_types": [
+    "IIT",
+    "NIT",
+    "IIEST",
+    "IIIT",
+    "GFTI",
+    "CENTRAL_UNIVERSITY",
+    "STATE_GOVERNMENT_COLLEGE",
+    "STATE_UNIVERSITY",
+    "PRIVATE_UNIVERSITY",
+    "DEEMED_UNIVERSITY",
+    "AUTONOMOUS_INSTITUTION",
+    "PRIVATE_COLLEGE",
+    "OTHER"
+  ],
+  "quota_types": [
+    "ALL_INDIA",
+    "HOME_STATE",
+    "OTHER_STATE",
+    "STATE_QUOTA",
+    "INSTITUTE_QUOTA",
+    "OPEN",
+    "NRI",
+    "FOREIGN_NATIONAL",
+    "INTERNATIONAL",
+    "MANAGEMENT",
+    "SUPERNUMERARY",
+    "OTHER"
+  ],
+  "category_types": [
+    "OPEN",
+    "GENERAL",
+    "EWS",
+    "OBC_NCL",
+    "SC",
+    "ST",
+    "PWD",
+    "STATE_CATEGORY",
+    "OTHER"
+  ],
+  "gender_seat_types": [
+    "GENDER_NEUTRAL",
+    "FEMALE_ONLY",
+    "GENDER_SUPERNUMERARY",
+    "ALL_GENDER",
+    "OTHER"
+  ],
+  "branch_categories": [
+    "COMPUTER_SCIENCE",
+    "INFORMATION_TECHNOLOGY",
+    "ARTIFICIAL_INTELLIGENCE",
+    "MACHINE_LEARNING",
+    "DATA_SCIENCE",
+    "CYBER_SECURITY",
+    "ELECTRONICS",
+    "ELECTRICAL",
+    "MECHANICAL",
+    "CIVIL",
+    "CHEMICAL",
+    "BIOTECHNOLOGY",
+    "AEROSPACE",
+    "AUTOMOBILE",
+    "PRODUCTION",
+    "INDUSTRIAL",
+    "INSTRUMENTATION",
+    "OTHER"
+  ],
+  "seat_record_schema": {
+    "required_fields": [
+      "seat_record_id",
+      "academic_year",
+      "counselling_system",
+      "institution_id",
+      "course",
+      "programme",
+      "branch",
+      "seat_type",
+      "seat_count",
+      "source",
+      "verification_status"
+    ],
+    "fields": {
+      "seat_record_id": null,
+      "academic_year": "2026-27",
+      "counselling_system": null,
+      "counselling_round": null,
+      "institution_id": null,
+      "institution_name": null,
+      "institution_type": null,
+      "state": null,
+      "campus": null,
+      "course": null,
+      "programme": null,
+      "programme_code": null,
+      "branch": null,
+      "branch_code": null,
+      "seat_type": null,
+      "quota": null,
+      "category": null,
+      "gender_category": null,
+      "seat_count": null,
+      "sanctioned_intake": null,
+      "approved_intake": null,
+      "counselling_available": null,
+      "allotted": null,
+      "accepted": null,
+      "occupied": null,
+      "vacant": null,
+      "withheld": null,
+      "round": null,
+      "effective_date": null,
+      "source": {
+        "authority": null,
+        "title": null,
+        "url": null,
+        "publication_date": null,
+        "page_number": null,
+        "document_checksum": null
+      },
+      "verification_status": "pending",
+      "last_verified_at": null,
+      "notes": []
+    }
+  },
+  "seat_count_definitions": {
+    "sanctioned_intake": "Intake approved or sanctioned by the competent authority for the relevant programme and academic year.",
+    "approved_intake": "Programme intake recorded in the applicable approval or regulatory document.",
+    "counselling_available": "Seats actually included in the relevant official counselling matrix.",
+    "allotted": "Seats allocated to candidates in the specified counselling round.",
+    "accepted": "Allotted seats accepted by candidates under the applicable counselling rules.",
+    "occupied": "Seats confirmed as occupied after the relevant admission and reporting process.",
+    "vacant": "Seats officially reported as vacant for the specified process, round and date.",
+    "withheld": "Seats temporarily withheld or excluded from allocation under an official notice."
+  },
+  "seat_matrix_rules": {
+    "academic_year_mandatory": true,
+    "institution_id_mandatory": true,
+    "programme_code_mandatory": true,
+    "branch_code_mandatory": false,
+    "counselling_system_mandatory": true,
+    "quota_category_and_gender_distinctions_required": true,
+    "source_document_required": true,
+    "official_source_required": true,
+    "seat_count_must_be_non_negative_integer": true,
+    "unknown_seat_counts_must_be_null": true,
+    "unknown_seat_counts_must_not_be_zero": true,
+    "sanctioned_intake_and_available_seats_must_be_separate": true,
+    "allotment_and_occupancy_must_be_separate": true,
+    "round_wise_records_must_be_preserved": true,
+    "state_and_national_matrices_must_be_separate": true,
+    "josaa_and_csab_matrices_must_be_separate": true,
+    "duplicate_seat_counting_prohibited": true,
+    "historical_matrices_must_not_be_reused_as_current": true,
+    "unverified_records_publishable": false,
+    "rules": [
+      "Use only official 2026-27 seat matrices or verified institutional documents.",
+      "Do not treat sanctioned intake as counselling-available seats.",
+      "Do not treat allotted seats as accepted or occupied seats.",
+      "Keep each counselling round and revision independently identifiable.",
+      "Do not add JoSAA and CSAB counts when they refer to the same underlying seats.",
+      "Do not combine home-state and other-state quotas without preserving their original identifiers.",
+      "Preserve category and gender-specific seat distinctions exactly as published.",
+      "Record supernumerary seats separately from regular intake.",
+      "Record NRI, foreign-national and management quotas only where officially applicable.",
+      "Do not infer vacant seats by subtracting allotments from sanctioned intake.",
+      "A missing or unverified count must remain null, not zero.",
+      "Do not publish seat counts without a traceable source document."
+    ]
+  },
+  "official_sources": [
+    {
+      "source_id": "SRC-JOSAA",
+      "authority": "JOSAA",
+      "title": "JoSAA Official Counselling Portal",
+      "url": "https://josaa.nic.in",
+      "source_type": "national_counselling"
+    },
+    {
+      "source_id": "SRC-CSAB",
+      "authority": "CSAB",
+      "title": "CSAB Official Counselling Portal",
+      "url": "https://csab.nic.in",
+      "source_type": "national_counselling"
+    },
+    {
+      "source_id": "SRC-NTA",
+      "authority": "NTA",
+      "title": "National Testing Agency",
+      "url": "https://nta.ac.in",
+      "source_type": "examination"
+    },
+    {
+      "source_id": "SRC-AICTE",
+      "authority": "AICTE",
+      "title": "All India Council for Technical Education",
+      "url": "https://www.aicte-india.org",
+      "source_type": "regulatory"
+    },
+    {
+      "source_id": "SRC-UGC",
+      "authority": "UGC",
+      "title": "University Grants Commission",
+      "url": "https://www.ugc.gov.in",
+      "source_type": "regulatory"
+    }
+  ],
+  "institutions": [],
+  "seat_records": [],
+  "data_quality": {
+    "verification_status": "pending",
+    "last_verified_at": null,
+    "official_source_required": true,
+    "institution_identity_verification_required": true,
+    "programme_approval_verification_required": true,
+    "seat_matrix_document_verification_required": true,
+    "quota_and_category_verification_required": true,
+    "round_and_revision_verification_required": true,
+    "duplicate_detection_required": true,
+    "unverified_records_publishable": false,
+    "review_notes": [
+      "No institution-level seat counts are pre-populated because verified 2026-27 source matrices have not been entered.",
+      "A seat matrix must identify its counselling authority, institution, programme, quota, category and applicable round.",
+      "Approved intake and counselling availability are different measures.",
+      "JoSAA and CSAB data must not be double-counted.",
+      "State counselling and institutional admission data require separate source attribution.",
+      "All seat counts must be traceable to an official document."
+    ]
+  },
+  "sources": [],
+  "integrity": {
+    "checksum_algorithm": "SHA-256",
+    "checksum": null,
+    "revision": 1,
+    "previous_revision": null
+  }
+}

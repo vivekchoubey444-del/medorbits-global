@@ -1,121 +1,571 @@
 {
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$schema": "../schemas/admissions-current.schema.json",
+  "version": "2.0.0",
   "metadata": {
-    "application": "MedOrbits Global",
-    "dataset": "current-admissions",
-    "version": "1.0.0",
+    "dataset_id": "ADMISSIONS-CURRENT-2026-27",
+    "project": "MedOrbits Global",
     "academic_year": "2026-2027",
-    "status": "draft",
+    "status": "current_cycle",
+    "verification_status": "pending",
     "last_updated": null,
     "timezone": "Asia/Kolkata",
-    "currency": "INR",
-    "language": "en-IN"
+    "language": "en",
+    "description": "Central registry for current academic-year admission datasets across medical, engineering, management, law and other education categories."
   },
-  "settings": {
-    "show_current_admissions": true,
-    "show_upcoming_admissions": true,
-    "show_closed_admissions": false,
-    "show_unverified_data": false,
-    "require_source_verification": true,
-    "require_last_verified_date": true,
-    "default_sort": "latest_update",
-    "default_order": "desc"
+  "academic_year": {
+    "id": "2026-27",
+    "label": "2026-2027",
+    "start_year": 2026,
+    "end_year": 2027,
+    "status": "current_cycle"
   },
-  "filters": {
-    "courses": [
-      "MBBS",
-      "BDS",
-      "BAMS",
-      "BHMS",
-      "BUMS",
-      "BSMS",
-      "BNYS",
-      "BPT",
-      "BSc Nursing",
-      "GNM",
-      "ANM",
-      "Paramedical",
-      "Pharmacy",
-      "Other"
-    ],
-    "admission_modes": [
-      "NEET UG",
-      "State Counselling",
-      "All India Counselling",
-      "Institutional",
-      "Merit Based",
-      "Entrance Examination",
-      "Direct Admission"
-    ],
-    "statuses": [
-      "announced",
-      "registration_open",
-      "registration_closed",
-      "counselling_started",
-      "choice_filling",
-      "seat_allotment",
-      "admission_in_progress",
-      "closed",
-      "postponed",
-      "cancelled",
-      "upcoming",
-      "under_verification"
-    ]
-  },
-  "admissions": [],
-  "featured_admissions": [],
-  "announcements": [],
-  "important_dates": [],
-  "counselling_updates": [],
-  "data_sources": [],
-  "statistics": {
-    "total_records": 0,
-    "registration_open": 0,
-    "upcoming": 0,
-    "counselling_started": 0,
-    "closed": 0,
-    "under_verification": 0
-  },
-  "record_schema": {
-    "required_fields": [
-      "id",
-      "title",
-      "course",
-      "academic_year",
-      "admission_mode",
-      "state",
-      "status",
-      "source",
-      "last_verified"
-    ],
-    "fields": {
-      "id": "string",
-      "title": "string",
-      "course": "string",
-      "academic_year": "string",
-      "admission_mode": "string",
-      "state": "string",
-      "institution": "string",
-      "authority": "string",
-      "eligibility": "array",
-      "application_start": "ISO-8601 date or null",
-      "application_end": "ISO-8601 date or null",
-      "counselling_start": "ISO-8601 date or null",
-      "counselling_end": "ISO-8601 date or null",
-      "application_fee": "number or null",
-      "official_url": "string or null",
-      "source": "string",
-      "status": "string",
-      "last_verified": "ISO-8601 date",
-      "featured": "boolean"
+  "admission_categories": [
+    {
+      "id": "medical",
+      "name": "Medical and Healthcare",
+      "levels": [
+        "ug",
+        "pg",
+        "diploma",
+        "doctoral"
+      ],
+      "courses": [
+        "MBBS",
+        "BDS",
+        "BAMS",
+        "BHMS",
+        "BUMS",
+        "BSMS",
+        "BNYS",
+        "BSC_NURSING",
+        "GNM",
+        "ANM",
+        "BPT",
+        "BPHARM",
+        "DIPLOMA_PHARMACY",
+        "MD",
+        "MS",
+        "MDS",
+        "MCH",
+        "DM",
+        "MSC_NURSING",
+        "OTHER"
+      ],
+      "entrance_examinations": [
+        "NEET_UG",
+        "NEET_PG",
+        "NEET_MDS",
+        "INSTITUTIONAL_EXAM",
+        "MERIT_BASED",
+        "OTHER"
+      ],
+      "dataset_root": "admissions/medical/",
+      "manifest": null,
+      "verification_status": "pending"
+    },
+    {
+      "id": "engineering",
+      "name": "Engineering and Technology",
+      "levels": [
+        "ug",
+        "pg",
+        "diploma",
+        "doctoral"
+      ],
+      "courses": [
+        "BE",
+        "BTECH",
+        "INTEGRATED_BTECH",
+        "DUAL_DEGREE",
+        "BTECH_MTECH",
+        "MTECH",
+        "ME",
+        "MS_ENGINEERING",
+        "INTEGRATED_MTECH",
+        "MTECH_RESEARCH",
+        "PG_DIPLOMA_ENGINEERING",
+        "OTHER"
+      ],
+      "entrance_examinations": [
+        "JEE_MAIN",
+        "JEE_ADVANCED",
+        "GATE",
+        "CEED",
+        "CUET_PG",
+        "BITSAT",
+        "VITEEE",
+        "SRMJEEE",
+        "MET",
+        "COMEDK_UGET",
+        "MHT_CET",
+        "KCET",
+        "WBJEE",
+        "AP_EAPCET",
+        "TS_EAPCET",
+        "KEAM",
+        "OJEE",
+        "ASSAM_CEE",
+        "TANCET",
+        "AP_PGECET",
+        "TS_PGECET",
+        "KARNATAKA_PGCET",
+        "WBUT_PGET",
+        "OJEE_PG",
+        "OTHER"
+      ],
+      "dataset_root": "admissions/engineering/",
+      "manifest": {
+        "ug": "admissions/engineering/ug/manifest.json",
+        "pg": "admissions/engineering/pg/manifest.json"
+      },
+      "verification_status": "pending"
+    },
+    {
+      "id": "management",
+      "name": "Management and Business Studies",
+      "levels": [
+        "ug",
+        "pg",
+        "doctoral"
+      ],
+      "courses": [
+        "BBA",
+        "BMS",
+        "BBM",
+        "BHM",
+        "BCA",
+        "INTEGRATED_MBA",
+        "MBA",
+        "PGDM",
+        "MMS",
+        "EXECUTIVE_MBA",
+        "MCA",
+        "OTHER"
+      ],
+      "entrance_examinations": [
+        "CAT",
+        "MAT",
+        "CMAT",
+        "XAT",
+        "GMAT",
+        "ATMA",
+        "NMAT",
+        "SNAP",
+        "CUET_UG",
+        "CUET_PG",
+        "IPMAT",
+        "JIPMAT",
+        "NPAT",
+        "SET",
+        "AIMA_UGAT",
+        "OTHER"
+      ],
+      "dataset_root": "admissions/management/",
+      "manifest": {
+        "ug": "admissions/management/ug/manifest.json",
+        "pg": "admissions/management/pg/manifest.json"
+      },
+      "verification_status": "pending"
+    },
+    {
+      "id": "law",
+      "name": "Law and Legal Studies",
+      "levels": [
+        "ug",
+        "pg",
+        "doctoral",
+        "diploma"
+      ],
+      "courses": [
+        "BA_LLB",
+        "BBA_LLB",
+        "BCOM_LLB",
+        "BSC_LLB",
+        "BTECH_LLB",
+        "LLB",
+        "LLM",
+        "LLM_SPECIALISATION",
+        "POSTGRADUATE_DIPLOMA_LAW",
+        "OTHER"
+      ],
+      "entrance_examinations": [
+        "CLAT_UG",
+        "CLAT_PG",
+        "AILET_UG",
+        "AILET_PG",
+        "CUET_UG",
+        "CUET_PG",
+        "SLAT",
+        "LSAT_INDIA",
+        "MH_CET_LAW",
+        "UNIVERSITY_ENTRANCE_EXAM",
+        "OTHER"
+      ],
+      "dataset_root": "admissions/law/",
+      "manifest": {
+        "ug": "admissions/law/ug/manifest.json",
+        "pg": "admissions/law/pg/manifest.json"
+      },
+      "verification_status": "pending"
+    },
+    {
+      "id": "pharmacy",
+      "name": "Pharmacy",
+      "levels": [
+        "ug",
+        "pg",
+        "diploma",
+        "doctoral"
+      ],
+      "courses": [
+        "BPHARM",
+        "DIPLOMA_PHARMACY",
+        "PHARMD",
+        "MPHARM",
+        "OTHER"
+      ],
+      "entrance_examinations": [
+        "GPAT",
+        "CUET_UG",
+        "CUET_PG",
+        "STATE_ENTRANCE_EXAM",
+        "INSTITUTIONAL_EXAM",
+        "MERIT_BASED",
+        "OTHER"
+      ],
+      "dataset_root": "admissions/pharmacy/",
+      "manifest": null,
+      "verification_status": "pending"
+    },
+    {
+      "id": "nursing",
+      "name": "Nursing",
+      "levels": [
+        "ug",
+        "pg",
+        "diploma",
+        "doctoral"
+      ],
+      "courses": [
+        "BSC_NURSING",
+        "POST_BASIC_BSC_NURSING",
+        "MSC_NURSING",
+        "GNM",
+        "ANM",
+        "OTHER"
+      ],
+      "entrance_examinations": [
+        "AIIMS_BSC_NURSING",
+        "STATE_ENTRANCE_EXAM",
+        "UNIVERSITY_ENTRANCE_EXAM",
+        "INSTITUTIONAL_EXAM",
+        "MERIT_BASED",
+        "OTHER"
+      ],
+      "dataset_root": "admissions/nursing/",
+      "manifest": null,
+      "verification_status": "pending"
+    },
+    {
+      "id": "allied-health",
+      "name": "Allied Health Sciences and Paramedical",
+      "levels": [
+        "ug",
+        "pg",
+        "diploma",
+        "doctoral"
+      ],
+      "courses": [
+        "BPT",
+        "BOT",
+        "BMLT",
+        "BMRIT",
+        "BASLP",
+        "BSC_OPTOMETRY",
+        "BSC_RADIOLOGY",
+        "BSC_ANESTHESIA",
+        "OTHER"
+      ],
+      "entrance_examinations": [
+        "CUET_UG",
+        "CUET_PG",
+        "STATE_ENTRANCE_EXAM",
+        "UNIVERSITY_ENTRANCE_EXAM",
+        "INSTITUTIONAL_EXAM",
+        "MERIT_BASED",
+        "OTHER"
+      ],
+      "dataset_root": "admissions/allied-health/",
+      "manifest": null,
+      "verification_status": "pending"
+    },
+    {
+      "id": "science",
+      "name": "Science and Research",
+      "levels": [
+        "ug",
+        "pg",
+        "doctoral"
+      ],
+      "courses": [
+        "BSC",
+        "MSC",
+        "INTEGRATED_MSC",
+        "BS",
+        "MS",
+        "PHD",
+        "OTHER"
+      ],
+      "entrance_examinations": [
+        "CUET_UG",
+        "CUET_PG",
+        "IAT",
+        "NEST",
+        "JAM",
+        "JEST",
+        "CSIR_NET",
+        "UGC_NET",
+        "GATE",
+        "OTHER"
+      ],
+      "dataset_root": "admissions/science/",
+      "manifest": null,
+      "verification_status": "pending"
+    },
+    {
+      "id": "education",
+      "name": "Education and Teaching",
+      "levels": [
+        "ug",
+        "pg",
+        "diploma",
+        "doctoral"
+      ],
+      "courses": [
+        "BEd",
+        "MEd",
+        "DELED",
+        "INTEGRATED_BED",
+        "OTHER"
+      ],
+      "entrance_examinations": [
+        "CUET_UG",
+        "CUET_PG",
+        "STATE_ENTRANCE_EXAM",
+        "UNIVERSITY_ENTRANCE_EXAM",
+        "OTHER"
+      ],
+      "dataset_root": "admissions/education/",
+      "manifest": null,
+      "verification_status": "pending"
+    },
+    {
+      "id": "arts-humanities",
+      "name": "Arts, Humanities and Social Sciences",
+      "levels": [
+        "ug",
+        "pg",
+        "doctoral"
+      ],
+      "courses": [
+        "BA",
+        "MA",
+        "BSW",
+        "MSW",
+        "BFA",
+        "MFA",
+        "OTHER"
+      ],
+      "entrance_examinations": [
+        "CUET_UG",
+        "CUET_PG",
+        "UNIVERSITY_ENTRANCE_EXAM",
+        "MERIT_BASED",
+        "OTHER"
+      ],
+      "dataset_root": "admissions/arts-humanities/",
+      "manifest": null,
+      "verification_status": "pending"
+    },
+    {
+      "id": "agriculture",
+      "name": "Agriculture and Related Sciences",
+      "levels": [
+        "ug",
+        "pg",
+        "doctoral"
+      ],
+      "courses": [
+        "BSC_AGRICULTURE",
+        "BSC_HORTICULTURE",
+        "BSC_FORESTRY",
+        "BVSC",
+        "MSC_AGRICULTURE",
+        "OTHER"
+      ],
+      "entrance_examinations": [
+        "CUET_UG",
+        "CUET_PG",
+        "ICAR_AIEEA",
+        "STATE_ENTRANCE_EXAM",
+        "UNIVERSITY_ENTRANCE_EXAM",
+        "OTHER"
+      ],
+      "dataset_root": "admissions/agriculture/",
+      "manifest": null,
+      "verification_status": "pending"
+    },
+    {
+      "id": "architecture-planning",
+      "name": "Architecture and Planning",
+      "levels": [
+        "ug",
+        "pg",
+        "doctoral"
+      ],
+      "courses": [
+        "BARCH",
+        "BPLAN",
+        "MARCH",
+        "MPLAN",
+        "OTHER"
+      ],
+      "entrance_examinations": [
+        "NATA",
+        "JEE_MAIN_PAPER_2",
+        "GATE",
+        "CEED",
+        "CUET_PG",
+        "OTHER"
+      ],
+      "dataset_root": "admissions/architecture-planning/",
+      "manifest": null,
+      "verification_status": "pending"
+    },
+    {
+      "id": "hospitality-tourism",
+      "name": "Hospitality, Hotel Management and Tourism",
+      "levels": [
+        "ug",
+        "pg",
+        "diploma"
+      ],
+      "courses": [
+        "BHM",
+        "BSC_HOSPITALITY",
+        "BBA_HOSPITALITY",
+        "MBA_HOSPITALITY",
+        "OTHER"
+      ],
+      "entrance_examinations": [
+        "NCHM_JEE",
+        "CUET_UG",
+        "CUET_PG",
+        "INSTITUTIONAL_EXAM",
+        "MERIT_BASED",
+        "OTHER"
+      ],
+      "dataset_root": "admissions/hospitality-tourism/",
+      "manifest": null,
+      "verification_status": "pending"
+    }
+  ],
+  "standard_datasets": [
+    "counselling",
+    "cutoffs",
+    "eligibility",
+    "important-dates",
+    "official-notifications",
+    "seat-matrix"
+  ],
+  "dataset_registry": {
+    "counselling": {
+      "description": "Admission authorities, registration, choice filling, seat allotment, document verification and reporting."
+    },
+    "cutoffs": {
+      "description": "Entrance examination qualifying thresholds and institution-specific admission cutoffs."
+    },
+    "eligibility": {
+      "description": "Academic qualifications, subject requirements, entrance examination criteria and institution-specific eligibility."
+    },
+    "important-dates": {
+      "description": "Verified application, examination, result, counselling, allotment and reporting schedules."
+    },
+    "official-notifications": {
+      "description": "Official notices, admission bulletins, corrigenda, revised schedules and authority announcements."
+    },
+    "seat-matrix": {
+      "description": "Approved intake, counselling availability, quota allocation, allotment, occupancy and vacancy information."
     }
   },
+  "admission_statuses": [
+    "draft",
+    "under_review",
+    "verified",
+    "published",
+    "archived",
+    "withdrawn"
+  ],
+  "governance": {
+    "official_source_required": true,
+    "source_url_required_for_published_facts": true,
+    "institution_specific_verification_required": true,
+    "academic_year_validation_required": true,
+    "course_and_level_validation_required": true,
+    "historical_data_preservation_required": true,
+    "notification_revision_history_required": true,
+    "seat_count_duplicate_prevention_required": true,
+    "cutoff_scale_validation_required": true,
+    "unverified_values_must_not_be_presented_as_facts": true,
+    "fabricated_data_prohibited": true
+  },
+  "validation": {
+    "json_syntax": true,
+    "json_schema": true,
+    "dataset_identity": true,
+    "academic_year_consistency": true,
+    "category_level_consistency": true,
+    "course_code_validation": true,
+    "entrance_exam_validation": true,
+    "source_verification": true,
+    "date_format_validation": true,
+    "cutoff_scale_validation": true,
+    "seat_count_consistency": true,
+    "duplicate_record_detection": true,
+    "integrity_hash_validation": true
+  },
+  "publication": {
+    "default_status": "draft",
+    "require_verified_sources": true,
+    "require_schema_validation": true,
+    "require_integrity_check": true,
+    "retain_previous_revisions": true
+  },
+  "security": {
+    "confidential_data_prohibited": true,
+    "personal_identifiers_prohibited": true,
+    "credentials_prohibited": true,
+    "external_content_requires_validation": true
+  },
   "integrity": {
-    "reject_duplicate_ids": true,
-    "reject_invalid_dates": true,
-    "require_official_source": true,
-    "require_verification_before_publication": true,
-    "preserve_historical_records": true,
-    "allow_null_unconfirmed_values": true
+    "algorithm": "SHA-256",
+    "manifest_checksum": null,
+    "dataset_checksums": {},
+    "last_integrity_check": null
+  },
+  "api": {
+    "enabled": false,
+    "base_path": "/api/v1/admissions",
+    "endpoints": [
+      "/academic-years",
+      "/categories",
+      "/courses",
+      "/counselling",
+      "/cutoffs",
+      "/eligibility",
+      "/important-dates",
+      "/official-notifications",
+      "/seat-matrix"
+    ]
   }
 }

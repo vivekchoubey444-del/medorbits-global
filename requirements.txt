@@ -5,18 +5,20 @@
 # Configuration revision: 4.1.0
 #
 # Python compatibility: >=3.12
+# Dependency class: Production runtime
 #
 # PURPOSE
-#   Production runtime dependencies for MedOrbits Python modules, application
-#   services, API integrations, configuration, data validation, document
-#   processing and HTTP communication.
+#   Production dependencies for MedOrbits Python modules, application
+#   services, configuration, data validation, document processing,
+#   HTTP communication and resilience.
 #
 # POLICY
 #   - Production dependencies only.
 #   - Development dependencies belong in requirements-dev.txt.
-#   - Optional integrations belong in separate dependency groups.
+#   - Optional integrations belong in separate requirements files.
 #   - Use isolated Python environments.
 #   - Maintain a reviewed, hash-pinned production lockfile.
+#   - Do not install unreviewed dependencies during application startup.
 # =============================================================================
 
 
@@ -24,15 +26,15 @@
 # 01. HTTP CLIENTS AND API COMMUNICATION
 # -----------------------------------------------------------------------------
 
-requests>=2.32.4,<3.0.0
-httpx>=0.28.1,<1.0.0
+requests>=2.34.2,<3.0.0
+httpx>=0.29.0,<1.0.0
 
 
 # -----------------------------------------------------------------------------
 # 02. ENVIRONMENT AND CONFIGURATION
 # -----------------------------------------------------------------------------
 
-python-dotenv>=1.0.1,<2.0.0
+python-dotenv>=1.2.4,<2.0.0
 PyYAML>=6.0.2,<7.0.0
 
 
@@ -48,16 +50,19 @@ pydantic>=2.9.2,<3.0.0
 # 04. HTML, XML AND DOCUMENT PARSING
 # -----------------------------------------------------------------------------
 
-beautifulsoup4>=4.12.3,<5.0.0
-lxml>=5.3.0,<7.0.0
+beautifulsoup4>=4.15.0,<5.0.0
+lxml>=6.2.1,<7.0.0
 html5lib>=1.1,<2.0.0
+
+# Hardened XML parsing for untrusted XML input.
+defusedxml>=0.7.1,<1.0.0
 
 
 # -----------------------------------------------------------------------------
 # 05. RETRIES AND RESILIENCE
 # -----------------------------------------------------------------------------
 
-tenacity>=9.0.0,<10.0.0
+tenacity>=9.2.1,<10.0.0
 
 
 # -----------------------------------------------------------------------------
@@ -65,7 +70,7 @@ tenacity>=9.0.0,<10.0.0
 # -----------------------------------------------------------------------------
 
 # Additional IANA timezone database support.
-tzdata>=2025.2
+tzdata>=2026.4
 
 
 # -----------------------------------------------------------------------------
@@ -77,23 +82,34 @@ filetype>=1.2.0,<2.0.0
 
 
 # =============================================================================
-# OPTIONAL RUNTIME INTEGRATIONS
+# OPTIONAL INTEGRATIONS
 # =============================================================================
 #
-# These dependencies are intentionally excluded from the default installation.
-# Install only when the corresponding integration is implemented and enabled.
+# Optional integrations are intentionally excluded from the default
+# production installation.
 #
-# Maintain separate optional requirements files where practical.
+# Install an integration only when its implementation is present,
+# configured and reviewed.
+#
+# Prefer separate files:
+#   requirements-postgres.txt
+#   requirements-redis.txt
+#   requirements-cloud.txt
+#   requirements-api.txt
+#   requirements-security.txt
+#
+# Do not uncomment optional dependencies here merely to make an
+# unavailable integration appear enabled.
 
 
 # -----------------------------------------------------------------------------
 # 08. POSTGRESQL AND DATABASE INTEGRATION
 # -----------------------------------------------------------------------------
 
-# PostgreSQL driver:
+# Recommended modern PostgreSQL driver:
 # psycopg[binary]>=3.2.0,<4.0.0
 
-# Alternative PostgreSQL driver:
+# Alternative legacy-compatible driver:
 # psycopg2-binary>=2.9.9,<3.0.0
 
 # SQLAlchemy ORM:
@@ -151,7 +167,29 @@ filetype>=1.2.0,<2.0.0
 
 
 # =============================================================================
-# 14. INSTALLATION
+# 14. PYTHON RUNTIME REQUIREMENTS
+# =============================================================================
+#
+# requirements.txt does not provide a reliable mechanism to enforce the
+# interpreter version before package resolution.
+#
+# Enforce Python >=3.12 through:
+#   - pyproject.toml requires-python
+#   - CI runtime configuration
+#   - Docker build validation
+#   - deployment runtime configuration
+#
+# Recommended supported interpreter versions:
+#   Python 3.12
+#   Python 3.13
+#   Python 3.14
+#
+# Verify compatibility of every dependency and transitive dependency
+# against the actual deployment interpreter before release.
+
+
+# =============================================================================
+# 15. INSTALLATION
 # =============================================================================
 
 # Linux / macOS:
@@ -167,10 +205,44 @@ filetype>=1.2.0,<2.0.0
 # .venv\Scripts\Activate.ps1
 # python -m pip install --upgrade pip
 # python -m pip install -r requirements.txt
+#
+# Confirm interpreter:
+#
+# python --version
+#
+# Confirm pip:
+#
+# python -m pip --version
 
 
 # =============================================================================
-# 15. DEPENDENCY VALIDATION
+# 16. DEVELOPMENT DEPENDENCIES
+# =============================================================================
+#
+# Development and testing tools must be maintained separately.
+#
+# Install production and development dependencies:
+#
+# python -m pip install -r requirements.txt
+# python -m pip install -r requirements-dev.txt
+#
+# Recommended development tools:
+#
+# pytest
+# pytest-cov
+# pytest-asyncio
+# ruff
+# mypy
+# pyright
+# bandit
+# pip-audit
+# pip-tools
+#
+# Do not add these tools to the production dependency set.
+
+
+# =============================================================================
+# 17. TESTING AND QUALITY VALIDATION
 # =============================================================================
 
 # Check installed dependency consistency:
@@ -188,34 +260,7 @@ filetype>=1.2.0,<2.0.0
 # Inspect a package:
 #
 # python -m pip show requests
-
-
-# =============================================================================
-# 16. DEVELOPMENT DEPENDENCIES
-# =============================================================================
-
-# Development dependencies must be maintained separately.
 #
-# Install the complete development environment:
-#
-# python -m pip install -r requirements.txt
-# python -m pip install -r requirements-dev.txt
-#
-# Recommended development tools:
-#
-# pytest
-# pytest-cov
-# ruff
-# mypy
-# bandit
-# pip-audit
-# pip-tools
-
-
-# =============================================================================
-# 17. TESTING AND QUALITY VALIDATION
-# =============================================================================
-
 # Collect tests:
 #
 # python -m pytest --collect-only -vv
@@ -240,63 +285,110 @@ filetype>=1.2.0,<2.0.0
 #
 # python -m mypy --config-file pyproject.toml
 #
+# Additional type checking:
+#
+# python -m pyright
+#
 # Security analysis:
 #
 # python -m bandit -r src/python
 #
 # Dependency vulnerability audit:
 #
-# pip-audit
+# python -m pip_audit -r requirements.lock
 
 
 # =============================================================================
 # 18. DEPENDENCY LOCKING
 # =============================================================================
-
+#
 # requirements.txt contains version ranges, not exact resolved versions.
 #
 # Install pip-tools in the development environment:
 #
 # python -m pip install pip-tools
 #
-# Generate a hash-pinned production lockfile:
+# Generate a reviewed, hash-pinned production lockfile:
 #
-# pip-compile \
+# python -m piptools compile \
 #   --resolver=backtracking \
 #   --generate-hashes \
 #   --output-file=requirements.lock \
 #   requirements.txt
 #
-# Install the reviewed lockfile:
+# Install the reviewed production lockfile:
 #
 # python -m pip install \
 #   --require-hashes \
 #   -r requirements.lock
 #
-# Regenerate and review the lockfile whenever runtime dependencies change.
-# Generate locks in the supported Python and deployment environment.
-# Never invent package versions or dependency hashes.
+# Verify installed dependencies:
+#
+# python -m pip check
+#
+# Lockfile policy:
+#   - Commit requirements.lock.
+#   - Review direct and transitive package changes.
+#   - Generate locks in the intended deployment environment.
+#   - Regenerate after an approved dependency change.
+#   - Review hashes before accepting lockfile updates.
+#   - Never manually invent package hashes.
+#   - Do not deploy directly from unreviewed dependency ranges.
 
 
 # =============================================================================
-# 19. PRODUCTION DEPENDENCY POLICY
+# 19. PRODUCTION INSTALLATION
 # =============================================================================
+#
+# Recommended deployment sequence:
+#
+# 1. Create a clean Python environment.
+# 2. Verify the supported Python version.
+# 3. Install from the reviewed lockfile.
+# 4. Run pip check.
+# 5. Run application-specific smoke tests.
+# 6. Run dependency vulnerability auditing in CI.
+# 7. Build and deploy the validated application artifact.
+#
+# Production installation:
+#
+# python -m pip install \
+#   --no-compile \
+#   --require-hashes \
+#   -r requirements.lock
+#
+# Avoid:
+#   - Installing development dependencies in production.
+#   - Running pip install from application startup code.
+#   - Installing packages from untrusted indexes.
+#   - Using unreviewed VCS or local path dependencies.
+#   - Disabling TLS certificate verification.
 
-# 1. Support Python 3.12 or later.
-# 2. Enforce requires-python in pyproject.toml.
-# 3. Install dependencies inside isolated environments.
-# 4. Separate runtime and development dependencies.
-# 5. Keep optional integrations out of the default installation.
-# 6. Maintain reviewed, hash-pinned production lockfiles.
-# 7. Review direct and transitive dependency vulnerabilities.
-# 8. Avoid unreviewed automatic dependency upgrades.
-# 9. Never commit credentials or private connection strings.
+
+# =============================================================================
+# 20. PRODUCTION DEPENDENCY POLICY
+# =============================================================================
+#
+# 01. Support Python 3.12 or later.
+# 02. Enforce requires-python in pyproject.toml.
+# 03. Use isolated Python environments.
+# 04. Separate runtime and development dependencies.
+# 05. Keep optional integrations out of the default installation.
+# 06. Maintain reviewed, hash-pinned production lockfiles.
+# 07. Review direct and transitive dependency vulnerabilities.
+# 08. Avoid unreviewed automatic dependency upgrades.
+# 09. Never commit credentials or private connection strings.
 # 10. Validate compatibility before production releases.
 # 11. Keep CI and production Python versions aligned.
 # 12. Review dependency licenses and security advisories.
 # 13. Remove unused runtime dependencies.
 # 14. Test dependency updates before deployment.
 # 15. Keep production images free of development tooling.
+# 16. Use trusted package indexes and TLS verification.
+# 17. Review package provenance where available.
+# 18. Do not treat version ranges as a reproducible lockfile.
+# 19. Rebuild and test after security-related dependency updates.
+# 20. Keep optional integrations disabled until explicitly configured.
 
 
 # =============================================================================

@@ -1,0 +1,320 @@
+{
+  "$schema": "../../../schemas/education-manifest.schema.json",
+  "version": "3.2.2",
+  "manifest_id": "MO-EDUCATION-MANAGEMENT-PG-MANIFEST-001",
+  "policy_id": "MO-EDUCATION-MANAGEMENT-PG-MANIFEST-POLICY-001",
+  "project": "MedOrbits Global",
+  "name": "Postgraduate Management Admissions Data Manifest",
+  "description": "Central registry for postgraduate management admission datasets, academic-year releases, entrance examinations, eligibility, cutoffs, counselling, important dates, official notifications and seat matrices.",
+  "category": "management",
+  "level": "postgraduate",
+  "status": "active",
+  "license": "UNLICENSED",
+  "data_root": "data/education/management/pg",
+  "schema_root": "data/schemas",
+  "timezone": "Asia/Kolkata",
+  "language": "en",
+  "academic_years": [
+    {
+      "academic_year": "2025-26",
+      "status": "historical",
+      "directory": "2025-26",
+      "publication_status": "pending",
+      "datasets": [
+        {
+          "name": "counselling",
+          "file": "counselling.json",
+          "schema": "data/schemas/management-pg-counselling.schema.json",
+          "required": true
+        },
+        {
+          "name": "cutoffs",
+          "file": "cutoffs.json",
+          "schema": "data/schemas/management-pg-cutoffs.schema.json",
+          "required": true
+        },
+        {
+          "name": "eligibility",
+          "file": "eligibility.json",
+          "schema": "data/schemas/management-pg-eligibility.schema.json",
+          "required": true
+        },
+        {
+          "name": "important_dates",
+          "file": "important-dates.json",
+          "schema": "data/schemas/management-pg-important-dates.schema.json",
+          "required": true
+        },
+        {
+          "name": "official_notifications",
+          "file": "official-notifications.json",
+          "schema": "data/schemas/management-pg-official-notifications.schema.json",
+          "required": true
+        },
+        {
+          "name": "seat_matrix",
+          "file": "seat-matrix.json",
+          "schema": "data/schemas/management-pg-seat-matrix.schema.json",
+          "required": true
+        }
+      ]
+    },
+    {
+      "academic_year": "2026-27",
+      "status": "current_cycle",
+      "directory": "2026-27",
+      "publication_status": "pending",
+      "datasets": [
+        {
+          "name": "counselling",
+          "file": "counselling.json",
+          "schema": "data/schemas/management-pg-counselling.schema.json",
+          "required": true
+        },
+        {
+          "name": "cutoffs",
+          "file": "cutoffs.json",
+          "schema": "data/schemas/management-pg-cutoffs.schema.json",
+          "required": true
+        },
+        {
+          "name": "eligibility",
+          "file": "eligibility.json",
+          "schema": "data/schemas/management-pg-eligibility.schema.json",
+          "required": true
+        },
+        {
+          "name": "important_dates",
+          "file": "important-dates.json",
+          "schema": "data/schemas/management-pg-important-dates.schema.json",
+          "required": true
+        },
+        {
+          "name": "official_notifications",
+          "file": "official-notifications.json",
+          "schema": "data/schemas/management-pg-official-notifications.schema.json",
+          "required": true
+        },
+        {
+          "name": "seat_matrix",
+          "file": "seat-matrix.json",
+          "schema": "data/schemas/management-pg-seat-matrix.schema.json",
+          "required": true
+        }
+      ]
+    }
+  ],
+  "supported_courses": [
+    "MBA",
+    "PGDM",
+    "MMS",
+    "EXECUTIVE_MBA",
+    "MCA",
+    "MA",
+    "MSC",
+    "MCOM",
+    "PG_DIPLOMA",
+    "OTHER"
+  ],
+  "entrance_examinations": [
+    "CAT",
+    "MAT",
+    "CMAT",
+    "XAT",
+    "GMAT",
+    "ATMA",
+    "NMAT",
+    "SNAP",
+    "CUET_PG",
+    "INSTITUTIONAL_EXAM",
+    "MERIT_BASED",
+    "OTHER"
+  ],
+  "admission_systems": [
+    {
+      "id": "CENTRALIZED_ADMISSION",
+      "name": "Centralized Management Admission",
+      "scope": "Centralized admission and counselling processes where officially applicable."
+    },
+    {
+      "id": "STATE_ADMISSION",
+      "name": "State Management Admission",
+      "scope": "State-specific entrance examinations, counselling, reservation and admission processes."
+    },
+    {
+      "id": "INSTITUTIONAL_ADMISSION",
+      "name": "Institution-Level Management Admission",
+      "scope": "Institution-specific applications, entrance examinations, shortlisting, interviews, merit lists and admission."
+    }
+  ],
+  "authorities": [
+    {
+      "id": "IIM",
+      "name": "Indian Institutes of Management",
+      "url": "https://www.iimcat.ac.in"
+    },
+    {
+      "id": "AIMA",
+      "name": "All India Management Association",
+      "url": "https://mat.aima.in"
+    },
+    {
+      "id": "NTA",
+      "name": "National Testing Agency",
+      "url": "https://nta.ac.in"
+    },
+    {
+      "id": "XLRI",
+      "name": "Xavier School of Management",
+      "url": "https://xatonline.in"
+    },
+    {
+      "id": "GMAC",
+      "name": "Graduate Management Admission Council",
+      "url": "https://www.mba.com"
+    },
+    {
+      "id": "AIMS",
+      "name": "Association of Indian Management Schools",
+      "url": "https://www.atmaaims.com"
+    },
+    {
+      "id": "SYMBIOSIS",
+      "name": "Symbiosis International University",
+      "url": "https://www.snaptest.org"
+    },
+    {
+      "id": "AICTE",
+      "name": "All India Council for Technical Education",
+      "url": "https://www.aicte-india.org"
+    },
+    {
+      "id": "UGC",
+      "name": "University Grants Commission",
+      "url": "https://www.ugc.gov.in"
+    },
+    {
+      "id": "STATE_AUTHORITIES",
+      "name": "State Management Admission Authorities",
+      "url": null
+    },
+    {
+      "id": "UNIVERSITY_AUTHORITIES",
+      "name": "University Admission Authorities",
+      "url": null
+    },
+    {
+      "id": "INSTITUTIONAL_AUTHORITIES",
+      "name": "Institutional Admission Authorities",
+      "url": null
+    }
+  ],
+  "datasets": [
+    {
+      "id": "counselling",
+      "filename": "counselling.json",
+      "schema": "data/schemas/management-pg-counselling.schema.json",
+      "description": "Counselling registration, selection stages, admission rounds, seat acceptance, fee payment, reporting and withdrawal."
+    },
+    {
+      "id": "cutoffs",
+      "filename": "cutoffs.json",
+      "schema": "data/schemas/management-pg-cutoffs.schema.json",
+      "description": "Entrance examination qualifying thresholds, institutional shortlisting cutoffs, sectional scores and final admission benchmarks."
+    },
+    {
+      "id": "eligibility",
+      "filename": "eligibility.json",
+      "schema": "data/schemas/management-pg-eligibility.schema.json",
+      "description": "Course-wise qualifying degree, academic performance, entrance examination, work experience, category and institution-specific eligibility."
+    },
+    {
+      "id": "important-dates",
+      "filename": "important-dates.json",
+      "schema": "data/schemas/management-pg-important-dates.schema.json",
+      "description": "Examination, application, registration, shortlisting, interview, counselling, admission and reporting schedules."
+    },
+    {
+      "id": "official-notifications",
+      "filename": "official-notifications.json",
+      "schema": "data/schemas/management-pg-official-notifications.schema.json",
+      "description": "Official examination bulletins, admission notices, corrigenda, revised schedules, merit lists and institutional announcements."
+    },
+    {
+      "id": "seat-matrix",
+      "filename": "seat-matrix.json",
+      "schema": "data/schemas/management-pg-seat-matrix.schema.json",
+      "description": "Institution-wise, programme-wise, specialisation-wise, category-wise and quota-wise intake and seat availability."
+    }
+  ],
+  "governance": {
+    "official_sources_required": true,
+    "source_verification_required": true,
+    "original_notification_preservation": true,
+    "document_checksum_required": true,
+    "revision_history_required": true,
+    "academic_year_separation_required": true,
+    "examination_and_admission_processes_separated": true,
+    "course_specific_eligibility_required": true,
+    "institution_specific_selection_rules_required": true,
+    "qualifying_and_admission_cutoffs_separated": true,
+    "approved_and_available_seats_separated": true,
+    "seat_matrix_deduplication_required": true,
+    "unverified_data_publication_allowed": false,
+    "invented_dates_allowed": false,
+    "invented_fees_allowed": false,
+    "invented_cutoffs_allowed": false,
+    "invented_eligibility_allowed": false,
+    "invented_seat_counts_allowed": false
+  },
+  "validation": {
+    "required_datasets": [
+      "counselling.json",
+      "cutoffs.json",
+      "eligibility.json",
+      "important-dates.json",
+      "official-notifications.json",
+      "seat-matrix.json"
+    ],
+    "required_metadata_fields": [
+      "dataset_id",
+      "academic_year",
+      "status",
+      "verification_status",
+      "last_updated"
+    ],
+    "require_valid_json": true,
+    "require_schema_validation": true,
+    "require_academic_year_consistency": true,
+    "require_official_source_attribution": true,
+    "require_notification_integrity": true,
+    "require_cutoff_unit_consistency": true,
+    "require_eligibility_consistency": true,
+    "require_seat_matrix_integrity": true,
+    "require_duplicate_detection": true
+  },
+  "publication": {
+    "default_status": "unpublished",
+    "require_manual_review": true,
+    "require_verified_sources": true,
+    "require_schema_validation": true,
+    "require_approval": true,
+    "preserve_previous_releases": true,
+    "allow_partial_publication": false
+  },
+  "security": {
+    "exclude_candidate_personal_data": true,
+    "exclude_credentials": true,
+    "exclude_private_documents": true,
+    "validate_external_urls": true,
+    "preserve_source_document_checksums": true,
+    "audit_changes": true
+  },
+  "integrity": {
+    "algorithm": "SHA-256",
+    "checksum": null,
+    "revision": 1,
+    "previous_revision": null,
+    "last_verified_at": null
+  }
+}

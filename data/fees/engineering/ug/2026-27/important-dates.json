@@ -1,0 +1,263 @@
+{
+  "$schema": "../../../../../schemas/engineering-ug-fee-important-dates.schema.json",
+  "version": "2.0.0",
+  "metadata": {
+    "dataset_id": "ENGINEERING-UG-FEE-IMPORTANT-DATES-2026-27",
+    "project": "MedOrbits Global",
+    "category": "engineering",
+    "level": "undergraduate",
+    "academic_year": "2026-27",
+    "status": "current_cycle",
+    "verification_status": "pending",
+    "last_updated": null,
+    "timezone": "Asia/Kolkata",
+    "description": "Important financial deadlines for undergraduate engineering counselling, registration payments, seat acceptance, deposits, tuition fee payments, scholarships, reimbursements, withdrawals and refunds."
+  },
+  "supported_courses": [
+    "BE",
+    "BTECH",
+    "INTEGRATED_BTECH",
+    "DUAL_DEGREE",
+    "BTECH_MTECH",
+    "OTHER"
+  ],
+  "event_types": [
+    "COUNSELLING_REGISTRATION_PAYMENT",
+    "SECURITY_DEPOSIT_PAYMENT",
+    "SEAT_ACCEPTANCE_PAYMENT",
+    "PARTIAL_ADMISSION_FEE_PAYMENT",
+    "INSTITUTE_FEE_PAYMENT",
+    "TUITION_FEE_PAYMENT",
+    "UNIVERSITY_REGISTRATION_PAYMENT",
+    "SCHOLARSHIP_APPLICATION_START",
+    "SCHOLARSHIP_APPLICATION_DEADLINE",
+    "SCHOLARSHIP_DOCUMENT_VERIFICATION",
+    "SCHOLARSHIP_CORRECTION_WINDOW",
+    "FEE_REIMBURSEMENT_APPLICATION",
+    "FEE_REIMBURSEMENT_DEADLINE",
+    "WITHDRAWAL_DEADLINE",
+    "REFUND_REQUEST_DEADLINE",
+    "REFUND_PROCESSING",
+    "FEE_PAYMENT_EXTENSION",
+    "OTHER"
+  ],
+  "event_statuses": [
+    "UPCOMING",
+    "OPEN",
+    "EXTENDED",
+    "CLOSED",
+    "POSTPONED",
+    "CANCELLED",
+    "COMPLETED",
+    "TENTATIVE",
+    "UNCONFIRMED"
+  ],
+  "event_records": [],
+  "event_record_schema": {
+    "event_id": null,
+    "academic_year": "2026-27",
+    "event_type": null,
+    "event_name": null,
+    "description": null,
+    "authority_id": null,
+    "authority_name": null,
+    "course": "BTECH",
+    "specialisation": null,
+    "entrance_examination": null,
+    "institution_id": null,
+    "institution_name": null,
+    "state": null,
+    "candidate_category": null,
+    "quota": null,
+    "counselling_round": null,
+    "start_date": null,
+    "start_time": null,
+    "end_date": null,
+    "end_time": null,
+    "timezone": "Asia/Kolkata",
+    "amount": null,
+    "currency": "INR",
+    "payment_purpose": null,
+    "payment_portal": null,
+    "application_portal": null,
+    "event_status": "UNCONFIRMED",
+    "extension_details": null,
+    "related_event_ids": [],
+    "official_notification_id": null,
+    "official_source_url": null,
+    "document_url": null,
+    "document_checksum": null,
+    "checksum_algorithm": "SHA-256",
+    "publication_date": null,
+    "effective_date": null,
+    "verification_status": "pending",
+    "verified_at": null,
+    "last_confirmed_at": null,
+    "remarks": null
+  },
+  "authority_calendars": [
+    {
+      "authority_id": "JOSAA",
+      "authority_name": "Joint Seat Allocation Authority",
+      "official_website": "https://josaa.nic.in",
+      "tracked_event_types": [
+        "COUNSELLING_REGISTRATION_PAYMENT",
+        "SEAT_ACCEPTANCE_PAYMENT",
+        "PARTIAL_ADMISSION_FEE_PAYMENT",
+        "WITHDRAWAL_DEADLINE",
+        "REFUND_REQUEST_DEADLINE",
+        "REFUND_PROCESSING"
+      ],
+      "events": []
+    },
+    {
+      "authority_id": "CSAB",
+      "authority_name": "Central Seat Allocation Board",
+      "official_website": "https://csab.nic.in",
+      "tracked_event_types": [
+        "COUNSELLING_REGISTRATION_PAYMENT",
+        "SECURITY_DEPOSIT_PAYMENT",
+        "SEAT_ACCEPTANCE_PAYMENT",
+        "WITHDRAWAL_DEADLINE",
+        "REFUND_REQUEST_DEADLINE",
+        "REFUND_PROCESSING"
+      ],
+      "events": []
+    },
+    {
+      "authority_id": "STATE_AUTHORITIES",
+      "authority_name": "State Engineering Admission Authorities",
+      "official_website": null,
+      "tracked_event_types": [
+        "COUNSELLING_REGISTRATION_PAYMENT",
+        "SECURITY_DEPOSIT_PAYMENT",
+        "TUITION_FEE_PAYMENT",
+        "SCHOLARSHIP_APPLICATION_DEADLINE",
+        "FEE_REIMBURSEMENT_DEADLINE",
+        "REFUND_REQUEST_DEADLINE"
+      ],
+      "events": []
+    },
+    {
+      "authority_id": "UNIVERSITY_AUTHORITIES",
+      "authority_name": "University Admission Authorities",
+      "official_website": null,
+      "tracked_event_types": [
+        "UNIVERSITY_REGISTRATION_PAYMENT",
+        "TUITION_FEE_PAYMENT",
+        "SCHOLARSHIP_APPLICATION_DEADLINE",
+        "REFUND_REQUEST_DEADLINE"
+      ],
+      "events": []
+    },
+    {
+      "authority_id": "INSTITUTIONAL_AUTHORITIES",
+      "authority_name": "Institutional Admission Authorities",
+      "official_website": null,
+      "tracked_event_types": [
+        "INSTITUTE_FEE_PAYMENT",
+        "TUITION_FEE_PAYMENT",
+        "SCHOLARSHIP_APPLICATION_DEADLINE",
+        "FEE_REIMBURSEMENT_DEADLINE",
+        "REFUND_REQUEST_DEADLINE"
+      ],
+      "events": []
+    }
+  ],
+  "date_management_policy": {
+    "rules": [
+      "Only financial payment and financial assistance deadlines belong in this dataset.",
+      "Every published date must be supported by an official notification or authority website.",
+      "Start and end dates must use ISO 8601 date format.",
+      "Times must include the Asia/Kolkata timezone where applicable.",
+      "Extended deadlines must retain the original deadline and record the extension separately.",
+      "Postponed and cancelled events must preserve their original notification history.",
+      "Different counselling authorities must maintain independent calendars.",
+      "A payment deadline must identify the applicable payment purpose and candidate group.",
+      "Refund dates must distinguish request deadlines from actual processing timelines.",
+      "Tentative dates must not be presented as confirmed deadlines."
+    ],
+    "excluded_events": [
+      "JEE Main examination dates",
+      "JEE Advanced examination dates",
+      "Entrance examination application deadlines",
+      "Entrance examination result dates",
+      "Academic admission eligibility deadlines",
+      "Seat allotment result dates unless directly associated with a financial payment deadline"
+    ]
+  },
+  "official_source_registry": [
+    {
+      "id": "JOSAA",
+      "name": "Joint Seat Allocation Authority",
+      "url": "https://josaa.nic.in",
+      "scope": "Official counselling payment schedules, seat acceptance deadlines, withdrawal and refund notifications."
+    },
+    {
+      "id": "CSAB",
+      "name": "Central Seat Allocation Board",
+      "url": "https://csab.nic.in",
+      "scope": "Special-round payment schedules, security deposits, withdrawal and refund deadlines."
+    },
+    {
+      "id": "NATIONAL_SCHOLARSHIP_PORTAL",
+      "name": "National Scholarship Portal",
+      "url": "https://scholarships.gov.in",
+      "scope": "Scholarship application, verification, correction and submission deadlines."
+    },
+    {
+      "id": "AICTE",
+      "name": "All India Council for Technical Education",
+      "url": "https://www.aicte-india.org",
+      "scope": "Applicable scholarship and financial assistance application schedules."
+    },
+    {
+      "id": "STATE_AUTHORITIES",
+      "name": "State Engineering Admission Authorities",
+      "url": null,
+      "scope": "State-specific counselling payments, fee reimbursement and scholarship deadlines."
+    },
+    {
+      "id": "INSTITUTIONAL_AUTHORITIES",
+      "name": "Institutional Admission Authorities",
+      "url": null,
+      "scope": "Institutional admission payments, tuition deadlines and refund schedules."
+    }
+  ],
+  "notification_policy": {
+    "official_notification_required": true,
+    "preserve_original_deadline": true,
+    "preserve_extension_history": true,
+    "preserve_cancellation_history": true,
+    "automated_reminder_eligible": true,
+    "unverified_dates_publishable": false
+  },
+  "verification_policy": {
+    "official_source_required": true,
+    "academic_year_match_required": true,
+    "authority_verification_required": true,
+    "payment_purpose_verification_required": true,
+    "date_and_timezone_verification_required": true,
+    "extension_verification_required": true,
+    "invented_dates_allowed": false,
+    "estimated_deadlines_publishable": false
+  },
+  "publication_policy": {
+    "default_visibility": "unpublished",
+    "manual_review_required": true,
+    "require_official_source": true,
+    "require_document_checksum": true,
+    "preserve_original_notifications": true,
+    "preserve_revision_history": true,
+    "allow_unverified_publication": false
+  },
+  "sources": [],
+  "revision_history": [],
+  "integrity": {
+    "algorithm": "SHA-256",
+    "checksum": null,
+    "revision": 1,
+    "previous_revision": null,
+    "last_verified_at": null
+  }
+}

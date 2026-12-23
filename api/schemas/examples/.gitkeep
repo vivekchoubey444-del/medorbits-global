@@ -1,0 +1,6 @@
+# This directory contains example JSON documents demonstrating MedOrbits API schemas.
+# Examples cover valid and invalid requests, successful and failed responses,
+# authentication payloads, admission applications, applicant profiles,
+# education records, career listings, document uploads, payment transactions,
+# validation errors, pagination, metadata, identifiers, timestamps,
+# API integrations, and standardized data exchange formats.

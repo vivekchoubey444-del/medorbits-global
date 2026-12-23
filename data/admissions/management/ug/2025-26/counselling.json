@@ -1,0 +1,102 @@
+{
+  "$schema": "../../../../schemas/management-ug-counselling.schema.json",
+  "version": "2.0.0",
+  "metadata": {
+    "dataset_id": "MANAGEMENT-UG-COUNSELLING-2025-26",
+    "academic_year": "2025-2026",
+    "status": "historical",
+    "verification_status": "pending",
+    "last_updated": null
+  },
+  "supported_courses": [
+    "BBA",
+    "BMS",
+    "BBM",
+    "BHM",
+    "BCA",
+    "INTEGRATED_MBA",
+    "INTEGRATED_MCA",
+    "OTHER"
+  ],
+  "entrance_exams": [
+    "CUET_UG",
+    "IPMAT",
+    "JIPMAT",
+    "NPAT",
+    "SET",
+    "AIMA_UGAT",
+    "INSTITUTIONAL_EXAM",
+    "MERIT_BASED",
+    "OTHER"
+  ],
+  "counselling_types": [
+    "central",
+    "state",
+    "university",
+    "institutional",
+    "private",
+    "management"
+  ],
+  "counselling_authorities": [],
+  "registration": {
+    "start_date": null,
+    "end_date": null,
+    "registration_fee": null,
+    "currency": "INR",
+    "official_portal": null
+  },
+  "rounds": [],
+  "choice_filling": [],
+  "seat_allotments": [],
+  "document_verification": {
+    "required": true,
+    "documents": [
+      "class_10_marksheet",
+      "class_12_marksheet",
+      "transfer_certificate",
+      "migration_certificate",
+      "identity_proof",
+      "category_certificate",
+      "entrance_exam_scorecard",
+      "passport_size_photograph",
+      "other"
+    ],
+    "institution_specific_requirements": []
+  },
+  "fee_structure": {
+    "application_fee": null,
+    "counselling_fee": null,
+    "admission_fee": null,
+    "security_deposit": null,
+    "currency": "INR",
+    "refund_policy_source": null
+  },
+  "record_structure": {
+    "counselling_id": null,
+    "authority": null,
+    "institution_id": null,
+    "institution_name": null,
+    "course": null,
+    "entrance_exam": null,
+    "counselling_type": null,
+    "round": null,
+    "registration_start": null,
+    "registration_end": null,
+    "choice_filling_start": null,
+    "choice_filling_end": null,
+    "allotment_date": null,
+    "reporting_deadline": null,
+    "official_source": null,
+    "verification_status": "unverified"
+  },
+  "verification": {
+    "official_source_required": true,
+    "require_admin_approval": true,
+    "allow_unverified_publication": false
+  },
+  "publication": {
+    "status": "draft",
+    "verified": false
+  },
+  "disclaimer": "Undergraduate management admission and counselling procedures vary by institution, course, entrance examination and admission authority. Historical dates and fees must be verified against official 2025-26 notices."
+}

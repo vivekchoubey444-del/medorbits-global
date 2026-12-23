@@ -1,0 +1,91 @@
+{
+  "name": "@medorbits/management-ug-data",
+  "version": "3.2.2",
+  "private": true,
+  "license": "UNLICENSED",
+  "description": "MedOrbits Global undergraduate management education datasets, admission eligibility, counselling, cutoffs, important dates, official notifications and seat matrices.",
+  "type": "module",
+  "engines": {
+    "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
+    "npm": ">=10.9.0"
+  },
+  "packageManager": "npm@10.9.0",
+  "scripts": {
+    "validate": "npm run validate:json && npm run validate:schemas && npm run validate:admissions",
+    "validate:json": "node ../../../../tools/validate-json.js data/education/management/ug",
+    "validate:schemas": "node ../../../../tools/validate-schemas.js data/education/management/ug",
+    "validate:admissions": "node ../../../../tools/validate-admissions.js data/education/management/ug",
+    "validate:2026-27": "node ../../../../tools/validate-admissions.js data/education/management/ug/2026-27",
+    "format": "prettier --write \"data/education/management/ug/**/*.json\"",
+    "format:check": "prettier --check \"data/education/management/ug/**/*.json\"",
+    "audit": "npm audit --omit=dev",
+    "check": "npm run validate && npm run format:check && npm run audit"
+  },
+  "medorbits": {
+    "project": "MedOrbits Global",
+    "projectVersion": "4.1.0",
+    "policy": "MO-EDUCATION-MANAGEMENT-UG-DATA-001",
+    "dataRoot": "data/education/management/ug",
+    "schemaRoot": "data/schemas",
+    "academicYears": [
+      {
+        "year": "2025-26",
+        "status": "historical",
+        "directory": "2025-26"
+      },
+      {
+        "year": "2026-27",
+        "status": "current_cycle",
+        "directory": "2026-27"
+      }
+    ],
+    "datasets": [
+      "counselling.json",
+      "cutoffs.json",
+      "eligibility.json",
+      "important-dates.json",
+      "official-notifications.json",
+      "seat-matrix.json"
+    ],
+    "courses": [
+      "BBA",
+      "BMS",
+      "BBM",
+      "BHM",
+      "BCA",
+      "INTEGRATED_MBA",
+      "INTEGRATED_MCA",
+      "OTHER"
+    ],
+    "entranceExaminations": [
+      "CUET_UG",
+      "IPMAT",
+      "JIPMAT",
+      "NPAT",
+      "SET",
+      "AIMA_UGAT",
+      "INSTITUTIONAL_EXAM",
+      "MERIT_BASED",
+      "OTHER"
+    ],
+    "dataGovernance": {
+      "requireOfficialSources": true,
+      "requireAcademicYear": true,
+      "requireVerificationStatus": true,
+      "requireSourceReferences": true,
+      "preserveRevisionHistory": true,
+      "allowFabricatedData": false,
+      "allowUnverifiedPublication": false,
+      "allowInventedCutoffs": false,
+      "allowInventedFees": false,
+      "allowInventedSeatCounts": false,
+      "allowInventedDates": false
+    }
+  },
+  "devDependencies": {
+    "ajv": "^8.17.1",
+    "ajv-formats": "^3.0.1",
+    "check-jsonschema": "^0.35.0",
+    "prettier": "^3.6.2"
+  }
+}

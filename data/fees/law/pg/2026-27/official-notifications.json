@@ -1,0 +1,640 @@
+{
+  "$schema": "../../../../../schemas/law-pg-fee-official-notifications.schema.json",
+  "version": "2.0.0",
+  "metadata": {
+    "dataset_id": "LAW-PG-FEE-OFFICIAL-NOTIFICATIONS-2026-27",
+    "project": "MedOrbits Global",
+    "category": "law",
+    "level": "postgraduate",
+    "academic_year": "2026-27",
+    "status": "current_cycle",
+    "verification_status": "partially_verified",
+    "last_updated": null,
+    "timezone": "Asia/Kolkata",
+    "description": "Official financial notifications, counselling fees, admission deposits, tuition fee schedules, scholarships, fee waivers, reimbursements and refund policies for postgraduate law programmes."
+  },
+  "supported_courses": [
+    "LLM",
+    "LLM_SPECIALISATION",
+    "POSTGRADUATE_DIPLOMA_LAW",
+    "OTHER"
+  ],
+  "notification_types": [
+    "COUNSELLING_FEE_NOTIFICATION",
+    "REGISTRATION_FEE_NOTIFICATION",
+    "SECURITY_DEPOSIT_NOTIFICATION",
+    "SEAT_ACCEPTANCE_FEE_NOTIFICATION",
+    "ADMISSION_FEE_NOTIFICATION",
+    "TUITION_FEE_NOTIFICATION",
+    "INSTITUTE_ADMISSION_FEE_NOTIFICATION",
+    "UNIVERSITY_FEE_NOTIFICATION",
+    "FEE_REVISION_NOTIFICATION",
+    "SCHOLARSHIP_NOTIFICATION",
+    "TUITION_FEE_WAIVER_NOTIFICATION",
+    "FEE_REIMBURSEMENT_NOTIFICATION",
+    "FINANCIAL_ASSISTANCE_NOTIFICATION",
+    "REFUND_POLICY_NOTIFICATION",
+    "WITHDRAWAL_AND_FORFEITURE_NOTIFICATION",
+    "PAYMENT_EXTENSION_NOTIFICATION",
+    "OTHER"
+  ],
+  "notification_statuses": [
+    "PUBLISHED",
+    "UPDATED",
+    "REVISED",
+    "EXTENDED",
+    "WITHDRAWN",
+    "SUPERSEDED",
+    "CANCELLED",
+    "UNDER_VERIFICATION"
+  ],
+  "notifications": [
+    {
+      "notification_id": "LAW-PG-2026-27-NLUJA-001",
+      "academic_year": "2026-27",
+      "notification_title": "Important Instructions for Candidates Allotted Seats in the One Year LL.M. Degree Programme",
+      "notification_type": "ADMISSION_FEE_NOTIFICATION",
+      "issuing_authority": {
+        "authority_id": "NLUJA_ASSAM",
+        "authority_name": "National Law University and Judicial Academy, Assam",
+        "authority_type": "STATE_UNIVERSITY",
+        "official_website": "https://www.nluassam.ac.in"
+      },
+      "applicable_courses": [
+        "LLM"
+      ],
+      "applicable_specialisations": [],
+      "applicable_institutions": [
+        "National Law University and Judicial Academy, Assam"
+      ],
+      "applicable_states": [
+        "Assam"
+      ],
+      "candidate_categories": [
+        "GENERAL",
+        "SC",
+        "ST",
+        "OBC_NCL",
+        "MOBC_NCL",
+        "PWD",
+        "OTHER"
+      ],
+      "applicable_quotas": [],
+      "counselling_rounds": [
+        "FIRST_ALLOTMENT",
+        "SECOND_ALLOTMENT",
+        "THIRD_ALLOTMENT"
+      ],
+      "notification_number": null,
+      "publication_date": "2026-01-07",
+      "effective_date": "2026-01-07",
+      "expiry_date": "2026-04-24",
+      "notification_status": "PUBLISHED",
+      "summary": "Instructions for candidates who paid counselling fees to the CLAT office and were allotted seats in the postgraduate programme at NLUJA Assam. The university published different remaining admission payment amounts according to previous payments and hostel selection.",
+      "financial_details": {
+        "fee_category": "ADMISSION_FEE",
+        "amount": null,
+        "currency": "INR",
+        "refundable": null,
+        "refund_percentage": null,
+        "payment_deadline": "2026-04-24T12:00:00+05:30",
+        "revised_amount": null,
+        "previous_amount": null,
+        "financial_conditions": [
+          {
+            "hostel_status": "HOSTEL_AND_MESS",
+            "previous_confirmation_fee": 20000,
+            "previous_counselling_fee": 30000,
+            "remaining_admission_fee": 168600
+          },
+          {
+            "hostel_status": "HOSTEL_AND_MESS",
+            "previous_confirmation_fee": 20000,
+            "previous_counselling_fee": 20000,
+            "remaining_admission_fee": 178600
+          },
+          {
+            "hostel_status": "NO_HOSTEL",
+            "previous_confirmation_fee": 20000,
+            "previous_counselling_fee": 30000,
+            "remaining_admission_fee": 75000
+          },
+          {
+            "hostel_status": "NO_HOSTEL",
+            "previous_confirmation_fee": 20000,
+            "previous_counselling_fee": 20000,
+            "remaining_admission_fee": 85000
+          }
+        ]
+      },
+      "important_dates": {
+        "application_start_date": null,
+        "application_end_date": null,
+        "payment_start_date": null,
+        "payment_deadline": "2026-04-24T12:00:00+05:30",
+        "withdrawal_deadline": null,
+        "refund_request_deadline": null
+      },
+      "eligibility_conditions": [
+        "Candidate must have been allotted a seat in the applicable NLUJA Assam postgraduate admission process.",
+        "Previous CLAT counselling and confirmation payments determine the remaining amount payable.",
+        "Applicable reserved-category and residency documents must be submitted as required by the university."
+      ],
+      "required_documents": [
+        "CLAT allotment documentation",
+        "Applicable category certificate",
+        "Permanent Residence Certificate where applicable",
+        "PwD certificate where applicable",
+        "Payment confirmation"
+      ],
+      "payment_instructions": [
+        "Use the payment link and instructions provided by NLUJA Assam.",
+        "Check the applicable hostel and previous-payment scenario before transferring the balance."
+      ],
+      "refund_conditions": [],
+      "forfeiture_conditions": [],
+      "supersedes_notification_ids": [],
+      "related_notification_ids": [],
+      "official_source_url": "https://www.nluassam.ac.in/docs/admissions/2026/PG-Notification.pdf",
+      "document_url": "https://www.nluassam.ac.in/docs/admissions/2026/PG-Notification.pdf",
+      "document_format": "PDF",
+      "document_checksum": null,
+      "checksum_algorithm": "SHA-256",
+      "language": "en",
+      "verification_status": "partially_verified",
+      "verified_by": null,
+      "verified_at": null,
+      "review_notes": "Official university PDF identified. Document checksum and complete refund terms require separate verification.",
+      "remarks": "Amounts represent remaining admission payments under the scenarios stated in the official notice, not universal LLM fees."
+    },
+    {
+      "notification_id": "LAW-PG-2026-27-NLUJA-005",
+      "academic_year": "2026-27",
+      "notification_title": "Admission Against Vacant Seats Notification No. 5 - One Year LL.M. Degree Programme",
+      "notification_type": "ADMISSION_FEE_NOTIFICATION",
+      "issuing_authority": {
+        "authority_id": "NLUJA_ASSAM",
+        "authority_name": "National Law University and Judicial Academy, Assam",
+        "authority_type": "STATE_UNIVERSITY",
+        "official_website": "https://nluassam.ac.in"
+      },
+      "applicable_courses": [
+        "LLM"
+      ],
+      "applicable_specialisations": [],
+      "applicable_institutions": [
+        "National Law University and Judicial Academy, Assam"
+      ],
+      "applicable_states": [
+        "Assam"
+      ],
+      "candidate_categories": [
+        "GENERAL",
+        "EWS",
+        "SC",
+        "ST",
+        "OBC_NCL",
+        "MOBC_NCL",
+        "PWD",
+        "OTHER"
+      ],
+      "applicable_quotas": [
+        "VACANT_SEATS"
+      ],
+      "counselling_rounds": [
+        "VACANT_SEAT_ADMISSION"
+      ],
+      "notification_number": "5",
+      "publication_date": "2026-08-01",
+      "effective_date": "2026-08-01",
+      "expiry_date": "2026-08-04",
+      "notification_status": "PUBLISHED",
+      "summary": "NLUJA Assam published admission instructions for selected candidates against vacant seats in the one-year LL.M. programme. The admission payment depends on whether the candidate opts for university hostel and mess facilities.",
+      "financial_details": {
+        "fee_category": "ADMISSION_FEE",
+        "amount": null,
+        "currency": "INR",
+        "refundable": null,
+        "refund_percentage": null,
+        "payment_deadline": "2026-08-04T12:00:00+05:30",
+        "revised_amount": null,
+        "previous_amount": null,
+        "financial_conditions": [
+          {
+            "hostel_status": "HOSTEL_AND_MESS",
+            "admission_fee": 218600
+          },
+          {
+            "hostel_status": "NO_HOSTEL",
+            "admission_fee": 125000
+          }
+        ]
+      },
+      "important_dates": {
+        "application_start_date": null,
+        "application_end_date": null,
+        "payment_start_date": null,
+        "payment_deadline": "2026-08-04T12:00:00+05:30",
+        "withdrawal_deadline": null,
+        "refund_request_deadline": null
+      },
+      "eligibility_conditions": [
+        "Candidate must be included in the university's applicable vacant-seat selection list.",
+        "Candidate must complete the university admission requirements.",
+        "CLAT All India Rank and original documents are subject to university verification."
+      ],
+      "required_documents": [
+        "CLAT score or rank documentation",
+        "Applicable category certificate",
+        "Permanent Residence Certificate where applicable",
+        "PwD certificate where applicable",
+        "University admission documents",
+        "Payment receipt"
+      ],
+      "payment_instructions": [
+        "Pay through an official payment option specified in the university notification.",
+        "Candidates must retain the online transaction receipt.",
+        "The university requires the payment receipt with candidate name and CLAT All India Rank to be emailed as instructed in the notice."
+      ],
+      "refund_conditions": [],
+      "forfeiture_conditions": [],
+      "supersedes_notification_ids": [],
+      "related_notification_ids": [],
+      "official_source_url": "https://nluassam.ac.in/docs/admissions/2026/P.G%20Vacant%205%20%20Revised%20updated.pdf",
+      "document_url": "https://nluassam.ac.in/docs/admissions/2026/P.G%20Vacant%205%20%20Revised%20updated.pdf",
+      "document_format": "PDF",
+      "document_checksum": null,
+      "checksum_algorithm": "SHA-256",
+      "language": "en",
+      "verification_status": "partially_verified",
+      "verified_by": null,
+      "verified_at": null,
+      "review_notes": "Official university PDF identified. Checksum and complete refund conditions require separate verification.",
+      "remarks": "The amounts are specific to this vacant-seat admission notice."
+    },
+    {
+      "notification_id": "LAW-PG-2026-27-NLUJA-012",
+      "academic_year": "2026-27",
+      "notification_title": "Admission Against Vacant Seats Notification No. 12 - One Year LL.M. Degree Programme",
+      "notification_type": "ADMISSION_FEE_NOTIFICATION",
+      "issuing_authority": {
+        "authority_id": "NLUJA_ASSAM",
+        "authority_name": "National Law University and Judicial Academy, Assam",
+        "authority_type": "STATE_UNIVERSITY",
+        "official_website": "https://www.nluassam.ac.in"
+      },
+      "applicable_courses": [
+        "LLM"
+      ],
+      "applicable_specialisations": [],
+      "applicable_institutions": [
+        "National Law University and Judicial Academy, Assam"
+      ],
+      "applicable_states": [
+        "Assam"
+      ],
+      "candidate_categories": [
+        "GENERAL",
+        "EWS",
+        "SC",
+        "ST",
+        "OBC_NCL",
+        "MOBC_NCL",
+        "PWD",
+        "OTHER"
+      ],
+      "applicable_quotas": [
+        "VACANT_SEATS"
+      ],
+      "counselling_rounds": [
+        "VACANT_SEAT_ADMISSION"
+      ],
+      "notification_number": "12",
+      "publication_date": "2026-09-29",
+      "effective_date": "2026-09-29",
+      "expiry_date": "2026-10-01",
+      "notification_status": "PUBLISHED",
+      "summary": "NLUJA Assam published another vacant-seat admission notice for the one-year LL.M. programme, specifying admission payments for candidates opting for hostel and mess facilities and candidates not opting for those facilities.",
+      "financial_details": {
+        "fee_category": "ADMISSION_FEE",
+        "amount": null,
+        "currency": "INR",
+        "refundable": null,
+        "refund_percentage": null,
+        "payment_deadline": "2026-10-01T12:00:00+05:30",
+        "revised_amount": null,
+        "previous_amount": null,
+        "financial_conditions": [
+          {
+            "hostel_status": "HOSTEL_AND_MESS",
+            "admission_fee": 218600
+          },
+          {
+            "hostel_status": "NO_HOSTEL",
+            "admission_fee": 125000
+          }
+        ]
+      },
+      "important_dates": {
+        "application_start_date": null,
+        "application_end_date": null,
+        "payment_start_date": null,
+        "payment_deadline": "2026-10-01T12:00:00+05:30",
+        "withdrawal_deadline": null,
+        "refund_request_deadline": null
+      },
+      "eligibility_conditions": [
+        "Candidate must be included in the university's applicable vacant-seat selection list.",
+        "Candidate must complete the university admission requirements.",
+        "CLAT All India Rank and original documents are subject to university verification."
+      ],
+      "required_documents": [
+        "CLAT score or rank documentation",
+        "Applicable category certificate",
+        "Permanent Residence Certificate where applicable",
+        "PwD certificate where applicable",
+        "University admission documents",
+        "Payment receipt"
+      ],
+      "payment_instructions": [
+        "Pay through an official payment option specified in the university notification.",
+        "Retain the online transaction receipt.",
+        "Submit payment confirmation as directed by the university."
+      ],
+      "refund_conditions": [],
+      "forfeiture_conditions": [],
+      "supersedes_notification_ids": [],
+      "related_notification_ids": [
+        "LAW-PG-2026-27-NLUJA-005"
+      ],
+      "official_source_url": "https://www.nluassam.ac.in/docs/admissions/2026/PG%20Vacant%2012.pdf",
+      "document_url": "https://www.nluassam.ac.in/docs/admissions/2026/PG%20Vacant%2012.pdf",
+      "document_format": "PDF",
+      "document_checksum": null,
+      "checksum_algorithm": "SHA-256",
+      "language": "en",
+      "verification_status": "partially_verified",
+      "verified_by": null,
+      "verified_at": null,
+      "review_notes": "Official university PDF identified. Checksum and complete refund conditions require separate verification.",
+      "remarks": "The amounts are specific to this vacant-seat admission notice."
+    }
+  ],
+  "notification_record_schema": {
+    "notification_id": null,
+    "academic_year": "2026-27",
+    "notification_title": null,
+    "notification_type": null,
+    "issuing_authority": {
+      "authority_id": null,
+      "authority_name": null,
+      "authority_type": null,
+      "official_website": null
+    },
+    "applicable_courses": [
+      "LLM"
+    ],
+    "applicable_specialisations": [],
+    "applicable_institutions": [],
+    "applicable_states": [],
+    "candidate_categories": [],
+    "applicable_quotas": [],
+    "counselling_rounds": [],
+    "notification_number": null,
+    "publication_date": null,
+    "effective_date": null,
+    "expiry_date": null,
+    "notification_status": "UNDER_VERIFICATION",
+    "summary": null,
+    "financial_details": {
+      "fee_category": null,
+      "amount": null,
+      "currency": "INR",
+      "refundable": null,
+      "refund_percentage": null,
+      "payment_deadline": null,
+      "revised_amount": null,
+      "previous_amount": null,
+      "financial_conditions": []
+    },
+    "important_dates": {
+      "application_start_date": null,
+      "application_end_date": null,
+      "payment_start_date": null,
+      "payment_deadline": null,
+      "withdrawal_deadline": null,
+      "refund_request_deadline": null
+    },
+    "eligibility_conditions": [],
+    "required_documents": [],
+    "payment_instructions": [],
+    "refund_conditions": [],
+    "forfeiture_conditions": [],
+    "supersedes_notification_ids": [],
+    "related_notification_ids": [],
+    "official_source_url": null,
+    "document_url": null,
+    "document_format": null,
+    "document_checksum": null,
+    "checksum_algorithm": "SHA-256",
+    "language": "en",
+    "verification_status": "pending",
+    "verified_by": null,
+    "verified_at": null,
+    "review_notes": null,
+    "remarks": null
+  },
+  "authority_registry": [
+    {
+      "authority_id": "CLAT_CONSORTIUM",
+      "authority_name": "Consortium of National Law Universities",
+      "authority_type": "CENTRAL_COUNSELLING_AUTHORITY",
+      "official_website": "https://consortiumofnlus.ac.in",
+      "notification_scope": [
+        "CLAT PG counselling registration",
+        "Counselling fee",
+        "Seat confirmation payments",
+        "Withdrawal and refund notices"
+      ]
+    },
+    {
+      "authority_id": "NLUJA_ASSAM",
+      "authority_name": "National Law University and Judicial Academy, Assam",
+      "authority_type": "STATE_UNIVERSITY",
+      "official_website": "https://nluassam.ac.in",
+      "notification_scope": [
+        "LLM admission fee notices",
+        "Vacant-seat admission payments",
+        "Hostel and mess fee conditions",
+        "University admission and refund notices"
+      ]
+    },
+    {
+      "authority_id": "NLU_DELHI",
+      "authority_name": "National Law University Delhi",
+      "authority_type": "UNIVERSITY_AUTHORITY",
+      "official_website": "https://nationallawuniversitydelhi.in",
+      "notification_scope": [
+        "AILET PG admission fee notifications",
+        "Institutional tuition payments",
+        "University refund policies"
+      ]
+    },
+    {
+      "authority_id": "NTA_CUET_PG",
+      "authority_name": "National Testing Agency - CUET PG",
+      "authority_type": "EXAMINATION_AUTHORITY",
+      "official_website": "https://exams.nta.nic.in/cuet-pg",
+      "notification_scope": [
+        "CUET PG examination application fee notices only"
+      ]
+    },
+    {
+      "authority_id": "NATIONAL_SCHOLARSHIP_PORTAL",
+      "authority_name": "National Scholarship Portal",
+      "authority_type": "SCHOLARSHIP_PLATFORM",
+      "official_website": "https://scholarships.gov.in",
+      "notification_scope": [
+        "Scholarship announcements",
+        "Financial assistance notices",
+        "Application and verification deadlines"
+      ]
+    },
+    {
+      "authority_id": "UNIVERSITY_AUTHORITIES",
+      "authority_name": "University Admission Authorities",
+      "authority_type": "UNIVERSITY_AUTHORITY",
+      "official_website": null,
+      "notification_scope": [
+        "University LLM admission charges",
+        "Tuition fee revisions",
+        "Scholarships and refund policies"
+      ]
+    },
+    {
+      "authority_id": "INSTITUTIONAL_AUTHORITIES",
+      "authority_name": "Institutional Admission Authorities",
+      "authority_type": "INSTITUTIONAL_AUTHORITY",
+      "official_website": null,
+      "notification_scope": [
+        "Institutional postgraduate law admission fees",
+        "Financial assistance",
+        "Refund and withdrawal notices"
+      ]
+    }
+  ],
+  "notification_management": {
+    "unique_notification_id_required": true,
+    "official_document_required": true,
+    "official_source_url_required": true,
+    "document_checksum_required": true,
+    "preserve_original_document": true,
+    "preserve_revision_history": true,
+    "track_superseded_notifications": true,
+    "track_effective_dates": true,
+    "track_withdrawn_notifications": true,
+    "duplicate_detection_required": true,
+    "manual_verification_required": true
+  },
+  "financial_data_policy": {
+    "currency": "INR",
+    "amounts_must_be_officially_verified": true,
+    "counselling_and_institutional_fees_separate": true,
+    "refundable_and_non_refundable_charges_separate": true,
+    "scholarship_and_reimbursement_rules_separate": true,
+    "entrance_examination_fees_excluded": true,
+    "invented_fee_amounts_allowed": false,
+    "unverified_refund_rules_publishable": false
+  },
+  "excluded_notification_types": [
+    "CLAT_PG_EXAMINATION_SCHEDULE",
+    "AILET_PG_EXAMINATION_SCHEDULE",
+    "CUET_PG_EXAMINATION_SCHEDULE",
+    "ENTRANCE_EXAMINATION_RESULT",
+    "ACADEMIC_ADMISSION_CUTOFF",
+    "BRANCH_WISE_SEAT_ALLOTMENT",
+    "ACADEMIC_ELIGIBILITY_NOTIFICATION"
+  ],
+  "official_source_registry": [
+    {
+      "source_id": "CLAT_CONSORTIUM",
+      "name": "Consortium of National Law Universities",
+      "url": "https://consortiumofnlus.ac.in",
+      "scope": "Official CLAT PG counselling and financial notifications."
+    },
+    {
+      "source_id": "NLUJA_ASSAM",
+      "name": "National Law University and Judicial Academy, Assam",
+      "url": "https://nluassam.ac.in/admission_notice_2026.php",
+      "scope": "Official 2026-27 postgraduate law admission, payment and vacant-seat notifications."
+    },
+    {
+      "source_id": "NLU_DELHI",
+      "name": "National Law University Delhi",
+      "url": "https://nationallawuniversitydelhi.in",
+      "scope": "Official AILET PG admission and financial notifications."
+    },
+    {
+      "source_id": "NATIONAL_SCHOLARSHIP_PORTAL",
+      "name": "National Scholarship Portal",
+      "url": "https://scholarships.gov.in",
+      "scope": "Official scholarship and financial assistance announcements."
+    },
+    {
+      "source_id": "MINISTRY_OF_EDUCATION",
+      "name": "Ministry of Education",
+      "url": "https://www.education.gov.in",
+      "scope": "Central government education financial assistance notifications."
+    }
+  ],
+  "verification_policy": {
+    "official_authority_required": true,
+    "official_document_required": true,
+    "academic_year_match_required": true,
+    "notification_number_verification_required": true,
+    "publication_date_verification_required": true,
+    "effective_date_verification_required": true,
+    "financial_amount_verification_required": true,
+    "refund_policy_verification_required": true,
+    "document_checksum_verification_required": true,
+    "unverified_notifications_publishable": false,
+    "third_party_claims_accepted_as_official": false
+  },
+  "publication_policy": {
+    "default_visibility": "unpublished",
+    "manual_review_required": true,
+    "require_official_source": true,
+    "require_document_checksum": true,
+    "preserve_original_notifications": true,
+    "preserve_revision_history": true,
+    "allow_unverified_publication": false
+  },
+  "sources": [
+    {
+      "source_id": "NLUJA_PG_2026_JAN",
+      "title": "Important Instructions for Candidates Allotted Seats in the Postgraduate Programme",
+      "url": "https://www.nluassam.ac.in/docs/admissions/2026/PG-Notification.pdf",
+      "publication_date": "2026-01-07"
+    },
+    {
+      "source_id": "NLUJA_PG_2026_AUG",
+      "title": "Admission Against Vacant Seats Notification No. 5",
+      "url": "https://nluassam.ac.in/docs/admissions/2026/P.G%20Vacant%205%20%20Revised%20updated.pdf",
+      "publication_date": "2026-08-01"
+    },
+    {
+      "source_id": "NLUJA_PG_2026_SEP",
+      "title": "Admission Against Vacant Seats Notification No. 12",
+      "url": "https://www.nluassam.ac.in/docs/admissions/2026/PG%20Vacant%2012.pdf",
+      "publication_date": "2026-09-29"
+    }
+  ],
+  "revision_history": [],
+  "integrity": {
+    "algorithm": "SHA-256",
+    "checksum": null,
+    "revision": 1,
+    "previous_revision": null,
+    "last_verified_at": null
+  }
+}

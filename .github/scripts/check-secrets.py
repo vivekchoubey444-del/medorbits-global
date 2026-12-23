@@ -1,40 +1,66 @@
 #!/usr/bin/env python3
-# ============================================================================
-# MedOrbits - Repository Secret Scanner and Safe Remediator
-# File: .github/scripts/check-secrets.py
-# Version: 3.2.0
+# =============================================================================
+# MEDORBITS GLOBAL
+# REPOSITORY SECRET SCANNER AND SAFE REMEDIATION ENGINE
+# =============================================================================
+# File        : .github/scripts/check-secrets.py
+# Version     : 4.0.0
+# Policy      : MO-SECURITY-SECRET-SCAN-004
+# Project     : MedOrbits Global
+# Runtime     : Python 3.10+
+# Dependency  : Python standard library and Git
 #
 # PURPOSE
-#   - Scan eligible repository source/configuration files for likely secrets.
+#   - Scan eligible tracked and untracked repository files for likely secrets.
 #   - Never pattern-scan environment files or designated secret-store files.
-#   - Detect tracked environment files through Git paths.
+#   - Detect tracked environment files through Git index paths.
 #   - Optionally remove tracked environment files from the Git index.
 #   - Preserve local environment-file copies.
-#   - Update .gitignore with managed secret-file exclusions.
+#   - Update .gitignore using a managed exclusion block.
 #   - Generate a value-free .env.example template.
-#   - Generate JSON and Markdown reports without secret values.
+#   - Detect provider-specific tokens, private keys, credential assignments,
+#     database connection strings, bearer tokens and JWT-like values.
+#   - Apply conservative high-entropy credential detection.
+#   - Generate JSON, Markdown and SARIF reports without secret values.
 #   - Optionally commit and push explicitly permitted remediation changes.
 #
 # SECURITY BOUNDARIES
-#   - Embedded source-code credentials are reported, not rewritten.
+#   - Embedded source-code credentials are reported, never rewritten.
+#   - Environment-file contents are never pattern-scanned.
 #   - Environment-file values are never included in findings or reports.
 #   - .env.example and .env.template are treated as safe templates.
+#   - Existing .env.example content is preserved only as variable names.
 #   - Commit/push requires explicit opt-in and an initially clean working tree.
-#   - No force-push, history rewrite, amend, or automatic merge is performed.
+#   - Only explicitly permitted remediation paths may be staged.
+#   - No force-push, history rewrite, amend or automatic merge is performed.
 #   - Removing a file from the current Git index does not erase Git history.
+#   - Git history scanning is outside this script's scope.
 #   - Revoke and rotate credentials that have been committed or exposed.
+#
+# SCAN LIMITATIONS
+#   - Pattern matching cannot guarantee detection of every secret.
+#   - High-entropy detection is heuristic and may produce false positives.
+#   - Binary, oversized, excluded and unreadable files are not fully scanned.
+#   - Only eligible working-tree file contents are scanned.
+#   - Git submodules and external repositories are not recursively scanned.
+#   - Provider-specific detection does not verify whether a credential is live.
 #
 # REQUIREMENTS
 #   - Python 3.10+
 #   - Git
 #
+# REPORTS
+#   - .github/security-reports/check-secrets.json
+#   - .github/security-reports/check-secrets.md
+#   - .github/security-reports/check-secrets.sarif
+#
 # EXIT CODES
-#   0   Scan completed with no unresolved findings.
+#   0   Scan completed with no unresolved findings or errors.
 #   1   Findings or remediation errors.
 #   2   Execution/configuration error.
 #   3   Commit/push safely blocked or failed.
 #   130 Interrupted.
-# ============================================================================
+# =============================================================================
 
 from __future__ import annotations
 
@@ -42,9 +68,11 @@ import argparse
 import datetime as dt
 import hashlib
 import json
+import math
 import os
 import re
 import shutil
+import stat
 import subprocess
 import sys
 import tempfile
@@ -54,14 +82,16 @@ from pathlib import Path
 from typing import Any, Sequence
 
 
-# ============================================================================
-# Configuration
-# ============================================================================
+# =============================================================================
+# CONFIGURATION
+# =============================================================================
 
-VERSION = "3.2.0"
+VERSION = "4.0.0"
+POLICY_ID = "MO-SECURITY-SECRET-SCAN-004"
 
 MAX_FILE_BYTES = 2 * 1024 * 1024
 MAX_TOTAL_BYTES = 100 * 1024 * 1024
+MAX_REPORT_BYTES = 10 * 1024 * 1024
 COMMAND_TIMEOUT = 60
 
 REPORT_DIR = Path(".github") / "security-reports"
@@ -234,12 +264,60 @@ MANAGED_IGNORE_RULES = [
     ".netrc",
 ]
 
+PLACEHOLDER_VALUES = {
+    "changeme",
+    "change-me",
+    "your-secret",
+    "your_secret",
+    "your-api-key",
+    "your_api_key",
+    "example",
+    "placeholder",
+    "replace-me",
+    "replace_me",
+    "dummy",
+    "null",
+    "none",
+    "undefined",
+    "redacted",
+    "sample",
+    "test",
+    "testing",
+    "secret",
+    "password",
+    "your-token",
+    "your_token",
+    "your-password",
+    "your_password",
+    "insert-secret-here",
+    "insert_api_key_here",
+}
 
-# ============================================================================
-# Secret detection patterns
-# ============================================================================
+SAFE_REFERENCE = re.compile(
+    r"^(?:"
+    r"\$\{[^}]+\}"
+    r"|\$[A-Za-z_][A-Za-z0-9_]*"
+    r"|process\.env\.[A-Za-z_][A-Za-z0-9_]*"
+    r"|os\.environ(?:\.get)?\s*\(.*\)"
+    r"|getenv\s*\(.*\)"
+    r"|<[^>]+>"
+    r"|YOUR_[A-Z0-9_]+"
+    r"|CHANGEME"
+    r"|REDACTED"
+    r")$",
+    re.IGNORECASE,
+)
+
+# =============================================================================
+# SECRET DETECTION RULES
+# =============================================================================
+#
 # Matched values are used internally for fingerprinting only.
-# Secret values are never printed or written into reports.
+# Raw values are never written into findings or reports.
+#
+# These expressions are heuristic indicators, not proof that a credential
+# is valid, active or exploitable.
+# =============================================================================
 
 PATTERNS: list[tuple[str, re.Pattern[str]]] = [
     (
@@ -250,35 +328,51 @@ PATTERNS: list[tuple[str, re.Pattern[str]]] = [
     ),
     (
         "aws-access-key",
-        re.compile(r"\bAKIA[0-9A-Z]{16}\b"),
+        re.compile(
+            r"\b(?:AKIA|ASIA)[0-9A-Z]{16}\b"
+        ),
     ),
     (
         "github-token",
-        re.compile(r"\bgh[pousr]_[A-Za-z0-9]{20,}\b"),
+        re.compile(
+            r"\bgh[pousr]_[A-Za-z0-9]{20,}\b"
+        ),
     ),
     (
         "github-fine-grained-token",
-        re.compile(r"\bgithub_pat_[A-Za-z0-9_]{30,}\b"),
+        re.compile(
+            r"\bgithub_pat_[A-Za-z0-9_]{30,}\b"
+        ),
     ),
     (
         "slack-token",
-        re.compile(r"\bxox[baprs]-[A-Za-z0-9-]{10,}\b"),
+        re.compile(
+            r"\bxox[baprs]-[A-Za-z0-9-]{10,}\b"
+        ),
     ),
     (
         "google-api-key",
-        re.compile(r"\bAIza[0-9A-Za-z_-]{30,}\b"),
+        re.compile(
+            r"\bAIza[0-9A-Za-z_-]{30,}\b"
+        ),
     ),
     (
         "stripe-secret-key",
-        re.compile(r"\bsk_(?:live|test)_[0-9A-Za-z]{16,}\b"),
+        re.compile(
+            r"\bsk_(?:live|test)_[0-9A-Za-z]{16,}\b"
+        ),
     ),
     (
         "stripe-restricted-key",
-        re.compile(r"\brk_(?:live|test)_[0-9A-Za-z]{16,}\b"),
+        re.compile(
+            r"\brk_(?:live|test)_[0-9A-Za-z]{16,}\b"
+        ),
     ),
     (
         "stripe-webhook-secret",
-        re.compile(r"\bwhsec_[0-9A-Za-z]{16,}\b"),
+        re.compile(
+            r"\bwhsec_[0-9A-Za-z]{16,}\b"
+        ),
     ),
     (
         "sendgrid-api-key",
@@ -288,21 +382,26 @@ PATTERNS: list[tuple[str, re.Pattern[str]]] = [
     ),
     (
         "twilio-api-key",
-        re.compile(r"\bSK[0-9a-fA-F]{32}\b"),
+        re.compile(
+            r"\bSK[0-9a-fA-F]{32}\b"
+        ),
     ),
     (
-        "credential-assignment",
+        "npm-access-token",
         re.compile(
-            r"(?ix)"
-            r"\b(?:api[_-]?key|client[_-]?secret|access[_-]?token|"
-            r"refresh[_-]?token|password|passwd|secret|auth[_-]?token|"
-            r"webhook[_-]?secret)\b"
-            r"\s*[:=]\s*"
-            r"(?:"
-            r"""["']([^"'\\\r\n]{8,})["']"""
-            r"|"
-            r"([A-Za-z0-9_./+=:@-]{12,})"
-            r")"
+            r"\bnpm_[A-Za-z0-9]{30,}\b"
+        ),
+    ),
+    (
+        "pypi-api-token",
+        re.compile(
+            r"\bpypi-[A-Za-z0-9_-]{50,}\b"
+        ),
+    ),
+    (
+        "private-key-material",
+        re.compile(
+            r"-----BEGIN (?:ENCRYPTED |OPENSSH )?PRIVATE KEY-----"
         ),
     ),
     (
@@ -326,45 +425,51 @@ PATTERNS: list[tuple[str, re.Pattern[str]]] = [
             r"[A-Za-z0-9_-]{8,}\b"
         ),
     ),
+    (
+        "credential-assignment",
+        re.compile(
+            r"(?ix)"
+            r"\b(?:api[_-]?key|client[_-]?secret|access[_-]?token|"
+            r"refresh[_-]?token|password|passwd|secret|auth[_-]?token|"
+            r"webhook[_-]?secret|private[_-]?key)\b"
+            r"\s*[:=]\s*"
+            r"(?:"
+            r"""["']([^"'\\\r\n]{8,})["']"""
+            r"|"
+            r"([A-Za-z0-9_./+=:@-]{12,})"
+            r")"
+        ),
+    ),
 ]
 
-PLACEHOLDER_VALUES = {
-    "changeme",
-    "change-me",
-    "your-secret",
-    "your_secret",
-    "your-api-key",
-    "your_api_key",
-    "example",
-    "placeholder",
-    "replace-me",
-    "replace_me",
-    "dummy",
-    "null",
-    "none",
-    "undefined",
-    "redacted",
-    "sample",
-}
+# Generic assignments are evaluated separately for conservative entropy
+# detection. They do not cause every long configuration value to be reported.
 
-SAFE_REFERENCE = re.compile(
-    r"^(?:"
-    r"\$\{[^}]+\}"
-    r"|\$[A-Za-z_][A-Za-z0-9_]*"
-    r"|process\.env\.[A-Za-z_][A-Za-z0-9_]*"
-    r"|os\.environ(?:\.get)?\s*\(.*\)"
-    r"|getenv\s*\(.*\)"
-    r"|<[^>]+>"
-    r"|YOUR_[A-Z0-9_]+"
-    r"|CHANGEME"
-    r")$",
-    re.IGNORECASE,
+GENERIC_ASSIGNMENT = re.compile(
+    r"""(?ix)
+    \b([A-Za-z_][A-Za-z0-9_.-]{1,80})
+    \s*[:=]\s*
+    (?:
+        "([^"\\\r\n]{16,})"
+        |
+        '([^'\\\r\n]{16,})'
+        |
+        ([A-Za-z0-9_./+=:@-]{20,})
+    )
+    """
 )
 
+SECRET_NAME_HINT = re.compile(
+    r"(?i)(?:"
+    r"secret|password|passwd|token|api[_-]?key|"
+    r"private[_-]?key|credential|auth|webhook"
+    r")"
+)
 
-# ============================================================================
-# Data models
-# ============================================================================
+# =============================================================================
+# DATA MODELS
+# =============================================================================
+
 
 @dataclass
 class Finding:
@@ -397,23 +502,35 @@ class ScanResult:
     scanned_bytes: int = 0
 
     findings: list[Finding] = field(default_factory=list)
-    excluded_tracked_env_files: list[str] = field(default_factory=list)
-    remediated_files: list[str] = field(default_factory=list)
+
+    excluded_tracked_env_files: list[str] = field(
+        default_factory=list
+    )
+
+    remediated_files: list[str] = field(
+        default_factory=list
+    )
 
     warnings: list[str] = field(default_factory=list)
     errors: list[str] = field(default_factory=list)
 
     report_json: str = ""
     report_markdown: str = ""
+    report_sarif: str = ""
 
     @property
     def clean(self) -> bool:
         return not self.findings and not self.errors
 
+    @property
+    def incomplete(self) -> bool:
+        return self.skipped_files > 0 or bool(self.warnings)
 
-# ============================================================================
-# Secret scanner
-# ============================================================================
+
+# =============================================================================
+# SECRET SCANNER
+# =============================================================================
+
 
 class SecretScanner:
     def __init__(
@@ -440,9 +557,9 @@ class SecretScanner:
 
         self._total_read = 0
 
-    # ------------------------------------------------------------------------
+    # -------------------------------------------------------------------------
     # Logging and command execution
-    # ------------------------------------------------------------------------
+    # -------------------------------------------------------------------------
 
     def log(self, message: str) -> None:
         print(
@@ -481,15 +598,17 @@ class SecretScanner:
                 f"{exc.__class__.__name__}"
             ) from exc
 
-    # ------------------------------------------------------------------------
+    # -------------------------------------------------------------------------
     # Git helpers
-    # ------------------------------------------------------------------------
+    # -------------------------------------------------------------------------
 
     def git_available(self) -> bool:
-        return bool(
-            self.git
-            and (self.root / ".git").exists()
-        )
+        if not self.git:
+            return False
+
+        git_metadata = self.root / ".git"
+
+        return git_metadata.exists()
 
     def git_paths(self, *args: str) -> list[str]:
         if not self.git_available():
@@ -506,7 +625,7 @@ class SecretScanner:
 
         if proc.returncode != 0:
             raise RuntimeError(
-                f"git ls-files failed: {proc.stderr.strip()[:500]}"
+                "git ls-files failed."
             )
 
         return [
@@ -558,9 +677,9 @@ class SecretScanner:
             if path
         ]
 
-    # ------------------------------------------------------------------------
+    # -------------------------------------------------------------------------
     # Path classification and safety
-    # ------------------------------------------------------------------------
+    # -------------------------------------------------------------------------
 
     @staticmethod
     def is_env_file(path: Path) -> bool:
@@ -606,38 +725,54 @@ class SecretScanner:
         self,
         relative: str,
     ) -> Path | None:
-        candidate = self.root / relative
+        """
+        Resolve a repository-relative path without accepting symlinks.
+
+        This is a best-effort filesystem safety check. The scanner also
+        uses O_NOFOLLOW where supported to reduce symlink race exposure.
+        """
+        relative_path = Path(relative)
+
+        if relative_path.is_absolute():
+            return None
+
+        if ".." in relative_path.parts:
+            return None
+
+        candidate = self.root / relative_path
 
         try:
-            parent = candidate.parent.resolve(strict=True)
-            parent.relative_to(self.root)
+            current = self.root
 
-            if candidate.is_symlink():
-                return None
+            for part in relative_path.parts:
+                current = current / part
 
-            if not candidate.is_file():
-                return None
+                if current.is_symlink():
+                    return None
 
-            resolved = parent / candidate.name
+            resolved = candidate.resolve(strict=True)
             resolved.relative_to(self.root)
+
+            if not resolved.is_file():
+                return None
 
             return resolved
 
         except (OSError, ValueError):
             return None
 
-    # ------------------------------------------------------------------------
+    # -------------------------------------------------------------------------
     # Repository discovery
-    # ------------------------------------------------------------------------
+    # -------------------------------------------------------------------------
 
     def discover(self) -> tuple[list[str], list[str]]:
         if not self.git_available():
             self.result.warnings.append(
-                "Git metadata was not found. A Git working tree is required."
+                "Git metadata was not found."
             )
 
             raise RuntimeError(
-                "A Git repository is required."
+                "A Git working tree is required."
             )
 
         tracked = self.git_paths("--cached")
@@ -694,7 +829,7 @@ class SecretScanner:
                 self.result.skipped_files += 1
 
                 self.result.warnings.append(
-                    f"Skipped unsafe, missing, or symlinked path: {item}"
+                    f"Skipped unsafe, missing or symlinked path: {item}"
                 )
                 continue
 
@@ -702,17 +837,17 @@ class SecretScanner:
 
         return scan_paths, tracked_env
 
-    # ------------------------------------------------------------------------
+    # -------------------------------------------------------------------------
     # Detection helpers
-    # ------------------------------------------------------------------------
+    # -------------------------------------------------------------------------
 
     @staticmethod
-    def looks_binary(data: bytes) -> bool:
-        return b"\0" in data[:8192]
+    def normalize_candidate(value: str) -> str:
+        return value.strip().strip("\"'`;,")
 
-    @staticmethod
-    def is_placeholder(value: str) -> bool:
-        normalized = value.strip().strip("\"'`;," ).lower()
+    @classmethod
+    def is_placeholder(cls, value: str) -> bool:
+        normalized = cls.normalize_candidate(value).lower()
 
         if not normalized:
             return True
@@ -749,19 +884,43 @@ class SecretScanner:
 
         return digest[:16]
 
+    @staticmethod
+    def shannon_entropy(value: str) -> float:
+        if not value:
+            return 0.0
+
+        length = len(value)
+        frequencies: dict[str, int] = {}
+
+        for character in value:
+            frequencies[character] = (
+                frequencies.get(character, 0) + 1
+            )
+
+        entropy = 0.0
+
+        for count in frequencies.values():
+            probability = count / length
+            entropy -= probability * math.log2(probability)
+
+        return entropy
+
     def add_finding(
         self,
         relative: str,
         line_number: int,
         rule: str,
         matched_value: str,
+        severity: str = "high",
     ) -> None:
-        if self.is_placeholder(matched_value):
+        candidate = self.normalize_candidate(matched_value)
+
+        if self.is_placeholder(candidate):
             return
 
         fingerprint = self.fingerprint(
             rule,
-            matched_value,
+            candidate,
         )
 
         identity = (
@@ -781,13 +940,56 @@ class SecretScanner:
                 path=relative,
                 line=line_number,
                 rule=rule,
+                severity=severity,
                 fingerprint=fingerprint,
             )
         )
 
-    # ------------------------------------------------------------------------
+    # -------------------------------------------------------------------------
+    # High-entropy assignment detection
+    # -------------------------------------------------------------------------
+
+    def inspect_entropy(
+        self,
+        relative: str,
+        line_number: int,
+        line: str,
+    ) -> None:
+        for match in GENERIC_ASSIGNMENT.finditer(line):
+            variable_name = match.group(1)
+
+            value = next(
+                (
+                    item
+                    for item in match.groups()[1:]
+                    if item is not None
+                ),
+                "",
+            )
+
+            if not value or self.is_placeholder(value):
+                continue
+
+            if not SECRET_NAME_HINT.search(variable_name):
+                continue
+
+            if len(value) < 20:
+                continue
+
+            entropy = self.shannon_entropy(value)
+
+            if entropy >= 3.5:
+                self.add_finding(
+                    relative,
+                    line_number,
+                    "high-entropy-credential-assignment",
+                    value,
+                    severity="medium",
+                )
+
+    # -------------------------------------------------------------------------
     # File scanning
-    # ------------------------------------------------------------------------
+    # -------------------------------------------------------------------------
 
     def scan_file(self, relative: str) -> None:
         path = self.safe_repo_path(relative)
@@ -797,20 +999,24 @@ class SecretScanner:
             return
 
         try:
-            stat = path.stat()
+            file_stat = path.lstat()
 
-            if stat.st_size > MAX_FILE_BYTES:
+            if not stat.S_ISREG(file_stat.st_mode):
                 self.result.skipped_files += 1
-                self.result.skipped_bytes += stat.st_size
+                return
+
+            if file_stat.st_size > MAX_FILE_BYTES:
+                self.result.skipped_files += 1
+                self.result.skipped_bytes += file_stat.st_size
 
                 self.result.warnings.append(
                     f"Skipped oversized file: {relative}"
                 )
                 return
 
-            if self._total_read + stat.st_size > MAX_TOTAL_BYTES:
+            if self._total_read + file_stat.st_size > MAX_TOTAL_BYTES:
                 self.result.skipped_files += 1
-                self.result.skipped_bytes += stat.st_size
+                self.result.skipped_bytes += file_stat.st_size
 
                 self.result.warnings.append(
                     "Repository scan byte limit reached."
@@ -822,9 +1028,23 @@ class SecretScanner:
             if hasattr(os, "O_NOFOLLOW"):
                 flags |= os.O_NOFOLLOW
 
+            if hasattr(os, "O_BINARY"):
+                flags |= os.O_BINARY
+
             descriptor = os.open(path, flags)
 
             with os.fdopen(descriptor, "rb") as handle:
+                opened_stat = os.fstat(handle.fileno())
+
+                if not stat.S_ISREG(opened_stat.st_mode):
+                    self.result.skipped_files += 1
+                    return
+
+                if opened_stat.st_size > MAX_FILE_BYTES:
+                    self.result.skipped_files += 1
+                    self.result.skipped_bytes += opened_stat.st_size
+                    return
+
                 data = handle.read(MAX_FILE_BYTES + 1)
 
         except OSError as exc:
@@ -841,7 +1061,7 @@ class SecretScanner:
             self.result.skipped_bytes += len(data)
             return
 
-        if self.looks_binary(data):
+        if b"\0" in data[:8192]:
             self.result.skipped_files += 1
             return
 
@@ -879,19 +1099,44 @@ class SecretScanner:
                         matched_value,
                     )
 
-    # ------------------------------------------------------------------------
+            self.inspect_entropy(
+                relative,
+                line_number,
+                line,
+            )
+
+    # -------------------------------------------------------------------------
     # Atomic file writing
-    # ------------------------------------------------------------------------
+    # -------------------------------------------------------------------------
 
     def atomic_write(
         self,
         path: Path,
         data: bytes,
+        *,
+        mode: int = 0o600,
+        max_bytes: int = MAX_REPORT_BYTES,
     ) -> None:
+        if len(data) > max_bytes:
+            raise RuntimeError(
+                f"Generated output exceeds permitted size: {path.name}"
+            )
+
+        if path.is_symlink():
+            raise RuntimeError(
+                f"Refusing to write through symlink: {path.name}"
+            )
+
         path.parent.mkdir(
             parents=True,
             exist_ok=True,
         )
+
+        if path.parent.is_symlink():
+            raise RuntimeError(
+                f"Refusing to write through symlinked directory: "
+                f"{path.parent.name}"
+            )
 
         descriptor, temporary_name = tempfile.mkstemp(
             prefix=f".{path.name}.",
@@ -902,6 +1147,9 @@ class SecretScanner:
         temporary_path = Path(temporary_name)
 
         try:
+            if hasattr(os, "fchmod"):
+                os.fchmod(descriptor, mode)
+
             with os.fdopen(descriptor, "wb") as handle:
                 handle.write(data)
                 handle.flush()
@@ -915,9 +1163,9 @@ class SecretScanner:
         finally:
             temporary_path.unlink(missing_ok=True)
 
-    # ------------------------------------------------------------------------
+    # -------------------------------------------------------------------------
     # Managed .gitignore remediation
-    # ------------------------------------------------------------------------
+    # -------------------------------------------------------------------------
 
     def ensure_managed_gitignore(self) -> bool:
         gitignore = self.root / ".gitignore"
@@ -993,19 +1241,26 @@ class SecretScanner:
 
         return True
 
-    # ------------------------------------------------------------------------
+    # -------------------------------------------------------------------------
     # Environment variable name extraction
-    # ------------------------------------------------------------------------
+    # -------------------------------------------------------------------------
 
     def parse_env_keys_without_values(
         self,
         relative: str,
     ) -> list[str]:
-        # Extract assignment names only.
-        # Values are not stored, logged, returned, or reported.
+        """
+        Extract variable names only.
 
-        path = self.root / relative
+        The function does not return, log, retain or report values.
+        """
         keys: list[str] = []
+
+        relative_path = Path(relative)
+        path = self.root / relative_path
+
+        if not self.is_env_file(relative_path):
+            return keys
 
         try:
             if (
@@ -1015,7 +1270,15 @@ class SecretScanner:
             ):
                 return keys
 
-            with path.open(
+            flags = os.O_RDONLY
+
+            if hasattr(os, "O_NOFOLLOW"):
+                flags |= os.O_NOFOLLOW
+
+            descriptor = os.open(path, flags)
+
+            with os.fdopen(
+                descriptor,
                 "r",
                 encoding="utf-8",
                 errors="replace",
@@ -1040,14 +1303,20 @@ class SecretScanner:
 
         return keys
 
-    # ------------------------------------------------------------------------
+    # -------------------------------------------------------------------------
     # Safe .env.example generation
-    # ------------------------------------------------------------------------
+    # -------------------------------------------------------------------------
 
     def create_env_example(
         self,
         env_paths: list[str],
     ) -> None:
+        if self.args.dry_run:
+            self.log(
+                "Dry-run: .env.example generation skipped."
+            )
+            return
+
         keys: set[str] = set()
 
         for relative in env_paths:
@@ -1108,6 +1377,7 @@ class SecretScanner:
         self.atomic_write(
             target,
             ("\n".join(lines) + "\n").encode("utf-8"),
+            mode=0o600,
         )
 
         self.result.remediated_files.append(".env.example")
@@ -1116,15 +1386,23 @@ class SecretScanner:
             "Generated a value-free .env.example from variable names only."
         )
 
-    # ------------------------------------------------------------------------
+    # -------------------------------------------------------------------------
     # Git index remediation
-    # ------------------------------------------------------------------------
+    # -------------------------------------------------------------------------
 
     def remove_env_files_from_index(
         self,
         env_paths: list[str],
     ) -> None:
         if not env_paths or self.args.no_remediate:
+            return
+
+        if self.args.dry_run:
+            for relative in env_paths:
+                self.log(
+                    "Dry-run: would remove tracked environment file "
+                    f"from Git index: {relative}"
+                )
             return
 
         for relative in env_paths:
@@ -1168,13 +1446,130 @@ class SecretScanner:
             "Their contents will not be pattern-scanned."
         )
 
+        if self.args.dry_run:
+            self.log(
+                "Dry-run: environment-file remediation is not being applied."
+            )
+            return
+
         self.ensure_managed_gitignore()
         self.create_env_example(env_paths)
         self.remove_env_files_from_index(env_paths)
 
-    # ------------------------------------------------------------------------
-    # JSON and Markdown reporting
-    # ------------------------------------------------------------------------
+    # -------------------------------------------------------------------------
+    # SARIF generation
+    # -------------------------------------------------------------------------
+
+    def build_sarif(self) -> dict[str, Any]:
+        rule_ids = sorted(
+            {
+                finding.rule
+                for finding in self.result.findings
+            }
+        )
+
+        rules = [
+            {
+                "id": rule_id,
+                "name": rule_id,
+                "shortDescription": {
+                    "text": (
+                        f"Potential secret detected: {rule_id}"
+                    )
+                },
+                "properties": {
+                    "security-severity": (
+                        "7.0"
+                        if any(
+                            item.rule == rule_id
+                            and item.severity == "high"
+                            for item in self.result.findings
+                        )
+                        else "4.0"
+                    ),
+                    "tags": [
+                        "security",
+                        "secret-scanning",
+                    ],
+                },
+            }
+            for rule_id in rule_ids
+        ]
+
+        results: list[dict[str, Any]] = []
+
+        for finding in self.result.findings:
+            results.append(
+                {
+                    "ruleId": finding.rule,
+                    "level": (
+                        "error"
+                        if finding.severity == "high"
+                        else "warning"
+                    ),
+                    "message": {
+                        "text": (
+                            "Potential secret detected. "
+                            "Inspect the referenced source location "
+                            "without exposing the credential."
+                        )
+                    },
+                    "locations": [
+                        {
+                            "physicalLocation": {
+                                "artifactLocation": {
+                                    "uri": finding.path.replace(
+                                        os.sep,
+                                        "/",
+                                    ),
+                                },
+                                "region": {
+                                    "startLine": finding.line,
+                                },
+                            }
+                        }
+                    ],
+                    "partialFingerprints": {
+                        "primaryLocationLineHash": (
+                            finding.fingerprint
+                        )
+                    },
+                    "properties": {
+                        "severity": finding.severity,
+                    },
+                }
+            )
+
+        return {
+            "$schema": (
+                "https://json.schemastore.org/sarif-2.1.0.json"
+            ),
+            "version": "2.1.0",
+            "runs": [
+                {
+                    "tool": {
+                        "driver": {
+                            "name": "MedOrbits Repository Secret Scanner",
+                            "version": VERSION,
+                            "informationUri": (
+                                "https://medorbits.in"
+                            ),
+                            "rules": rules,
+                        }
+                    },
+                    "results": results,
+                    "properties": {
+                        "policy": POLICY_ID,
+                        "scannedFiles": self.result.scanned_files,
+                        "skippedFiles": self.result.skipped_files,
+                    },
+                }
+            ],
+        }
+
+    # -------------------------------------------------------------------------
+    # JSON, Markdown and SARIF reporting
+    # -------------------------------------------------------------------------
 
     def write_reports(self) -> None:
         self.result.finished_at = dt.datetime.now(
@@ -1183,23 +1578,38 @@ class SecretScanner:
 
         report_directory = self.root / REPORT_DIR
 
-        report_directory.mkdir(
-            parents=True,
-            exist_ok=True,
-        )
+        if report_directory.is_symlink():
+            raise RuntimeError(
+                "Refusing to write reports through a symlinked directory."
+            )
 
         json_path = report_directory / "check-secrets.json"
         markdown_path = report_directory / "check-secrets.md"
+        sarif_path = report_directory / "check-secrets.sarif"
+
+        if self.result.findings:
+            status = "findings"
+        elif self.result.errors:
+            status = "errors"
+        elif self.result.incomplete:
+            status = "incomplete"
+        else:
+            status = "clean"
 
         payload = {
             "version": VERSION,
-            "status": (
-                "clean"
-                if self.result.clean
-                else "findings"
-            ),
+            "policy": POLICY_ID,
+            "status": status,
             "generated_at": self.result.finished_at,
             "root": str(self.root),
+            "scan_scope": {
+                "working_tree": True,
+                "tracked_files": True,
+                "untracked_non_ignored_files": True,
+                "git_history": False,
+                "environment_file_contents": False,
+                "binary_files": False,
+            },
             "summary": {
                 "scanned_files": self.result.scanned_files,
                 "skipped_files": self.result.skipped_files,
@@ -1227,7 +1637,7 @@ class SecretScanner:
                 "Secret values are never included. Revoke and rotate "
                 "credentials that were committed or exposed. Removing "
                 "a file from the current Git index does not erase it "
-                "from Git history."
+                "from Git history. This scan does not inspect Git history."
             ),
         }
 
@@ -1241,19 +1651,26 @@ class SecretScanner:
         lines = [
             "# Repository Secret Scan",
             "",
-            (
-                f"- **Status:** "
-                f"{'CLEAN' if self.result.clean else 'FINDINGS / ACTION REQUIRED'}"
-            ),
+            f"- **Version:** {VERSION}",
+            f"- **Policy:** `{POLICY_ID}`",
+            f"- **Status:** {status.upper()}",
             f"- **Generated:** {self.result.finished_at}",
             f"- **Files scanned:** {self.result.scanned_files}",
             f"- **Files skipped:** {self.result.skipped_files}",
+            f"- **Bytes scanned:** {self.result.scanned_bytes}",
             f"- **Findings:** {len(self.result.findings)}",
             (
                 "- **Tracked environment files excluded from "
                 "content scanning:** "
                 f"{len(self.result.excluded_tracked_env_files)}"
             ),
+            "",
+            "## Scan Scope",
+            "",
+            "- Tracked and eligible untracked working-tree files.",
+            "- Environment-file contents are not pattern-scanned.",
+            "- Git history is not scanned.",
+            "- Binary and excluded files are not fully scanned.",
             "",
             "## Findings",
             "",
@@ -1262,8 +1679,8 @@ class SecretScanner:
         if self.result.findings:
             lines.extend(
                 [
-                    "| File | Line | Rule | Severity |",
-                    "|---|---:|---|---|",
+                    "| File | Line | Rule | Severity | Fingerprint |",
+                    "|---|---:|---|---|---|",
                 ]
             )
 
@@ -1272,25 +1689,27 @@ class SecretScanner:
 
                 lines.append(
                     f"| `{safe_path}` | {finding.line} | "
-                    f"`{finding.rule}` | {finding.severity} |"
+                    f"`{finding.rule}` | {finding.severity} | "
+                    f"`{finding.fingerprint}` |"
                 )
 
         else:
             lines.append(
-                "No secret patterns were detected in scanned files."
+                "No configured secret patterns were detected "
+                "in successfully scanned files."
             )
 
         lines.extend(
             [
                 "",
-                "## Excluded tracked environment files",
+                "## Excluded Tracked Environment Files",
                 "",
             ]
         )
 
         lines.extend(
             [
-                f"- `{path}` (not pattern-scanned)"
+                f"- `{path}` (contents not scanned)"
                 for path in self.result.excluded_tracked_env_files
             ]
             or ["None."]
@@ -1299,7 +1718,7 @@ class SecretScanner:
         lines.extend(
             [
                 "",
-                "## Remediation actions",
+                "## Remediation Actions",
                 "",
             ]
         )
@@ -1347,10 +1766,18 @@ class SecretScanner:
         lines.extend(
             [
                 "",
-                "> **Important:** This scanner does not print secret "
-                "values or rewrite embedded credentials. Rotate any "
-                "credential that was committed or exposed. Index "
-                "removal does not purge Git history.",
+                "## Required Security Actions",
+                "",
+                "- Investigate all reported findings.",
+                "- Revoke and rotate exposed credentials.",
+                "- Review provider audit logs where applicable.",
+                "- Review repository history if credentials were committed.",
+                "- Use an approved history-cleanup procedure when required.",
+                "- Validate the scanner's scope and skipped-file warnings.",
+                "",
+                "> This scanner is heuristic and does not guarantee "
+                "complete secret detection. Index removal does not "
+                "purge Git history.",
                 "",
             ]
         )
@@ -1358,6 +1785,18 @@ class SecretScanner:
         self.atomic_write(
             markdown_path,
             "\n".join(lines).encode("utf-8"),
+        )
+
+        sarif_payload = self.build_sarif()
+
+        self.atomic_write(
+            sarif_path,
+            (
+                json.dumps(
+                    sarif_payload,
+                    indent=2,
+                ) + "\n"
+            ).encode("utf-8"),
         )
 
         self.result.report_json = str(
@@ -1368,6 +1807,10 @@ class SecretScanner:
             markdown_path.relative_to(self.root)
         )
 
+        self.result.report_sarif = str(
+            sarif_path.relative_to(self.root)
+        )
+
         self.log(
             f"JSON report: {self.result.report_json}"
         )
@@ -1376,13 +1819,23 @@ class SecretScanner:
             f"Markdown report: {self.result.report_markdown}"
         )
 
-    # ------------------------------------------------------------------------
+        self.log(
+            f"SARIF report: {self.result.report_sarif}"
+        )
+
+    # -------------------------------------------------------------------------
     # Commit and push safeguards
-    # ------------------------------------------------------------------------
+    # -------------------------------------------------------------------------
 
     def commit_and_push(self) -> int:
         if not self.args.commit:
             return 0
+
+        if self.args.dry_run:
+            self.result.errors.append(
+                "Commit blocked: --dry-run cannot be combined with --commit."
+            )
+            return 3
 
         if not self.git_available():
             self.result.errors.append(
@@ -1393,7 +1846,7 @@ class SecretScanner:
         if self.result.findings:
             self.result.errors.append(
                 "Commit blocked: unresolved secret findings remain. "
-                "Rotate credentials and remediate source files first."
+                "Rotate exposed credentials and remediate source files first."
             )
             return 3
 
@@ -1428,15 +1881,16 @@ class SecretScanner:
         if self.initial_status:
             self.result.errors.append(
                 "Commit blocked: the working tree was not clean "
-                "before this script ran. Review and commit existing "
-                "changes separately."
+                "before this script ran. Review existing changes separately."
             )
             return 3
 
-        # Only explicitly permitted remediation files are staged.
         safe_stage = [
             relative
-            for relative in (".gitignore", ".env.example")
+            for relative in (
+                ".gitignore",
+                ".env.example",
+            )
             if (self.root / relative).is_file()
             and not (self.root / relative).is_symlink()
         ]
@@ -1491,8 +1945,6 @@ class SecretScanner:
             )
             return 3
 
-        # Verify that the generated template contains no non-empty
-        # environment-variable assignments.
         diff = self.run_command(
             [
                 self.git or "git",
@@ -1545,7 +1997,7 @@ class SecretScanner:
 
         if commit.returncode != 0:
             self.result.errors.append(
-                f"Git commit failed: {commit.stderr.strip()[:500]}"
+                "Git commit failed. Inspect Git output locally."
             )
             return 3
 
@@ -1566,7 +2018,8 @@ class SecretScanner:
 
             if push.returncode != 0:
                 self.result.errors.append(
-                    f"Git push failed: {push.stderr.strip()[:500]}"
+                    "Git push failed. Inspect remote permissions "
+                    "and Git output locally."
                 )
                 return 3
 
@@ -1576,9 +2029,9 @@ class SecretScanner:
 
         return 0
 
-    # ------------------------------------------------------------------------
+    # -------------------------------------------------------------------------
     # Main scanner execution
-    # ------------------------------------------------------------------------
+    # -------------------------------------------------------------------------
 
     def run(self) -> int:
         self.log(
@@ -1591,7 +2044,11 @@ class SecretScanner:
                     "Run this script from inside a Git working tree."
                 )
 
-            # Capture original Git state before remediation.
+            if self.args.dry_run and self.args.commit:
+                raise RuntimeError(
+                    "--dry-run and --commit cannot be used together."
+                )
+
             self.initial_status = self.git_status()
 
             scan_paths, tracked_env = self.discover()
@@ -1617,13 +2074,20 @@ class SecretScanner:
 
             else:
                 self.log(
-                    "No secret patterns detected in scanned files."
+                    "No configured secret patterns detected "
+                    "in successfully scanned files."
                 )
 
             if tracked_env:
                 self.log(
                     "Tracked environment files were excluded from "
                     "pattern scanning. Their local copies were preserved."
+                )
+
+            if self.result.skipped_files:
+                self.log(
+                    f"Skipped {self.result.skipped_files} file(s). "
+                    "Review the report for scan limitations."
                 )
 
             self.write_reports()
@@ -1668,9 +2132,10 @@ class SecretScanner:
             return 2
 
 
-# ============================================================================
-# Command-line interface
-# ============================================================================
+# =============================================================================
+# COMMAND-LINE INTERFACE
+# =============================================================================
+
 
 def parse_args(
     argv: Sequence[str] | None = None,
@@ -1678,7 +2143,8 @@ def parse_args(
     parser = argparse.ArgumentParser(
         description=(
             "Scan repository files for likely secrets, protect tracked "
-            "environment files, and optionally commit/push safe remediation."
+            "environment files, generate value-free reports and optionally "
+            "commit/push explicitly permitted remediation."
         )
     )
 
@@ -1697,7 +2163,16 @@ def parse_args(
         action="store_true",
         help=(
             "Report tracked environment files but do not change "
-            ".gitignore, generate .env.example, or modify the Git index."
+            ".gitignore, generate .env.example or modify the Git index."
+        ),
+    )
+
+    parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help=(
+            "Preview environment-file remediation without changing "
+            ".gitignore, .env.example or the Git index."
         ),
     )
 
@@ -1705,8 +2180,8 @@ def parse_args(
         "--commit",
         action="store_true",
         help=(
-            "Commit only generated .gitignore/.env.example changes "
-            "and tracked environment-file index removals."
+            "Commit only explicitly permitted .gitignore/.env.example "
+            "changes and tracked environment-file index removals."
         ),
     )
 
@@ -1736,12 +2211,16 @@ def parse_args(
     if args.push and not args.commit:
         parser.error("--push requires --commit.")
 
+    if args.dry_run and args.commit:
+        parser.error("--dry-run cannot be combined with --commit.")
+
     return args
 
 
-# ============================================================================
-# Repository root discovery
-# ============================================================================
+# =============================================================================
+# REPOSITORY ROOT DISCOVERY
+# =============================================================================
+
 
 def discover_root(
     explicit_root: Path | None,
@@ -1767,9 +2246,10 @@ def discover_root(
     return current
 
 
-# ============================================================================
-# Application entry point
-# ============================================================================
+# =============================================================================
+# APPLICATION ENTRY POINT
+# =============================================================================
+
 
 def main(
     argv: Sequence[str] | None = None,

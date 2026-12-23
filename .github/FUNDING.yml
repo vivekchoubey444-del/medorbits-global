@@ -4,8 +4,8 @@
 #
 # File           : .github/FUNDING.yml
 # Policy         : MO-GOV-FUNDING-001
-# Version        : 6.0.0
-# Status         : INACTIVE
+# Version        : 7.0.0
+# Status         : INACTIVE - NO PROVIDERS CONFIGURED
 # Classification : Community Relations / Financial Governance
 # Schema         : GitHub Community Funding Configuration
 #
@@ -19,6 +19,8 @@
 #   - Protect sponsor privacy and financial information.
 #   - Prevent conflicts with admissions and recruitment.
 #   - Require verification before activating any provider.
+#   - Maintain a clear distinction between sponsorship and donations.
+#   - Prevent accidental activation of example identifiers.
 #
 # GOVERNANCE PRINCIPLES
 #   - Contributions are voluntary.
@@ -27,11 +29,16 @@
 #   - No preferential admissions or recruitment treatment.
 #   - No automatic activation of example identifiers.
 #   - No implied nonprofit or tax-exempt status.
+#   - No sale of user data or sponsor information.
+#   - No sponsorship-based access to confidential information.
 #
 # IMPORTANT
 #   GitHub FUNDING.yml is a provider configuration file.
 #   Only supported provider keys and verified identifiers belong
 #   in the active configuration section.
+#
+#   This file intentionally contains no active provider entries.
+#   All examples and governance records below are comments only.
 #
 # =============================================================================
 # 01. ACTIVE FUNDING CONFIGURATION
@@ -41,8 +48,14 @@
 #
 # No verified funding provider has been activated.
 #
-# Activate a provider only after completing the verification
-# and approval requirements documented below.
+# IMPORTANT ACTIVATION RULES:
+#
+#   - Do not uncomment an example provider without verification.
+#   - Do not use placeholder usernames or project identifiers.
+#   - Do not add personal payment credentials.
+#   - Do not add an unverified third-party destination.
+#   - Do not activate a provider solely because an account exists.
+#   - Obtain maintainer approval before changing this section.
 #
 # GitHub-supported provider keys:
 #
@@ -57,13 +70,10 @@
 #   lfx_crowdfunding
 #   polar
 #   buy_me_a_coffee
+#   thanks_dev
 #   custom
 #
-# No example values are active.
-#
-# =============================================================================
-# 02. PROVIDER ACTIVATION REFERENCE
-# =============================================================================
+# EXAMPLE CONFIGURATIONS - NOT ACTIVE:
 #
 # GitHub Sponsors:
 # github: VERIFIED_USERNAME
@@ -98,13 +108,40 @@
 # Buy Me a Coffee:
 # buy_me_a_coffee: VERIFIED_USERNAME
 #
+# Thanks.dev:
+# thanks_dev: VERIFIED_ACCOUNT
+#
 # CUSTOM DESTINATIONS:
 #
 # custom:
-#   - "https://medorbits.in/sponsor"
+#   - "https://verified-domain.example/sponsor"
 #
 # All values above are examples only.
-# Do not activate placeholders.
+# The example domain is not a real funding destination.
+#
+# =============================================================================
+# 02. PROVIDER ACTIVATION REFERENCE
+# =============================================================================
+#
+# Provider activation requires:
+#
+#   01. Verified provider account ownership.
+#   02. Verified public provider profile.
+#   03. Confirmed legal recipient.
+#   04. Confirmed authority to receive funds.
+#   05. Review of provider eligibility and terms.
+#   06. Review of applicable payment restrictions.
+#   07. Published sponsorship disclosures.
+#   08. Published refund and dispute procedures.
+#   09. Security and privacy review.
+#   10. Conflict-of-interest assessment.
+#   11. Maintainer approval.
+#   12. Configuration validation.
+#
+# Provider identifiers must match the official provider account.
+#
+# Do not assume that a provider account, username or profile URL
+# establishes the legal identity or eligibility of the recipient.
 #
 # =============================================================================
 # 03. CUSTOM FUNDING DESTINATIONS
@@ -112,7 +149,7 @@
 #
 # GitHub supports up to four custom funding URLs.
 #
-# Requirements:
+# REQUIREMENTS:
 #
 #   - HTTPS only.
 #   - Verified domain ownership or authorization.
@@ -122,8 +159,17 @@
 #   - No shortened or impersonating URLs.
 #   - No misleading payment descriptions.
 #   - No personal banking credentials.
+#   - No URLs that expose private account information.
+#   - No destinations that violate provider or applicable legal terms.
 #
-# Current custom destinations: NONE
+# CURRENT CUSTOM DESTINATIONS:
+#
+#   NONE
+#
+# A custom URL must be tested before activation.
+#
+# Domain ownership alone does not establish that the payment
+# recipient is authorized to collect contributions.
 #
 # =============================================================================
 # 04. FUNDING PURPOSE
@@ -132,7 +178,7 @@
 # Voluntary sponsorship may support legitimate MedOrbits activities,
 # subject to the recipient's legal status and applicable requirements.
 #
-# Potential purposes:
+# POTENTIAL PURPOSES:
 #
 #   01. Platform infrastructure and hosting.
 #   02. Software development and maintenance.
@@ -144,6 +190,8 @@
 #   08. Testing, monitoring and reliability.
 #   09. Translation and localization.
 #   10. Community engagement and support.
+#   11. Documentation and technical knowledge resources.
+#   12. Platform maintenance and operational continuity.
 #
 # FINANCIAL GOVERNANCE:
 #
@@ -153,6 +201,8 @@
 #   - Disclose material changes in funding purposes.
 #   - Do not publish unsupported allocation percentages.
 #   - Do not imply exclusive allocation without evidence.
+#   - Maintain records of material sponsorship conditions.
+#   - Separate sponsorship records from unrelated user records.
 #
 # LEGAL STATUS:
 #
@@ -172,6 +222,8 @@
 #   - Review recurring sponsorship arrangements.
 #   - Establish appropriate refund and dispute procedures.
 #   - Review applicable Indian legal and regulatory requirements.
+#   - Review applicable cross-border payment requirements where relevant.
+#   - Disclose material payment processing fees where appropriate.
 #
 # TAX AND DONATION REPRESENTATIONS:
 #
@@ -179,8 +231,10 @@
 #   - No unauthorized tax receipts.
 #   - No charitable classification without legal eligibility.
 #   - No nonprofit or tax-exempt claims without evidence.
-#   - Disclose material payment processing fees where appropriate.
 #   - Do not imply that contributions qualify for tax deductions.
+#   - Do not describe sponsorship as a charitable donation unless
+#     the legal arrangement supports that description.
+#   - Obtain appropriate professional review where necessary.
 #
 # PUBLIC DISCLOSURES:
 #
@@ -188,6 +242,7 @@
 #   - Describe the legal nature of the contribution.
 #   - Publish applicable sponsorship terms.
 #   - Keep public statements consistent with actual arrangements.
+#   - Disclose material limitations and conditions.
 #
 # =============================================================================
 # 06. EDUCATIONAL AND ADMISSIONS INDEPENDENCE
@@ -206,6 +261,7 @@
 #   - Examination results or academic benefits.
 #   - Special access to government services.
 #   - Guaranteed platform availability.
+#   - Institutional approvals or official recommendations.
 #
 # SPONSORSHIP MUST NOT INFLUENCE:
 #
@@ -215,6 +271,7 @@
 #   - Counselling and seat allocation.
 #   - Institutional admission decisions.
 #   - Recruitment and employment selection.
+#   - Accuracy or neutrality of educational information.
 #
 # Sponsorship must never be represented as payment for guaranteed
 # admission, a government quota, a reserved seat or employment.
@@ -232,6 +289,7 @@
 #   - User privacy.
 #   - Fair treatment of students and applicants.
 #   - Repository governance.
+#   - Recruitment independence.
 #
 # REVIEW POTENTIAL CONFLICTS INVOLVING:
 #
@@ -241,6 +299,7 @@
 #   - Vendors seeking preferential access.
 #   - Organizations seeking influence over educational content.
 #   - Sponsors seeking control over project decisions.
+#   - Entities with competing financial or commercial interests.
 #
 # SPONSORSHIP DOES NOT GRANT:
 #
@@ -251,6 +310,9 @@
 #   - Authority to override project governance.
 #   - Automatic approval of contributions.
 #   - Preferential treatment in project decisions.
+#   - Access to private user, applicant or student records.
+#
+# Material conflicts must be documented and appropriately managed.
 #
 # =============================================================================
 # 08. PAYMENT SECURITY
@@ -266,6 +328,7 @@
 #   - Authentication tokens.
 #   - Confidential financial records.
 #   - Private transaction or account details.
+#   - Recovery codes or authentication secrets.
 #
 # PAYMENT SECURITY REQUIREMENTS:
 #
@@ -280,6 +343,10 @@
 #   - Follow applicable provider requirements.
 #   - Protect administrative accounts with strong authentication.
 #   - Revoke compromised credentials promptly.
+#   - Use least-privilege access for payment administration.
+#   - Review account activity and provider security notifications.
+#
+# Payment processing should remain with the authorized provider.
 #
 # =============================================================================
 # 09. SPONSOR PRIVACY
@@ -300,12 +367,16 @@
 #   - Use approved payment processors.
 #   - Do not use sponsor information for unrelated purposes
 #     without an appropriate legal basis.
+#   - Apply appropriate access controls to stored records.
+#   - Securely dispose of information when retention is no longer required.
 #
 # PUBLIC ACKNOWLEDGMENT:
 #
 # Sponsor names, logos, photographs and contribution amounts
 # must not be published without an appropriate legal basis and,
 # where required, sponsor permission.
+#
+# Public acknowledgment must not disclose confidential payment data.
 #
 # =============================================================================
 # 10. SPONSORSHIP ACCEPTANCE AND REVIEW
@@ -322,6 +393,8 @@
 #   - Potential impact on user trust.
 #   - Transparency of payment arrangements.
 #   - Compatibility with provider terms.
+#   - Recipient eligibility and authorization.
+#   - Potential misuse of the MedOrbits identity or branding.
 #
 # Sponsorship may be declined, suspended or discontinued where
 # an arrangement conflicts with project principles, applicable law,
@@ -329,6 +402,9 @@
 #
 # Acceptance does not imply endorsement of a sponsor's products,
 # services, claims or activities.
+#
+# Sponsorship must not be accepted in exchange for misleading,
+# deceptive or undisclosed editorial treatment.
 #
 # =============================================================================
 # 11. REFUNDS AND PAYMENT DISPUTES
@@ -349,9 +425,13 @@
 #   - Which legal entity receives contributions.
 #   - How sponsors can raise payment enquiries.
 #   - Material provider fees and payment conditions.
+#   - Any applicable cancellation conditions.
 #
 # Do not promise refunds or non-refundable status without an
 # approved and legally appropriate policy.
+#
+# Payment disputes must be handled through authorized channels.
+# Do not request confidential payment credentials in public issues.
 #
 # =============================================================================
 # 12. PROVIDER VERIFICATION CHECKLIST
@@ -372,6 +452,8 @@
 #   [ ] Review security and privacy implications.
 #   [ ] Review applicable legal requirements.
 #   [ ] Assess potential conflicts of interest.
+#   [ ] Verify the provider identifier and configuration format.
+#   [ ] Confirm that no secret or private information is exposed.
 #   [ ] Obtain maintainer approval.
 #
 # REVIEW FREQUENCY:
@@ -381,6 +463,7 @@
 #   - Remove compromised or expired destinations promptly.
 #   - Review provider terms when they change.
 #   - Reassess recipient authorization when legal arrangements change.
+#   - Revalidate custom URLs after domain or ownership changes.
 #
 # =============================================================================
 # 13. COMMUNITY CONTRIBUTION GUIDANCE
@@ -425,11 +508,19 @@
 #   Tidelift          : INACTIVE
 #   Polar             : INACTIVE
 #   Buy Me a Coffee   : INACTIVE
+#   Thanks.dev        : INACTIVE
 #   Custom URLs       : INACTIVE
 #
 # No provider is active merely because it is documented here.
 #
-# Activation requires a verified identifier in section 01.
+# Activation requires:
+#
+#   - A verified identifier in section 01.
+#   - Completion of the provider verification checklist.
+#   - Approved public disclosures.
+#   - Maintainer approval.
+#
+# This register is a governance record, not proof of provider approval.
 #
 # =============================================================================
 # 15. CONFIGURATION VALIDATION
@@ -448,20 +539,150 @@
 #   [ ] Refund and dispute terms are available.
 #   [ ] No unsupported tax or charitable claims are made.
 #   [ ] Conflicts of interest have been reviewed.
+#   [ ] Provider terms and eligibility have been reviewed.
 #   [ ] Maintainer approval has been obtained.
 #
 # This checklist does not independently validate provider eligibility,
 # legal status, payment security or financial compliance.
 #
 # =============================================================================
-# 16. POLICY ADMINISTRATION
+# 16. CONFIGURATION CHANGE CONTROL
+# =============================================================================
+#
+# Any change to active funding configuration must:
+#
+#   - Be reviewed before merging.
+#   - Identify the provider being activated, changed or removed.
+#   - Include evidence of provider and recipient verification.
+#   - Avoid exposing confidential verification records.
+#   - Include updated public disclosures where required.
+#   - Be checked for YAML and GitHub provider compatibility.
+#   - Be reviewed for security and privacy implications.
+#
+# EMERGENCY REMOVAL:
+#
+# A funding destination must be removed or disabled promptly if:
+#
+#   - The provider account is compromised.
+#   - The destination is impersonating another organization.
+#   - The recipient loses authorization.
+#   - The destination becomes unsafe or misleading.
+#   - A material legal or provider compliance concern arises.
+#
+# Emergency removal does not require waiting for a routine review cycle.
+#
+# =============================================================================
+# 17. THIRD-PARTY PROVIDER GOVERNANCE
+# =============================================================================
+#
+# Third-party funding providers operate under their own terms,
+# privacy policies, payment procedures and eligibility requirements.
+#
+# MedOrbits must not claim control over:
+#
+#   - Third-party payment processing.
+#   - Provider account availability.
+#   - Provider fee schedules.
+#   - Provider dispute decisions.
+#   - Provider data retention practices.
+#   - Provider service continuity.
+#
+# Before activation, review relevant provider documentation.
+#
+# Do not imply that a third-party provider endorses MedOrbits
+# unless that endorsement is explicitly authorized.
+#
+# =============================================================================
+# 18. FRAUD, IMPERSONATION AND MISUSE
+# =============================================================================
+#
+# Prohibited conduct includes:
+#
+#   - Impersonating MedOrbits or its maintainers.
+#   - Publishing fraudulent sponsorship links.
+#   - Requesting payment through unauthorized accounts.
+#   - Misrepresenting the purpose of contributions.
+#   - Using MedOrbits branding without authorization.
+#   - Soliciting payment for guaranteed admissions or employment.
+#   - Publishing fake receipts or sponsorship acknowledgments.
+#   - Using misleading tax or charitable representations.
+#
+# Suspected fraud should be reported through an appropriate
+# official support or security reporting channel.
+#
+# Do not publish sensitive financial information in public reports.
+#
+# =============================================================================
+# 19. RECORDS AND ACCOUNTABILITY
+# =============================================================================
+#
+# Appropriate records should be maintained for:
+#
+#   - Provider verification.
+#   - Activation and deactivation decisions.
+#   - Maintainer approvals.
+#   - Material sponsorship conditions.
+#   - Payment reconciliation.
+#   - Refund and dispute handling.
+#   - Conflicts-of-interest assessments.
+#   - Material policy and disclosure changes.
+#
+# Access to financial records must be restricted to authorized persons.
+#
+# Retention must follow applicable legal requirements and approved
+# records-management procedures.
+#
+# Public reporting must not expose confidential transaction details.
+#
+# =============================================================================
+# 20. POLICY EXCEPTIONS AND LIMITATIONS
+# =============================================================================
+#
+# No exception may authorize:
+#
+#   - Publication of payment secrets.
+#   - Misrepresentation of legal or tax status.
+#   - Guaranteed admission or employment claims.
+#   - Unauthorized disclosure of sponsor information.
+#   - Use of unverified or fraudulent destinations.
+#   - Violation of applicable law or provider terms.
+#
+# Any permitted operational exception must be documented,
+# justified, reviewed and approved by an authorized maintainer.
+#
+# This policy is a governance document and does not replace
+# applicable legal, tax, accounting or financial advice.
+#
+# =============================================================================
+# 21. POLICY REVIEW AND MAINTENANCE
+# =============================================================================
+#
+# Review this policy:
+#
+#   - At least annually.
+#   - Before activating a new funding provider.
+#   - When provider terms materially change.
+#   - When the legal recipient changes.
+#   - When sponsorship arrangements materially change.
+#   - Following a material payment security incident.
+#   - Following a relevant legal or regulatory change.
+#
+# Updates must preserve the distinction between:
+#
+#   - Governance policy.
+#   - Active GitHub provider configuration.
+#   - Public sponsorship disclosures.
+#   - Actual financial and accounting records.
+#
+# =============================================================================
+# 22. POLICY ADMINISTRATION
 # =============================================================================
 #
 # Policy ID:
 #   MO-GOV-FUNDING-001
 #
 # Configuration version:
-#   6.0.0
+#   7.0.0
 #
 # Policy owner:
 #   @vivekchoubey444-del
@@ -472,11 +693,20 @@
 # Repository:
 #   https://github.com/vivekchoubey444-del/MedOrbits
 #
-# Review this policy whenever funding providers, legal arrangements,
-# recipient details or sponsorship practices change.
+# Classification:
+#   Community Relations / Financial Governance
+#
+# Review cycle:
+#   Annual and upon material changes.
+#
+# Status:
+#   INACTIVE - NO PROVIDERS CONFIGURED
+#
+# Approval:
+#   Pending authorized maintainer review.
 #
 # =============================================================================
-# 17. FINAL CONFIGURATION STATUS
+# 23. FINAL CONFIGURATION STATUS
 # =============================================================================
 #
 # Funding providers:
@@ -489,12 +719,34 @@
 #   NONE ACTIVE
 #
 # Financial governance:
-#   SUBJECT TO MAINTAINER AND LEGAL REVIEW
+#   SUBJECT TO MAINTAINER AND APPROPRIATE PROFESSIONAL REVIEW
+#
+# Provider verification:
+#   REQUIRED BEFORE ACTIVATION
+#
+# =============================================================================
+# 24. REVISION HISTORY
+# =============================================================================
+#
+# Version 6.0.0:
+#   - Original funding governance configuration.
+#
+# Version 7.0.0:
+#   - Retained original governance principles and inactive status.
+#   - Expanded provider verification and activation controls.
+#   - Added Thanks.dev to the provider reference list.
+#   - Added configuration change control and emergency removal.
+#   - Added third-party provider governance.
+#   - Added fraud, impersonation and misuse controls.
+#   - Added financial recordkeeping and accountability requirements.
+#   - Expanded privacy, security and conflict-of-interest requirements.
+#   - Clarified that policy documentation does not activate providers.
+#   - Kept all provider examples commented and inactive.
 #
 # =============================================================================
 # END OF MEDORBITS FUNDING CONFIGURATION
 #
 # MEDORBITS GLOBAL
 # MO-GOV-FUNDING-001
-# VERSION 6.0.0
+# VERSION 7.0.0
 # =============================================================================

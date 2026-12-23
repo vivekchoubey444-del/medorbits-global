@@ -1,0 +1,466 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "dataset_id": "MO-NEET-UG-2024-25-SEAT-MATRIX",
+  "dataset_name": "NEET UG 2024-25 Seat Matrix",
+  "policy_id": "MO-NEET-UG-SEAT-MATRIX-001",
+  "version": "1.0.0",
+  "academic_year": "2024-2025",
+  "examination": {
+    "name": "National Eligibility cum Entrance Test Undergraduate",
+    "short_name": "NEET UG",
+    "examination_year": 2024,
+    "conducting_authority": {
+      "name": "National Testing Agency",
+      "short_name": "NTA",
+      "authority_id": "authority-nta"
+    },
+    "result_status": "historical"
+  },
+  "overview": {
+    "title": "NEET UG 2024-25 Institution-wise Seat Matrix",
+    "description": "Historical seat availability, sanctioned intake, quota distribution and counselling allotment records for undergraduate medical, dental and applicable AYUSH programmes.",
+    "data_classification": "historical",
+    "publication_status": "draft",
+    "verification_status": "pending",
+    "public_display": false
+  },
+  "seat_data_definitions": {
+    "sanctioned_intake": "Total approved annual student intake for a course at an institution, as recognized by the applicable regulator.",
+    "counselling_seats": "Seats made available through a specific counselling authority and process.",
+    "seat_matrix": "Officially published distribution of counselling seats by institution, course, quota and category.",
+    "vacant_seats": "Seats officially reported as vacant at a specified counselling stage.",
+    "allotted_seats": "Seats allocated to candidates through an official allotment result.",
+    "joined_seats": "Seats for which candidates have completed the applicable joining or reporting process.",
+    "withdrawn_seats": "Seats withdrawn or removed from a counselling process through an official update."
+  },
+  "supported_courses": [
+    "MBBS",
+    "BDS",
+    "BAMS",
+    "BHMS",
+    "BUMS",
+    "BSMS",
+    "BNYS"
+  ],
+  "institution_types": [
+    "government",
+    "private",
+    "deemed_university",
+    "central_university",
+    "state_university",
+    "minority_institution",
+    "autonomous_institution",
+    "other"
+  ],
+  "counselling_authorities": [
+    {
+      "authority_id": "authority-mcc",
+      "name": "Medical Counselling Committee",
+      "short_name": "MCC",
+      "scope": "Applicable All India and institutional counselling categories",
+      "official_website": "https://mcc.nic.in/",
+      "verification_status": "pending"
+    },
+    {
+      "authority_id": "authority-state-counselling",
+      "name": "State Counselling Authorities",
+      "short_name": "STATE_AUTHORITIES",
+      "scope": "State quota and applicable state-level counselling",
+      "official_website": null,
+      "verification_status": "pending"
+    },
+    {
+      "authority_id": "authority-ayush",
+      "name": "AYUSH Counselling Authorities",
+      "short_name": "AYUSH",
+      "scope": "Applicable national and state AYUSH counselling",
+      "official_website": null,
+      "verification_status": "pending"
+    }
+  ],
+  "quota_categories": [
+    {
+      "quota_id": "AIQ",
+      "name": "All India Quota",
+      "description": "Applicable All India Quota seats administered through the designated counselling authority.",
+      "authority_id": "authority-mcc",
+      "verification_status": "pending"
+    },
+    {
+      "quota_id": "STATE_QUOTA",
+      "name": "State Quota",
+      "description": "Seats allocated through the applicable state counselling authority.",
+      "authority_id": "authority-state-counselling",
+      "verification_status": "pending"
+    },
+    {
+      "quota_id": "DEEMED",
+      "name": "Deemed University",
+      "description": "Applicable deemed university seats offered through MCC counselling.",
+      "authority_id": "authority-mcc",
+      "verification_status": "pending"
+    },
+    {
+      "quota_id": "CENTRAL_UNIVERSITY",
+      "name": "Central University",
+      "description": "Seats governed by the applicable central university counselling rules.",
+      "authority_id": "authority-mcc",
+      "verification_status": "pending"
+    },
+    {
+      "quota_id": "MANAGEMENT",
+      "name": "Management Quota",
+      "description": "Applicable private institution management seats under the relevant state or institutional rules.",
+      "authority_id": "authority-state-counselling",
+      "verification_status": "pending"
+    },
+    {
+      "quota_id": "NRI",
+      "name": "Non-Resident Indian Quota",
+      "description": "Seats specifically authorized for NRI candidates under applicable regulations.",
+      "authority_id": null,
+      "verification_status": "pending"
+    },
+    {
+      "quota_id": "MINORITY",
+      "name": "Minority Quota",
+      "description": "Applicable minority institution seats subject to legal and counselling rules.",
+      "authority_id": null,
+      "verification_status": "pending"
+    },
+    {
+      "quota_id": "INSTITUTIONAL",
+      "name": "Institutional Quota",
+      "description": "Institution-specific seat category where expressly authorized.",
+      "authority_id": null,
+      "verification_status": "pending"
+    }
+  ],
+  "reservation_categories": [
+    {
+      "category_id": "UR",
+      "name": "Unreserved",
+      "category_type": "vertical"
+    },
+    {
+      "category_id": "EWS",
+      "name": "Economically Weaker Section",
+      "category_type": "vertical"
+    },
+    {
+      "category_id": "OBC_NCL",
+      "name": "Other Backward Classes - Non Creamy Layer",
+      "category_type": "vertical"
+    },
+    {
+      "category_id": "SC",
+      "name": "Scheduled Caste",
+      "category_type": "vertical"
+    },
+    {
+      "category_id": "ST",
+      "name": "Scheduled Tribe",
+      "category_type": "vertical"
+    },
+    {
+      "category_id": "PwBD",
+      "name": "Persons with Benchmark Disabilities",
+      "category_type": "horizontal"
+    }
+  ],
+  "counselling_rounds": [
+    {
+      "round_id": "ROUND_1",
+      "round_name": "Round 1",
+      "sequence": 1
+    },
+    {
+      "round_id": "ROUND_2",
+      "round_name": "Round 2",
+      "sequence": 2
+    },
+    {
+      "round_id": "ROUND_3",
+      "round_name": "Round 3",
+      "sequence": 3
+    },
+    {
+      "round_id": "ROUND_4",
+      "round_name": "Round 4",
+      "sequence": 4
+    },
+    {
+      "round_id": "STRAY_VACANCY",
+      "round_name": "Stray Vacancy Round",
+      "sequence": 5
+    },
+    {
+      "round_id": "SPECIAL_STRAY_VACANCY",
+      "round_name": "Special Stray Vacancy Round",
+      "sequence": 6
+    }
+  ],
+  "summary": {
+    "total_institutions": null,
+    "total_courses": null,
+    "total_sanctioned_intake": null,
+    "total_counselling_seats": null,
+    "total_aiq_seats": null,
+    "total_state_quota_seats": null,
+    "total_private_institution_seats": null,
+    "total_deemed_university_seats": null,
+    "total_allotted_seats": null,
+    "total_vacant_seats": null,
+    "last_calculated_at": null,
+    "calculation_status": "not_calculated"
+  },
+  "seat_records": [],
+  "seat_record_structure": {
+    "seat_record_id": "Unique record identifier",
+    "academic_year": "2024-2025",
+    "college_id": "Reference to college registry",
+    "college_name": "Official institution name",
+    "university_id": "Reference to university registry, when applicable",
+    "country_code": "ISO 3166-1 alpha-2 country code",
+    "state_code": "Official state or UT identifier",
+    "course_id": "Course identifier",
+    "course_name": "Course name",
+    "institution_type": "Institution classification",
+    "ownership": "Government, private, deemed or other verified ownership",
+    "regulatory_authority": "Applicable regulator",
+    "sanctioned_intake": {
+      "total": null,
+      "academic_year": "2024-2025",
+      "approval_reference": null,
+      "source_id": null,
+      "verification_status": "pending"
+    },
+    "counselling": {
+      "authority_id": null,
+      "process_id": null,
+      "quota_id": null,
+      "round_id": null
+    },
+    "seat_distribution": {
+      "total_seats": null,
+      "categories": [],
+      "category_distribution_verified": false
+    },
+    "availability": {
+      "available_seats": null,
+      "allotted_seats": null,
+      "joined_seats": null,
+      "vacant_seats": null,
+      "withdrawn_seats": null,
+      "status": "pending"
+    },
+    "source": {
+      "source_id": null,
+      "source_url": null,
+      "document_reference": null,
+      "document_date": null,
+      "page_reference": null
+    },
+    "verification_status": "pending",
+    "last_verified_at": null
+  },
+  "seat_matrix_snapshots": [],
+  "vacancy_records": [],
+  "allotment_records": [],
+  "institution_registry": {
+    "college_registry": "../../../../../reference/colleges.json",
+    "university_registry": "../../../../../reference/universities.json",
+    "reference_policy": "Use canonical institution IDs. Do not create duplicate institutions when names differ across counselling documents."
+  },
+  "state_wise_distribution": {
+    "states": [],
+    "required_fields": [
+      "state_code",
+      "state_name",
+      "counselling_authority",
+      "course",
+      "institution_count",
+      "sanctioned_intake",
+      "counselling_seats",
+      "quota_distribution",
+      "source_id",
+      "verification_status"
+    ]
+  },
+  "course_wise_distribution": [
+    {
+      "course_id": "MBBS",
+      "course_name": "Bachelor of Medicine and Bachelor of Surgery",
+      "institution_count": null,
+      "sanctioned_intake": null,
+      "counselling_seats": null,
+      "verification_status": "pending"
+    },
+    {
+      "course_id": "BDS",
+      "course_name": "Bachelor of Dental Surgery",
+      "institution_count": null,
+      "sanctioned_intake": null,
+      "counselling_seats": null,
+      "verification_status": "pending"
+    },
+    {
+      "course_id": "BAMS",
+      "course_name": "Bachelor of Ayurvedic Medicine and Surgery",
+      "institution_count": null,
+      "sanctioned_intake": null,
+      "counselling_seats": null,
+      "verification_status": "pending"
+    },
+    {
+      "course_id": "BHMS",
+      "course_name": "Bachelor of Homoeopathic Medicine and Surgery",
+      "institution_count": null,
+      "sanctioned_intake": null,
+      "counselling_seats": null,
+      "verification_status": "pending"
+    },
+    {
+      "course_id": "BUMS",
+      "course_name": "Bachelor of Unani Medicine and Surgery",
+      "institution_count": null,
+      "sanctioned_intake": null,
+      "counselling_seats": null,
+      "verification_status": "pending"
+    },
+    {
+      "course_id": "BSMS",
+      "course_name": "Bachelor of Siddha Medicine and Surgery",
+      "institution_count": null,
+      "sanctioned_intake": null,
+      "counselling_seats": null,
+      "verification_status": "pending"
+    },
+    {
+      "course_id": "BNYS",
+      "course_name": "Bachelor of Naturopathy and Yogic Sciences",
+      "institution_count": null,
+      "sanctioned_intake": null,
+      "counselling_seats": null,
+      "verification_status": "pending"
+    }
+  ],
+  "data_sources": [
+    {
+      "source_id": "source-mcc",
+      "name": "Medical Counselling Committee",
+      "source_type": "official_counselling_authority",
+      "url": "https://mcc.nic.in/",
+      "data_scope": [
+        "AIQ_seat_matrix",
+        "deemed_university_seats",
+        "central_university_seats",
+        "round_wise_vacancies",
+        "allotment_results"
+      ],
+      "verification_status": "pending"
+    },
+    {
+      "source_id": "source-state-authorities",
+      "name": "State Counselling Authorities",
+      "source_type": "official_counselling_authority",
+      "url": null,
+      "data_scope": [
+        "state_quota_seats",
+        "private_institution_seats",
+        "state_category_distribution",
+        "state_vacancies"
+      ],
+      "verification_status": "pending"
+    },
+    {
+      "source_id": "source-nmc",
+      "name": "National Medical Commission",
+      "source_type": "regulatory_authority",
+      "url": "https://www.nmc.org.in/",
+      "data_scope": [
+        "MBBS_sanctioned_intake",
+        "medical_college_recognition",
+        "course_approval"
+      ],
+      "verification_status": "pending"
+    },
+    {
+      "source_id": "source-dci",
+      "name": "Dental Council of India",
+      "source_type": "regulatory_authority",
+      "url": "https://dciindia.gov.in/",
+      "data_scope": [
+        "BDS_sanctioned_intake",
+        "dental_college_recognition"
+      ],
+      "verification_status": "pending"
+    }
+  ],
+  "validation_rules": {
+    "require_unique_seat_record_id": true,
+    "require_academic_year": true,
+    "require_institution_reference": true,
+    "require_course_reference": true,
+    "require_counselling_authority": true,
+    "require_quota_reference": true,
+    "require_round_reference_for_round_records": true,
+    "require_official_source": true,
+    "require_source_document_for_publication": true,
+    "allow_negative_seat_counts": false,
+    "allow_estimated_seat_counts": false,
+    "allow_unverified_publication": false,
+    "require_seat_distribution_reconciliation": true,
+    "require_sanctioned_intake_reconciliation": true,
+    "preserve_historical_snapshots": true
+  },
+  "reconciliation_policy": {
+    "rules": [
+      "Sanctioned intake must be supported by the applicable regulatory approval or official institution record.",
+      "Counselling seat counts must be supported by the relevant counselling authority's published seat matrix.",
+      "A counselling seat count must not automatically be treated as the institution's total sanctioned intake.",
+      "Category-level seat totals must reconcile with the published quota total where the source provides a complete distribution.",
+      "Vacancy counts must be tied to a specific counselling round and publication date.",
+      "Allotment counts must not be interpreted as joined or admitted candidate counts.",
+      "Withdrawn or revised seats must remain traceable through historical snapshots.",
+      "The same seat must not be double-counted across overlapping counselling processes."
+    ]
+  },
+  "publication": {
+    "status": "draft",
+    "verification_status": "pending",
+    "public_display": false,
+    "approved_by": null,
+    "approved_at": null,
+    "published_at": null
+  },
+  "provenance": {
+    "created_by": "medorbits-data-team",
+    "reviewed_by": null,
+    "approved_by": null,
+    "collection_method": "official_historical_data_collection",
+    "last_verified_at": null,
+    "last_updated_at": null,
+    "change_history": []
+  },
+  "metadata": {
+    "platform": "MedOrbits Global",
+    "dataset_version": "1.0.0",
+    "schema_version": "1.0.0",
+    "language": "en",
+    "tags": [
+      "NEET UG 2024",
+      "2024-2025",
+      "MBBS Seat Matrix",
+      "BDS Seat Matrix",
+      "AYUSH Seats",
+      "AIQ Seats",
+      "State Quota",
+      "Government Medical Colleges",
+      "Private Medical Colleges",
+      "Deemed Universities",
+      "Seat Allotment",
+      "Vacant Seats"
+    ]
+  }
+}

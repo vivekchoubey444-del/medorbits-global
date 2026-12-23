@@ -1,8 +1,9 @@
 # =============================================================================
 # MEDORBITS GLOBAL | CODEQL ANALYSIS CONFIGURATION
-# File: /.github/codeql/codeql-config.yml
-# Version: 2.0.0
-#
+# =============================================================================
+# File: .github/codeql/codeql-config.yml
+# Version: 2.1.0
+# Project version: 3.2.3
 # Policy: MO-CODEQL-CONFIG-001
 #
 # PURPOSE
@@ -12,11 +13,14 @@
 #   - JavaScript
 #   - TypeScript (analyzed through the JavaScript CodeQL extractor)
 #   - Python
+#   - GitHub Actions
 #
 # QUERY SOURCES
-#   - GitHub-maintained security-extended queries
-#   - MedOrbits custom JavaScript security query pack
-#   - MedOrbits custom Python security query pack
+#   - GitHub-maintained security-extended query suite.
+#   - MedOrbits custom JavaScript security query pack.
+#   - MedOrbits custom Python security query pack.
+#   - MedOrbits custom GitHub Actions security query pack.
+#
 # =============================================================================
 
 name: MedOrbits CodeQL Configuration
@@ -35,11 +39,15 @@ queries:
   # MedOrbits custom Python security queries.
   - uses: ./.github/codeql/queries/customs/python
 
+  # MedOrbits custom GitHub Actions workflow security queries.
+  - uses: ./.github/codeql/queries/customs/actions
+
 # -----------------------------------------------------------------------------
 # EXCLUDED PATHS
 #
-# Generated, vendored, cached and minified files are excluded.
-# Security-sensitive application source code must remain analyzable.
+# Exclude generated output, third-party dependencies, caches and temporary
+# artifacts. Review exclusions before release to avoid hiding security-
+# sensitive application source code.
 # -----------------------------------------------------------------------------
 
 paths-ignore:
@@ -68,12 +76,12 @@ paths-ignore:
   - "**/tmp/**"
   - "**/temp/**"
 
-  # Test reports and generated output.
+  # Generated test reports.
   - "**/htmlcov/**"
   - "**/playwright-report/**"
   - "**/test-results/**"
 
-  # Minified and generated assets.
+  # Generated and minified assets.
   - "**/*.min.js"
   - "**/*.min.css"
   - "**/*.map"
@@ -81,42 +89,22 @@ paths-ignore:
   - "**/*.pyo"
 
 # -----------------------------------------------------------------------------
-# INCLUDED SOURCE PATHS
+# SOURCE INCLUSION POLICY
 #
-# Analyze application source directories and supported source extensions.
-# paths-ignore takes precedence over paths.
+# No restrictive paths allowlist is configured.
+#
+# CodeQL analyzes supported source files across the repository while applying
+# paths-ignore exclusions above.
+#
+# This preserves coverage for:
+#   - Root server.js and other root-level source files.
+#   - apps/web React and TypeScript source.
+#   - Backend controllers, services, routes and middleware.
+#   - Configuration and database code.
+#   - Python application scripts.
+#   - GitHub Actions workflow files.
+#
 # -----------------------------------------------------------------------------
-
-paths:
-  # Main application directories.
-  - "src/**"
-  - "app/**"
-  - "api/**"
-  - "server/**"
-  - "config/**"
-  - "controllers/**"
-  - "routes/**"
-  - "services/**"
-  - "middleware/**"
-  - "database/**"
-  - "migrations/**"
-  - "scripts/**"
-
-  # JavaScript source files.
-  - "**/*.js"
-  - "**/*.jsx"
-  - "**/*.mjs"
-  - "**/*.cjs"
-
-  # TypeScript source files.
-  - "**/*.ts"
-  - "**/*.tsx"
-  - "**/*.mts"
-  - "**/*.cts"
-
-  # Python source files.
-  - "**/*.py"
-  - "**/*.pyi"
 
 # =============================================================================
 # END OF CODEQL ANALYSIS CONFIGURATION

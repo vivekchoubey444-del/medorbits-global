@@ -1,0 +1,64 @@
+===============================================================================
+MEDORBITS GLOBAL | PRIVATE INTERNSHIP DOCUMENT STORAGE
+===============================================================================
+
+DIRECTORY       : /storage/uploads/documents/internship/
+POLICY ID       : MO-STORAGE-INTERNSHIP-001
+VERSION         : 1.0.0
+CLASSIFICATION  : RESTRICTED / CONFIDENTIAL
+STORAGE MODEL   : PRIVATE ENCRYPTED FILESYSTEM
+ACCESS          : AUTHENTICATED AND AUTHORIZED SERVICES ONLY
+GIT POLICY      : TRACK DIRECTORY PLACEHOLDER ONLY
+
+PURPOSE
+------------------------------------------------------------------------------
+Stores internship-related documents for student applications, internship
+placements, candidate verification, training, evaluation and completion.
+
+DOCUMENT CATEGORIES
+------------------------------------------------------------------------------
+- Internship applications
+- Student resumes and CVs
+- Academic and qualification records
+- Internship offer and appointment letters
+- Joining and onboarding documents
+- Internship agreements
+- Attendance and progress reports
+- Supervisor evaluations
+- Project and training certificates
+- Internship completion certificates
+- Recommendation letters
+- Other approved internship records
+
+SECURITY REQUIREMENTS
+------------------------------------------------------------------------------
+- Keep storage outside the public web root.
+- Disable public access and directory listing.
+- Enforce applicant ownership and role-based authorization.
+- Validate file size, extension, MIME type and file signature.
+- Scan uploads for malware before availability.
+- Encrypt stored documents using managed encryption keys.
+- Generate random server-side filenames.
+- Verify integrity using SHA-256.
+- Audit uploads, downloads, reviews and deletions.
+- Prevent unauthorized access between applicants and institutions.
+- Apply central retention and legal-hold policies.
+
+GIT AND DATA PROTECTION
+------------------------------------------------------------------------------
+- This file preserves the directory in Git.
+- Never commit actual student or internship documents.
+- Never store personal information, credentials or encryption keys here.
+- Exclude runtime uploads, temporary files and quarantine contents.
+- Track only approved source files and placeholders.
+
+OPERATIONAL NOTICE
+------------------------------------------------------------------------------
+This placeholder does not implement storage permissions, encryption,
+authorization, malware scanning or retention. These controls must be
+implemented by the MedOrbits backend, private storage service and
+infrastructure.
+
+===============================================================================
+MEDORBITS GLOBAL | END OF DIRECTORY PLACEHOLDER
+===============================================================================

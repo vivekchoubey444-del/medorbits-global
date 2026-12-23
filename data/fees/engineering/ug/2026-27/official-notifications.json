@@ -1,0 +1,302 @@
+{
+  "$schema": "../../../../../schemas/engineering-ug-fee-official-notifications.schema.json",
+  "version": "2.0.0",
+  "metadata": {
+    "dataset_id": "ENGINEERING-UG-FEE-OFFICIAL-NOTIFICATIONS-2026-27",
+    "project": "MedOrbits Global",
+    "category": "engineering",
+    "level": "undergraduate",
+    "academic_year": "2026-27",
+    "status": "current_cycle",
+    "verification_status": "pending",
+    "last_updated": null,
+    "timezone": "Asia/Kolkata",
+    "description": "Official financial notifications, counselling fee announcements, security deposits, tuition fee schedules, scholarship notices, fee waivers, reimbursements, withdrawals and refund policies for undergraduate engineering admissions."
+  },
+  "supported_courses": [
+    "BE",
+    "BTECH",
+    "INTEGRATED_BTECH",
+    "DUAL_DEGREE",
+    "BTECH_MTECH",
+    "OTHER"
+  ],
+  "notification_types": [
+    "COUNSELLING_FEE_NOTIFICATION",
+    "REGISTRATION_FEE_NOTIFICATION",
+    "SECURITY_DEPOSIT_NOTIFICATION",
+    "SEAT_ACCEPTANCE_FEE_NOTIFICATION",
+    "PARTIAL_ADMISSION_FEE_NOTIFICATION",
+    "TUITION_FEE_NOTIFICATION",
+    "INSTITUTE_ADMISSION_FEE_NOTIFICATION",
+    "UNIVERSITY_FEE_NOTIFICATION",
+    "FEE_REVISION_NOTIFICATION",
+    "SCHOLARSHIP_NOTIFICATION",
+    "TUITION_FEE_WAIVER_NOTIFICATION",
+    "FEE_REIMBURSEMENT_NOTIFICATION",
+    "FINANCIAL_ASSISTANCE_NOTIFICATION",
+    "REFUND_POLICY_NOTIFICATION",
+    "WITHDRAWAL_AND_FORFEITURE_NOTIFICATION",
+    "PAYMENT_EXTENSION_NOTIFICATION",
+    "PAYMENT_CORRECTION_NOTIFICATION",
+    "OTHER"
+  ],
+  "notification_statuses": [
+    "PUBLISHED",
+    "UPDATED",
+    "REVISED",
+    "EXTENDED",
+    "WITHDRAWN",
+    "SUPERSEDED",
+    "CANCELLED",
+    "UNDER_VERIFICATION"
+  ],
+  "notifications": [],
+  "notification_record_schema": {
+    "notification_id": null,
+    "academic_year": "2026-27",
+    "notification_title": null,
+    "notification_type": null,
+    "issuing_authority": {
+      "authority_id": null,
+      "authority_name": null,
+      "authority_type": null,
+      "official_website": null
+    },
+    "applicable_courses": [
+      "BTECH"
+    ],
+    "applicable_specialisations": [],
+    "applicable_institutions": [],
+    "applicable_states": [],
+    "candidate_categories": [],
+    "applicable_quotas": [],
+    "counselling_rounds": [],
+    "notification_number": null,
+    "publication_date": null,
+    "effective_date": null,
+    "expiry_date": null,
+    "notification_status": "UNDER_VERIFICATION",
+    "summary": null,
+    "financial_details": {
+      "fee_category": null,
+      "amount": null,
+      "currency": "INR",
+      "refundable": null,
+      "refund_percentage": null,
+      "payment_deadline": null,
+      "revised_amount": null,
+      "previous_amount": null,
+      "financial_conditions": []
+    },
+    "important_dates": {
+      "application_start_date": null,
+      "application_end_date": null,
+      "payment_start_date": null,
+      "payment_deadline": null,
+      "withdrawal_deadline": null,
+      "refund_request_deadline": null
+    },
+    "eligibility_conditions": [],
+    "required_documents": [],
+    "payment_instructions": [],
+    "refund_conditions": [],
+    "forfeiture_conditions": [],
+    "supersedes_notification_ids": [],
+    "related_notification_ids": [],
+    "official_source_url": null,
+    "document_url": null,
+    "document_format": null,
+    "document_checksum": null,
+    "checksum_algorithm": "SHA-256",
+    "language": "en",
+    "verification_status": "pending",
+    "verified_by": null,
+    "verified_at": null,
+    "review_notes": null,
+    "remarks": null
+  },
+  "authority_registry": [
+    {
+      "authority_id": "JOSAA",
+      "authority_name": "Joint Seat Allocation Authority",
+      "authority_type": "CENTRAL_COUNSELLING_AUTHORITY",
+      "official_website": "https://josaa.nic.in",
+      "notification_scope": [
+        "Counselling registration fees",
+        "Seat acceptance payments",
+        "Partial admission fees",
+        "Payment deadlines",
+        "Withdrawal and refund rules"
+      ]
+    },
+    {
+      "authority_id": "CSAB",
+      "authority_name": "Central Seat Allocation Board",
+      "authority_type": "CENTRAL_COUNSELLING_AUTHORITY",
+      "official_website": "https://csab.nic.in",
+      "notification_scope": [
+        "Special-round registration fees",
+        "Security deposits",
+        "Seat acceptance payments",
+        "Refund and forfeiture rules"
+      ]
+    },
+    {
+      "authority_id": "AICTE",
+      "authority_name": "All India Council for Technical Education",
+      "authority_type": "REGULATORY_AND_SCHEME_AUTHORITY",
+      "official_website": "https://www.aicte-india.org",
+      "notification_scope": [
+        "Applicable scholarships",
+        "Tuition fee waiver schemes",
+        "Financial assistance",
+        "Scholarship eligibility and renewal"
+      ]
+    },
+    {
+      "authority_id": "NATIONAL_SCHOLARSHIP_PORTAL",
+      "authority_name": "National Scholarship Portal",
+      "authority_type": "SCHOLARSHIP_PLATFORM",
+      "official_website": "https://scholarships.gov.in",
+      "notification_scope": [
+        "Scholarship application notices",
+        "Financial assistance deadlines",
+        "Document verification",
+        "Application correction windows"
+      ]
+    },
+    {
+      "authority_id": "STATE_AUTHORITIES",
+      "authority_name": "State Engineering Admission Authorities",
+      "authority_type": "STATE_COUNSELLING_AUTHORITY",
+      "official_website": null,
+      "notification_scope": [
+        "State counselling fee notices",
+        "State scholarship and reimbursement notices",
+        "Tuition fee schedules",
+        "Refund and withdrawal policies"
+      ]
+    },
+    {
+      "authority_id": "UNIVERSITY_AUTHORITIES",
+      "authority_name": "University Admission Authorities",
+      "authority_type": "UNIVERSITY_AUTHORITY",
+      "official_website": null,
+      "notification_scope": [
+        "University admission fee notices",
+        "Tuition fee revisions",
+        "University scholarships",
+        "Refund policies"
+      ]
+    },
+    {
+      "authority_id": "INSTITUTIONAL_AUTHORITIES",
+      "authority_name": "Institutional Admission Authorities",
+      "authority_type": "INSTITUTIONAL_AUTHORITY",
+      "official_website": null,
+      "notification_scope": [
+        "Institutional admission charges",
+        "Tuition fee schedules",
+        "Scholarship notices",
+        "Financial assistance",
+        "Institutional refund policies"
+      ]
+    }
+  ],
+  "notification_management": {
+    "unique_notification_id_required": true,
+    "official_document_required": true,
+    "official_source_url_required": true,
+    "document_checksum_required": true,
+    "preserve_original_document": true,
+    "preserve_revision_history": true,
+    "track_superseded_notifications": true,
+    "track_effective_dates": true,
+    "track_withdrawn_notifications": true,
+    "duplicate_detection_required": true,
+    "manual_verification_required": true
+  },
+  "financial_data_policy": {
+    "currency": "INR",
+    "amounts_must_be_officially_verified": true,
+    "registration_and_security_deposit_separate": true,
+    "counselling_and_tuition_fees_separate": true,
+    "refundable_and_non_refundable_charges_separate": true,
+    "scholarship_and_reimbursement_rules_separate": true,
+    "entrance_examination_fees_excluded": true,
+    "invented_fee_amounts_allowed": false,
+    "unverified_refund_rules_publishable": false
+  },
+  "excluded_notification_types": [
+    "JEE_MAIN_EXAMINATION_SCHEDULE",
+    "JEE_ADVANCED_EXAMINATION_SCHEDULE",
+    "ENTRANCE_EXAMINATION_RESULT",
+    "ACADEMIC_ADMISSION_CUTOFF",
+    "BRANCH_WISE_SEAT_ALLOTMENT",
+    "ACADEMIC_ELIGIBILITY_NOTIFICATION"
+  ],
+  "official_source_registry": [
+    {
+      "source_id": "JOSAA",
+      "name": "Joint Seat Allocation Authority",
+      "url": "https://josaa.nic.in",
+      "scope": "Official counselling financial notices and payment policies."
+    },
+    {
+      "source_id": "CSAB",
+      "name": "Central Seat Allocation Board",
+      "url": "https://csab.nic.in",
+      "scope": "Official special-round payment and refund notices."
+    },
+    {
+      "source_id": "AICTE",
+      "name": "All India Council for Technical Education",
+      "url": "https://www.aicte-india.org",
+      "scope": "Applicable technical education scholarships and fee waiver notifications."
+    },
+    {
+      "source_id": "NATIONAL_SCHOLARSHIP_PORTAL",
+      "name": "National Scholarship Portal",
+      "url": "https://scholarships.gov.in",
+      "scope": "Official scholarship announcements and application notices."
+    },
+    {
+      "source_id": "MINISTRY_OF_EDUCATION",
+      "name": "Ministry of Education",
+      "url": "https://www.education.gov.in",
+      "scope": "Central government education financial assistance notifications."
+    }
+  ],
+  "verification_policy": {
+    "official_authority_required": true,
+    "official_document_required": true,
+    "academic_year_match_required": true,
+    "notification_number_verification_required": true,
+    "publication_date_verification_required": true,
+    "effective_date_verification_required": true,
+    "financial_amount_verification_required": true,
+    "refund_policy_verification_required": true,
+    "document_checksum_verification_required": true,
+    "unverified_notifications_publishable": false,
+    "third_party_claims_accepted_as_official": false
+  },
+  "publication_policy": {
+    "default_visibility": "unpublished",
+    "manual_review_required": true,
+    "require_official_source": true,
+    "require_document_checksum": true,
+    "preserve_original_notifications": true,
+    "preserve_revision_history": true,
+    "allow_unverified_publication": false
+  },
+  "sources": [],
+  "revision_history": [],
+  "integrity": {
+    "algorithm": "SHA-256",
+    "checksum": null,
+    "revision": 1,
+    "previous_revision": null,
+    "last_verified_at": null
+  }
+}

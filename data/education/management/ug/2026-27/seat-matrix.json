@@ -1,0 +1,314 @@
+{
+  "$schema": "../../../../../schemas/management-ug-seat-matrix.schema.json",
+  "version": "2.0.0",
+  "metadata": {
+    "dataset_id": "MANAGEMENT-UG-SEAT-MATRIX-2026-27",
+    "project": "MedOrbits Global",
+    "category": "management",
+    "level": "undergraduate",
+    "academic_year": "2026-27",
+    "status": "current_cycle",
+    "verification_status": "pending",
+    "last_updated": null,
+    "timezone": "Asia/Kolkata",
+    "description": "Verified undergraduate management programme intake, institution-level seat availability, category-wise allocation, counselling availability, allotment, admission acceptance and vacancy data."
+  },
+  "supported_courses": [
+    "BBA",
+    "BMS",
+    "BBM",
+    "BHM",
+    "BCA",
+    "INTEGRATED_MBA",
+    "INTEGRATED_MCA",
+    "OTHER"
+  ],
+  "seat_status_types": [
+    "SANCTIONED",
+    "APPROVED",
+    "COUNSELLING_AVAILABLE",
+    "ALLOTTED",
+    "ACCEPTED",
+    "OCCUPIED",
+    "VACANT",
+    "WITHDRAWN",
+    "SURRENDERED",
+    "OTHER"
+  ],
+  "admission_routes": [
+    "CENTRALIZED_COUNSELLING",
+    "STATE_COUNSELLING",
+    "UNIVERSITY_COUNSELLING",
+    "INSTITUTIONAL_ADMISSION",
+    "ENTRANCE_EXAMINATION",
+    "MERIT_BASED_ADMISSION",
+    "DIRECT_ADMISSION",
+    "OTHER"
+  ],
+  "seat_categories": [
+    "GENERAL",
+    "EWS",
+    "OBC_NCL",
+    "SC",
+    "ST",
+    "PWD",
+    "STATE_CATEGORY",
+    "HOME_STATE",
+    "OTHER_STATE",
+    "NRI",
+    "INTERNATIONAL",
+    "MANAGEMENT_QUOTA",
+    "INSTITUTIONAL_QUOTA",
+    "OTHER"
+  ],
+  "seat_matrix": [],
+  "seat_record_schema": {
+    "seat_record_id": null,
+    "academic_year": "2026-27",
+    "institution_id": null,
+    "institution_name": null,
+    "university_id": null,
+    "university_name": null,
+    "campus_id": null,
+    "campus_name": null,
+    "state": null,
+    "district": null,
+    "course": null,
+    "specialisation": null,
+    "programme_duration_years": null,
+    "programme_mode": "REGULAR",
+    "approval_authority": null,
+    "approval_reference": null,
+    "approval_date": null,
+    "approval_document_url": null,
+    "admission_authority": null,
+    "admission_route": "INSTITUTIONAL_ADMISSION",
+    "entrance_examination": null,
+    "counselling_authority": null,
+    "counselling_round": null,
+    "quota": null,
+    "category": "GENERAL",
+    "seat_type": "APPROVED",
+    "gender_category": null,
+    "domicile_requirement": null,
+    "total_seats": null,
+    "sanctioned_intake": null,
+    "approved_intake": null,
+    "counselling_available": null,
+    "allotted": null,
+    "accepted": null,
+    "occupied": null,
+    "vacant": null,
+    "withdrawn": null,
+    "surrendered": null,
+    "seat_availability_status": "NOT_VERIFIED",
+    "effective_date": null,
+    "publication_date": null,
+    "source_authority": null,
+    "source_url": null,
+    "document_url": null,
+    "document_checksum": null,
+    "checksum_algorithm": "SHA-256",
+    "verification_status": "pending",
+    "verified_at": null,
+    "remarks": null
+  },
+  "seat_count_definitions": {
+    "sanctioned_intake": "Intake sanctioned by the competent authority, subject to the applicable approval order.",
+    "approved_intake": "Programme intake approved for the relevant institution and academic year.",
+    "counselling_available": "Seats officially released for allocation through the specified counselling process and round.",
+    "allotted": "Seats allocated to candidates in the specified round or admission process.",
+    "accepted": "Allotted seats accepted by candidates according to the applicable admission rules.",
+    "occupied": "Seats confirmed as occupied after the institution's prescribed admission and reporting process.",
+    "vacant": "Seats officially reported vacant by the competent authority or institution at the specified reporting stage.",
+    "withdrawn": "Seats or admissions withdrawn under the applicable admission process.",
+    "surrendered": "Seats formally surrendered or returned to the competent authority."
+  },
+  "allocation_rules": {
+    "category_wise_tracking": true,
+    "quota_wise_tracking": true,
+    "course_wise_tracking": true,
+    "institution_wise_tracking": true,
+    "campus_wise_tracking": true,
+    "round_wise_tracking": true,
+    "state_wise_tracking": true,
+    "academic_year_specific": true,
+    "preserve_original_allocation": true,
+    "preserve_revised_allocation": true,
+    "prevent_duplicate_seat_counting": true,
+    "prevent_cross_counselling_double_counting": true,
+    "do_not_assume_all_approved_seats_are_counselling_seats": true,
+    "do_not_assume_allotted_seats_are_occupied": true,
+    "do_not_calculate_vacancy_without_matching_official_counts": true
+  },
+  "admission_route_registry": [
+    {
+      "id": "CUET_UG",
+      "name": "Common University Entrance Test Undergraduate",
+      "authority": "National Testing Agency",
+      "url": "https://exams.nta.nic.in/cuet-ug/",
+      "scope": "Examination authority. Participating universities independently publish programme intake, merit lists and admission procedures."
+    },
+    {
+      "id": "JIPMAT",
+      "name": "Joint Integrated Programme in Management Admission Test",
+      "authority": "National Testing Agency",
+      "url": "https://exams.nta.nic.in/jipmat/",
+      "scope": "Examination authority. Participating institutions determine their own admission and seat allocation procedures."
+    },
+    {
+      "id": "IPMAT",
+      "name": "Integrated Programme in Management Admission Test",
+      "authority": "Participating institutions",
+      "url": null,
+      "scope": "Institution-specific integrated management programme admission and seat allocation."
+    },
+    {
+      "id": "NPAT",
+      "name": "NMIMS Programs After Twelfth",
+      "authority": "Narsee Monjee Institute of Management Studies",
+      "url": "https://www.nmims.edu",
+      "scope": "NMIMS programme-specific intake and admission allocation."
+    },
+    {
+      "id": "SET",
+      "name": "Symbiosis Entrance Test",
+      "authority": "Symbiosis International University",
+      "url": "https://www.set-test.org",
+      "scope": "Participating Symbiosis institutes and programmes publish their own intake and selection procedures."
+    },
+    {
+      "id": "UGAT",
+      "name": "Under Graduate Aptitude Test",
+      "authority": "All India Management Association",
+      "url": "https://www.aima.in",
+      "scope": "Participating institutions determine programme intake and admission decisions."
+    },
+    {
+      "id": "STATE_ADMISSION",
+      "name": "State Admission Authorities",
+      "authority": "Respective State Governments and Designated Admission Bodies",
+      "url": null,
+      "scope": "State-specific undergraduate management admission and counselling seat matrices."
+    },
+    {
+      "id": "UNIVERSITY_ADMISSION",
+      "name": "University Admission Authorities",
+      "authority": "Individual Universities",
+      "url": null,
+      "scope": "University-specific programme intake, category allocation and admission records."
+    },
+    {
+      "id": "INSTITUTIONAL_ADMISSION",
+      "name": "Institutional Admission Authorities",
+      "authority": "Individual Institutions",
+      "url": null,
+      "scope": "Institution-specific programme intake, direct admission and institutional allocation."
+    }
+  ],
+  "official_source_registry": [
+    {
+      "id": "AICTE",
+      "name": "All India Council for Technical Education",
+      "url": "https://www.aicte-india.org",
+      "scope": "Applicable approvals and approved intake for programmes and institutions within its regulatory jurisdiction."
+    },
+    {
+      "id": "UGC",
+      "name": "University Grants Commission",
+      "url": "https://www.ugc.gov.in",
+      "scope": "University recognition and applicable higher education regulatory information."
+    },
+    {
+      "id": "NTA",
+      "name": "National Testing Agency",
+      "url": "https://www.nta.ac.in",
+      "scope": "Entrance examination administration and official examination notices; not a universal source of institution-level seat availability."
+    },
+    {
+      "id": "STATE_AUTHORITIES",
+      "name": "State Admission Authorities",
+      "url": null,
+      "scope": "Official state counselling seat matrices, category allocation and round-wise vacancy notices."
+    },
+    {
+      "id": "UNIVERSITIES",
+      "name": "University Admission Authorities",
+      "url": null,
+      "scope": "Official university programme intake, admission prospectuses and seat allocation notices."
+    },
+    {
+      "id": "INSTITUTIONS",
+      "name": "Institutional Admission Authorities",
+      "url": null,
+      "scope": "Official institution-level intake, admission and vacancy records."
+    }
+  ],
+  "verification_policy": {
+    "official_source_required": true,
+    "academic_year_match_required": true,
+    "institution_identity_required": true,
+    "programme_identity_required": true,
+    "approval_reference_required": true,
+    "seat_category_verification_required": true,
+    "quota_verification_required": true,
+    "counselling_round_verification_required": true,
+    "source_document_required": true,
+    "document_checksum_required": true,
+    "publication_date_required": true,
+    "effective_date_required": true,
+    "unverified_seat_counts_publishable": false,
+    "third_party_estimates_accepted_as_official": false,
+    "historical_intake_reusable_without_reverification": false
+  },
+  "reconciliation": {
+    "enabled": true,
+    "compare_sanctioned_and_approved_intake": true,
+    "compare_approved_and_counselling_available": true,
+    "compare_allotted_and_accepted": true,
+    "compare_accepted_and_occupied": true,
+    "compare_reported_and_calculated_vacancy": true,
+    "require_matching_institution_course_quota_category_and_round": true,
+    "allow_unverified_reconciliation": false,
+    "reconciliation_records": []
+  },
+  "revision_tracking": {
+    "enabled": true,
+    "preserve_original_matrices": true,
+    "preserve_corrigenda": true,
+    "preserve_round_wise_changes": true,
+    "preserve_category_revisions": true,
+    "preserve_quota_revisions": true,
+    "revision_history": []
+  },
+  "publication_policy": {
+    "default_visibility": "unpublished",
+    "require_manual_review": true,
+    "require_official_verification": true,
+    "require_source_document": true,
+    "require_checksum": true,
+    "show_verification_status": true,
+    "allow_estimated_seat_counts": false,
+    "allow_unverified_publication": false,
+    "allow_duplicate_records": false
+  },
+  "data_quality": {
+    "missing_numeric_values": null,
+    "missing_dates": null,
+    "unknown_authorities": null,
+    "unknown_quotas": null,
+    "unknown_categories": null,
+    "invented_seat_counts_allowed": false,
+    "invented_approval_references_allowed": false,
+    "invented_vacancy_counts_allowed": false,
+    "duplicate_seat_counting_allowed": false
+  },
+  "sources": [],
+  "integrity": {
+    "algorithm": "SHA-256",
+    "checksum": null,
+    "revision": 1,
+    "previous_revision": null,
+    "last_verified_at": null
+  }
+}

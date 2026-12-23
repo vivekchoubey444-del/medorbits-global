@@ -1,0 +1,235 @@
+===============================================================================
+MEDORBITS GLOBAL
+SYSTEM BACKUP STORAGE -- DIRECTORY GOVERNANCE
+===============================================================================
+
+File:       /storage/backups/system/.gitkeep
+Version:    1.0.0
+Policy:     MO-BACKUP-SYSTEM-001
+Status:     Active Documentation
+Owner:      MedOrbits Global Engineering
+Class:      Restricted -- System Backup Storage
+
+===============================================================================
+1. PURPOSE
+===============================================================================
+
+This directory is reserved for approved system-level backup artifacts
+associated with MedOrbits Global infrastructure and application operations.
+
+It may be used for backups of:
+
+- Application system configuration.
+- Approved infrastructure configuration.
+- Deployment configuration.
+- System service configuration.
+- Operational system metadata.
+- Recovery-critical system resources.
+- Approved system-level backup manifests.
+
+Only explicitly authorized backup resources may be stored here.
+
+This directory is not intended for unrestricted application uploads,
+temporary processing files or general user documents.
+
+===============================================================================
+2. STORAGE LOCATION
+===============================================================================
+
+Canonical directory:
+
+/storage/backups/system/
+
+The directory is part of the MedOrbits Global backup storage architecture.
+
+Do not use this location as a public web directory.
+
+===============================================================================
+3. BACKUP CLASSIFICATION
+===============================================================================
+
+System backups may contain confidential or restricted information.
+
+Examples include:
+
+- Internal service configuration.
+- Infrastructure topology.
+- Application deployment settings.
+- Security-related configuration.
+- Operational recovery metadata.
+
+Classify each backup according to its actual contents.
+
+Never assume that configuration backups are non-sensitive.
+
+===============================================================================
+4. FILE NAMING
+===============================================================================
+
+Use server-generated, unique filenames.
+
+Recommended pattern:
+
+SYSTEM-BACKUP-<UTC-TIMESTAMP>-<UNIQUE-ID>.<EXTENSION>
+
+Example:
+
+SYSTEM-BACKUP-20261222T120000Z-8f32a91c.archive
+
+Requirements:
+
+- Use UTC timestamps.
+- Use collision-resistant identifiers.
+- Avoid personal information.
+- Never include credentials in filenames.
+- Prevent accidental overwriting.
+- Use extensions that reflect actual file formats.
+
+===============================================================================
+5. SECURITY REQUIREMENTS
+===============================================================================
+
+- Restrict access to authorized backup services.
+- Apply least-privilege filesystem permissions.
+- Encrypt confidential and restricted backups.
+- Protect backup encryption keys separately.
+- Prevent public HTTP access.
+- Prevent unauthorized modification.
+- Validate backup files before restoration.
+- Protect sensitive configuration values.
+- Do not store plaintext credentials unnecessarily.
+- Record security-relevant backup operations.
+
+===============================================================================
+6. BACKUP INTEGRITY
+===============================================================================
+
+System backups must be validated before being treated as successful.
+
+Recommended controls:
+
+- Verify backup completion.
+- Validate the actual backup format.
+- Calculate SHA-256 checksums.
+- Verify checksums independently.
+- Maintain protected backup metadata.
+- Record backup creation timestamps.
+- Verify destination storage.
+- Test restoration procedures.
+
+A successful file write does not prove that a backup is recoverable.
+
+===============================================================================
+7. RESTORATION GOVERNANCE
+===============================================================================
+
+System restoration must be performed through an authorized recovery
+procedure.
+
+Before restoration:
+
+- Identify the correct backup.
+- Verify its integrity.
+- Confirm compatibility.
+- Confirm restoration authorization.
+- Assess service dependencies.
+- Preserve the current state where required.
+- Record the restoration operation.
+
+Never restore unverified backup files directly into production.
+
+===============================================================================
+8. RETENTION AND CLEANUP
+===============================================================================
+
+System backup retention must follow the approved backup and disaster
+recovery policies.
+
+Cleanup must:
+
+- Respect retention requirements.
+- Preserve backups subject to legal holds.
+- Check recovery dependencies.
+- Avoid deleting active backup artifacts.
+- Verify the exact deletion target.
+- Record deletion results.
+
+Do not use uncontrolled automatic deletion.
+
+===============================================================================
+9. MONITORING AND AUDITING
+===============================================================================
+
+Monitor:
+
+- Backup creation failures.
+- Backup verification failures.
+- Storage utilization.
+- Unexpected file changes.
+- Unauthorized access attempts.
+- Encryption failures.
+- Restoration failures.
+- Retention and cleanup failures.
+
+Record backup identifiers, timestamps, processing states and operation
+results without exposing credentials or backup contents.
+
+===============================================================================
+10. GIT VERSION-CONTROL POLICY
+===============================================================================
+
+This .gitkeep file exists to preserve the directory structure.
+
+Approved non-sensitive documentation may be tracked.
+
+Actual system backup artifacts must not be committed to Git.
+
+Do not commit:
+
+- Production configuration backups.
+- Database credentials.
+- Private keys.
+- Access tokens.
+- Deployment secrets.
+- Encrypted or unencrypted production backup archives.
+- Sensitive system metadata.
+
+Git is not a backup repository for production system data.
+
+===============================================================================
+11. IMPLEMENTATION BOUNDARY
+===============================================================================
+
+This marker documents the intended directory purpose.
+
+It does not implement:
+
+- Backup scheduling.
+- Backup generation.
+- Encryption.
+- Integrity verification.
+- Access control.
+- Retention enforcement.
+- Restoration.
+- Disaster recovery.
+- Monitoring.
+
+These capabilities must be implemented and tested by the relevant
+backup services and deployment infrastructure.
+
+===============================================================================
+12. GOVERNANCE
+===============================================================================
+
+Changes to this directory's purpose or security requirements must be
+reviewed by the responsible engineering team.
+
+Maintain consistency with:
+
+/storage/README.md
+/storage/backups/README.md
+/storage/.gitignore
+
+===============================================================================
+END OF SYSTEM BACKUP DIRECTORY GOVERNANCE
+===============================================================================

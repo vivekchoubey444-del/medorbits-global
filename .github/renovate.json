@@ -1,6 +1,6 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "description": "MedOrbits Global dependency management configuration.",
+  "description": "MedOrbits Global dependency management configuration. Version 2.0.0.",
 
   "extends": [
     "config:recommended",
@@ -15,8 +15,9 @@
   "timezone": "Asia/Kolkata",
 
   "schedule": [
-    "after 2am and before 6am every weekday"
+    "* 2-5 * * 1-5"
   ],
+  "updateNotScheduled": false,
 
   "dependencyDashboard": true,
   "dependencyDashboardTitle": "MedOrbits Global | Dependency Updates",
@@ -38,6 +39,7 @@
 
   "minimumReleaseAge": "3 days",
   "minimumReleaseAgeBehaviour": "timestamp-required",
+  "internalChecksFilter": "strict",
 
   "rangeStrategy": "bump",
   "separateMajorMinor": true,
@@ -49,7 +51,7 @@
   "lockFileMaintenance": {
     "enabled": true,
     "schedule": [
-      "before 6am on Monday"
+      "* 0-5 * * 1"
     ],
     "automerge": false
   },
@@ -59,9 +61,11 @@
     "labels": [
       "security",
       "dependencies",
-      "vulnerability"
+      "vulnerability",
+      "review-required"
     ],
-    "automerge": false
+    "automerge": false,
+    "prConcurrentLimit": 5
   },
 
   "packageRules": [
@@ -88,6 +92,7 @@
       "automerge": false,
       "labels": [
         "dependencies",
+        "renovate",
         "major-update",
         "review-required"
       ]
@@ -121,13 +126,14 @@
       "automerge": false,
       "labels": [
         "dependencies",
+        "renovate",
         "python",
         "major-update",
         "review-required"
       ]
     },
     {
-      "description": "Group GitHub Actions updates.",
+      "description": "Group GitHub Actions patch and minor updates.",
       "matchManagers": [
         "github-actions"
       ],
@@ -149,13 +155,14 @@
       "automerge": false,
       "labels": [
         "dependencies",
+        "renovate",
         "github-actions",
         "major-update",
         "review-required"
       ]
     },
     {
-      "description": "Require manual review for critical dependencies.",
+      "description": "Require manual review for critical application and infrastructure dependencies.",
       "matchPackageNames": [
         "express",
         "react",
@@ -176,21 +183,19 @@
         "stripe"
       ],
       "automerge": false,
-      "labels": [
-        "dependencies",
+      "addLabels": [
         "review-required"
       ]
     },
     {
-      "description": "Prioritize security updates.",
+      "description": "Prioritize security-related dependency updates.",
       "matchCategories": [
         "security"
       ],
       "prPriority": 10,
       "automerge": false,
-      "labels": [
+      "addLabels": [
         "security",
-        "dependencies",
         "review-required"
       ]
     }

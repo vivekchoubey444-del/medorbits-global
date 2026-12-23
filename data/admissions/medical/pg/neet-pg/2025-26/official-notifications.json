@@ -1,0 +1,666 @@
+{
+  "$schema": "../../../../../schemas/neet-pg-official-notifications.schema.json",
+  "metadata": {
+    "id": "neet-pg-official-notifications-2025-26",
+    "name": "NEET PG 2025-26 Official Notifications",
+    "description": "Official notification repository for NEET PG 2025 and postgraduate medical admissions during academic year 2025-26.",
+    "version": "2.0.0",
+    "status": "historical",
+    "academic_year": "2025-2026",
+    "admission_year": 2025,
+    "examination_year": 2025,
+    "country": "India",
+    "language": "en",
+    "maintainer": "MedOrbits Global",
+    "created_at": null,
+    "updated_at": null,
+    "last_verified_at": null,
+    "license": "Proprietary"
+  },
+  "settings": {
+    "enabled": true,
+    "allow_public_display": false,
+    "allow_search": true,
+    "allow_filtering": true,
+    "allow_download": true,
+    "allow_export": true,
+    "allow_historical_access": true,
+    "require_official_source": true,
+    "require_manual_verification": true,
+    "show_unverified_notifications": false,
+    "preserve_original_documents": true,
+    "preserve_superseded_documents": true,
+    "preserve_revision_history": true,
+    "allow_document_preview": true,
+    "allow_document_search": true,
+    "allow_notification_linking": true,
+    "timezone": "Asia/Kolkata",
+    "default_sort": "published_at",
+    "default_sort_order": "descending",
+    "default_page_size": 25,
+    "maximum_page_size": 100
+  },
+  "examination": {
+    "code": "NEET_PG_2025",
+    "name": "National Eligibility cum Entrance Test Postgraduate",
+    "conducting_authority": "National Board of Examinations in Medical Sciences",
+    "official_website": "https://natboard.edu.in/",
+    "academic_year": "2025-2026",
+    "examination_year": 2025,
+    "verification_status": "pending"
+  },
+  "notification_authorities": [
+    {
+      "code": "NBEMS",
+      "name": "National Board of Examinations in Medical Sciences",
+      "website": "https://natboard.edu.in/",
+      "authority_type": "examination_authority",
+      "responsibilities": [
+        "information_bulletin",
+        "application",
+        "application_correction",
+        "admit_card",
+        "examination",
+        "result",
+        "scorecard",
+        "qualifying_cutoff",
+        "internship_deadline",
+        "examination_corrigendum"
+      ]
+    },
+    {
+      "code": "MCC",
+      "name": "Medical Counselling Committee",
+      "website": "https://mcc.nic.in/",
+      "authority_type": "central_counselling_authority",
+      "responsibilities": [
+        "counselling_registration",
+        "counselling_schedule",
+        "seat_matrix",
+        "choice_filling",
+        "allotment",
+        "reporting",
+        "refund",
+        "vacancy",
+        "counselling_corrigendum"
+      ]
+    },
+    {
+      "code": "NMC",
+      "name": "National Medical Commission",
+      "website": "https://www.nmc.org.in/",
+      "authority_type": "medical_regulatory_authority",
+      "responsibilities": [
+        "medical_education_regulations",
+        "institution_recognition",
+        "postgraduate_admission_regulations",
+        "medical_qualification"
+      ]
+    },
+    {
+      "code": "MOHFW",
+      "name": "Ministry of Health and Family Welfare",
+      "website": "https://mohfw.gov.in/",
+      "authority_type": "government_authority",
+      "responsibilities": [
+        "government_policy",
+        "official_orders",
+        "medical_education_notifications"
+      ]
+    },
+    {
+      "code": "STATE_AUTHORITY",
+      "name": "State Medical Counselling Authority",
+      "website": null,
+      "authority_type": "state_counselling_authority",
+      "responsibilities": [
+        "state_counselling",
+        "state_seat_matrix",
+        "state_merit_list",
+        "state_allotment",
+        "state_reporting",
+        "state_fee_notifications"
+      ]
+    },
+    {
+      "code": "INSTITUTION_AUTHORITY",
+      "name": "Medical Institution or University",
+      "website": null,
+      "authority_type": "institutional_authority",
+      "responsibilities": [
+        "institutional_admission",
+        "institutional_reporting",
+        "institutional_fee",
+        "institutional_documents"
+      ]
+    }
+  ],
+  "notification_categories": [
+    {
+      "code": "INFORMATION_BULLETIN",
+      "name": "Information Bulletin",
+      "description": "Official examination information bulletin."
+    },
+    {
+      "code": "APPLICATION",
+      "name": "Application Notification",
+      "description": "Application opening, submission and registration announcements."
+    },
+    {
+      "code": "APPLICATION_CORRECTION",
+      "name": "Application Correction",
+      "description": "Application correction window and related updates."
+    },
+    {
+      "code": "ELIGIBILITY",
+      "name": "Eligibility Notification",
+      "description": "Educational, internship, registration and candidate eligibility."
+    },
+    {
+      "code": "EXAMINATION",
+      "name": "Examination Notification",
+      "description": "Examination schedule, centre and examination instructions."
+    },
+    {
+      "code": "ADMIT_CARD",
+      "name": "Admit Card Notification",
+      "description": "Admit card publication and download instructions."
+    },
+    {
+      "code": "RESULT",
+      "name": "Result Notification",
+      "description": "NEET PG examination result and scorecard."
+    },
+    {
+      "code": "QUALIFYING_CUTOFF",
+      "name": "Qualifying Cutoff Notification",
+      "description": "Category-wise qualifying percentile and marks."
+    },
+    {
+      "code": "INTERNSHIP",
+      "name": "Internship Deadline Notification",
+      "description": "Compulsory internship completion dates and revisions."
+    },
+    {
+      "code": "COUNSELLING",
+      "name": "Counselling Notification",
+      "description": "Postgraduate counselling announcements."
+    },
+    {
+      "code": "COUNSELLING_SCHEDULE",
+      "name": "Counselling Schedule",
+      "description": "Round-wise registration, choice filling, allotment and reporting dates."
+    },
+    {
+      "code": "SEAT_MATRIX",
+      "name": "Seat Matrix Notification",
+      "description": "Official postgraduate seat availability."
+    },
+    {
+      "code": "FEE",
+      "name": "Fee Notification",
+      "description": "Counselling registration fees, security deposits and institutional charges."
+    },
+    {
+      "code": "MERIT_LIST",
+      "name": "Merit List Notification",
+      "description": "Official merit and candidate ranking lists."
+    },
+    {
+      "code": "ALLOTMENT",
+      "name": "Seat Allotment Notification",
+      "description": "Round-wise candidate seat allotment."
+    },
+    {
+      "code": "VACANCY",
+      "name": "Vacancy Notification",
+      "description": "Vacant seat and stray vacancy information."
+    },
+    {
+      "code": "REFUND",
+      "name": "Refund Notification",
+      "description": "Security deposit refund and forfeiture rules."
+    },
+    {
+      "code": "ADMISSION",
+      "name": "Admission Notification",
+      "description": "College reporting and admission instructions."
+    },
+    {
+      "code": "CORRIGENDUM",
+      "name": "Corrigendum",
+      "description": "Official corrections and modifications to previous notifications."
+    },
+    {
+      "code": "EXTENSION",
+      "name": "Deadline Extension",
+      "description": "Official extension of application, counselling or reporting deadlines."
+    },
+    {
+      "code": "POSTPONEMENT",
+      "name": "Postponement Notification",
+      "description": "Official postponement or rescheduling."
+    },
+    {
+      "code": "COURT_ORDER",
+      "name": "Court Order",
+      "description": "Relevant official judicial orders affecting examination or admissions."
+    },
+    {
+      "code": "OTHER",
+      "name": "Other Official Notification",
+      "description": "Other verified official announcements."
+    }
+  ],
+  "notification_statuses": [
+    "draft",
+    "published",
+    "verified",
+    "unverified",
+    "active",
+    "superseded",
+    "withdrawn",
+    "cancelled",
+    "archived",
+    "under_review"
+  ],
+  "importance_levels": [
+    "critical",
+    "high",
+    "medium",
+    "low"
+  ],
+  "document_types": [
+    {
+      "code": "PDF",
+      "name": "PDF Document",
+      "mime_type": "application/pdf"
+    },
+    {
+      "code": "HTML",
+      "name": "Webpage",
+      "mime_type": "text/html"
+    },
+    {
+      "code": "DOC",
+      "name": "Word Document",
+      "mime_type": "application/msword"
+    },
+    {
+      "code": "DOCX",
+      "name": "Word Document",
+      "mime_type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+    },
+    {
+      "code": "XLS",
+      "name": "Excel Spreadsheet",
+      "mime_type": "application/vnd.ms-excel"
+    },
+    {
+      "code": "XLSX",
+      "name": "Excel Spreadsheet",
+      "mime_type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    },
+    {
+      "code": "OTHER",
+      "name": "Other Document",
+      "mime_type": null
+    }
+  ],
+  "notification_records": [],
+  "information_bulletins": [],
+  "application_notifications": [],
+  "eligibility_notifications": [],
+  "examination_notifications": [],
+  "admit_card_notifications": [],
+  "result_notifications": [],
+  "qualifying_cutoff_notifications": [],
+  "internship_notifications": [],
+  "counselling_notifications": [],
+  "counselling_schedule_notifications": [],
+  "seat_matrix_notifications": [],
+  "fee_notifications": [],
+  "merit_list_notifications": [],
+  "allotment_notifications": [],
+  "vacancy_notifications": [],
+  "refund_notifications": [],
+  "admission_notifications": [],
+  "corrigenda": [],
+  "extension_notifications": [],
+  "postponement_notifications": [],
+  "court_orders": [],
+  "other_notifications": [],
+  "record_structure": {
+    "id": null,
+    "notification_number": null,
+    "notification_title": null,
+    "notification_summary": null,
+    "authority_code": null,
+    "authority_name": null,
+    "notification_category": null,
+    "academic_year": "2025-2026",
+    "examination_code": "NEET_PG_2025",
+    "course_code": null,
+    "speciality_code": null,
+    "counselling_type": null,
+    "quota_code": null,
+    "round_code": null,
+    "state": null,
+    "institution_id": null,
+    "institution_name": null,
+    "importance": "medium",
+    "notification_status": "unverified",
+    "published_at": null,
+    "effective_from": null,
+    "effective_until": null,
+    "deadline_date": null,
+    "document_type": "PDF",
+    "document_title": null,
+    "document_url": null,
+    "document_file_path": null,
+    "document_file_name": null,
+    "document_mime_type": null,
+    "document_size_bytes": null,
+    "document_checksum_sha256": null,
+    "official_source_url": null,
+    "source_page_url": null,
+    "source_published_at": null,
+    "source_accessed_at": null,
+    "supersedes_notification_id": null,
+    "superseded_by_notification_id": null,
+    "related_notification_ids": [],
+    "related_dataset_files": [],
+    "verification_status": "pending",
+    "verified_by": null,
+    "verified_at": null,
+    "notes": null
+  },
+  "notification_revision_management": {
+    "enabled": true,
+    "preserve_original_notification": true,
+    "preserve_superseded_notification": true,
+    "preserve_revision_history": true,
+    "allow_linked_corrigenda": true,
+    "allow_linked_extensions": true,
+    "allow_linked_postponements": true,
+    "revision_history": [],
+    "revision_types": [
+      "correction",
+      "extension",
+      "postponement",
+      "rescheduling",
+      "withdrawal",
+      "cancellation",
+      "replacement",
+      "clarification",
+      "other"
+    ],
+    "revision_rules": [
+      "Never overwrite an original official notification.",
+      "Create a separate record for every corrigendum.",
+      "Link revised notifications to their original notification.",
+      "Preserve superseded documents for historical reference.",
+      "Maintain the official publication date for each revision.",
+      "Only the latest verified applicable revision should determine current historical event status.",
+      "Do not treat an unofficial summary as a replacement for an original notification."
+    ]
+  },
+  "deadline_management": {
+    "enabled": true,
+    "extract_deadlines": true,
+    "automatic_deadline_extraction": false,
+    "require_manual_confirmation": true,
+    "track_registration_deadlines": true,
+    "track_application_deadlines": true,
+    "track_internship_deadlines": true,
+    "track_choice_filling_deadlines": true,
+    "track_choice_locking_deadlines": true,
+    "track_reporting_deadlines": true,
+    "track_admission_deadlines": true,
+    "track_extended_deadlines": true,
+    "activate_reminders_only_after_verification": true,
+    "reminders": {
+      "enabled": false,
+      "reminder_intervals_days": [
+        30,
+        14,
+        7,
+        3,
+        1
+      ],
+      "channels": [
+        "email",
+        "in_app"
+      ],
+      "require_user_opt_in": true,
+      "require_verified_deadline": true
+    }
+  },
+  "dataset_linkage": {
+    "enabled": true,
+    "linked_datasets": [
+      {
+        "code": "COUNSELLING",
+        "file": "counselling.json",
+        "description": "Counselling fees, schedules, allotments and refunds."
+      },
+      {
+        "code": "CUTOFFS",
+        "file": "cutoffs.json",
+        "description": "Qualifying and admission cutoff records."
+      },
+      {
+        "code": "ELIGIBILITY",
+        "file": "eligibility.json",
+        "description": "Educational, internship, registration and NEET PG eligibility."
+      },
+      {
+        "code": "IMPORTANT_DATES",
+        "file": "important-dates.json",
+        "description": "Historical examination and counselling calendar."
+      },
+      {
+        "code": "SEAT_MATRIX",
+        "file": "seat-matrix.json",
+        "description": "Institution-wise and round-wise postgraduate seat availability."
+      }
+    ],
+    "linkage_rules": [
+      "Notification IDs must be unique within this dataset.",
+      "Every linked dataset reference must resolve to an existing project file.",
+      "Preserve the original notification ID when linking a correction.",
+      "Do not overwrite verified data without recording its source notification.",
+      "Maintain historical academic-year separation."
+    ]
+  },
+  "search": {
+    "enabled": true,
+    "search_fields": [
+      "notification_number",
+      "notification_title",
+      "notification_summary",
+      "authority_name",
+      "notification_category",
+      "course_code",
+      "speciality_code",
+      "state",
+      "institution_name",
+      "document_title"
+    ],
+    "filters": [
+      "academic_year",
+      "authority_code",
+      "notification_category",
+      "notification_status",
+      "importance",
+      "course_code",
+      "speciality_code",
+      "state",
+      "round_code",
+      "verification_status",
+      "published_at"
+    ],
+    "case_sensitive": false,
+    "partial_match": true,
+    "full_text_search": true,
+    "default_sort": "published_at",
+    "default_sort_order": "descending"
+  },
+  "document_management": {
+    "enabled": true,
+    "allow_external_document_links": true,
+    "allow_internal_document_storage": true,
+    "allow_document_preview": true,
+    "allow_document_download": true,
+    "preserve_original_filename": true,
+    "preserve_original_format": true,
+    "calculate_checksum": true,
+    "checksum_algorithm": "SHA-256",
+    "maximum_file_size_mb": null,
+    "allowed_extensions": [
+      ".pdf",
+      ".html",
+      ".doc",
+      ".docx",
+      ".xls",
+      ".xlsx"
+    ],
+    "document_security": {
+      "validate_file_extension": true,
+      "validate_mime_type": true,
+      "scan_uploaded_files": true,
+      "block_executable_files": true,
+      "prevent_path_traversal": true,
+      "prevent_untrusted_remote_execution": true,
+      "sanitize_display_filename": true,
+      "store_upload_metadata": true
+    }
+  },
+  "verification": {
+    "status": "pending",
+    "verified": false,
+    "verification_required": true,
+    "require_official_source": true,
+    "require_manual_review": true,
+    "verification_methods": [
+      "official_nbems_website_publication",
+      "official_mcc_website_publication",
+      "official_nmc_website_publication",
+      "official_mohfw_notification",
+      "official_state_counselling_website_publication",
+      "official_institution_website_publication",
+      "original_document_metadata_review",
+      "document_checksum_verification",
+      "notification_revision_cross_verification"
+    ],
+    "verification_fields": [
+      "notification_number",
+      "notification_title",
+      "authority_code",
+      "notification_category",
+      "published_at",
+      "effective_from",
+      "effective_until",
+      "deadline_date",
+      "official_source_url",
+      "document_url",
+      "document_checksum_sha256",
+      "revision_reference"
+    ],
+    "verified_by": null,
+    "verified_at": null,
+    "verification_notes": "Only original official NBEMS, MCC, NMC, government, state counselling or institution-issued documents should be marked as verified."
+  },
+  "sources": {
+    "primary": [
+      {
+        "name": "National Board of Examinations in Medical Sciences",
+        "url": "https://natboard.edu.in/",
+        "scope": "NEET PG 2025 examination bulletins, applications, admit cards, results and eligibility notices.",
+        "priority": 1
+      },
+      {
+        "name": "Medical Counselling Committee",
+        "url": "https://mcc.nic.in/",
+        "scope": "Central postgraduate counselling, seat matrices, allotments and admission notifications.",
+        "priority": 2
+      },
+      {
+        "name": "National Medical Commission",
+        "url": "https://www.nmc.org.in/",
+        "scope": "Postgraduate medical education regulations and institution recognition.",
+        "priority": 3
+      },
+      {
+        "name": "Ministry of Health and Family Welfare",
+        "url": "https://mohfw.gov.in/",
+        "scope": "Government policy, official orders and postgraduate medical education notifications.",
+        "priority": 4
+      }
+    ],
+    "state_authorities": [],
+    "institution_sources": [],
+    "official_documents": [],
+    "source_policy": {
+      "official_sources_required_for_publication": true,
+      "unofficial_sources_allowed_for_research": true,
+      "unofficial_sources_allowed_for_final_verification": false,
+      "require_source_url": true,
+      "require_document_title": true,
+      "require_publication_date": true,
+      "preserve_original_documents": true,
+      "preserve_revision_history": true
+    }
+  },
+  "audit": {
+    "enabled": true,
+    "created_by": null,
+    "updated_by": null,
+    "last_reviewed_by": null,
+    "last_reviewed_at": null,
+    "change_history": [],
+    "notification_revision_history": [],
+    "verification_history": [],
+    "document_import_history": [],
+    "document_checksum_history": [],
+    "correction_history": [],
+    "publication_history": []
+  },
+  "statistics": {
+    "calculated": false,
+    "total_notifications": null,
+    "total_verified_notifications": null,
+    "total_pending_notifications": null,
+    "total_superseded_notifications": null,
+    "total_corrigenda": null,
+    "total_extensions": null,
+    "total_postponements": null,
+    "total_court_orders": null,
+    "total_documents": null,
+    "total_nbems_notifications": null,
+    "total_mcc_notifications": null,
+    "total_state_notifications": null,
+    "last_calculated_at": null
+  },
+  "publication": {
+    "status": "draft",
+    "published": false,
+    "published_at": null,
+    "published_by": null,
+    "public_api_enabled": false,
+    "search_index_enabled": false,
+    "allow_download": true,
+    "show_source_attribution": true,
+    "show_verification_badge": true,
+    "show_last_updated": true,
+    "show_historical_label": true,
+    "show_revision_history": true,
+    "show_document_metadata": true,
+    "disclaimer_required": true
+  },
+  "disclaimer": {
+    "title": "Official NEET PG 2025-26 Notification Archive",
+    "text": "This dataset organises official notifications relating to NEET PG 2025 and the 2025-26 postgraduate medical admission cycle. NBEMS examination notifications and MCC or state counselling notifications are issued by different authorities and may have different effective dates. A corrigendum, extension, postponement or subsequent official order may change the effect of an earlier notification. MedOrbits Global is an independent educational guidance platform and is not an official examination or counselling authority. Users should consult the original issuing authority's document before acting on any notification.",
+    "official_confirmation_required": true
+  }
+}

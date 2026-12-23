@@ -1,0 +1,446 @@
+# =============================================================================
+# MEDORBITS GLOBAL | LOCAL AGENT
+# Component : Verified MedOrbits Project Backups
+# File      : .gitkeep
+# Version   : 4.0.0
+# Project   : MedOrbits Global 4.2.0
+# Policy    : MO-LOCAL-AGENT-BACKUP-001
+# Standard  : JSON Schema Draft 2020-12
+# Class     : Internal / Confidential
+#
+# =============================================================================
+# 1. DIRECTORY PURPOSE
+# =============================================================================
+#
+# Preserve the verified MedOrbits project backup directory in Git.
+#
+# This directory is reserved for records of backups that have successfully
+# completed the mandatory verification process.
+#
+# Verification must be supported by actual evidence.
+# Backup creation success alone does not establish verified status.
+#
+# =============================================================================
+# 2. APPROVED ESSENTIAL FILES
+# =============================================================================
+#
+# README.md
+#   Verification governance, security and operational requirements.
+#
+# .gitkeep
+#   Directory preservation and repository tracking policy.
+#
+# verified-record.schema.json
+#   JSON Schema Draft 2020-12 validation contract.
+#
+# Do not introduce unnecessary permanent files.
+#
+# =============================================================================
+# 3. VERSION ALIGNMENT
+# =============================================================================
+#
+# Marker version    : 4.0.0
+# Record schema     : 3.0.0
+# README version    : 3.0.0
+# Project version   : 4.2.0
+# Policy ID         : MO-LOCAL-AGENT-BACKUP-001
+#
+# Changes to required verification fields, data types, enumerations or
+# acceptance conditions must be reflected in the schema and README.
+#
+# Historical records must retain their actual source project versions.
+#
+# =============================================================================
+# 4. VERIFIED BACKUP ACCEPTANCE
+# =============================================================================
+#
+# A backup may be classified as verified only when all mandatory checks pass.
+#
+# REQUIRED:
+#
+# - JSON Schema validation.
+# - Archive validation.
+# - Independent checksum verification.
+# - Metadata consistency.
+# - Complete inventory validation.
+# - Path-safety validation.
+# - Encryption-policy validation.
+# - Archive readability.
+# - Archive structure validation.
+# - File count and size consistency.
+# - Security policy validation.
+# - Sensitive-data scan completion.
+# - No detected secret exposure.
+# - No detected tampering.
+#
+# Failed, incomplete or inconclusive mandatory checks must never be
+# represented as successful verification.
+#
+# =============================================================================
+# 5. RECORD IDENTITY
+# =============================================================================
+#
+# Each verified record must contain:
+#
+# - Unique verification_id.
+# - Valid backup_id.
+# - Valid manifest_id.
+# - Verified timestamp.
+# - Actual project identity.
+# - Actual source version and revision where available.
+# - Verification method.
+# - Verifier identity.
+# - Audit reference.
+# - Evidence references.
+#
+# Do not reuse finalized verification identifiers.
+#
+# =============================================================================
+# 6. FILE NAMING CONVENTION
+# =============================================================================
+#
+# Recommended filename:
+#
+# verified-medorbits-backup_<YYYYMMDDTHHMMSSZ>_<VERIFICATION-ID>.json
+#
+# Example:
+#
+# verified-medorbits-backup_20261223T120000Z_VER-000001.json
+#
+# Rules:
+#
+# - Use UTC timestamps.
+# - Use unique verification identifiers.
+# - Preserve original backup and manifest identifiers.
+# - Reject path separators and unsafe filename characters.
+# - Do not overwrite unrelated verified records.
+#
+# =============================================================================
+# 7. PROJECT AND SOURCE TRACEABILITY
+# =============================================================================
+#
+# Record actual source information:
+#
+# - Project ID and project name.
+# - Project version.
+# - Repository provider and reference.
+# - Branch.
+# - Commit ID.
+# - Source revision.
+# - Source environment.
+# - Source platform.
+#
+# Never replace historical source information with the current project version.
+#
+# =============================================================================
+# 8. BACKUP INVENTORY
+# =============================================================================
+#
+# Verify and record:
+#
+# - Backup type.
+# - Backup classification.
+# - Filename and format.
+# - Compressed size.
+# - Uncompressed size, where applicable.
+# - File count.
+# - Directory count.
+# - Creation and completion timestamps.
+# - Storage reference.
+# - Backup scope reference.
+# - Parent backup reference, when applicable.
+# - Inventory completeness.
+#
+# Inventory values must correspond to the actual backup payload.
+#
+# =============================================================================
+# 9. CHECKSUM AND INTEGRITY
+# =============================================================================
+#
+# Approved algorithms:
+#
+# - SHA-256
+# - SHA-384
+# - SHA-512
+#
+# REQUIREMENTS:
+#
+# - Calculate checksums from actual content.
+# - Record algorithm and encoding.
+# - Record checksum scope.
+# - Independently recalculate and compare.
+# - Verify archive readability.
+# - Validate archive structure.
+# - Verify inventory and resource counts.
+# - Verify file sizes.
+# - Record verification timestamps.
+# - Preserve evidence references.
+# - Report suspected tampering.
+#
+# A checksum value copied from a previous record is not independent proof.
+#
+# =============================================================================
+# 10. ENCRYPTION AND SECURITY
+# =============================================================================
+#
+# - Enforce the approved encryption policy.
+# - Verify encryption when encryption is required.
+# - Verify authentication where applicable.
+# - Use secure key references.
+# - Never include key material.
+# - Never include passwords or access tokens.
+# - Prohibit silent plaintext fallback.
+# - Validate path and symbolic-link policies.
+# - Validate external-path restrictions.
+# - Complete sensitive-data scanning.
+# - Redact confidential diagnostic values.
+#
+# Approved plaintext backups must have their policy compliance explicitly
+# verified. Unencrypted status must never be mistaken for encryption success.
+#
+# =============================================================================
+# 11. COMPATIBILITY
+# =============================================================================
+#
+# Record:
+#
+# - Source version.
+# - Target version, where known.
+# - Format compatibility.
+# - Schema compatibility.
+# - Migration requirement.
+# - Compatibility status.
+# - Compatibility evidence.
+#
+# Integrity and compatibility are separate assessments.
+#
+# A structurally valid backup may still require migration before restoration.
+#
+# =============================================================================
+# 12. RECOVERY AND RESTORE TESTING
+# =============================================================================
+#
+# Record recovery readiness separately from backup verification.
+#
+# Supported recovery readiness:
+#
+# - ready
+# - ready_with_constraints
+# - not_tested
+# - blocked
+#
+# Supported restore-test status:
+#
+# - passed
+# - not_tested
+# - not_applicable
+#
+# Record:
+#
+# - Recovery support.
+# - Recovery manifest ID.
+# - Recovery record ID.
+# - Restore-test result.
+# - Last restore-test timestamp.
+# - Rollback support.
+# - Recovery evidence reference.
+#
+# A verified backup is not automatically a restore-tested backup.
+# Only report a passed restore test after a real successful test.
+#
+# =============================================================================
+# 13. RETENTION AND ARCHIVAL
+# =============================================================================
+#
+# - Apply the approved retention policy.
+# - Record retention duration and expiration.
+# - Respect legal holds.
+# - Preserve required recovery points.
+# - Record archival status.
+# - Record deletion eligibility.
+# - Review retention before deletion.
+#
+# Expiration does not independently authorize deletion.
+#
+# =============================================================================
+# 14. OWNERSHIP AND AUTHORIZATION
+# =============================================================================
+#
+# Record:
+#
+# - Backup creator.
+# - Verifier identity.
+# - Approval status.
+# - Approver identity, when required.
+# - Authorization reference.
+#
+# Actual authorization must be enforced by the operational service.
+# A record field is not an authorization mechanism.
+#
+# =============================================================================
+# 15. EVIDENCE AND AUDIT
+# =============================================================================
+#
+# Preserve traceable evidence for:
+#
+# - Checksum verification.
+# - Archive validation.
+# - Inventory validation.
+# - Schema validation.
+# - Security scanning.
+# - Compatibility assessment.
+# - Restore testing.
+# - Audit events.
+#
+# Record operation, correlation and request identifiers where available.
+#
+# Evidence references must resolve to protected, retained records.
+#
+# =============================================================================
+# 16. IMMUTABILITY AND RECORD CORRECTIONS
+# =============================================================================
+#
+# Verified records are operational evidence.
+#
+# - Prefer append-only record generation.
+# - Do not silently modify finalized records.
+# - Do not convert failed records into successful records by editing.
+# - Record subsequent verification attempts independently.
+# - Reference earlier records when correcting or supplementing information.
+# - Restrict modification and deletion permissions.
+#
+# Strong tamper resistance requires additional controls such as signed records
+# or independently protected audit storage.
+#
+# =============================================================================
+# 17. FILESYSTEM AND ACCESS SECURITY
+# =============================================================================
+#
+# - Apply least-privilege access.
+# - Reject path traversal.
+# - Reject unauthorized symbolic links.
+# - Validate record filenames.
+# - Enforce record-size limits.
+# - Redact sensitive data.
+# - Protect evidence and storage references.
+# - Restrict access to authorized users and services.
+#
+# Recommended POSIX permissions:
+#
+#   Directory : 0700
+#   Files     : 0600
+#
+# Apply equivalent restrictive ACLs on Windows.
+#
+# =============================================================================
+# 18. SCHEMA VALIDATION
+# =============================================================================
+#
+# Validate every generated record against:
+#
+# verified-record.schema.json
+#
+# Use JSON Schema Draft 2020-12 with format checking enabled.
+#
+# Application-level checks must additionally enforce:
+#
+# - Unique record identifiers.
+# - Actual checksum correctness.
+# - Evidence availability.
+# - Timestamp ordering.
+# - Source authenticity.
+# - Authorization correctness.
+# - Retention eligibility.
+# - Actual backup and manifest references.
+#
+# Schema validation alone does not prove backup integrity or restorability.
+#
+# =============================================================================
+# 19. GIT TRACKING POLICY
+# =============================================================================
+#
+# TRACK:
+#
+# - README.md
+# - .gitkeep
+# - verified-record.schema.json
+#
+# DO NOT COMMIT:
+#
+# - Confidential production verification records.
+# - Backup archives.
+# - Encryption keys.
+# - Passwords or access tokens.
+# - Unredacted security findings.
+# - Private storage metadata.
+# - Sensitive operational evidence.
+#
+# Generated records must be covered by appropriate Git ignore rules.
+#
+# Do not force-add confidential runtime records.
+#
+# =============================================================================
+# 20. IMPLEMENTATION BOUNDARY
+# =============================================================================
+#
+# This marker does not:
+#
+# - Create backups.
+# - Verify backup checksums.
+# - Validate archive contents.
+# - Execute security scans.
+# - Encrypt backup payloads.
+# - Validate JSON records.
+# - Enforce authorization.
+# - Perform restoration.
+# - Enforce retention or deletion.
+# - Guarantee immutable storage.
+#
+# These capabilities must be implemented and tested by the corresponding
+# MedOrbits Local Agent services.
+#
+# =============================================================================
+# 21. OPERATIONAL VERIFICATION CHECKLIST
+# =============================================================================
+#
+# [ ] README.md exists.
+# [ ] verified-record.schema.json exists.
+# [ ] Schema uses Draft 2020-12.
+# [ ] Schema passes schema validation.
+# [ ] Generated records pass format-aware validation.
+# [ ] Verification IDs are unique.
+# [ ] Backup and manifest references are valid.
+# [ ] Source project version is accurate.
+# [ ] Inventory is complete.
+# [ ] Checksums are independently verified.
+# [ ] Archive structure is valid.
+# [ ] Path-safety checks passed.
+# [ ] Security scanning completed.
+# [ ] Encryption policy passed.
+# [ ] Compatibility is recorded.
+# [ ] Restore-test status is accurate.
+# [ ] Evidence references are traceable.
+# [ ] Audit event is recorded.
+# [ ] Retention policy is respected.
+# [ ] Runtime records are excluded from Git.
+# [ ] Filesystem permissions are restrictive.
+#
+# =============================================================================
+# 22. CHANGE CONTROL
+# =============================================================================
+#
+# Review this marker whenever:
+#
+# - Verified-record schema changes.
+# - Verification acceptance criteria change.
+# - Backup formats change.
+# - Encryption policy changes.
+# - Security requirements change.
+# - Recovery procedures change.
+# - Retention policy changes.
+#
+# Keep the marker, README and schema consistent.
+#
+# =============================================================================
+# END OF VERIFIED MEDORBITS PROJECT BACKUP MARKER
+# =============================================================================

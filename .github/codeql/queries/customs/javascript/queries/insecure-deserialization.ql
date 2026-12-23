@@ -1,128 +1,80 @@
 /**
  * ============================================================================
- * MEDORBITS GLOBAL | CODEQL JAVASCRIPT INSECURE DESERIALIZATION DETECTION
- * File: /.github/codeql/queries/customs/javascript/queries/insecure-deserialization.ql
- * Version: 2.0.0
+ * MEDORBITs GLOBAL | CODEQL JAVASCRIPT INSECURE DESERIALIZATION DETECTION
+ * ============================================================================
+ * File: .github/codeql/queries/customs/javascript/queries/insecure-deserialization.ql
+ * Version: 2.1.0
+ * Project version: 3.2.3
+ * Policy: MO-CODEQL-JAVASCRIPT-001
  *
  * Query: medorbits/javascript-insecure-deserialization
  * Language: JavaScript / TypeScript
- * Kind: problem
- * Severity: error
- * Precision: medium
+ * Kind: path-problem
+ * Severity: warning
+ * Security severity: 9.8
+ * Precision: high
  *
  * PURPOSE
- *   Detect potentially unsafe deserialization of externally controlled data.
+ *   Detect untrusted data flowing into potentially unsafe deserialization
+ *   operations in JavaScript and TypeScript applications.
  *
  * DETECTION
- *   - Node.js v8.deserialize() calls.
- *   - node-serialize unserialize() calls.
- *   - YAML load() calls from recognized YAML modules.
- *   - Dynamic deserialization of common HTTP and URL input sources.
+ *   Uses the standard CodeQL unsafe-deserialization taint-tracking model.
+ *
+ * SECURITY COVERAGE
+ *   - User-controlled data reaching unsafe deserialization operations.
+ *   - Deserialization patterns modeled by the standard CodeQL library.
+ *   - Relevant sources, sinks and sanitizers supported by that library.
  *
  * LIMITATIONS
- *   - Source recognition is heuristic and does not establish full data flow.
- *   - Aliased imports and dynamically resolved APIs may not be recognized.
- *   - YAML load() safety depends on the library and its configuration.
+ *   - Does not guarantee detection of every serialization framework.
+ *   - Custom deserialization APIs may require additional models.
+ *   - Safe parsing depends on parser configuration and data handling.
  *
- * SECURITY
- *   - Treat serialized input as untrusted.
- *   - Prefer JSON.parse() for data-only formats.
- *   - Validate parsed data against strict schemas.
- *   - Do not deserialize attacker-controlled object graphs.
+ * SECURITY REQUIREMENTS
+ *   - Avoid deserializing untrusted data where possible.
+ *   - Prefer JSON for data interchange where appropriate.
+ *   - Disable arbitrary object construction in deserialization frameworks.
+ *   - Validate data against explicit schemas.
+ *   - Review custom parser and framework configurations.
  * ============================================================================
  */
 
 /**
+ * @name Deserialization of user-controlled data
+ * @description Deserializing untrusted data may allow attackers to execute
+ *              arbitrary code or manipulate application behavior.
+ * @kind path-problem
+ * @problem.severity warning
+ * @security-severity 9.8
+ * @precision high
  * @id medorbits/javascript-insecure-deserialization
- * @kind problem
- * @problem.severity error
- * @precision medium
  * @tags security
+ *       external/cwe/cwe-502
  */
 
 import javascript
+import semmle.javascript.security.dataflow.UnsafeDeserializationQuery
 
 /**
- * Recognizes potentially unsafe deserialization API names.
+ * Standard CodeQL unsafe-deserialization path graph.
  */
-predicate isUnsafeDeserializer(CallExpr call) {
-  exists(PropAccess property |
-    call.getCallee() = property and
-    (
-      (
-        property.getPropertyName() = "deserialize" and
-        property.getBase().toString().regexpMatch(
-          "(?i).*(v8|serializer|serialization).*"
-        )
-      )
-      or
-      (
-        property.getPropertyName() = "unserialize" and
-        property.getBase().toString().regexpMatch(
-          "(?i).*(serialize|nodeSerialize|node-serialize).*"
-        )
-      )
-      or
-      (
-        property.getPropertyName() = "load" and
-        property.getBase().toString().regexpMatch(
-          "(?i).*(yaml|jsyaml|js-yaml).*"
-        )
-      )
-    )
-  )
-  or
-  exists(VarAccess variable |
-    call.getCallee() = variable and
-    (
-      variable.getName() = "unserialize" or
-      variable.getName() = "deserialize"
-    )
-  )
-}
+import UnsafeDeserializationFlow::PathGraph
 
 /**
- * Recognizes common externally controlled input expressions.
- *
- * This is syntactic source recognition, not interprocedural taint tracking.
+ * Report untrusted data reaching an unsafe deserialization sink.
  */
-predicate isCommonUntrustedInput(Expr argument) {
-  argument.toString().regexpMatch(
-    "(?i).*(req|request|ctx|context)\\s*\\.\\s*"
-    + "(body|query|params|headers|rawBody|data).*"
-  )
-  or
-  argument.toString().regexpMatch(
-    "(?i).*(event|message)\\s*\\.\\s*"
-    + "(body|data|payload).*"
-  )
-  or
-  argument.toString().regexpMatch(
-    "(?i).*(process\\.env|searchParams|"
-    + "location\\.search|location\\.hash|"
-    + "URLSearchParams).*"
-  )
-}
-
-/**
- * Checks whether the first argument contains a recognized external input.
- */
-predicate hasUntrustedInput(CallExpr call) {
-  exists(Expr argument |
-    argument = call.getArgument(0) and
-    isCommonUntrustedInput(argument)
-  )
-}
-
-/**
- * Report potentially unsafe deserialization operations.
- */
-from CallExpr call
+from
+  UnsafeDeserializationFlow::PathNode source,
+  UnsafeDeserializationFlow::PathNode sink
 where
-  isUnsafeDeserializer(call) and
-  hasUntrustedInput(call)
-select call,
-  "Potential insecure deserialization of externally controlled data. "
-  + "Verify the deserialization library and configuration. Prefer a "
-  + "data-only format, validate the result, and avoid APIs that "
-  + "instantiate executable or attacker-controlled object graphs."
+  UnsafeDeserializationFlow::flowPath(source, sink)
+select
+  sink.getNode(),
+  source,
+  sink,
+  "Unsafe deserialization depends on a $@. Avoid deserializing "
+  + "untrusted data or configure the parser to prevent arbitrary "
+  + "object construction.",
+  source.getNode(),
+  "user-provided value"

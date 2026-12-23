@@ -18,64 +18,232 @@
   "proseWrap": "preserve",
   "requirePragma": false,
   "insertPragma": false,
+  "objectWrap": "preserve",
+  "experimentalOperatorPosition": "end",
   "overrides": [
     {
-      "files": ["*.json", "*.jsonc"],
+      "files": [
+        "*.js",
+        "*.jsx",
+        "*.mjs",
+        "*.cjs"
+      ],
       "options": {
+        "parser": "babel",
+        "printWidth": 100,
+        "tabWidth": 2,
+        "useTabs": false,
+        "semi": true,
+        "singleQuote": true,
+        "quoteProps": "consistent",
+        "trailingComma": "all",
+        "bracketSpacing": true,
+        "bracketSameLine": false,
+        "arrowParens": "always"
+      }
+    },
+    {
+      "files": [
+        "*.ts",
+        "*.tsx",
+        "*.mts",
+        "*.cts"
+      ],
+      "options": {
+        "parser": "typescript",
+        "printWidth": 100,
+        "tabWidth": 2,
+        "useTabs": false,
+        "semi": true,
+        "singleQuote": true,
+        "quoteProps": "consistent",
+        "trailingComma": "all",
+        "bracketSpacing": true,
+        "bracketSameLine": false,
+        "arrowParens": "always"
+      }
+    },
+    {
+      "files": [
+        "*.json",
+        "*.jsonc"
+      ],
+      "options": {
+        "parser": "json",
+        "printWidth": 100,
+        "tabWidth": 2,
+        "useTabs": false,
         "singleQuote": false,
         "quoteProps": "preserve",
-        "tabWidth": 2,
-        "trailingComma": "none"
+        "trailingComma": "none",
+        "bracketSpacing": true
       }
     },
     {
-      "files": ["*.yml", "*.yaml"],
+      "files": [
+        "*.yml",
+        "*.yaml"
+      ],
       "options": {
+        "parser": "yaml",
+        "printWidth": 120,
+        "tabWidth": 2,
+        "useTabs": false,
         "singleQuote": false,
-        "tabWidth": 2,
-        "printWidth": 120
+        "proseWrap": "preserve"
       }
     },
     {
-      "files": ["*.md", "*.mdx"],
+      "files": [
+        "*.md",
+        "*.mdx"
+      ],
       "options": {
+        "parser": "markdown",
+        "printWidth": 100,
         "proseWrap": "preserve",
-        "printWidth": 100
+        "singleQuote": false,
+        "embeddedLanguageFormatting": "auto"
       }
     },
     {
-      "files": ["*.html"],
+      "files": [
+        "*.html",
+        "*.htm"
+      ],
       "options": {
+        "parser": "html",
+        "printWidth": 120,
+        "tabWidth": 2,
+        "singleQuote": false,
         "htmlWhitespaceSensitivity": "css",
         "bracketSameLine": false,
-        "printWidth": 120
+        "singleAttributePerLine": false
       }
     },
     {
-      "files": ["*.css", "*.scss", "*.less"],
+      "files": [
+        "*.css",
+        "*.scss",
+        "*.less"
+      ],
       "options": {
-        "singleQuote": false,
-        "printWidth": 120
+        "printWidth": 120,
+        "tabWidth": 2,
+        "useTabs": false,
+        "singleQuote": false
       }
     },
     {
-      "files": ["*.py"],
+      "files": [
+        "*.vue"
+      ],
       "options": {
-        "singleQuote": false,
-        "printWidth": 100
-      }
-    },
-    {
-      "files": ["*.ts", "*.tsx", "*.mts", "*.cts"],
-      "options": {
+        "parser": "vue",
+        "printWidth": 100,
+        "tabWidth": 2,
         "singleQuote": true,
-        "printWidth": 100
+        "htmlWhitespaceSensitivity": "css",
+        "bracketSameLine": false
       }
     },
     {
-      "files": ["*.sql"],
+      "files": [
+        "*.graphql",
+        "*.gql"
+      ],
       "options": {
-        "printWidth": 120
+        "parser": "graphql",
+        "printWidth": 100,
+        "tabWidth": 2,
+        "singleQuote": false,
+        "bracketSpacing": true
+      }
+    },
+    {
+      "files": [
+        "*.sql"
+      ],
+      "options": {
+        "printWidth": 120,
+        "tabWidth": 2,
+        "useTabs": false
+      }
+    },
+    {
+      "files": [
+        "*.xml",
+        "*.svg"
+      ],
+      "options": {
+        "parser": "html",
+        "printWidth": 120,
+        "tabWidth": 2,
+        "singleQuote": false
+      }
+    },
+    {
+      "files": [
+        "*.toml"
+      ],
+      "options": {
+        "printWidth": 100,
+        "tabWidth": 2,
+        "singleQuote": false
+      }
+    },
+    {
+      "files": [
+        "*.py",
+        "*.pyi"
+      ],
+      "options": {
+        "printWidth": 88,
+        "tabWidth": 4,
+        "useTabs": false,
+        "singleQuote": false,
+        "trailingComma": "all"
+      }
+    },
+    {
+      "files": [
+        "*.sh",
+        "*.bash"
+      ],
+      "options": {
+        "printWidth": 100,
+        "tabWidth": 2,
+        "useTabs": false
+      }
+    },
+    {
+      "files": [
+        "*.mdc"
+      ],
+      "options": {
+        "printWidth": 100,
+        "proseWrap": "preserve"
+      }
+    },
+    {
+      "files": [
+        "*.prisma"
+      ],
+      "options": {
+        "printWidth": 100,
+        "tabWidth": 2
+      }
+    },
+    {
+      "files": [
+        "*.handlebars",
+        "*.hbs"
+      ],
+      "options": {
+        "printWidth": 100,
+        "tabWidth": 2,
+        "singleQuote": false,
+        "htmlWhitespaceSensitivity": "css"
       }
     }
   ]

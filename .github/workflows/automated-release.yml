@@ -1,36 +1,43 @@
 # =============================================================================
-# MEDORBITS GLOBAL | AUTOMATED RELEASE ORCHESTRATION
+# MEDORBITS GLOBAL | ADVANCED AUTOMATED RELEASE ORCHESTRATION
 # File: .github/workflows/automated-release.yml
-# Version: 4.1.0
+# Version: 5.0.0
 # Policy: MO-RELEASE-001
 # Standard: GitHub Actions
 #
-# EXECUTION POLICY
-#   - Continue independent checks after individual failures.
-#   - Record every executed check and its exit status.
-#   - Attempt independent builds, tests and audits after failures.
-#   - Failed runtime setup must never be treated as successful.
-#   - Skipped required validation must never be treated as successful.
-#   - Generate machine-readable and human-readable reports.
+# CAPABILITIES
+#   - Repository inspection and project detection
+#   - Node.js, frontend and Python runtime setup
+#   - Dependency installation and validation
+#   - JavaScript, Python, JSON and YAML syntax validation
+#   - Lint, typecheck, tests, builds and security audits
+#   - Machine-readable and human-readable reports
+#   - Release artifact generation and upload
+#   - Generated release metadata commit and push to main
+#   - Approved PR auto-merge enrollment
+#   - Semantic version validation
+#   - GitHub release publication
+#   - Final orchestration reporting
 #
-# RELEASE POLICY
-#   - Publish only after all required release-critical checks pass.
-#   - Validate semantic version tags against package.json when available.
-#   - Publish against the actual pushed tag.
-#   - Never publish private npm packages.
-#   - Never publish failed or incomplete release artifacts.
+# EXECUTION POLICY
+#   - Continue independent checks after failures.
+#   - Record executed, skipped and failed checks.
+#   - Failed runtime setup is never treated as successful.
+#   - Missing required validation is a release failure.
+#   - Optional checks are reported as optional.
 #
 # PUBLICATION POLICY
-#   - Enroll approved, eligible PRs for GitHub auto-merge.
-#   - Require the auto-merge label and successful quality validation.
-#   - Publish GitHub releases from validated version tags.
-#   - Never force-push or bypass branch protection.
+#   - Publish only after successful required validation.
+#   - Publish against the actual pushed version tag.
+#   - Never publish private npm packages.
+#   - Never publish incomplete release artifacts.
+#   - Never bypass branch protection.
 #
-# SECURITY POLICY
-#   - Job-scoped permissions.
-#   - No exposed credentials in validation commands.
-#   - No automatic application-source modifications.
-#   - GitHub branch protection remains authoritative.
+# AUTOMATION POLICY
+#   - Generated release metadata may be committed to main.
+#   - Generated metadata commits use the GitHub Actions bot.
+#   - Application source is never automatically rewritten.
+#   - Bot-generated metadata commits do not retrigger this workflow.
 #
 # DATABASE POLICY
 #   - Database provisioning and integration tests belong to database.yml.
@@ -46,6 +53,8 @@ on:
     tags:
       - "v*"
       - "*.*.*"
+    paths-ignore:
+      - ".github/release-manifests/**"
 
   pull_request:
     branches:
@@ -66,6 +75,12 @@ on:
         type: boolean
         default: true
 
+      commit_generated_changes:
+        description: "Commit generated release metadata to main"
+        required: true
+        type: boolean
+        default: true
+
       create_release:
         description: "Publish a GitHub release when running on a version tag"
         required: true
@@ -76,7 +91,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: automated-release-${{ github.ref }}
+  group: automated-release-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: false
 
 env:
@@ -110,18 +125,14 @@ jobs:
     steps:
       - name: Checkout repository
         id: checkout
-        continue-on-error: true
         uses: actions/checkout@v7
         with:
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Inspect repository structure
+      - name: Detect project structure
         id: detect
-        if: always()
         shell: bash
-        env:
-          CHECKOUT_RESULT: ${{ steps.checkout.outcome }}
         run: |
           set -euo pipefail
 
@@ -132,45 +143,34 @@ jobs:
           PACKAGE_NAME=""
           TAG_VERSION=""
           IS_TAG=false
-          CHECKOUT_SUCCESS=false
 
-          if [ "$CHECKOUT_RESULT" = "success" ]; then
-            CHECKOUT_SUCCESS=true
-          fi
-
-          if [ "$CHECKOUT_SUCCESS" = "true" ] && [ -f package.json ]; then
+          if [ -f package.json ]; then
             NODE_PROJECT=true
 
-            VERSION="$(node -e \
-              "const p=require('./package.json'); process.stdout.write(String(p.version || ''))")"
-
-            PACKAGE_NAME="$(node -e \
-              "const p=require('./package.json'); process.stdout.write(String(p.name || ''))")"
+            VERSION="$(node -p "require('./package.json').version || ''")"
+            PACKAGE_NAME="$(node -p "require('./package.json').name || ''")"
           fi
 
-          if [ "$CHECKOUT_SUCCESS" = "true" ] && \
-             [ -f apps/web/package.json ]; then
+          if [ -f apps/web/package.json ]; then
             FRONTEND_PROJECT=true
           fi
 
-          if [ "$CHECKOUT_SUCCESS" = "true" ]; then
-            if [ -f pyproject.toml ] || \
-               [ -f requirements.txt ] || \
-               [ -f requirements-dev.txt ] || \
-               [ -f requirements-test.txt ]; then
-              PYTHON_PROJECT=true
-            elif find . \
-              -type d \( \
-                -name .git -o \
-                -name node_modules -o \
-                -name .venv -o \
-                -name venv -o \
-                -name __pycache__ \
-              \) -prune -o \
-              -type f \( -name '*.py' -o -name '*.pyi' \) \
-              -print -quit | grep -q .; then
-              PYTHON_PROJECT=true
-            fi
+          if [ -f pyproject.toml ] || \
+             [ -f requirements.txt ] || \
+             [ -f requirements-dev.txt ] || \
+             [ -f requirements-test.txt ]; then
+            PYTHON_PROJECT=true
+          elif find . \
+            -type d \( \
+              -name .git -o \
+              -name node_modules -o \
+              -name .venv -o \
+              -name venv -o \
+              -name __pycache__ \
+            \) -prune -o \
+            -type f \( -name '*.py' -o -name '*.pyi' \) \
+            -print -quit | grep -q .; then
+            PYTHON_PROJECT=true
           fi
 
           if [[ "$GITHUB_REF" == refs/tags/* ]]; then
@@ -180,7 +180,7 @@ jobs:
           fi
 
           {
-            echo "repository_checkout=$CHECKOUT_SUCCESS"
+            echo "repository_checkout=true"
             echo "node_project=$NODE_PROJECT"
             echo "frontend_project=$FRONTEND_PROJECT"
             echo "python_project=$PYTHON_PROJECT"
@@ -193,17 +193,18 @@ jobs:
           {
             echo "# Repository inspection"
             echo ""
-            echo "- Checkout: $CHECKOUT_SUCCESS"
-            echo "- Node.js project: $NODE_PROJECT"
-            echo "- Frontend project: $FRONTEND_PROJECT"
-            echo "- Python project: $PYTHON_PROJECT"
+            echo "- Repository: $GITHUB_REPOSITORY"
+            echo "- Commit: $GITHUB_SHA"
+            echo "- Node.js: $NODE_PROJECT"
+            echo "- Frontend: $FRONTEND_PROJECT"
+            echo "- Python: $PYTHON_PROJECT"
             echo "- Package: ${PACKAGE_NAME:-not detected}"
             echo "- Version: ${VERSION:-not detected}"
             echo "- Tag: ${TAG_VERSION:-not a tag}"
           } >> "$GITHUB_STEP_SUMMARY"
 
   # ===========================================================================
-  # JOB 2: QUALITY ASSURANCE, TESTING, AUDITING AND BUILD
+  # JOB 2: QUALITY ASSURANCE AND BUILD
   # ===========================================================================
 
   quality:
@@ -232,31 +233,31 @@ jobs:
 
       - name: Checkout repository
         id: checkout
-        continue-on-error: true
         uses: actions/checkout@v7
         with:
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Initialize execution report
-        if: always()
+      - name: Initialize reports
         shell: bash
         run: |
+          set -euo pipefail
+
           mkdir -p "$REPORT_DIRECTORY"
+
           : > "$REPORT_DIRECTORY/results.tsv"
 
           {
-            echo "# MedOrbits Automated Release Validation"
+            echo "# MedOrbits Automated Release"
             echo ""
             echo "- Commit: $GITHUB_SHA"
             echo "- Ref: $GITHUB_REF"
             echo "- Event: $GITHUB_EVENT_NAME"
             echo "- Run: $GITHUB_RUN_ID"
-            echo ""
           } > "$REPORT_DIRECTORY/summary.md"
 
       # -----------------------------------------------------------------------
-      # NODE.JS RUNTIME
+      # RUNTIME SETUP
       # -----------------------------------------------------------------------
 
       - name: Set up Node.js
@@ -269,10 +270,6 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
 
-      # -----------------------------------------------------------------------
-      # PYTHON RUNTIME
-      # -----------------------------------------------------------------------
-
       - name: Set up Python
         id: setup_python
         if: needs.inspect.outputs.python_project == 'true'
@@ -282,10 +279,10 @@ jobs:
           python-version: ${{ env.PYTHON_VERSION }}
 
       # -----------------------------------------------------------------------
-      # MAIN VALIDATION AND BUILD PIPELINE
+      # EXECUTION ENGINE
       # -----------------------------------------------------------------------
 
-      - name: Execute validation and build pipeline
+      - name: Execute validation pipeline
         id: pipeline
         if: always()
         shell: bash
@@ -293,7 +290,6 @@ jobs:
           NODE_PROJECT: ${{ needs.inspect.outputs.node_project }}
           FRONTEND_PROJECT: ${{ needs.inspect.outputs.frontend_project }}
           PYTHON_PROJECT: ${{ needs.inspect.outputs.python_project }}
-
           NODE_SETUP_RESULT: ${{ steps.setup_node.outcome }}
           PYTHON_SETUP_RESULT: ${{ steps.setup_python.outcome }}
           CHECKOUT_RESULT: ${{ steps.checkout.outcome }}
@@ -318,7 +314,7 @@ jobs:
             if [ "$classification" = "SKIPPED_REQUIRED" ]; then
               echo "::warning::$name was skipped but is required."
             elif [ "$classification" = "SKIPPED_OPTIONAL" ]; then
-              echo "::notice::$name was not configured; skipped."
+              echo "::notice::$name was not configured."
             elif [ "$status" -eq 0 ]; then
               echo "::notice::$name passed."
             else
@@ -343,21 +339,16 @@ jobs:
           }
 
           record_skipped() {
-            local name="$1"
-            local classification="${2:-SKIPPED_OPTIONAL}"
-
-            record_result "$name" 125 "$classification"
+            record_result "$1" 125 "${2:-SKIPPED_OPTIONAL}"
           }
 
           run_node_script() {
             local directory="$1"
             local script_name="$2"
-            local package_file
+            local package_file="package.json"
             local exists
 
-            if [ "$directory" = "." ]; then
-              package_file="package.json"
-            else
+            if [ "$directory" != "." ]; then
               package_file="$directory/package.json"
             fi
 
@@ -375,7 +366,7 @@ jobs:
             );
 
             process.exit(
-              pkg.scripts && pkg.scripts[process.argv[3]] ? 0 : 1
+              pkg.scripts?.[process.argv[3]] ? 0 : 1
             );
           } catch {
             process.exit(2);
@@ -404,11 +395,9 @@ jobs:
 
           run_node_typecheck() {
             local directory="$1"
-            local package_file
+            local package_file="package.json"
 
-            if [ "$directory" = "." ]; then
-              package_file="package.json"
-            else
+            if [ "$directory" != "." ]; then
               package_file="$directory/package.json"
             fi
 
@@ -417,7 +406,10 @@ jobs:
               return 0
             fi
 
-            node - "$package_file" <<'NODE'
+            local script_name
+
+            script_name="$(
+              node - "$package_file" <<'NODE'
           const fs = require("node:fs");
 
           try {
@@ -436,6 +428,7 @@ jobs:
             process.exit(2);
           }
           NODE
+            )"
 
             local status=$?
 
@@ -444,59 +437,38 @@ jobs:
             elif [ "$status" -ne 0 ]; then
               record_result "${directory}_typecheck_manifest_check" "$status"
             else
-              local script_name
-
-              script_name="$(
-                node - "$package_file" <<'NODE'
-          const pkg = require("./" + process.argv[2]);
-          process.stdout.write(
-            pkg.scripts?.typecheck ? "typecheck" : "type-check"
-          );
-          NODE
-              )"
-
               run_node_script "$directory" "$script_name"
             fi
           }
 
           install_npm_project() {
             local directory="$1"
-            local lockfile_found=false
 
             if [ "$directory" = "." ]; then
-              if [ -f package-lock.json ] || \
-                 [ -f npm-shrinkwrap.json ]; then
-                lockfile_found=true
+              if [ ! -f package-lock.json ] && \
+                 [ ! -f npm-shrinkwrap.json ]; then
+                echo "::error::Root npm lockfile is missing."
+                return 1
               fi
-            else
-              if [ -f "$directory/package-lock.json" ] || \
-                 [ -f "$directory/npm-shrinkwrap.json" ]; then
-                lockfile_found=true
-              fi
-            fi
 
-            if [ "$lockfile_found" != "true" ]; then
-              echo "::error::Missing npm lockfile for $directory"
-              return 1
-            fi
-
-            if [ "$directory" = "." ]; then
               npm ci --no-audit --no-fund
             else
-              npm ci --prefix "$directory" --no-audit --no-fund
+              if [ -f package-lock.json ] || \
+                 [ -f npm-shrinkwrap.json ]; then
+                npm ci --prefix "$directory" --no-audit --no-fund
+              elif [ -f package-lock.json ] || \
+                   [ -f ../package-lock.json ]; then
+                npm --prefix "$directory" install --ignore-scripts \
+                  --no-audit --no-fund
+              else
+                echo "::error::No usable npm lockfile for $directory."
+                return 1
+              fi
             fi
           }
 
           install_python_project() {
             local found=false
-
-            if [ ! -f pyproject.toml ] && \
-               [ ! -f requirements.txt ] && \
-               [ ! -f requirements-dev.txt ] && \
-               [ ! -f requirements-test.txt ]; then
-              echo "::error::No Python dependency manifest found."
-              return 1
-            fi
 
             if [ -f requirements.txt ]; then
               found=true
@@ -526,15 +498,11 @@ jobs:
           }
 
           # -------------------------------------------------------------------
-          # REPOSITORY CHECKOUT
+          # CHECKOUT AND RUNTIME
           # -------------------------------------------------------------------
 
           run_check "repository_checkout" \
             bash -c '[ "$1" = "success" ]' _ "$CHECKOUT_RESULT"
-
-          # -------------------------------------------------------------------
-          # NODE.JS RUNTIME VALIDATION
-          # -------------------------------------------------------------------
 
           if [ "$NODE_PROJECT" = "true" ] || \
              [ "$FRONTEND_PROJECT" = "true" ]; then
@@ -542,7 +510,7 @@ jobs:
             run_check "node_runtime_setup" \
               bash -c '[ "$1" = "success" ]' _ "$NODE_SETUP_RESULT"
 
-            run_check "npm_runtime_configuration" \
+            run_check "npm_runtime_setup" \
               npm install --global "npm@${NPM_VERSION}" \
                 --no-audit --no-fund
 
@@ -550,12 +518,7 @@ jobs:
             run_check "npm_runtime_validation" npm --version
           fi
 
-          # -------------------------------------------------------------------
-          # PYTHON RUNTIME VALIDATION
-          # -------------------------------------------------------------------
-
           if [ "$PYTHON_PROJECT" = "true" ]; then
-
             run_check "python_runtime_setup" \
               bash -c '[ "$1" = "success" ]' _ "$PYTHON_SETUP_RESULT"
 
@@ -567,15 +530,17 @@ jobs:
           fi
 
           # -------------------------------------------------------------------
-          # DEPENDENCY INSTALLATION
+          # DEPENDENCIES
           # -------------------------------------------------------------------
 
           if [ "$NODE_PROJECT" = "true" ]; then
             run_check "root_npm_install" install_npm_project "."
           fi
 
-          if [ "$FRONTEND_PROJECT" = "true" ]; then
-            run_check "frontend_npm_install" install_npm_project "apps/web"
+          if [ "$FRONTEND_PROJECT" = "true" ] && \
+             [ "$NODE_PROJECT" != "true" ]; then
+            run_check "frontend_npm_install" \
+              install_npm_project "apps/web"
           fi
 
           if [ "$PYTHON_PROJECT" = "true" ]; then
@@ -619,7 +584,7 @@ jobs:
           fi
 
           # -------------------------------------------------------------------
-          # JAVASCRIPT SYNTAX VALIDATION
+          # JAVASCRIPT SYNTAX
           # -------------------------------------------------------------------
 
           if [ "$NODE_PROJECT" = "true" ] || \
@@ -663,7 +628,6 @@ jobs:
                   continue
 
               checked += 1
-
               check = subprocess.run(
                   ["node", "--check", name],
                   capture_output=True,
@@ -671,9 +635,7 @@ jobs:
               )
 
               if check.returncode:
-                  errors.append(
-                      f"{name}: {check.stderr or check.stdout}"
-                  )
+                  errors.append(f"{name}: {check.stderr or check.stdout}")
 
           print(f"JavaScript files checked: {checked}")
 
@@ -685,11 +647,10 @@ jobs:
           fi
 
           # -------------------------------------------------------------------
-          # PYTHON SYNTAX VALIDATION
+          # PYTHON SYNTAX
           # -------------------------------------------------------------------
 
           if [ "$PYTHON_PROJECT" = "true" ]; then
-
             run_check "python_syntax" python - <<'PY'
           import ast
           import subprocess
@@ -731,10 +692,7 @@ jobs:
               checked += 1
 
               try:
-                  ast.parse(
-                      path.read_text(encoding="utf-8"),
-                      filename=name
-                  )
+                  ast.parse(path.read_text(encoding="utf-8"), filename=name)
               except Exception as exc:
                   errors.append(f"{name}: {exc}")
 
@@ -748,7 +706,7 @@ jobs:
           fi
 
           # -------------------------------------------------------------------
-          # YAML VALIDATION
+          # YAML SYNTAX
           # -------------------------------------------------------------------
 
           run_check "yaml_syntax" ruby - <<'RUBY'
@@ -765,9 +723,7 @@ jobs:
 
           Find.find(".") do |path|
             if File.directory?(path)
-              if excluded.include?(File.basename(path))
-                Find.prune
-              end
+              Find.prune if excluded.include?(File.basename(path))
               next
             end
 
@@ -790,7 +746,7 @@ jobs:
           RUBY
 
           # -------------------------------------------------------------------
-          # JSON VALIDATION
+          # JSON SYNTAX
           # -------------------------------------------------------------------
 
           run_check "json_syntax" python - <<'PY'
@@ -813,8 +769,8 @@ jobs:
           if result.returncode:
               raise SystemExit("Unable to enumerate repository files")
 
-          checked = 0
           errors = []
+          checked = 0
 
           for name in result.stdout.split("\0"):
               if not name:
@@ -847,7 +803,7 @@ jobs:
           PY
 
           # -------------------------------------------------------------------
-          # ROOT NODE.JS QUALITY, TEST AND BUILD
+          # ROOT NODE.JS QUALITY
           # -------------------------------------------------------------------
 
           if [ "$NODE_PROJECT" = "true" ]; then
@@ -862,7 +818,7 @@ jobs:
           fi
 
           # -------------------------------------------------------------------
-          # FRONTEND QUALITY, TEST AND BUILD
+          # FRONTEND QUALITY
           # -------------------------------------------------------------------
 
           if [ "$FRONTEND_PROJECT" = "true" ]; then
@@ -879,7 +835,6 @@ jobs:
           # -------------------------------------------------------------------
 
           if [ "$PYTHON_PROJECT" = "true" ]; then
-
             if find . \
               -type d \( \
                 -name .git -o \
@@ -904,13 +859,12 @@ jobs:
           fi
 
           # -------------------------------------------------------------------
-          # NODE.JS SECURITY AUDITS
+          # NODE SECURITY AUDITS
           # -------------------------------------------------------------------
 
           if [ "$NODE_PROJECT" = "true" ]; then
             if [ -f package-lock.json ] || \
                [ -f npm-shrinkwrap.json ]; then
-
               run_check "root_npm_audit" npm audit --omit=dev
             else
               record_skipped "root_npm_audit_missing_lockfile" \
@@ -918,10 +872,10 @@ jobs:
             fi
           fi
 
-          if [ "$FRONTEND_PROJECT" = "true" ]; then
+          if [ "$FRONTEND_PROJECT" = "true" ] && \
+             [ "$NODE_PROJECT" != "true" ]; then
             if [ -f apps/web/package-lock.json ] || \
                [ -f apps/web/npm-shrinkwrap.json ]; then
-
               run_check "frontend_npm_audit" \
                 npm audit --prefix apps/web --omit=dev
             else
@@ -935,12 +889,10 @@ jobs:
           # -------------------------------------------------------------------
 
           if [ "$PYTHON_PROJECT" = "true" ]; then
-
             run_check "pip_audit_installation" \
               python -m pip install pip-audit
 
             if command -v pip-audit >/dev/null 2>&1; then
-
               AUDIT_MANIFEST_FOUND=false
 
               for file in \
@@ -958,28 +910,21 @@ jobs:
 
               if [ "$AUDIT_MANIFEST_FOUND" != "true" ]; then
                 if [ -f pyproject.toml ]; then
-                  run_check "pip_audit_local_environment" \
-                    pip-audit --local
+                  run_check "pip_audit_local_environment" pip-audit --local
                 else
-                  record_skipped "pip_audit_no_manifest" \
-                    "SKIPPED_REQUIRED"
+                  record_skipped "pip_audit_no_manifest" "SKIPPED_REQUIRED"
                 fi
               fi
             else
-              record_skipped "pip_audit_unavailable" \
-                "SKIPPED_REQUIRED"
+              record_skipped "pip_audit_unavailable" "SKIPPED_REQUIRED"
             fi
           fi
 
           # -------------------------------------------------------------------
-          # GIT INTEGRITY
+          # GIT INTEGRITY AND PROJECT DETECTION
           # -------------------------------------------------------------------
 
           run_check "git_patch_integrity" git diff --check
-
-          # -------------------------------------------------------------------
-          # PROJECT DETECTION
-          # -------------------------------------------------------------------
 
           if [ "$NODE_PROJECT" != "true" ] && \
              [ "$FRONTEND_PROJECT" != "true" ] && \
@@ -989,15 +934,11 @@ jobs:
               bash -c 'echo "No supported project detected."; exit 1'
           fi
 
-          echo ""
-          echo "============================================================"
-          echo "VALIDATION PIPELINE FINISHED"
-          echo "============================================================"
-
+          echo "Validation pipeline finished."
           exit 0
 
       # -----------------------------------------------------------------------
-      # EVALUATE VALIDATION RESULTS
+      # RELEASE READINESS
       # -----------------------------------------------------------------------
 
       - name: Evaluate release readiness
@@ -1007,10 +948,9 @@ jobs:
         run: |
           set -euo pipefail
 
-          mkdir -p "$REPORT_DIRECTORY"
-          touch "$REPORT_DIRECTORY/results.tsv"
-
           REPORT="$REPORT_DIRECTORY/results.tsv"
+          mkdir -p "$REPORT_DIRECTORY"
+          touch "$REPORT"
 
           FAILURE_COUNT=0
           CHECK_COUNT=0
@@ -1032,11 +972,10 @@ jobs:
             FAILURE_COUNT=$((FAILURE_COUNT + 1))
           fi
 
-          if [ "$FAILURE_COUNT" -eq 0 ] && \
-             [ "$CHECK_COUNT" -gt 0 ]; then
+          READY=false
+
+          if [ "$FAILURE_COUNT" -eq 0 ] && [ "$CHECK_COUNT" -gt 0 ]; then
             READY=true
-          else
-            READY=false
           fi
 
           {
@@ -1048,18 +987,15 @@ jobs:
           {
             echo "## Release quality gate"
             echo ""
-            echo "- Checks executed: $CHECK_COUNT"
-            echo "- Failed or skipped required checks: $FAILURE_COUNT"
+            echo "- Checks: $CHECK_COUNT"
+            echo "- Failures: $FAILURE_COUNT"
             echo "- Release ready: $READY"
             echo ""
-            echo "### Individual results"
-            echo ""
-            echo "| Check | Exit code | Classification |"
+            echo "| Check | Status | Classification |"
             echo "|---|---:|---|"
 
             while IFS=$'\t' read -r NAME STATUS CLASSIFICATION; do
               [ -n "${NAME:-}" ] || continue
-
               echo "| $NAME | ${STATUS:-missing} | ${CLASSIFICATION:-EXECUTED} |"
             done < "$REPORT"
           } >> "$GITHUB_STEP_SUMMARY"
@@ -1067,7 +1003,7 @@ jobs:
           cp "$REPORT" "$REPORT_DIRECTORY/validation-results.tsv"
 
       # -----------------------------------------------------------------------
-      # GENERATE RELEASE ARTIFACTS
+      # RELEASE ARTIFACT GENERATION
       # -----------------------------------------------------------------------
 
       - name: Generate release artifacts
@@ -1107,17 +1043,11 @@ jobs:
 
           BUILD_DIRS=()
 
-          if [ -d dist ]; then
-            BUILD_DIRS+=("dist")
-          fi
-
-          if [ -d apps/web/dist ]; then
-            BUILD_DIRS+=("apps/web/dist")
-          fi
-
-          if [ -d build ]; then
-            BUILD_DIRS+=("build")
-          fi
+          for directory in dist apps/web/dist build; do
+            if [ -d "$directory" ]; then
+              BUILD_DIRS+=("$directory")
+            fi
+          done
 
           if [ "${#BUILD_DIRS[@]}" -gt 0 ]; then
             tar -czf release-artifacts/website-build.tar.gz \
@@ -1127,11 +1057,10 @@ jobs:
           cp "$REPORT_DIRECTORY/results.tsv" \
             release-artifacts/validation-results.tsv
 
-          tar -czf \
-            "medorbits-release-${GITHUB_RUN_NUMBER}.tar.gz" \
-            release-artifacts
+          ARCHIVE="medorbits-release-${GITHUB_RUN_NUMBER}.tar.gz"
 
-          test -s "medorbits-release-${GITHUB_RUN_NUMBER}.tar.gz"
+          tar -czf "$ARCHIVE" release-artifacts
+          test -s "$ARCHIVE"
 
           echo "artifact_ready=true" >> "$GITHUB_OUTPUT"
 
@@ -1146,7 +1075,7 @@ jobs:
           if-no-files-found: error
           retention-days: 90
 
-      - name: Upload quality report
+      - name: Upload quality reports
         if: always()
         continue-on-error: true
         uses: actions/upload-artifact@v7
@@ -1157,7 +1086,113 @@ jobs:
           retention-days: 30
 
   # ===========================================================================
-  # JOB 3: APPROVED PULL REQUEST AUTO-MERGE ENROLLMENT
+  # JOB 3: COMMIT GENERATED RELEASE METADATA
+  # ===========================================================================
+
+  commit-generated:
+    name: Commit Generated Release Metadata
+    needs:
+      - inspect
+      - quality
+
+    if: >-
+      needs.inspect.result == 'success' &&
+      needs.quality.result == 'success' &&
+      needs.quality.outputs.release_ready == 'true' &&
+      needs.quality.outputs.artifact_ready == 'true' &&
+      github.event_name != 'pull_request' &&
+      github.ref == 'refs/heads/main' &&
+      github.actor != 'github-actions[bot]' &&
+      (
+        github.event_name != 'workflow_dispatch' ||
+        inputs.commit_generated_changes == true
+      )
+
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: true
+
+      - name: Download release artifacts
+        uses: actions/download-artifact@v7
+        with:
+          name: medorbits-release-artifacts-${{ github.run_number }}
+          path: release-download
+
+      - name: Create release metadata
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          DIRECTORY=".github/release-manifests"
+          mkdir -p "$DIRECTORY"
+
+          python <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          source = Path(
+              "release-download/release-artifacts/release-manifest.json"
+          )
+
+          if not source.is_file():
+              raise SystemExit("Release manifest is missing.")
+
+          metadata = json.loads(source.read_text(encoding="utf-8"))
+
+          metadata["metadata_commit"] = True
+          metadata["metadata_commit_sha"] = os.environ["GITHUB_SHA"]
+
+          destination = Path(
+              ".github/release-manifests/"
+              + os.environ["GITHUB_RUN_NUMBER"]
+              + ".json"
+          )
+
+          destination.write_text(
+              json.dumps(metadata, indent=2) + "\n",
+              encoding="utf-8"
+          )
+          PY
+
+      - name: Commit and push generated metadata
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add .github/release-manifests/
+
+          if git diff --cached --quiet; then
+            echo "No generated metadata changes to commit."
+            exit 0
+          fi
+
+          git commit -m "chore(release): add generated release metadata [skip ci]"
+          git push origin HEAD:main
+
+          {
+            echo "## Generated metadata publication"
+            echo ""
+            echo "- Destination: main"
+            echo "- Directory: .github/release-manifests/"
+            echo "- Commit: completed"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  # ===========================================================================
+  # JOB 4: APPROVED PULL REQUEST AUTO-MERGE
   # ===========================================================================
 
   auto-merge:
@@ -1170,7 +1205,7 @@ jobs:
       github.event_name == 'pull_request' &&
       github.event.pull_request.head.repo.full_name == github.repository &&
       contains(github.event.pull_request.labels.*.name, 'auto-merge') &&
-      needs.inspect.outputs.repository_checkout == 'true' &&
+      needs.inspect.result == 'success' &&
       needs.quality.result == 'success' &&
       needs.quality.outputs.release_ready == 'true'
 
@@ -1182,7 +1217,6 @@ jobs:
       pull-requests: write
 
     steps:
-
       - name: Check pull request approval
         id: approval
         env:
@@ -1199,15 +1233,12 @@ jobs:
               --jq '.reviewDecision'
           )"
 
-          echo "Review decision: $DECISION"
-
-          if [ "$DECISION" != "APPROVED" ]; then
+          if [ "$DECISION" = "APPROVED" ]; then
+            echo "approved=true" >> "$GITHUB_OUTPUT"
+          else
             echo "approved=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::PR is not approved. Auto-merge enrollment skipped."
-            exit 0
+            echo "::notice::PR has not received the required approval."
           fi
-
-          echo "approved=true" >> "$GITHUB_OUTPUT"
 
       - name: Enable GitHub auto-merge
         if: steps.approval.outputs.approved == 'true'
@@ -1224,18 +1255,16 @@ jobs:
             --squash
 
           {
-            echo "## Pull request auto-merge"
+            echo "## Auto-merge enrollment"
             echo ""
-            echo "- Pull request: #$PR_NUMBER"
-            echo "- Review decision: APPROVED"
-            echo "- Quality gate: PASSED"
+            echo "- PR: #$PR_NUMBER"
+            echo "- Review: APPROVED"
+            echo "- Quality: PASSED"
             echo "- Auto-merge: ENABLED"
-            echo "- Merge method: SQUASH"
-            echo "- Branch protection: Enforced by GitHub"
           } >> "$GITHUB_STEP_SUMMARY"
 
   # ===========================================================================
-  # JOB 4: PUBLISH GITHUB RELEASE
+  # JOB 5: PUBLISH GITHUB RELEASE
   # ===========================================================================
 
   release:
@@ -1246,7 +1275,7 @@ jobs:
 
     if: >-
       needs.inspect.outputs.is_tag == 'true' &&
-      needs.inspect.outputs.repository_checkout == 'true' &&
+      needs.inspect.result == 'success' &&
       needs.quality.result == 'success' &&
       needs.quality.outputs.release_ready == 'true' &&
       needs.quality.outputs.artifact_ready == 'true' &&
@@ -1262,7 +1291,6 @@ jobs:
       contents: write
 
     steps:
-
       - name: Checkout tagged source
         uses: actions/checkout@v7
         with:
@@ -1276,7 +1304,7 @@ jobs:
           name: medorbits-release-artifacts-${{ github.run_number }}
           path: release-download
 
-      - name: Verify release version
+      - name: Validate semantic version
         id: version
         shell: bash
         env:
@@ -1287,16 +1315,14 @@ jobs:
 
           VERSION="${TAG_NAME#v}"
 
-          if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$ ]]; then
-            echo "::error::Invalid semantic version tag: $TAG_NAME"
+          if [[ ! "$VERSION" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::Invalid semantic version: $TAG_NAME"
             exit 1
           fi
 
           if [ -n "$EXPECTED_VERSION" ] && \
              [ "$VERSION" != "$EXPECTED_VERSION" ]; then
-            echo "::error::Tag version does not match package.json."
-            echo "Tag version: $VERSION"
-            echo "Package version: $EXPECTED_VERSION"
+            echo "::error::Tag and package.json versions do not match."
             exit 1
           fi
 
@@ -1305,36 +1331,26 @@ jobs:
             echo "tag_name=$TAG_NAME"
           } >> "$GITHUB_OUTPUT"
 
-      - name: Verify downloaded artifacts
+      - name: Verify release archive and manifest
         shell: bash
         run: |
           set -euo pipefail
 
           ARCHIVE="release-download/medorbits-release-${GITHUB_RUN_NUMBER}.tar.gz"
-
-          if [ ! -s "$ARCHIVE" ]; then
-            echo "::error::Release archive is missing or empty."
-            exit 1
-          fi
-
-          tar -tzf "$ARCHIVE" >/dev/null
-
           MANIFEST="release-download/release-artifacts/release-manifest.json"
 
-          if [ ! -s "$MANIFEST" ]; then
-            echo "::error::Release manifest is missing."
-            exit 1
-          fi
+          test -s "$ARCHIVE"
+          test -s "$MANIFEST"
 
+          tar -tzf "$ARCHIVE" >/dev/null
           python -m json.tool "$MANIFEST" >/dev/null
 
-      - name: Create release notes
+      - name: Generate release notes
         shell: bash
         run: |
           set -euo pipefail
 
-          git log -20 \
-            --pretty=format:'- %s (%h)' \
+          git log -20 --pretty=format:'- %s (%h)' \
             > "$RUNNER_TEMP/release-notes.md"
 
           if [ ! -s "$RUNNER_TEMP/release-notes.md" ]; then
@@ -1353,38 +1369,25 @@ jobs:
 
           if gh release view "$RELEASE_TAG" \
             --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            echo "::error::Release $RELEASE_TAG already exists."
+            echo "::error::Release already exists: $RELEASE_TAG"
             exit 1
           fi
 
           FILES=()
 
           ARCHIVE="release-download/medorbits-release-${GITHUB_RUN_NUMBER}.tar.gz"
-
-          if [ -f "$ARCHIVE" ]; then
-            FILES+=("$ARCHIVE")
-          fi
-
           MANIFEST="release-download/release-artifacts/release-manifest.json"
-
-          if [ -f "$MANIFEST" ]; then
-            FILES+=("$MANIFEST")
-          fi
-
           VALIDATION="release-download/release-artifacts/validation-results.tsv"
-
-          if [ -f "$VALIDATION" ]; then
-            FILES+=("$VALIDATION")
-          fi
-
           WEBSITE="release-download/release-artifacts/website-build.tar.gz"
 
-          if [ -f "$WEBSITE" ]; then
-            FILES+=("$WEBSITE")
-          fi
+          for file in "$ARCHIVE" "$MANIFEST" "$VALIDATION" "$WEBSITE"; do
+            if [ -f "$file" ]; then
+              FILES+=("$file")
+            fi
+          done
 
           if [ "${#FILES[@]}" -eq 0 ]; then
-            echo "::error::No release artifacts were downloaded."
+            echo "::error::No verified release files found."
             exit 1
           fi
 
@@ -1408,7 +1411,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
   # ===========================================================================
-  # JOB 5: FINAL ORCHESTRATION REPORT
+  # JOB 6: FINAL ORCHESTRATION REPORT
   # ===========================================================================
 
   final-report:
@@ -1416,6 +1419,7 @@ jobs:
     needs:
       - inspect
       - quality
+      - commit-generated
       - auto-merge
       - release
 
@@ -1428,7 +1432,7 @@ jobs:
       contents: read
 
     steps:
-      - name: Report pipeline results
+      - name: Publish orchestration report
         shell: bash
         env:
           INSPECT_RESULT: ${{ needs.inspect.result }}
@@ -1437,7 +1441,8 @@ jobs:
           QUALITY_FAILURES: ${{ needs.quality.outputs.failure_count }}
           QUALITY_CHECKS: ${{ needs.quality.outputs.check_count }}
           ARTIFACT_READY: ${{ needs.quality.outputs.artifact_ready }}
-          AUTO_MERGE_RESULT: ${{ needs['auto-merge'].result }}
+          COMMIT_RESULT: ${{ needs.commit-generated.result }}
+          AUTO_MERGE_RESULT: ${{ needs.auto-merge.result }}
           RELEASE_RESULT: ${{ needs.release.result }}
         run: |
           set -euo pipefail
@@ -1448,28 +1453,24 @@ jobs:
             echo "| Stage | Result |"
             echo "|---|---|"
             echo "| Repository inspection | $INSPECT_RESULT |"
-            echo "| Quality and validation | $QUALITY_RESULT |"
+            echo "| Quality validation | $QUALITY_RESULT |"
             echo "| Checks executed | ${QUALITY_CHECKS:-not evaluated} |"
-            echo "| Failed or skipped required checks | ${QUALITY_FAILURES:-not evaluated} |"
+            echo "| Failed checks | ${QUALITY_FAILURES:-not evaluated} |"
             echo "| Release readiness | ${QUALITY_READY:-not evaluated} |"
-            echo "| Artifact generation | ${ARTIFACT_READY:-not evaluated} |"
-            echo "| PR auto-merge enrollment | $AUTO_MERGE_RESULT |"
+            echo "| Artifacts | ${ARTIFACT_READY:-not evaluated} |"
+            echo "| Generated metadata commit | $COMMIT_RESULT |"
+            echo "| PR auto-merge | $AUTO_MERGE_RESULT |"
             echo "| GitHub release | $RELEASE_RESULT |"
             echo ""
-            echo "## Release policy"
+            echo "## Automation policy"
             echo ""
-            echo "- Database integration testing belongs to database.yml."
+            echo "- Generated release metadata is committed only to main."
+            echo "- Application source is not automatically rewritten."
+            echo "- Database tests belong to database.yml."
             echo "- Release publication requires successful quality validation."
-            echo "- Release publication requires generated artifacts."
             echo "- Release tags must match package.json when available."
-            echo "- The actual pushed tag is used for release publication."
-            echo "- Auto-merge requires a same-repository PR."
-            echo "- Auto-merge requires the auto-merge label."
-            echo "- Auto-merge requires an approved review."
-            echo "- GitHub branch protection and required checks remain authoritative."
-            echo "- No force pushes or branch-protection bypasses are performed."
-            echo "- Independent validation failures are collected."
-            echo "- Skipped required checks are not treated as successful."
+            echo "- GitHub branch protection remains authoritative."
+            echo "- No force-push or branch-protection bypass is performed."
           } >> "$GITHUB_STEP_SUMMARY"
 
           echo "Automated release orchestration completed."

@@ -1,2 +1,3 @@
-# Preserve the local MedOrbits agent state directory.
-# Runtime-generated agent state files are intentionally not committed.
+# Preserve the workflows state directory in Git.
+# Runtime workflow definitions, execution records and state files must remain untracked.
+# Do not store credentials, access tokens or other secrets in this directory.

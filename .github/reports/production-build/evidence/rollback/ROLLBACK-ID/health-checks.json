@@ -1,0 +1,566 @@
+{
+  "evidenceType": "rollback-health-check-results",
+  "schemaVersion": "1.0.0",
+  "project": {
+    "name": "MedOrbits Global",
+    "version": "3.2.3",
+    "repository": "https://github.com/vivekchoubey444-del/medorbits-global"
+  },
+  "rollback": {
+    "id": "ROLLBACK-ID",
+    "buildId": null,
+    "incidentId": null,
+    "failedRelease": null,
+    "restoredRelease": null,
+    "sourceCommit": null,
+    "environment": null,
+    "startedAt": null,
+    "completedAt": null,
+    "status": "NOT_STARTED"
+  },
+  "execution": {
+    "status": "NOT_RUN",
+    "startedAt": null,
+    "completedAt": null,
+    "durationSeconds": null,
+    "operator": null,
+    "executionHost": null,
+    "executionReference": null,
+    "timeoutSeconds": null,
+    "totalChecks": null,
+    "passedChecks": null,
+    "failedChecks": null,
+    "skippedChecks": null,
+    "unknownChecks": null
+  },
+  "runtime": {
+    "nodeVersion": null,
+    "npmVersion": null,
+    "operatingSystem": null,
+    "architecture": null,
+    "deploymentPlatform": null,
+    "applicationProcessId": null,
+    "applicationPort": null,
+    "databaseEngine": "PostgreSQL",
+    "databaseVersion": null
+  },
+  "healthCheckPolicy": {
+    "expectedHttpStatus": 200,
+    "requestTimeoutSeconds": 10,
+    "maximumConsecutiveFailures": 3,
+    "retryEnabled": true,
+    "retryCount": 2,
+    "tlsVerificationEnabled": true,
+    "redirectsAllowed": false,
+    "responseBodyValidationRequired": true,
+    "sensitiveResponseLoggingDisabled": true
+  },
+  "backend": {
+    "status": "NOT_VERIFIED",
+    "checks": [
+      {
+        "id": "BACKEND-001",
+        "name": "Backend process availability",
+        "target": "Express application",
+        "status": "NOT_RUN",
+        "method": "process inspection",
+        "expectedResult": "Application process is running",
+        "actualResult": null,
+        "durationMs": null,
+        "checkedAt": null,
+        "error": null,
+        "evidenceReference": null
+      },
+      {
+        "id": "BACKEND-002",
+        "name": "Liveness endpoint",
+        "target": "/health/live",
+        "status": "NOT_RUN",
+        "method": "HTTP GET",
+        "expectedResult": "HTTP 200 with valid liveness response",
+        "actualResult": null,
+        "httpStatus": null,
+        "durationMs": null,
+        "checkedAt": null,
+        "error": null,
+        "evidenceReference": null
+      },
+      {
+        "id": "BACKEND-003",
+        "name": "Readiness endpoint",
+        "target": "/health/ready",
+        "status": "NOT_RUN",
+        "method": "HTTP GET",
+        "expectedResult": "HTTP 200 with valid readiness response",
+        "actualResult": null,
+        "httpStatus": null,
+        "durationMs": null,
+        "checkedAt": null,
+        "error": null,
+        "evidenceReference": null
+      },
+      {
+        "id": "BACKEND-004",
+        "name": "General health endpoint",
+        "target": "/health",
+        "status": "NOT_RUN",
+        "method": "HTTP GET",
+        "expectedResult": "HTTP 200 with valid health response",
+        "actualResult": null,
+        "httpStatus": null,
+        "durationMs": null,
+        "checkedAt": null,
+        "error": null,
+        "evidenceReference": null
+      },
+      {
+        "id": "BACKEND-005",
+        "name": "Application startup validation",
+        "target": "Express application initialization",
+        "status": "NOT_RUN",
+        "method": "startup log inspection",
+        "expectedResult": "No unresolved startup errors",
+        "actualResult": null,
+        "durationMs": null,
+        "checkedAt": null,
+        "error": null,
+        "evidenceReference": null
+      }
+    ]
+  },
+  "database": {
+    "status": "NOT_VERIFIED",
+    "engine": "PostgreSQL",
+    "checks": [
+      {
+        "id": "DB-001",
+        "name": "Database connectivity",
+        "status": "NOT_RUN",
+        "expectedResult": "Application can establish an authorized database connection",
+        "actualResult": null,
+        "durationMs": null,
+        "checkedAt": null,
+        "error": null,
+        "evidenceReference": null
+      },
+      {
+        "id": "DB-002",
+        "name": "Database query execution",
+        "status": "NOT_RUN",
+        "expectedResult": "Approved read-only validation query succeeds",
+        "actualResult": null,
+        "durationMs": null,
+        "checkedAt": null,
+        "error": null,
+        "evidenceReference": null
+      },
+      {
+        "id": "DB-003",
+        "name": "Schema compatibility",
+        "status": "NOT_RUN",
+        "expectedResult": "Restored application is compatible with current schema",
+        "actualResult": null,
+        "durationMs": null,
+        "checkedAt": null,
+        "error": null,
+        "evidenceReference": null
+      },
+      {
+        "id": "DB-004",
+        "name": "Database integrity",
+        "status": "NOT_RUN",
+        "expectedResult": "Required integrity checks pass",
+        "actualResult": null,
+        "durationMs": null,
+        "checkedAt": null,
+        "error": null,
+        "evidenceReference": null
+      },
+      {
+        "id": "DB-005",
+        "name": "Connection pool availability",
+        "status": "NOT_RUN",
+        "expectedResult": "Application database pool operates within configured limits",
+        "actualResult": null,
+        "durationMs": null,
+        "checkedAt": null,
+        "error": null,
+        "evidenceReference": null
+      }
+    ]
+  },
+  "api": {
+    "status": "NOT_VERIFIED",
+    "checks": [
+      {
+        "id": "API-001",
+        "name": "API routing availability",
+        "status": "NOT_RUN",
+        "method": "HTTP request",
+        "target": null,
+        "expectedResult": "Expected route responds according to its documented contract",
+        "actualResult": null,
+        "httpStatus": null,
+        "durationMs": null,
+        "checkedAt": null,
+        "error": null,
+        "evidenceReference": null
+      },
+      {
+        "id": "API-002",
+        "name": "API error handling",
+        "status": "NOT_RUN",
+        "expectedResult": "Invalid requests receive controlled error responses",
+        "actualResult": null,
+        "checkedAt": null,
+        "error": null,
+        "evidenceReference": null
+      },
+      {
+        "id": "API-003",
+        "name": "Request validation",
+        "status": "NOT_RUN",
+        "expectedResult": "Invalid input is rejected according to validation rules",
+        "actualResult": null,
+        "checkedAt": null,
+        "error": null,
+        "evidenceReference": null
+      }
+    ]
+  },
+  "authentication": {
+    "status": "NOT_VERIFIED",
+    "checks": [
+      {
+        "id": "AUTH-001",
+        "name": "Authentication endpoint availability",
+        "status": "NOT_RUN",
+        "expectedResult": "Authentication endpoint follows its documented contract",
+        "actualResult": null,
+        "checkedAt": null,
+        "error": null,
+        "evidenceReference": null
+      },
+      {
+        "id": "AUTH-002",
+        "name": "Invalid credential rejection",
+        "status": "NOT_RUN",
+        "expectedResult": "Invalid credentials are rejected",
+        "actualResult": null,
+        "checkedAt": null,
+        "error": null,
+        "evidenceReference": null
+      },
+      {
+        "id": "AUTH-003",
+        "name": "Authorization enforcement",
+        "status": "NOT_RUN",
+        "expectedResult": "Unauthorized access is denied",
+        "actualResult": null,
+        "checkedAt": null,
+        "error": null,
+        "evidenceReference": null
+      },
+      {
+        "id": "AUTH-004",
+        "name": "Session and token validation",
+        "status": "NOT_RUN",
+        "expectedResult": "Session and token handling follow security policy",
+        "actualResult": null,
+        "checkedAt": null,
+        "error": null,
+        "evidenceReference": null
+      }
+    ]
+  },
+  "frontend": {
+    "status": "NOT_VERIFIED",
+    "architecture": "Vite / React",
+    "workspace": "apps/web",
+    "hostingIntegration": "NOT_VERIFIED",
+    "checks": [
+      {
+        "id": "FRONTEND-001",
+        "name": "Frontend availability",
+        "status": "NOT_RUN",
+        "target": null,
+        "method": "HTTP GET",
+        "expectedResult": "Configured frontend hosting responds successfully",
+        "actualResult": null,
+        "httpStatus": null,
+        "durationMs": null,
+        "checkedAt": null,
+        "error": null,
+        "evidenceReference": null
+      },
+      {
+        "id": "FRONTEND-002",
+        "name": "Static asset availability",
+        "status": "NOT_RUN",
+        "expectedResult": "Required JavaScript, CSS, and static assets load",
+        "actualResult": null,
+        "checkedAt": null,
+        "error": null,
+        "evidenceReference": null
+      },
+      {
+        "id": "FRONTEND-003",
+        "name": "Application route availability",
+        "status": "NOT_RUN",
+        "expectedResult": "Required frontend routes render correctly",
+        "actualResult": null,
+        "checkedAt": null,
+        "error": null,
+        "evidenceReference": null
+      },
+      {
+        "id": "FRONTEND-004",
+        "name": "Frontend API connectivity",
+        "status": "NOT_RUN",
+        "expectedResult": "Frontend communicates with the configured backend",
+        "actualResult": null,
+        "checkedAt": null,
+        "error": null,
+        "evidenceReference": null
+      }
+    ]
+  },
+  "integrations": {
+    "status": "NOT_VERIFIED",
+    "checks": [
+      {
+        "id": "INT-001",
+        "name": "Payment provider connectivity",
+        "status": "NOT_RUN",
+        "expectedResult": "Approved non-transactional or sandbox validation succeeds",
+        "actualResult": null,
+        "checkedAt": null,
+        "error": null,
+        "evidenceReference": null
+      },
+      {
+        "id": "INT-002",
+        "name": "Email provider connectivity",
+        "status": "NOT_RUN",
+        "expectedResult": "Provider connectivity and configuration validated",
+        "actualResult": null,
+        "checkedAt": null,
+        "error": null,
+        "evidenceReference": null
+      },
+      {
+        "id": "INT-003",
+        "name": "Document storage availability",
+        "status": "NOT_RUN",
+        "expectedResult": "Authorized document storage operations are available",
+        "actualResult": null,
+        "checkedAt": null,
+        "error": null,
+        "evidenceReference": null
+      },
+      {
+        "id": "INT-004",
+        "name": "External API availability",
+        "status": "NOT_RUN",
+        "expectedResult": "Required external integrations meet their documented contracts",
+        "actualResult": null,
+        "checkedAt": null,
+        "error": null,
+        "evidenceReference": null
+      }
+    ]
+  },
+  "workers": {
+    "status": "NOT_VERIFIED",
+    "checks": [
+      {
+        "id": "WORKER-001",
+        "name": "Background worker availability",
+        "status": "NOT_RUN",
+        "expectedResult": "Required workers operate correctly",
+        "actualResult": null,
+        "checkedAt": null,
+        "error": null,
+        "evidenceReference": null
+      },
+      {
+        "id": "WORKER-002",
+        "name": "Scheduled job availability",
+        "status": "NOT_RUN",
+        "expectedResult": "Required scheduled jobs are restored safely",
+        "actualResult": null,
+        "checkedAt": null,
+        "error": null,
+        "evidenceReference": null
+      }
+    ]
+  },
+  "security": {
+    "status": "NOT_VERIFIED",
+    "checks": [
+      {
+        "id": "SEC-001",
+        "name": "Environment secret availability",
+        "status": "NOT_RUN",
+        "expectedResult": "Required secrets are configured without exposing their values",
+        "actualResult": null,
+        "checkedAt": null,
+        "evidenceReference": null
+      },
+      {
+        "id": "SEC-002",
+        "name": "Security configuration",
+        "status": "NOT_RUN",
+        "expectedResult": "Approved security controls remain enabled",
+        "actualResult": null,
+        "checkedAt": null,
+        "evidenceReference": null
+      },
+      {
+        "id": "SEC-003",
+        "name": "Access control",
+        "status": "NOT_RUN",
+        "expectedResult": "Protected resources reject unauthorized access",
+        "actualResult": null,
+        "checkedAt": null,
+        "evidenceReference": null
+      },
+      {
+        "id": "SEC-004",
+        "name": "Sensitive information exposure",
+        "status": "NOT_RUN",
+        "expectedResult": "Health responses and logs do not expose secrets",
+        "actualResult": null,
+        "checkedAt": null,
+        "evidenceReference": null
+      }
+    ]
+  },
+  "monitoring": {
+    "status": "NOT_VERIFIED",
+    "checks": [
+      {
+        "id": "MON-001",
+        "name": "Application logs",
+        "status": "NOT_RUN",
+        "expectedResult": "Application logs are accessible and operational",
+        "actualResult": null,
+        "checkedAt": null,
+        "evidenceReference": null
+      },
+      {
+        "id": "MON-002",
+        "name": "Error monitoring",
+        "status": "NOT_RUN",
+        "expectedResult": "Application errors are observable",
+        "actualResult": null,
+        "checkedAt": null,
+        "evidenceReference": null
+      },
+      {
+        "id": "MON-003",
+        "name": "Alerting",
+        "status": "NOT_RUN",
+        "expectedResult": "Required operational alerts are configured",
+        "actualResult": null,
+        "checkedAt": null,
+        "evidenceReference": null
+      },
+      {
+        "id": "MON-004",
+        "name": "Performance monitoring",
+        "status": "NOT_RUN",
+        "expectedResult": "Response times and resource usage are observable",
+        "actualResult": null,
+        "checkedAt": null,
+        "evidenceReference": null
+      }
+    ]
+  },
+  "performance": {
+    "status": "NOT_EVALUATED",
+    "measurements": {
+      "averageResponseTimeMs": null,
+      "p95ResponseTimeMs": null,
+      "p99ResponseTimeMs": null,
+      "errorRatePercent": null,
+      "cpuUtilizationPercent": null,
+      "memoryUtilizationPercent": null,
+      "databaseConnectionUtilizationPercent": null
+    },
+    "baselineReference": null,
+    "thresholdsConfigured": false,
+    "thresholdViolations": []
+  },
+  "stabilityObservation": {
+    "status": "NOT_STARTED",
+    "observationStartedAt": null,
+    "observationCompletedAt": null,
+    "durationMinutes": null,
+    "consecutiveSuccessfulChecks": null,
+    "consecutiveFailedChecks": null,
+    "incidentsObserved": [],
+    "alertsObserved": [],
+    "stabilityConfirmed": null
+  },
+  "failures": [],
+  "warnings": [],
+  "skippedChecks": [],
+  "qualityGate": {
+    "status": "NOT_EVALUATED",
+    "criteria": {
+      "backendHealthPassed": false,
+      "databaseHealthPassed": false,
+      "apiValidationPassed": false,
+      "authenticationValidationPassed": false,
+      "frontendValidationPassed": false,
+      "integrationValidationPassed": false,
+      "securityValidationPassed": false,
+      "monitoringValidationPassed": false,
+      "stabilityObservationCompleted": false,
+      "noUnresolvedCriticalFailures": false,
+      "evidenceCollected": false
+    },
+    "failedCriteria": [],
+    "blockingIssues": [],
+    "approvalRequired": true
+  },
+  "artifacts": {
+    "httpCheckLogs": null,
+    "backendLogs": null,
+    "databaseDiagnostics": null,
+    "frontendDiagnostics": null,
+    "integrationLogs": null,
+    "monitoringReports": null,
+    "performanceReports": null,
+    "screenshots": [],
+    "additionalEvidence": [],
+    "sha256": null
+  },
+  "provenance": {
+    "workflow": null,
+    "workflowFile": null,
+    "workflowRunUrl": null,
+    "sourceCommit": null,
+    "healthCheckConfigurationSha256": null,
+    "rollbackProcedureSha256": null
+  },
+  "verification": {
+    "status": "NOT_VERIFIED",
+    "verifiedBy": null,
+    "verifiedAt": null,
+    "verificationMethod": null,
+    "evidenceReferences": [],
+    "limitations": [
+      "This file is a template until populated from actual health-check execution.",
+      "The documented health endpoints must be verified against the deployed application.",
+      "A successful liveness response does not establish database or dependency readiness.",
+      "A successful HTTP response does not independently prove application correctness.",
+      "Frontend hosting must be tested through its actual deployment integration.",
+      "Payment integration checks must not create unintended live transactions.",
+      "Database integrity requires separate verification evidence.",
+      "Performance measurements require a defined baseline and observation window.",
+      "Secrets, access tokens, passwords, and database connection strings must never be recorded."
+    ]
+  }
+}

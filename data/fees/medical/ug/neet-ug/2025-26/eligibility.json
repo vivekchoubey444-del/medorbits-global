@@ -1,273 +1,692 @@
 {
   "$schema": "../../../../../schemas/neet-ug-eligibility.schema.json",
   "metadata": {
-    "dataset_id": "MO-NEET-UG-ELIGIBILITY-2025-26",
-    "dataset_name": "NEET UG 2025-26 Eligibility Criteria",
-    "description": "Eligibility requirements for NEET UG 2025 and associated MBBS admission and counselling processes for the 2025-26 academic year.",
-    "academic_year": "2025-26",
+    "id": "neet-ug-eligibility-2025-26",
+    "name": "NEET UG 2025-26 Eligibility Criteria",
+    "description": "Historical eligibility requirements and admission criteria for undergraduate medical and dental courses through NEET UG 2025.",
+    "version": "2.0.0",
+    "status": "historical",
+    "academic_year": "2025-2026",
+    "admission_year": 2025,
     "examination_year": 2025,
-    "course": "MBBS",
-    "examination": "NEET-UG",
     "country": "India",
-    "status": "pending_verification",
-    "verification_status": "unverified",
-    "last_updated": null,
-    "last_verified": null,
-    "effective_from": null,
-    "effective_until": null
+    "language": "en",
+    "maintainer": "MedOrbits Global",
+    "created_at": null,
+    "updated_at": null,
+    "last_verified_at": null,
+    "license": "Proprietary"
   },
-  "eligibility": {
-    "nationality": [],
-    "age_criteria": {
-      "minimum_age": null,
-      "minimum_age_unit": "years",
-      "minimum_age_calculation_date": null,
-      "minimum_date_of_birth": null,
-      "maximum_age": null,
-      "maximum_age_applicable": null,
-      "category_wise_age_relaxations": [],
-      "official_rule_reference": null,
-      "verification_status": "unverified"
-    },
-    "educational_qualification": {
-      "qualifying_examination": null,
-      "required_subjects": [],
-      "additional_subject_requirements": [],
-      "minimum_aggregate_percentage": null,
-      "category_wise_requirements": [
-        {
-          "category": "UR",
-          "minimum_percentage": null,
-          "verification_status": "unverified"
-        },
-        {
-          "category": "EWS",
-          "minimum_percentage": null,
-          "verification_status": "unverified"
-        },
-        {
-          "category": "OBC",
-          "minimum_percentage": null,
-          "verification_status": "unverified"
-        },
-        {
-          "category": "SC",
-          "minimum_percentage": null,
-          "verification_status": "unverified"
-        },
-        {
-          "category": "ST",
-          "minimum_percentage": null,
-          "verification_status": "unverified"
-        },
-        {
-          "category": "PwD",
-          "minimum_percentage": null,
-          "verification_status": "unverified"
-        }
-      ],
-      "appearing_candidate_eligibility": null,
-      "additional_requirements": [],
-      "verification_status": "unverified"
-    },
-    "neet_requirements": {
-      "neet_qualification_required": true,
-      "qualifying_percentile": [],
-      "qualifying_marks": [],
-      "examination_year": 2025,
-      "score_validity": null,
-      "result_requirement": null,
-      "verification_status": "unverified"
-    },
-    "reservation_categories": [],
-    "state_domicile_requirements": [],
-    "foreign_nationality_requirements": [],
-    "nri_eligibility": [],
-    "institution_specific_requirements": [],
-    "counselling_eligibility": [],
-    "document_requirements": [],
-    "disqualification_conditions": []
+  "settings": {
+    "enabled": true,
+    "allow_public_display": false,
+    "allow_search": true,
+    "allow_filtering": true,
+    "allow_export": true,
+    "require_official_source": true,
+    "require_manual_verification": true,
+    "show_unverified_records": false,
+    "preserve_historical_rules": true,
+    "allow_course_comparison": true,
+    "allow_category_comparison": true,
+    "allow_state_comparison": true,
+    "timezone": "Asia/Kolkata"
   },
-  "category_definitions": [
+  "examination": {
+    "code": "NEET_UG_2025",
+    "name": "National Eligibility cum Entrance Test Undergraduate",
+    "conducting_authority": "National Testing Agency",
+    "official_website": "https://exams.nta.ac.in/NEET/",
+    "academic_year": "2025-2026",
+    "examination_year": 2025,
+    "result_year": 2025,
+    "verification_status": "pending"
+  },
+  "course_categories": [
     {
-      "category_code": "UR",
-      "category_name": "Unreserved",
-      "description": "Unreserved category.",
-      "verification_status": "unverified"
+      "code": "MBBS",
+      "name": "Bachelor of Medicine and Bachelor of Surgery",
+      "enabled": true,
+      "regulatory_authority": "National Medical Commission"
     },
     {
-      "category_code": "EWS",
-      "category_name": "Economically Weaker Section",
-      "description": "Eligibility subject to applicable government rules and certificate requirements.",
-      "verification_status": "unverified"
-    },
-    {
-      "category_code": "OBC",
-      "category_name": "Other Backward Classes",
-      "description": "Eligibility subject to applicable central or state counselling rules.",
-      "verification_status": "unverified"
-    },
-    {
-      "category_code": "SC",
-      "category_name": "Scheduled Caste",
-      "description": "Eligibility subject to applicable reservation and certificate requirements.",
-      "verification_status": "unverified"
-    },
-    {
-      "category_code": "ST",
-      "category_name": "Scheduled Tribe",
-      "description": "Eligibility subject to applicable reservation and certificate requirements.",
-      "verification_status": "unverified"
-    },
-    {
-      "category_code": "PwD",
-      "category_name": "Persons with Disabilities",
-      "description": "Eligibility subject to applicable disability assessment and certification rules.",
-      "verification_status": "unverified"
+      "code": "BDS",
+      "name": "Bachelor of Dental Surgery",
+      "enabled": true,
+      "regulatory_authority": "Dental Council of India"
     }
   ],
-  "domicile_requirements": {
-    "applicable_states": [],
-    "residence_criteria": [],
-    "domicile_certificates": [],
-    "acceptable_documents": [],
-    "special_state_rules": [],
-    "verification_status": "unverified"
+  "candidate_categories": [
+    {
+      "code": "UR",
+      "name": "Unreserved",
+      "reservation_applicable": false
+    },
+    {
+      "code": "EWS",
+      "name": "Economically Weaker Section",
+      "reservation_applicable": true
+    },
+    {
+      "code": "OBC_NCL",
+      "name": "Other Backward Classes - Non Creamy Layer",
+      "reservation_applicable": true
+    },
+    {
+      "code": "SC",
+      "name": "Scheduled Caste",
+      "reservation_applicable": true
+    },
+    {
+      "code": "ST",
+      "name": "Scheduled Tribe",
+      "reservation_applicable": true
+    },
+    {
+      "code": "UR_PWD",
+      "name": "Unreserved - Persons with Disabilities",
+      "reservation_applicable": true
+    },
+    {
+      "code": "EWS_PWD",
+      "name": "EWS - Persons with Disabilities",
+      "reservation_applicable": true
+    },
+    {
+      "code": "OBC_NCL_PWD",
+      "name": "OBC-NCL - Persons with Disabilities",
+      "reservation_applicable": true
+    },
+    {
+      "code": "SC_PWD",
+      "name": "SC - Persons with Disabilities",
+      "reservation_applicable": true
+    },
+    {
+      "code": "ST_PWD",
+      "name": "ST - Persons with Disabilities",
+      "reservation_applicable": true
+    }
+  ],
+  "nationality_categories": [
+    {
+      "code": "INDIAN",
+      "name": "Indian Citizen"
+    },
+    {
+      "code": "NRI",
+      "name": "Non-Resident Indian"
+    },
+    {
+      "code": "OCI",
+      "name": "Overseas Citizen of India"
+    },
+    {
+      "code": "FOREIGN",
+      "name": "Foreign National"
+    }
+  ],
+  "educational_qualifications": [
+    {
+      "code": "CLASS_12",
+      "name": "10+2 or equivalent qualification"
+    },
+    {
+      "code": "EQUIVALENT",
+      "name": "Recognised equivalent qualifying examination"
+    },
+    {
+      "code": "ADDITIONAL_SUBJECTS",
+      "name": "Additional permitted subjects under applicable regulations"
+    }
+  ],
+  "required_subjects": [
+    {
+      "code": "PHYSICS",
+      "name": "Physics",
+      "mandatory": true
+    },
+    {
+      "code": "CHEMISTRY",
+      "name": "Chemistry",
+      "mandatory": true
+    },
+    {
+      "code": "BIOLOGY",
+      "name": "Biology/Biotechnology",
+      "mandatory": true
+    },
+    {
+      "code": "ENGLISH",
+      "name": "English",
+      "mandatory": true
+    }
+  ],
+  "eligibility_types": [
+    {
+      "code": "AGE",
+      "name": "Age Eligibility"
+    },
+    {
+      "code": "NATIONALITY",
+      "name": "Nationality Eligibility"
+    },
+    {
+      "code": "EDUCATIONAL",
+      "name": "Educational Qualification"
+    },
+    {
+      "code": "SUBJECT",
+      "name": "Subject Eligibility"
+    },
+    {
+      "code": "MINIMUM_MARKS",
+      "name": "Minimum Qualifying Marks"
+    },
+    {
+      "code": "NEET_QUALIFICATION",
+      "name": "NEET Qualification"
+    },
+    {
+      "code": "PWD",
+      "name": "Persons with Disabilities Eligibility"
+    },
+    {
+      "code": "DOMICILE",
+      "name": "State Domicile Eligibility"
+    },
+    {
+      "code": "COUNSELLING",
+      "name": "Counselling Eligibility"
+    },
+    {
+      "code": "DOCUMENT",
+      "name": "Document Eligibility"
+    }
+  ],
+  "eligibility_records": [],
+  "age_criteria": [],
+  "nationality_criteria": [],
+  "educational_criteria": [],
+  "subject_criteria": [],
+  "minimum_marks_criteria": [],
+  "neet_qualification_criteria": [],
+  "document_criteria": [],
+  "counselling_criteria": [],
+  "special_category_criteria": [],
+  "category_wise_criteria": [],
+  "state_domicile_criteria": [],
+  "age_eligibility": {
+    "minimum_age_required": null,
+    "minimum_age_years": 17,
+    "calculation_reference_date": null,
+    "date_of_birth_on_or_before": null,
+    "date_of_birth_after": null,
+    "maximum_age_applicable": null,
+    "maximum_age_years": null,
+    "relaxation_rules": [],
+    "status": "pending_verification",
+    "notes": "Verify the applicable NEET UG 2025 Information Bulletin and official regulations before inserting the historical age reference date."
+  },
+  "nationality_eligibility": {
+    "accepted_categories": [
+      "INDIAN",
+      "NRI",
+      "OCI",
+      "FOREIGN"
+    ],
+    "specific_conditions": [],
+    "nationality_document_required": true,
+    "status": "pending_verification",
+    "notes": "Applicable nationality and institution-specific conditions must be checked against official examination and counselling rules."
+  },
+  "educational_eligibility": {
+    "minimum_qualification": "10+2 or equivalent recognised qualifying examination",
+    "accepted_qualifications": [
+      "CLASS_12",
+      "EQUIVALENT",
+      "ADDITIONAL_SUBJECTS"
+    ],
+    "recognised_board_required": true,
+    "qualifying_examination_completion_required": true,
+    "subject_completion_required": true,
+    "status": "pending_verification",
+    "notes": "Confirm applicable qualifying examination provisions, including any additional-subject provisions, from the official 2025 bulletin and relevant regulations."
+  },
+  "subject_eligibility": {
+    "required_subjects": [
+      "PHYSICS",
+      "CHEMISTRY",
+      "BIOLOGY",
+      "ENGLISH"
+    ],
+    "biology_subject_details": [
+      "Biology",
+      "Biotechnology"
+    ],
+    "subject_combination_rules": [],
+    "practical_requirements": null,
+    "status": "pending_verification",
+    "notes": "Subject and practical requirements must be confirmed against the applicable regulations and official bulletin."
+  },
+  "minimum_marks_eligibility": {
+    "enabled": true,
+    "calculation_basis": "Officially prescribed qualifying subjects and applicable category rules",
+    "category_rules": [],
+    "minimum_aggregate_percentages": {
+      "UR": null,
+      "EWS": null,
+      "OBC_NCL": null,
+      "SC": null,
+      "ST": null,
+      "UR_PWD": null,
+      "EWS_PWD": null,
+      "OBC_NCL_PWD": null,
+      "SC_PWD": null,
+      "ST_PWD": null
+    },
+    "subject_wise_minimums": [],
+    "status": "pending_verification",
+    "notes": "Do not populate percentages without verifying the exact historical category-wise rules and calculation basis."
+  },
+  "neet_qualification": {
+    "examination_required": true,
+    "examination_code": "NEET_UG_2025",
+    "qualifying_percentiles": {
+      "UR": null,
+      "EWS": null,
+      "OBC_NCL": null,
+      "SC": null,
+      "ST": null,
+      "UR_PWD": null,
+      "EWS_PWD": null,
+      "OBC_NCL_PWD": null,
+      "SC_PWD": null,
+      "ST_PWD": null
+    },
+    "qualifying_marks_ranges": {
+      "UR": {
+        "minimum": null,
+        "maximum": null
+      },
+      "EWS": {
+        "minimum": null,
+        "maximum": null
+      },
+      "OBC_NCL": {
+        "minimum": null,
+        "maximum": null
+      },
+      "SC": {
+        "minimum": null,
+        "maximum": null
+      },
+      "ST": {
+        "minimum": null,
+        "maximum": null
+      },
+      "UR_PWD": {
+        "minimum": null,
+        "maximum": null
+      },
+      "EWS_PWD": {
+        "minimum": null,
+        "maximum": null
+      },
+      "OBC_NCL_PWD": {
+        "minimum": null,
+        "maximum": null
+      },
+      "SC_PWD": {
+        "minimum": null,
+        "maximum": null
+      },
+      "ST_PWD": {
+        "minimum": null,
+        "maximum": null
+      }
+    },
+    "result_required": true,
+    "scorecard_required": true,
+    "validity_year": 2025,
+    "status": "pending_verification",
+    "notes": "Populate category-specific qualifying percentiles and marks only from the official NEET UG 2025 result notification."
+  },
+  "pwd_eligibility": {
+    "enabled": true,
+    "applicable_categories": [
+      "UR_PWD",
+      "EWS_PWD",
+      "OBC_NCL_PWD",
+      "SC_PWD",
+      "ST_PWD"
+    ],
+    "disability_certificate_required": true,
+    "designated_assessment_authority_required": true,
+    "medical_assessment_required": true,
+    "course_specific_functional_assessment": true,
+    "specific_conditions": [],
+    "status": "pending_verification",
+    "notes": "Eligibility and suitability must be assessed under the applicable disability regulations and designated assessment procedures."
+  },
+  "domicile_eligibility": {
+    "enabled": true,
+    "applicability": "State counselling and applicable institutional or regional admission rules",
+    "nationality_and_domicile_distinction": true,
+    "state_specific_rules": [],
+    "domicile_certificate_required": null,
+    "residence_requirements": [],
+    "institution_specific_requirements": [],
+    "status": "pending_verification",
+    "notes": "Domicile is not a universal requirement for every NEET admission route. Apply the relevant state counselling prospectus and institutional rules."
+  },
+  "counselling_eligibility": {
+    "neet_qualification_required": true,
+    "registration_required": true,
+    "choice_filling_required": true,
+    "document_verification_required": true,
+    "allotment_required": true,
+    "fee_payment_required": true,
+    "authority_specific_rules": [],
+    "quota_specific_rules": [],
+    "status": "pending_verification"
   },
   "document_requirements": [
     {
-      "document_id": "DOC-001",
-      "document_name": "NEET UG 2025 Admit Card",
-      "mandatory": true,
-      "applicable_categories": [],
-      "verification_status": "unverified"
+      "code": "NEET_ADMIT_CARD",
+      "name": "NEET UG 2025 Admit Card",
+      "required": true,
+      "applicability": "Examination and counselling as specified"
     },
     {
-      "document_id": "DOC-002",
-      "document_name": "NEET UG 2025 Scorecard or Rank Letter",
-      "mandatory": true,
-      "applicable_categories": [],
-      "verification_status": "unverified"
+      "code": "NEET_SCORECARD",
+      "name": "NEET UG 2025 Scorecard",
+      "required": true,
+      "applicability": "Qualified candidates"
     },
     {
-      "document_id": "DOC-003",
-      "document_name": "Class 10 Certificate or Date of Birth Proof",
-      "mandatory": true,
-      "applicable_categories": [],
-      "verification_status": "unverified"
+      "code": "CLASS_10_CERTIFICATE",
+      "name": "Class 10 Certificate",
+      "required": true,
+      "applicability": "Date of birth and identity verification"
     },
     {
-      "document_id": "DOC-004",
-      "document_name": "Class 12 Marksheet and Passing Certificate",
-      "mandatory": true,
-      "applicable_categories": [],
-      "verification_status": "unverified"
+      "code": "CLASS_12_MARKSHEET",
+      "name": "Class 12 Marksheet",
+      "required": true,
+      "applicability": "Educational qualification verification"
     },
     {
-      "document_id": "DOC-005",
-      "document_name": "Valid Identity Proof",
-      "mandatory": true,
-      "applicable_categories": [],
-      "verification_status": "unverified"
+      "code": "CLASS_12_CERTIFICATE",
+      "name": "Class 12 Passing Certificate",
+      "required": null,
+      "applicability": "Where required by the counselling authority"
     },
     {
-      "document_id": "DOC-006",
-      "document_name": "Category Certificate, if applicable",
-      "mandatory": false,
-      "applicable_categories": [
-        "EWS",
-        "OBC",
-        "SC",
-        "ST"
-      ],
-      "verification_status": "unverified"
+      "code": "IDENTITY_PROOF",
+      "name": "Valid Government Identity Proof",
+      "required": true,
+      "applicability": "Identity verification"
     },
     {
-      "document_id": "DOC-007",
-      "document_name": "PwD Certificate, if applicable",
-      "mandatory": false,
-      "applicable_categories": [
-        "PwD"
-      ],
-      "verification_status": "unverified"
+      "code": "CATEGORY_CERTIFICATE",
+      "name": "Valid Category Certificate",
+      "required": null,
+      "applicability": "Reserved category candidates"
     },
     {
-      "document_id": "DOC-008",
-      "document_name": "Domicile or Residence Certificate, if applicable",
-      "mandatory": false,
-      "applicable_categories": [],
-      "verification_status": "unverified"
+      "code": "EWS_CERTIFICATE",
+      "name": "EWS Certificate",
+      "required": null,
+      "applicability": "EWS candidates"
     },
     {
-      "document_id": "DOC-009",
-      "document_name": "Passport or Citizenship/Nationality Proof, if applicable",
-      "mandatory": false,
-      "applicable_categories": [],
-      "verification_status": "unverified"
+      "code": "OBC_NCL_CERTIFICATE",
+      "name": "OBC-NCL Certificate",
+      "required": null,
+      "applicability": "Applicable OBC-NCL candidates"
+    },
+    {
+      "code": "PWD_CERTIFICATE",
+      "name": "Disability Certificate",
+      "required": null,
+      "applicability": "PwD candidates"
+    },
+    {
+      "code": "DOMICILE_CERTIFICATE",
+      "name": "Domicile Certificate",
+      "required": null,
+      "applicability": "Where required by the state or institution"
+    },
+    {
+      "code": "NATIONALITY_DOCUMENT",
+      "name": "Nationality or Citizenship Document",
+      "required": null,
+      "applicability": "Where required by applicable admission rules"
+    },
+    {
+      "code": "PASSPORT",
+      "name": "Passport",
+      "required": null,
+      "applicability": "NRI, OCI or foreign national candidates where applicable"
+    },
+    {
+      "code": "PHOTOGRAPHS",
+      "name": "Recent Passport-size Photographs",
+      "required": true,
+      "applicability": "As specified by counselling authority"
     }
   ],
-  "official_sources": [
-    {
-      "source_id": "SRC-NTA-2025",
-      "authority": "National Testing Agency",
-      "source_name": "NEET UG 2025 Information Bulletin",
-      "source_type": "official_information_bulletin",
-      "url": "https://neet.nta.nic.in/",
-      "coverage": [
-        "age_criteria",
-        "educational_qualification",
-        "nationality",
-        "neet_qualification",
-        "application_eligibility"
-      ],
-      "document_url": null,
-      "last_checked": null,
-      "verification_status": "unverified"
+  "record_structure": {
+    "id": null,
+    "academic_year": "2025-2026",
+    "examination_code": "NEET_UG_2025",
+    "course_code": "MBBS",
+    "eligibility_type": null,
+    "candidate_category": null,
+    "nationality_category": null,
+    "state": null,
+    "quota_code": null,
+    "institution_id": null,
+    "institution_name": null,
+    "criterion_name": null,
+    "criterion_description": null,
+    "minimum_value": null,
+    "maximum_value": null,
+    "value_unit": null,
+    "effective_from": null,
+    "effective_until": null,
+    "applicability": null,
+    "exceptions": [],
+    "source_name": null,
+    "source_url": null,
+    "source_document": null,
+    "source_page": null,
+    "source_published_at": null,
+    "verification_status": "pending",
+    "verified_by": null,
+    "verified_at": null,
+    "notes": null
+  },
+  "eligibility_assessment": {
+    "enabled": true,
+    "assessment_mode": "rule_based",
+    "automatic_final_approval": false,
+    "manual_review_required": true,
+    "assessment_inputs": [
+      "date_of_birth",
+      "nationality",
+      "educational_qualification",
+      "subjects",
+      "subject_marks",
+      "candidate_category",
+      "neet_percentile",
+      "neet_score",
+      "pwd_status",
+      "domicile",
+      "course_code",
+      "quota_code"
+    ],
+    "possible_statuses": [
+      "eligible",
+      "not_eligible",
+      "conditionally_eligible",
+      "pending_verification",
+      "requires_manual_review"
+    ],
+    "rules": {
+      "age_check": true,
+      "nationality_check": true,
+      "educational_check": true,
+      "subject_check": true,
+      "minimum_marks_check": true,
+      "neet_qualification_check": true,
+      "category_check": true,
+      "pwd_check": true,
+      "domicile_check": true,
+      "document_check": true,
+      "counselling_check": true
     },
-    {
-      "source_id": "SRC-MCC-2025",
-      "authority": "Medical Counselling Committee",
-      "source_name": "MCC UG Counselling 2025",
-      "source_type": "official_counselling_portal",
-      "url": "https://mcc.nic.in/",
-      "coverage": [
-        "all_india_quota",
-        "deemed_university",
-        "counselling_eligibility",
-        "document_requirements"
-      ],
-      "document_url": null,
-      "last_checked": null,
-      "verification_status": "unverified"
-    },
-    {
-      "source_id": "SRC-NMC-2025",
-      "authority": "National Medical Commission",
-      "source_name": "NMC Official Website",
-      "source_type": "regulatory_website",
-      "url": "https://www.nmc.org.in/",
-      "coverage": [
-        "medical_education",
-        "mbbs_admission_regulations",
-        "eligibility_requirements"
-      ],
-      "document_url": null,
-      "last_checked": null,
-      "verification_status": "unverified"
+    "disclaimer": "Automated assessment is indicative and cannot replace official eligibility determination by the examination or counselling authority."
+  },
+  "comparison": {
+    "enabled": true,
+    "allow_academic_year_comparison": true,
+    "allow_course_comparison": true,
+    "allow_category_comparison": true,
+    "allow_state_comparison": true,
+    "allow_quota_comparison": true,
+    "comparison_years": [
+      "2024-2025",
+      "2025-2026",
+      "2026-2027"
+    ],
+    "comparison_rules": [
+      "Compare only criteria with compatible definitions.",
+      "Do not assume that historical eligibility provisions remain applicable in later years.",
+      "Keep examination eligibility separate from state counselling eligibility.",
+      "Keep domicile requirements separate from nationality requirements.",
+      "Preserve category-specific rules and exceptions."
+    ]
+  },
+  "verification": {
+    "status": "pending",
+    "verified": false,
+    "verification_required": true,
+    "require_official_source": true,
+    "require_manual_review": true,
+    "verification_methods": [
+      "official_nta_2025_information_bulletin",
+      "official_nta_2025_public_notices",
+      "official_nta_2025_result_notification",
+      "official_nmc_regulations",
+      "official_dci_regulations",
+      "official_mcc_2025_counselling_documents",
+      "official_state_counselling_prospectus",
+      "official_institution_admission_rules"
+    ],
+    "verification_fields": [
+      "age_eligibility",
+      "nationality_eligibility",
+      "educational_eligibility",
+      "subject_eligibility",
+      "minimum_marks_eligibility",
+      "neet_qualification",
+      "pwd_eligibility",
+      "domicile_eligibility",
+      "counselling_eligibility",
+      "document_requirements"
+    ],
+    "verified_by": null,
+    "verified_at": null,
+    "verification_notes": "All historical criteria must be cross-checked against the official NEET UG 2025 bulletin, result notification and applicable counselling prospectuses."
+  },
+  "sources": {
+    "primary": [
+      {
+        "name": "National Testing Agency",
+        "url": "https://exams.nta.ac.in/NEET/",
+        "scope": "NEET UG 2025 information bulletin, application, examination and result",
+        "priority": 1
+      },
+      {
+        "name": "National Medical Commission",
+        "url": "https://www.nmc.org.in/",
+        "scope": "Medical education regulations and MBBS eligibility",
+        "priority": 2
+      },
+      {
+        "name": "Medical Counselling Committee",
+        "url": "https://mcc.nic.in/",
+        "scope": "Central counselling and admission eligibility",
+        "priority": 3
+      },
+      {
+        "name": "Dental Council of India",
+        "url": "https://dciindia.gov.in/",
+        "scope": "Dental education and BDS admission requirements",
+        "priority": 4
+      },
+      {
+        "name": "Ministry of Education",
+        "url": "https://www.education.gov.in/",
+        "scope": "Applicable national education policies and regulations",
+        "priority": 5
+      }
+    ],
+    "state_authorities": [],
+    "institution_sources": [],
+    "official_documents": [],
+    "source_policy": {
+      "official_sources_required_for_publication": true,
+      "unofficial_sources_allowed_for_research": true,
+      "unofficial_sources_allowed_for_final_verification": false,
+      "require_source_url": true,
+      "require_document_title": true,
+      "require_publication_date": true,
+      "preserve_original_documents": true
     }
-  ],
-  "change_history": [],
-  "validation": {
-    "official_source_required": true,
-    "age_rules_verified": false,
-    "educational_rules_verified": false,
-    "neet_qualification_rules_verified": false,
-    "category_rules_verified": false,
-    "domicile_rules_verified": false,
-    "foreign_nationality_rules_verified": false,
-    "document_requirements_verified": false,
-    "counselling_rules_verified": false,
-    "source_documents_verified": false,
-    "publication_approved": false
+  },
+  "audit": {
+    "enabled": true,
+    "created_by": null,
+    "updated_by": null,
+    "last_reviewed_by": null,
+    "last_reviewed_at": null,
+    "change_history": [],
+    "verification_history": [],
+    "eligibility_rule_history": [],
+    "data_import_history": [],
+    "correction_history": []
+  },
+  "statistics": {
+    "calculated": false,
+    "total_eligibility_records": null,
+    "verified_records": null,
+    "pending_records": null,
+    "total_courses": null,
+    "total_categories": null,
+    "total_states": null,
+    "total_document_requirements": null,
+    "last_calculated_at": null
+  },
+  "publication": {
+    "status": "draft",
+    "published": false,
+    "published_at": null,
+    "published_by": null,
+    "public_api_enabled": false,
+    "search_index_enabled": false,
+    "allow_download": false,
+    "show_source_attribution": true,
+    "show_verification_badge": true,
+    "show_last_updated": true,
+    "show_historical_label": true,
+    "disclaimer_required": true
+  },
+  "disclaimer": {
+    "title": "NEET UG 2025-26 Historical Eligibility Information",
+    "text": "This dataset describes eligibility requirements associated with the historical NEET UG 2025 admission cycle. Eligibility may differ by course, candidate category, nationality, institution, quota and state counselling authority. Examination eligibility does not automatically establish eligibility for every counselling quota or institution. Candidates must consult the official NEET UG 2025 Information Bulletin and applicable counselling prospectuses. MedOrbits Global provides educational guidance and is not an official examination or counselling authority.",
+    "official_confirmation_required": true
   }
 }

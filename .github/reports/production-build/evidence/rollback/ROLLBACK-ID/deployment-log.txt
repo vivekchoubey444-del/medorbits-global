@@ -1,0 +1,381 @@
+================================================================================
+MEDORBITS GLOBAL
+PRODUCTION DEPLOYMENT ROLLBACK LOG
+================================================================================
+
+DOCUMENT INFORMATION
+--------------------------------------------------------------------------------
+Project              : MedOrbits Global
+Project Version      : 3.2.3
+Document Version     : 1.0.0
+Evidence Type        : Deployment Rollback Execution Log
+Rollback ID          : ROLLBACK-ID
+Build ID             : NOT_RECORDED
+Incident ID          : NOT_RECORDED
+Environment          : NOT_RECORDED
+Deployment Platform  : NOT_VERIFIED
+Log Status           : TEMPLATE - NOT EXECUTED
+
+================================================================================
+1. ROLLBACK IDENTIFICATION
+================================================================================
+
+Rollback ID          : ROLLBACK-ID
+Failed Release       : NOT_RECORDED
+Previous Release     : NOT_RECORDED
+Source Commit        : NOT_RECORDED
+Target Commit        : NOT_RECORDED
+Deployment Reference : NOT_RECORDED
+
+Rollback Requested By: NOT_RECORDED
+Rollback Approved By : NOT_RECORDED
+Rollback Operator    : NOT_RECORDED
+
+Rollback Reason      : NOT_RECORDED
+Incident Severity    : NOT_ASSESSED
+Customer Impact      : NOT_ASSESSED
+
+================================================================================
+2. ROLLBACK TIMELINE
+================================================================================
+
+[NOT_RECORDED] Rollback request received.
+[NOT_RECORDED] Incident assessed.
+[NOT_RECORDED] Rollback authorization obtained.
+[NOT_RECORDED] Current deployment state captured.
+[NOT_RECORDED] Previous release identified.
+[NOT_RECORDED] Application traffic management initiated.
+[NOT_RECORDED] Application rollback initiated.
+[NOT_RECORDED] Database compatibility assessed.
+[NOT_RECORDED] Application health checks executed.
+[NOT_RECORDED] Service restoration verified.
+[NOT_RECORDED] Rollback completion approved.
+
+NOTE:
+Replace every NOT_RECORDED entry with an actual timestamp and event.
+Do not interpret this template as a record of completed operations.
+
+================================================================================
+3. PRE-ROLLBACK VALIDATION
+================================================================================
+
+[NOT_RUN] Confirm rollback authorization.
+[NOT_RUN] Confirm target release availability.
+[NOT_RUN] Verify deployment artifact integrity.
+[NOT_RUN] Record current application version.
+[NOT_RUN] Record current source commit.
+[NOT_RUN] Preserve deployment configuration.
+[NOT_RUN] Review active application processes.
+[NOT_RUN] Assess database migration compatibility.
+[NOT_RUN] Review active transactions.
+[NOT_RUN] Confirm monitoring availability.
+[NOT_RUN] Confirm rollback operator access.
+
+Pre-Rollback Status  : NOT_EVALUATED
+Blocking Issues      : NONE_RECORDED
+Evidence Reference   : NOT_RECORDED
+
+================================================================================
+4. APPLICATION ROLLBACK EXECUTION
+================================================================================
+
+Deployment Platform  : NOT_VERIFIED
+Deployment Service   : NOT_RECORDED
+Application          : MedOrbits Global
+Previous Version     : NOT_RECORDED
+Target Version       : NOT_RECORDED
+
+[NOT_RUN] Stop or isolate affected deployment.
+[NOT_RUN] Retrieve approved previous release artifact.
+[NOT_RUN] Verify artifact checksum.
+[NOT_RUN] Verify source commit and release identity.
+[NOT_RUN] Apply approved rollback procedure.
+[NOT_RUN] Restore compatible application configuration.
+[NOT_RUN] Restart application services.
+[NOT_RUN] Verify process startup.
+[NOT_RUN] Verify application health endpoints.
+
+Actual Commands      : NOT_RECORDED
+Execution Output     : NOT_RECORDED
+Execution Exit Codes : NOT_RECORDED
+
+Application Status   : NOT_EVALUATED
+Execution Start      : NOT_RECORDED
+Execution End        : NOT_RECORDED
+Execution Duration   : NOT_RECORDED
+
+================================================================================
+5. DATABASE COMPATIBILITY
+================================================================================
+
+Database Engine      : PostgreSQL
+Database Version     : NOT_RECORDED
+Database Recovery    : SEE database-recovery.json
+Schema Compatibility : NOT_VERIFIED
+Migration Status     : NOT_VERIFIED
+Data Integrity       : NOT_VERIFIED
+
+[NOT_RUN] Review database schema compatibility.
+[NOT_RUN] Review migration history.
+[NOT_RUN] Verify database connectivity.
+[NOT_RUN] Validate critical business records.
+[NOT_RUN] Confirm transaction consistency.
+[NOT_RUN] Verify application query compatibility.
+
+IMPORTANT:
+Application rollback does not automatically reverse database writes.
+Do not restore an older database snapshot without an approved recovery
+decision and an assessment of possible data loss.
+
+Database Status      : NOT_EVALUATED
+Recovery Reference   : database-recovery.json
+
+================================================================================
+6. HEALTH CHECKS
+================================================================================
+
+Backend Health Endpoints:
+  /health/live
+  /health/ready
+  /health
+
+[NOT_RUN] Liveness endpoint validation.
+[NOT_RUN] Readiness endpoint validation.
+[NOT_RUN] General health endpoint validation.
+[NOT_RUN] PostgreSQL connectivity validation.
+[NOT_RUN] Application startup validation.
+[NOT_RUN] Critical API validation.
+[NOT_RUN] Authentication validation.
+[NOT_RUN] Authorization validation.
+[NOT_RUN] Frontend availability validation.
+[NOT_RUN] Error-rate monitoring.
+[NOT_RUN] Log inspection.
+
+Health Check Status  : NOT_EVALUATED
+Health Check Evidence: NOT_RECORDED
+
+================================================================================
+7. APPLICATION FUNCTIONAL VALIDATION
+================================================================================
+
+[NOT_RUN] User authentication.
+[NOT_RUN] User authorization.
+[NOT_RUN] User profile operations.
+[NOT_RUN] Admissions workflows.
+[NOT_RUN] Course and college information.
+[NOT_RUN] Student service workflows.
+[NOT_RUN] Career assistance workflows.
+[NOT_RUN] Recruitment workflows.
+[NOT_RUN] Document management.
+[NOT_RUN] Payment integration.
+[NOT_RUN] Database-backed operations.
+[NOT_RUN] Error handling.
+
+Functional Status    : NOT_EVALUATED
+Test Report          : NOT_RECORDED
+
+================================================================================
+8. FRONTEND VALIDATION
+================================================================================
+
+Frontend Architecture: Vite / React
+Workspace            : apps/web
+Build Output         : NOT_RECORDED
+Hosting Integration  : NOT_VERIFIED
+
+[NOT_RUN] Verify frontend deployment availability.
+[NOT_RUN] Verify frontend asset loading.
+[NOT_RUN] Verify route navigation.
+[NOT_RUN] Verify API connectivity.
+[NOT_RUN] Verify responsive layout.
+[NOT_RUN] Verify browser console errors.
+[NOT_RUN] Verify critical user journeys.
+
+Frontend Status      : NOT_EVALUATED
+Frontend Evidence    : NOT_RECORDED
+
+================================================================================
+9. INTEGRATIONS AND EXTERNAL SERVICES
+================================================================================
+
+[NOT_RUN] PostgreSQL integration.
+[NOT_RUN] Email service integration.
+[NOT_RUN] Payment gateway integration.
+[NOT_RUN] Document storage integration.
+[NOT_RUN] Authentication services.
+[NOT_RUN] External API integrations.
+[NOT_RUN] Monitoring integrations.
+
+External Service Status: NOT_EVALUATED
+Integration Evidence   : NOT_RECORDED
+
+NOTE:
+Payment reconciliation must be handled separately where transactions may
+have been processed during the failed deployment.
+
+================================================================================
+10. SECURITY VALIDATION
+================================================================================
+
+[NOT_RUN] Verify environment variable availability.
+[NOT_RUN] Verify secret protection.
+[NOT_RUN] Verify authentication behavior.
+[NOT_RUN] Verify authorization behavior.
+[NOT_RUN] Verify access restrictions.
+[NOT_RUN] Review deployment logs for credential exposure.
+[NOT_RUN] Review security monitoring alerts.
+[NOT_RUN] Confirm approved artifact provenance.
+
+Security Status       : NOT_EVALUATED
+Security Evidence     : NOT_RECORDED
+
+================================================================================
+11. MONITORING AND SERVICE RESTORATION
+================================================================================
+
+[NOT_RUN] Restore monitoring.
+[NOT_RUN] Restore application traffic.
+[NOT_RUN] Verify backend availability.
+[NOT_RUN] Verify frontend availability.
+[NOT_RUN] Verify database connectivity.
+[NOT_RUN] Verify background workers.
+[NOT_RUN] Verify scheduled jobs.
+[NOT_RUN] Review application error rates.
+[NOT_RUN] Review response times.
+[NOT_RUN] Confirm service stability.
+
+Traffic Restoration   : NOT_RECORDED
+Service Status        : NOT_EVALUATED
+Monitoring Reference  : NOT_RECORDED
+
+================================================================================
+12. INCIDENT AND FAILURE DETAILS
+================================================================================
+
+Failure Description   : NOT_RECORDED
+Failure Timestamp     : NOT_RECORDED
+Affected Components   : NOT_RECORDED
+Observed Symptoms     : NOT_RECORDED
+Root Cause            : NOT_DETERMINED
+
+Errors:
+  NONE_RECORDED
+
+Warnings:
+  NONE_RECORDED
+
+Unresolved Issues:
+  NONE_RECORDED
+
+================================================================================
+13. ROLLBACK RESULT
+================================================================================
+
+Rollback Status       : NOT_EVALUATED
+
+Previous Release Restored : NOT_VERIFIED
+Application Available     : NOT_VERIFIED
+Database Compatible       : NOT_VERIFIED
+Data Integrity Verified   : NOT_VERIFIED
+Health Checks Passed      : NOT_VERIFIED
+Critical Workflows Passed : NOT_VERIFIED
+Security Checks Passed    : NOT_VERIFIED
+Monitoring Restored       : NOT_VERIFIED
+
+Rollback Start Time   : NOT_RECORDED
+Rollback End Time     : NOT_RECORDED
+Total Duration        : NOT_RECORDED
+
+Service Downtime      : NOT_RECORDED
+Data Loss             : NOT_ASSESSED
+Customer Impact       : NOT_ASSESSED
+
+================================================================================
+14. APPROVAL AND SIGN-OFF
+================================================================================
+
+Rollback Operator:
+  Name                : NOT_RECORDED
+  Approval            : PENDING
+  Timestamp           : NOT_RECORDED
+
+Database Owner:
+  Name                : NOT_RECORDED
+  Approval            : PENDING
+  Timestamp           : NOT_RECORDED
+
+Incident Commander:
+  Name                : NOT_RECORDED
+  Approval            : PENDING
+  Timestamp           : NOT_RECORDED
+
+Final Release Approver:
+  Name                : NOT_RECORDED
+  Approval            : PENDING
+  Timestamp           : NOT_RECORDED
+
+Final Rollback Decision : PENDING
+
+================================================================================
+15. EVIDENCE REFERENCES
+================================================================================
+
+Database Recovery:
+  database-recovery.json
+
+Related Evidence:
+  NOT_RECORDED
+
+Artifact Checksum:
+  NOT_RECORDED
+
+Deployment Logs:
+  NOT_RECORDED
+
+Health Check Results:
+  NOT_RECORDED
+
+Application Test Results:
+  NOT_RECORDED
+
+Security Evidence:
+  NOT_RECORDED
+
+Monitoring Evidence:
+  NOT_RECORDED
+
+================================================================================
+16. COMPLETION CRITERIA
+================================================================================
+
+[ ] Rollback was formally authorized.
+[ ] Previous release artifact was verified.
+[ ] Application rollback completed.
+[ ] Database compatibility was confirmed.
+[ ] Data integrity was verified.
+[ ] Application health checks passed.
+[ ] Critical user workflows were validated.
+[ ] External integrations were validated.
+[ ] Security checks were completed.
+[ ] Monitoring was restored.
+[ ] Outstanding data reconciliation was completed or formally tracked.
+[ ] Final approval was recorded.
+[ ] Evidence artifacts were retained.
+
+================================================================================
+17. FINAL RECORD
+================================================================================
+
+Rollback ID           : ROLLBACK-ID
+Final Status          : NOT_EXECUTED
+Production Approval   : PENDING
+Evidence Completeness : NOT_VERIFIED
+
+Prepared By           : NOT_RECORDED
+Reviewed By           : NOT_RECORDED
+Approved By           : NOT_RECORDED
+Record Timestamp      : NOT_RECORDED
+
+================================================================================
+END OF DEPLOYMENT ROLLBACK LOG
+================================================================================

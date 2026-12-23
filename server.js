@@ -4,96 +4,84 @@
  * ============================================================================
  * MEDORBITS GLOBAL
  * File: /server.js
- * Version: 3.2.2
+ * Version: 10.0.0
+ * Project Version: 3.2.3
+ * Policy: MO-SERVER-BOOTSTRAP-001
+ * Parent Policy: MO-APPLICATION-SECURITY-001
  *
- * Runtime: Node.js >=22.19.0 | npm >=10.9.0 | ESM
+ * Runtime: Node.js >= 22.19.0
+ * Package Manager: npm >= 10.9.0
+ * Module System: ESM
  * Framework: Express 4
- * Database: PostgreSQL through config/database.config.js
+ * Database: PostgreSQL
  *
- * Start:
+ * START:
  *   node server.js
  *
- * REQUIRED MODULE CONTRACTS
- *
- * config/database.config.js
- *   default export:
- *     dialect
- *     connect()
- *     disconnect()
- *     getStatus()
- *
- * config/logger.config.js
- *   default export:
- *     info()
- *     warn()
- *     error()
- *
- * config/environment.config.js
- *   default export: configuration object
- *   optional validate()
- *
- * modules/email/service.js
- *   default export:
- *     initialize()
- *
- * modules/security/helmet.js
- * modules/security/cors.js
- * modules/security/rateLimiter.js
- *   default export: Express middleware function
- *
- * modules/error/handler.js
- *   named exports:
- *     errorHandler
- *     notFoundHandler
- *
- * modules/middleware/api.js
- *   named exports:
- *     requestIdTracker
- *     requestLogger
- *     sanitizeRequest
- *     apiVersion
- *   optional:
- *     responseFormatter
- *
- * Route modules:
- *   default export: Express Router
- *
- * OPERATIONAL SAFEGUARDS
- *   - No dependency installation or migrations during startup.
- *   - No administrator creation or arbitrary filesystem writes.
- *   - Required module and route failures abort startup.
- *   - Optional route failures are logged.
+ * PRINCIPLES:
+ *   - Validate runtime, configuration and module contracts before listening.
+ *   - Never install packages, run migrations or create admin accounts at boot.
+ *   - Required module failures abort startup.
+ *   - Optional route failures are recorded and skipped.
  *   - Production requires a healthy PostgreSQL connection.
- *   - Private documents and account content are not publicly mounted.
- *   - Shutdown stops HTTP traffic before database disconnection.
+ *   - Private uploads, documents and account data are never public static files.
+ *   - Request context is initialized before request logging and routes.
+ *   - Errors are normalized without leaking secrets or stack traces.
+ *   - Readiness is distinct from liveness.
+ *   - Shutdown stops HTTP traffic before closing database connections.
+ *   - Startup and shutdown are single-flight operations.
+ *   - Unexpected process failures result in a non-zero exit.
+ *
  * ============================================================================
  */
+
+// =============================================================================
+// 1. IMPORTS
+// =============================================================================
 
 import 'dotenv/config';
 
 import express from 'express';
 import compression from 'compression';
 
+import http from 'node:http';
 import path from 'node:path';
 import process from 'node:process';
 
-import { promises as fs } from 'node:fs';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import {
+    promises as fs
+} from 'node:fs';
 
-// ============================================================================
-// 1. CONSTANTS AND APPLICATION STATE
-// ============================================================================
+import {
+    pathToFileURL,
+    fileURLToPath
+} from 'node:url';
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
+import {
+    requestContextMiddleware
+} from './openai/clients/middleware/request-context.js';
 
-const ROOT_DIR = __dirname;
+import {
+    createErrorNormalizer
+} from './openai/clients/middleware/error-normalizer.js';
+
+// =============================================================================
+// 2. CONSTANTS
+// =============================================================================
+
+const ROOT_DIR = path.dirname(fileURLToPath(import.meta.url));
 
 const APP_NAME = 'MedOrbits';
-const APP_VERSION = '3.2.2';
+const APP_VERSION = '10.0.0';
+const PROJECT_VERSION = '3.2.3';
 
-const NODE_MAJOR_REQUIRED = 22;
-const NODE_MINOR_REQUIRED = 19;
+const REQUIRED_NODE = Object.freeze({
+    major: 22,
+    minor: 19
+});
+
+const DEFAULT_PORT = 3000;
+const DEFAULT_HOST = '0.0.0.0';
 
 const IS_PRODUCTION =
     String(process.env.NODE_ENV || 'development')
@@ -109,67 +97,116 @@ const BODY_LIMITS = Object.freeze({
 const SERVER_TIMEOUTS = Object.freeze({
     requestTimeout: 120_000,
     headersTimeout: 30_000,
-    keepAliveTimeout: 5_000
+    keepAliveTimeout: 5_000,
+    maxRequestsPerSocket: 1_000
 });
 
-const SHUTDOWN_TIMEOUT_MS = positiveInteger(
-    process.env.SHUTDOWN_TIMEOUT_MS,
-    30_000
-);
+const SHUTDOWN_TIMEOUT_MS = 30_000;
+const DATABASE_STATUS_REFRESH_MS = 15_000;
+
+const ERROR_NORMALIZER_OPTIONS = Object.freeze({
+    environment: IS_PRODUCTION ? 'production' : 'development',
+    includeStack: false,
+    includeDetails: false,
+    includeRequestId: true,
+    logServerErrors: true,
+    logClientErrors: false
+});
+
+const PUBLIC_DIRECTORIES = Object.freeze([
+    ['/public', 'public'],
+    ['/assets', 'assets'],
+    ['/pages', 'pages'],
+    ['/education', 'education'],
+    ['/career', 'career'],
+    ['/support', 'support'],
+    ['/legal', 'legal']
+]);
+
+const PUBLIC_HTML_FILES = new Set([
+    'index.html',
+    'notifications.html',
+    'offline.html'
+]);
+
+const SENSITIVE_PATH_SEGMENTS = new Set([
+    'storage',
+    'uploads',
+    'documents',
+    'private',
+    'secrets',
+    'backups',
+    'database',
+    'config',
+    'logs',
+    'sessions',
+    'certificates',
+    'keys',
+    'node_modules',
+    '.git',
+    '.github'
+]);
 
 const app = express();
 
 app.disable('x-powered-by');
+app.set('env', IS_PRODUCTION ? 'production' : 'development');
 
-let database;
-let config;
-let logger;
-let emailService;
+// =============================================================================
+// 3. APPLICATION STATE
+// =============================================================================
 
-let errorHandler;
-let notFoundHandler;
+let database = null;
+let config = null;
+let logger = null;
+let emailService = null;
+
+let errorHandler = null;
+let notFoundHandler = null;
 
 let server = null;
+
 let startPromise = null;
 let shutdownPromise = null;
+let databaseRefreshTimer = null;
 
 let startupCompleted = false;
+let startupAttempted = false;
 let databaseReady = false;
 let emailReady = false;
-
 let shutdownStarted = false;
+let processHandlersRegistered = false;
+
 let middlewareConfigured = false;
 let routesConfigured = false;
-let processHandlersRegistered = false;
+let staticConfigured = false;
+let healthConfigured = false;
+let errorHandlingConfigured = false;
+
+let startupState = 'idle';
+let lastStartupError = null;
+let lastDatabaseCheckAt = null;
+
+let databaseStatusCache = Object.freeze({
+    status: 'not-initialized',
+    connected: false,
+    dialect: 'unknown'
+});
 
 const startupTime = new Date();
 
 const mountedRoutes = [];
 const unavailableOptionalRoutes = [];
 
-// ============================================================================
-// 2. GENERAL UTILITIES
-// ============================================================================
+const runtimeDiagnostics = {
+    node: process.versions.node,
+    environment: IS_PRODUCTION ? 'production' : 'development',
+    startedAt: startupTime.toISOString()
+};
 
-function positiveInteger(value, fallback) {
-    if (
-        value === undefined ||
-        value === null ||
-        value === ''
-    ) {
-        return fallback;
-    }
-
-    const parsed = Number(value);
-
-    if (!Number.isSafeInteger(parsed) || parsed <= 0) {
-        throw new TypeError(
-            `Expected a positive integer; received ${String(value)}`
-        );
-    }
-
-    return parsed;
-}
+// =============================================================================
+// 4. GENERAL UTILITIES
+// =============================================================================
 
 function isPlainObject(value) {
     if (value === null || typeof value !== 'object') {
@@ -184,22 +221,30 @@ function isPlainObject(value) {
     );
 }
 
+function normalizeString(value, fallback = '') {
+    if (typeof value !== 'string') {
+        return fallback;
+    }
+
+    const normalized = value.trim();
+
+    return normalized || fallback;
+}
+
 function safeErrorMessage(error) {
     if (error instanceof Error) {
-        return error.message;
+        return normalizeString(error.message, 'Unknown error');
     }
 
     if (typeof error === 'string') {
-        return error;
+        return error.slice(0, 1_000);
     }
 
-    return 'An unknown error occurred';
+    return 'Unknown error';
 }
 
-function normalizeString(value, fallback = '') {
-    return typeof value === 'string' && value.trim()
-        ? value.trim()
-        : fallback;
+function createError(message, cause) {
+    return new Error(message, { cause });
 }
 
 function isInsideDirectory(parent, target) {
@@ -215,32 +260,53 @@ function isInsideDirectory(parent, target) {
     );
 }
 
-function createError(message, cause) {
-    return new Error(message, { cause });
+function positiveInteger(value, fallback, name) {
+    if (value === undefined || value === null || value === '') {
+        return fallback;
+    }
+
+    const parsed = Number(value);
+
+    if (!Number.isSafeInteger(parsed) || parsed <= 0) {
+        throw new TypeError(
+            `${name} must be a positive safe integer`
+        );
+    }
+
+    return parsed;
 }
 
 function logInfo(message, metadata = {}) {
     if (typeof logger?.info === 'function') {
         logger.info(message, metadata);
-    } else {
-        console.info(`[INFO] ${message}`, metadata);
+        return;
     }
+
+    console.info(`[INFO] ${message}`, metadata);
 }
 
 function logWarn(message, metadata = {}) {
     if (typeof logger?.warn === 'function') {
         logger.warn(message, metadata);
-    } else {
-        console.warn(`[WARN] ${message}`, metadata);
+        return;
     }
+
+    console.warn(`[WARN] ${message}`, metadata);
 }
 
 function logError(message, metadata = {}) {
     if (typeof logger?.error === 'function') {
         logger.error(message, metadata);
-    } else {
-        console.error(`[ERROR] ${message}`, metadata);
+        return;
     }
+
+    console.error(`[ERROR] ${message}`, metadata);
+}
+
+function logFatal(message, error) {
+    logError(message, {
+        error: safeErrorMessage(error)
+    });
 }
 
 function assertSupportedNodeVersion() {
@@ -248,15 +314,19 @@ function assertSupportedNodeVersion() {
         .split('.')
         .map(Number);
 
+    if (!Number.isInteger(major) || !Number.isInteger(minor)) {
+        throw new Error('Unable to determine Node.js version');
+    }
+
     if (
-        major < NODE_MAJOR_REQUIRED ||
+        major < REQUIRED_NODE.major ||
         (
-            major === NODE_MAJOR_REQUIRED &&
-            minor < NODE_MINOR_REQUIRED
+            major === REQUIRED_NODE.major &&
+            minor < REQUIRED_NODE.minor
         )
     ) {
         throw new Error(
-            `Node.js >= ${NODE_MAJOR_REQUIRED}.${NODE_MINOR_REQUIRED} is required; current version is ${process.versions.node}`
+            `Node.js >= ${REQUIRED_NODE.major}.${REQUIRED_NODE.minor} is required; found ${process.versions.node}`
         );
     }
 }
@@ -277,39 +347,49 @@ function getConfiguredValue(key, fallback) {
 }
 
 function getPort() {
-    const rawPort = getConfiguredValue('PORT', 3000);
-    const port = Number(rawPort);
+    const raw = getConfiguredValue('PORT', DEFAULT_PORT);
+
+    if (
+        typeof raw === 'string' &&
+        !/^\d+$/.test(raw.trim())
+    ) {
+        throw new TypeError('PORT must contain only digits');
+    }
+
+    const port = Number(raw);
 
     if (
         !Number.isInteger(port) ||
         port < 1 ||
         port > 65_535
     ) {
-        throw new TypeError(
-            'PORT must be an integer between 1 and 65535'
-        );
+        throw new TypeError('PORT must be between 1 and 65535');
     }
 
     return port;
 }
 
 function getHost() {
-    return normalizeString(
-        getConfiguredValue('HOST', '0.0.0.0'),
-        '0.0.0.0'
-    );
+    const host = getConfiguredValue('HOST', DEFAULT_HOST);
+
+    if (typeof host !== 'string' || !host.trim()) {
+        throw new TypeError('HOST must be a non-empty string');
+    }
+
+    return host.trim();
 }
 
 function getTrustProxy() {
     const value = getConfiguredValue('TRUST_PROXY', false);
 
+    if (typeof value === 'boolean') {
+        return value;
+    }
+
     if (
-        typeof value === 'boolean' ||
-        (
-            typeof value === 'number' &&
-            Number.isFinite(value) &&
-            value >= 0
-        )
+        typeof value === 'number' &&
+        Number.isSafeInteger(value) &&
+        value >= 0
     ) {
         return value;
     }
@@ -317,23 +397,22 @@ function getTrustProxy() {
     if (typeof value === 'string' && value.trim()) {
         const normalized = value.trim().toLowerCase();
 
-        if (normalized === 'true') {
-            return true;
-        }
-
-        if (normalized === 'false') {
-            return false;
-        }
+        if (normalized === 'true') return true;
+        if (normalized === 'false') return false;
 
         if (/^\d+$/.test(normalized)) {
-            return Number(normalized);
+            const hops = Number(normalized);
+
+            if (Number.isSafeInteger(hops)) {
+                return hops;
+            }
         }
 
         return value.trim();
     }
 
     throw new TypeError(
-        'TRUST_PROXY must be a boolean, non-negative hop count, or trusted proxy address/subnet'
+        'TRUST_PROXY must be a boolean, non-negative hop count, or trusted proxy value'
     );
 }
 
@@ -357,35 +436,60 @@ function assertRouter(value, name) {
     return value;
 }
 
-// ============================================================================
-// 3. SECURE LOCAL ESM MODULE LOADER
-// ============================================================================
+function isPostgreSQLDialect(value) {
+    return ['postgres', 'postgresql', 'pg'].includes(
+        normalizeString(value).toLowerCase()
+    );
+}
 
-/**
- * Imports a local .js ESM module after checking its resolved real path.
- *
- * Prevents ordinary traversal and symlink escapes outside the repository.
- * This is not a sandbox for trusted application code.
- *
- * @param {string} modulePath
- * @returns {Promise<object>}
- */
+function isDatabaseConnected(status) {
+    return (
+        status?.connected === true ||
+        normalizeString(status?.status).toLowerCase() === 'connected'
+    );
+}
+
+function sanitizeLogMetadata(metadata = {}) {
+    if (!isPlainObject(metadata)) {
+        return {};
+    }
+
+    const output = {};
+
+    for (const [key, value] of Object.entries(metadata)) {
+        if (
+            /password|secret|token|authorization|cookie|api.?key|credential/i.test(key)
+        ) {
+            output[key] = '[REDACTED]';
+            continue;
+        }
+
+        if (
+            value === null ||
+            ['string', 'number', 'boolean'].includes(typeof value)
+        ) {
+            output[key] = typeof value === 'string'
+                ? value.slice(0, 1_000)
+                : value;
+        }
+    }
+
+    return output;
+}
+
+// =============================================================================
+// 5. LOCAL ESM MODULE LOADER
+// =============================================================================
+
 async function loadLocalModule(modulePath) {
-    if (
-        typeof modulePath !== 'string' ||
-        !modulePath.trim()
-    ) {
-        throw new TypeError(
-            'A non-empty local module path is required'
-        );
+    if (typeof modulePath !== 'string' || !modulePath.trim()) {
+        throw new TypeError('A module path is required');
     }
 
     const candidate = path.resolve(ROOT_DIR, modulePath);
 
     if (!isInsideDirectory(ROOT_DIR, candidate)) {
-        throw new Error(
-            `Module path escapes repository root: ${modulePath}`
-        );
+        throw new Error(`Module path escapes project root: ${modulePath}`);
     }
 
     let realRoot;
@@ -397,30 +501,23 @@ async function loadLocalModule(modulePath) {
             fs.realpath(candidate)
         ]);
     } catch (error) {
-        throw createError(
-            `Module cannot be resolved: ${modulePath}`,
-            error
-        );
+        throw createError(`Cannot resolve module: ${modulePath}`, error);
     }
 
     if (!isInsideDirectory(realRoot, realPath)) {
         throw new Error(
-            `Module resolves outside repository root: ${modulePath}`
+            `Module resolves outside project root: ${modulePath}`
         );
     }
 
     const stat = await fs.stat(realPath);
 
     if (!stat.isFile()) {
-        throw new Error(
-            `Module is not a regular file: ${modulePath}`
-        );
+        throw new Error(`Module is not a regular file: ${modulePath}`);
     }
 
     if (path.extname(realPath).toLowerCase() !== '.js') {
-        throw new Error(
-            `Only .js ESM modules are supported: ${modulePath}`
-        );
+        throw new Error(`Only .js ESM modules are supported: ${modulePath}`);
     }
 
     return import(pathToFileURL(realPath).href);
@@ -432,29 +529,29 @@ function getDefaultExport(namespace) {
         : namespace;
 }
 
-function getNamedOrDefaultProperty(namespace, name) {
+function getNamedOrDefaultProperty(namespace, property) {
     if (
         namespace &&
-        Object.prototype.hasOwnProperty.call(namespace, name)
+        Object.prototype.hasOwnProperty.call(namespace, property)
     ) {
-        return namespace[name];
+        return namespace[property];
     }
 
     const defaultExport = namespace?.default;
 
     if (
         defaultExport &&
-        Object.prototype.hasOwnProperty.call(defaultExport, name)
+        Object.prototype.hasOwnProperty.call(defaultExport, property)
     ) {
-        return defaultExport[name];
+        return defaultExport[property];
     }
 
     return undefined;
 }
 
-// ============================================================================
-// 4. REQUIRED MODULE INITIALIZATION
-// ============================================================================
+// =============================================================================
+// 6. REQUIRED MODULE INITIALIZATION
+// =============================================================================
 
 async function loadRequiredModules() {
     const modulePaths = [
@@ -462,12 +559,10 @@ async function loadRequiredModules() {
         'modules/security/cors.js',
         'modules/security/rateLimiter.js',
 
-        // Actual root-level configuration paths.
         'config/database.config.js',
         'config/environment.config.js',
         'config/logger.config.js',
 
-        // Application services and middleware.
         'modules/email/service.js',
         'modules/error/handler.js',
         'modules/middleware/api.js'
@@ -509,11 +604,6 @@ async function loadRequiredModules() {
             'notFoundHandler'
         ),
 
-        requestIdTracker: getNamedOrDefaultProperty(
-            apiNamespace,
-            'requestIdTracker'
-        ),
-
         requestLogger: getNamedOrDefaultProperty(
             apiNamespace,
             'requestLogger'
@@ -539,7 +629,6 @@ async function loadRequiredModules() {
         'helmet',
         'cors',
         'rateLimiter',
-        'requestIdTracker',
         'requestLogger',
         'sanitizeRequest',
         'errorHandler',
@@ -554,22 +643,20 @@ async function loadRequiredModules() {
         typeof modules.database?.getStatus !== 'function'
     ) {
         throw new TypeError(
-            'config/database.config.js must expose connect(), disconnect(), and getStatus()'
+            'Database adapter must expose connect(), disconnect(), and getStatus()'
         );
     }
 
     if (
-        typeof modules.database?.dialect !== 'string' ||
+        typeof modules.database.dialect !== 'string' ||
         !modules.database.dialect.trim()
     ) {
         throw new TypeError(
-            'config/database.config.js must declare its database dialect'
+            'Database adapter must declare its dialect'
         );
     }
 
-    if (
-        typeof modules.emailService?.initialize !== 'function'
-    ) {
+    if (typeof modules.emailService?.initialize !== 'function') {
         throw new TypeError(
             'Email service must expose initialize()'
         );
@@ -577,9 +664,7 @@ async function loadRequiredModules() {
 
     for (const method of ['info', 'warn', 'error']) {
         if (typeof modules.logger?.[method] !== 'function') {
-            throw new TypeError(
-                `config/logger.config.js must expose ${method}()`
-            );
+            throw new TypeError(`Logger must expose ${method}()`);
         }
     }
 
@@ -589,14 +674,12 @@ async function loadRequiredModules() {
         !isPlainObject(modules.config)
     ) {
         throw new TypeError(
-            'config/environment.config.js must default-export a plain configuration object'
+            'Environment configuration must default-export a plain object'
         );
     }
 
     if (typeof modules.apiVersion !== 'function') {
-        throw new TypeError(
-            'API middleware must expose apiVersion()'
-        );
+        throw new TypeError('API middleware must expose apiVersion()');
     }
 
     if (
@@ -604,7 +687,7 @@ async function loadRequiredModules() {
         typeof modules.responseFormatter !== 'function'
     ) {
         throw new TypeError(
-            'Optional responseFormatter must be an Express middleware function'
+            'responseFormatter must be middleware when provided'
         );
     }
 
@@ -619,9 +702,9 @@ async function loadRequiredModules() {
     return modules;
 }
 
-// ============================================================================
-// 5. ENVIRONMENT VALIDATION
-// ============================================================================
+// =============================================================================
+// 7. ENVIRONMENT VALIDATION
+// =============================================================================
 
 async function validateEnvironment() {
     assertSupportedNodeVersion();
@@ -630,104 +713,125 @@ async function validateEnvironment() {
         const result = await config.validate();
 
         if (result === false) {
-            throw new Error(
-                'Environment configuration validation failed'
-            );
+            throw new Error('Environment configuration validation failed');
         }
     }
 
     const port = getPort();
     const host = getHost();
+    const trustProxy = getTrustProxy();
 
     if (
         IS_PRODUCTION &&
-        !normalizeString(process.env.DATABASE_URL)
+        !normalizeString(
+            getConfiguredValue('DATABASE_URL', process.env.DATABASE_URL)
+        )
     ) {
-        throw new Error(
-            'DATABASE_URL is required in production'
-        );
+        throw new Error('DATABASE_URL is required in production');
     }
 
-    return { port, host };
-}
-
-// ============================================================================
-// 6. DATABASE STATUS AND INITIALIZATION
-// ============================================================================
-
-function normalizeDatabaseStatus(rawStatus) {
-    if (typeof rawStatus === 'string') {
-        const status = rawStatus.trim().toLowerCase();
-
-        return {
-            status: status || 'unknown',
-            connected: status === 'connected',
-            dialect: normalizeString(
-                database?.dialect,
-                'unknown'
-            )
-        };
+    if (
+        typeof BODY_LIMITS.json !== 'string' ||
+        !BODY_LIMITS.json.trim() ||
+        typeof BODY_LIMITS.urlencoded !== 'string' ||
+        !BODY_LIMITS.urlencoded.trim()
+    ) {
+        throw new TypeError('Invalid HTTP body size configuration');
     }
 
-    if (!isPlainObject(rawStatus)) {
-        return {
-            status: 'unknown',
-            connected: false,
-            dialect: normalizeString(
-                database?.dialect,
-                'unknown'
-            )
-        };
-    }
-
-    const status = normalizeString(
-        rawStatus.status,
-        'unknown'
-    );
-
-    const dialect = normalizeString(
-        rawStatus.dialect ?? database?.dialect,
-        'unknown'
+    positiveInteger(
+        BODY_LIMITS.parameterLimit,
+        500,
+        'URL-encoded parameter limit'
     );
 
     return {
-        status,
-        connected: typeof rawStatus.connected === 'boolean'
-            ? rawStatus.connected
-            : status.toLowerCase() === 'connected',
-        dialect
+        port,
+        host,
+        trustProxy
     };
 }
 
+// =============================================================================
+// 8. DATABASE STATUS AND HEALTH
+// =============================================================================
+
 function readDatabaseStatus() {
-    try {
-        return normalizeDatabaseStatus(
-            database?.getStatus?.()
-        );
-    } catch {
-        return {
+    return { ...databaseStatusCache };
+}
+
+async function refreshDatabaseStatus() {
+    if (!database) {
+        databaseReady = false;
+
+        databaseStatusCache = Object.freeze({
             status: 'unavailable',
             connected: false,
-            dialect: normalizeString(
-                database?.dialect,
-                'unknown'
-            )
-        };
+            dialect: 'unknown'
+        });
+
+        return readDatabaseStatus();
+    }
+
+    try {
+        const rawStatus = await database.getStatus();
+
+        let normalized;
+
+        if (typeof rawStatus === 'string') {
+            normalized = {
+                status: rawStatus,
+                connected: rawStatus.toLowerCase() === 'connected',
+                dialect: database.dialect
+            };
+        } else if (isPlainObject(rawStatus)) {
+            normalized = {
+                status: normalizeString(rawStatus.status, 'unknown'),
+                connected: isDatabaseConnected(rawStatus),
+                dialect: normalizeString(
+                    rawStatus.dialect,
+                    database.dialect
+                )
+            };
+        } else {
+            normalized = {
+                status: 'unknown',
+                connected: false,
+                dialect: database.dialect
+            };
+        }
+
+        databaseStatusCache = Object.freeze(normalized);
+
+        databaseReady =
+            normalized.connected &&
+            isPostgreSQLDialect(normalized.dialect);
+
+        lastDatabaseCheckAt = new Date().toISOString();
+
+        return readDatabaseStatus();
+    } catch (error) {
+        databaseReady = false;
+
+        databaseStatusCache = Object.freeze({
+            status: 'unavailable',
+            connected: false,
+            dialect: normalizeString(database.dialect, 'unknown')
+        });
+
+        lastDatabaseCheckAt = new Date().toISOString();
+
+        logWarn('Unable to read PostgreSQL status', {
+            error: safeErrorMessage(error)
+        });
+
+        return readDatabaseStatus();
     }
 }
 
 function assertPostgreSQLDialect() {
-    const dialect = normalizeString(
-        database?.dialect,
-        ''
-    ).toLowerCase();
-
-    if (
-        !['postgres', 'postgresql', 'pg'].includes(dialect)
-    ) {
-        throw new Error(
-            'config/database.config.js must explicitly declare dialect as postgres, postgresql, or pg'
-        );
+    if (!isPostgreSQLDialect(database?.dialect)) {
+        throw new Error('Database adapter must declare PostgreSQL dialect');
     }
 }
 
@@ -739,22 +843,16 @@ async function initializeDatabase() {
     try {
         await database.connect();
 
-        const status = readDatabaseStatus();
+        const status = await refreshDatabaseStatus();
 
         if (!status.connected) {
             throw new Error(
-                'database.connect() completed but getStatus() does not report a connected database'
+                'PostgreSQL adapter did not report a healthy connection'
             );
         }
 
-        const dialect = status.dialect.toLowerCase();
-
-        if (
-            !['postgres', 'postgresql', 'pg'].includes(dialect)
-        ) {
-            throw new Error(
-                `Expected PostgreSQL; adapter reported ${status.dialect}`
-            );
+        if (!isPostgreSQLDialect(status.dialect)) {
+            throw new Error(`Unexpected database dialect: ${status.dialect}`);
         }
 
         databaseReady = true;
@@ -768,6 +866,12 @@ async function initializeDatabase() {
     } catch (error) {
         databaseReady = false;
 
+        databaseStatusCache = Object.freeze({
+            status: 'unavailable',
+            connected: false,
+            dialect: normalizeString(database?.dialect, 'unknown')
+        });
+
         logError('PostgreSQL initialization failed', {
             error: safeErrorMessage(error)
         });
@@ -779,24 +883,42 @@ async function initializeDatabase() {
             );
         }
 
-        logWarn(
-            'Development startup will continue without PostgreSQL. Database-dependent endpoints must fail safely.'
-        );
+        logWarn('Development mode will continue without PostgreSQL');
 
         return false;
     }
 }
 
-// ============================================================================
-// 7. EMAIL INITIALIZATION
-// ============================================================================
+function startDatabaseMonitor() {
+    stopDatabaseMonitor();
+
+    databaseRefreshTimer = setInterval(() => {
+        void refreshDatabaseStatus().catch((error) => {
+            logWarn('Database monitor failed', {
+                error: safeErrorMessage(error)
+            });
+        });
+    }, DATABASE_STATUS_REFRESH_MS);
+
+    databaseRefreshTimer.unref?.();
+}
+
+function stopDatabaseMonitor() {
+    if (databaseRefreshTimer) {
+        clearInterval(databaseRefreshTimer);
+        databaseRefreshTimer = null;
+    }
+}
+
+// =============================================================================
+// 9. EMAIL INITIALIZATION
+// =============================================================================
 
 async function initializeEmail() {
     emailReady = false;
 
     try {
         await emailService.initialize();
-
         emailReady = true;
 
         logInfo('Email service initialized');
@@ -805,63 +927,47 @@ async function initializeEmail() {
     } catch (error) {
         emailReady = false;
 
-        logWarn(
-            'Email service is unavailable; application startup will continue',
-            {
-                error: safeErrorMessage(error)
-            }
-        );
+        logWarn('Email service is unavailable', {
+            error: safeErrorMessage(error)
+        });
 
         return false;
     }
 }
 
-// ============================================================================
-// 8. GLOBAL REQUEST MIDDLEWARE
-// ============================================================================
+// =============================================================================
+// 10. GLOBAL MIDDLEWARE
+// =============================================================================
 
-function configureMiddleware(modules) {
+function configureMiddleware(modules, trustProxy) {
     if (middlewareConfigured) {
-        throw new Error(
-            'Middleware has already been configured'
-        );
+        throw new Error('Middleware already configured');
     }
 
-    app.set('trust proxy', getTrustProxy());
+    app.set('trust proxy', trustProxy);
 
-    app.use(
-        assertMiddleware(modules.helmet, 'helmet')
-    );
+    // Security headers.
+    app.use(modules.helmet);
 
-    app.use(
-        assertMiddleware(modules.cors, 'cors')
-    );
+    // CORS policy.
+    app.use(modules.cors);
 
+    // Compression.
     app.use(compression());
 
-    app.use(
-        assertMiddleware(
-            modules.requestIdTracker,
-            'requestIdTracker'
-        )
-    );
+    // Request context must precede request logging, parsers and routes.
+    app.use(assertMiddleware(
+        requestContextMiddleware,
+        'requestContextMiddleware'
+    ));
 
-    app.use(
-        assertMiddleware(
-            modules.requestLogger,
-            'requestLogger'
-        )
-    );
+    // Request logging.
+    app.use(modules.requestLogger);
 
-    // Rate limiting is applied to API routes only.
-    app.use(
-        '/api',
-        assertMiddleware(
-            modules.rateLimiter,
-            'rateLimiter'
-        )
-    );
+    // API rate limiting.
+    app.use('/api', modules.rateLimiter);
 
+    // Body parsing.
     app.use(express.json({
         limit: BODY_LIMITS.json,
         strict: true,
@@ -873,32 +979,27 @@ function configureMiddleware(modules) {
 
     app.use(express.urlencoded({
         limit: BODY_LIMITS.urlencoded,
-        extended: true,
+        extended: false,
         parameterLimit: BODY_LIMITS.parameterLimit
     }));
 
-    app.use(
-        assertMiddleware(
-            modules.sanitizeRequest,
-            'sanitizeRequest'
-        )
-    );
+    // Request sanitization.
+    app.use(modules.sanitizeRequest);
 
+    // Optional response formatter.
     if (modules.responseFormatter) {
         app.use(modules.responseFormatter);
     }
 
+    // API versioning.
     const versionMiddleware = modules.apiVersion('v1');
 
     app.use(
         '/api',
-        assertMiddleware(
-            versionMiddleware,
-            'apiVersion("v1")'
-        )
+        assertMiddleware(versionMiddleware, 'apiVersion("v1")')
     );
 
-    // Sensitive endpoints must not be cached by browsers or proxies.
+    // No-store protection for sensitive API responses.
     app.use(
         [
             '/api/auth',
@@ -914,7 +1015,6 @@ function configureMiddleware(modules) {
                 'Cache-Control',
                 'private, no-store, no-cache, must-revalidate'
             );
-
             res.setHeader('Pragma', 'no-cache');
             res.setHeader('Expires', '0');
 
@@ -923,11 +1023,19 @@ function configureMiddleware(modules) {
     );
 
     middlewareConfigured = true;
+
+    logInfo('Global middleware configured', {
+        requestContext: true,
+        requestLogging: true,
+        rateLimiting: true,
+        bodyParsing: true,
+        requestSanitization: true
+    });
 }
 
-// ============================================================================
-// 9. ROUTE REGISTRATION
-// ============================================================================
+// =============================================================================
+// 11. ROUTE REGISTRATION
+// =============================================================================
 
 async function mountRequiredRoute(routePath, modulePath) {
     const namespace = await loadLocalModule(modulePath);
@@ -945,7 +1053,7 @@ async function mountRequiredRoute(routePath, modulePath) {
         required: true
     });
 
-    logInfo('Required API route mounted', {
+    logInfo('Required route mounted', {
         route: routePath,
         module: modulePath
     });
@@ -968,7 +1076,7 @@ async function mountOptionalRoute(routePath, modulePath) {
             required: false
         });
 
-        logInfo('Optional API route mounted', {
+        logInfo('Optional route mounted', {
             route: routePath,
             module: modulePath
         });
@@ -981,7 +1089,7 @@ async function mountOptionalRoute(routePath, modulePath) {
             error: safeErrorMessage(error)
         });
 
-        logWarn('Optional API route unavailable', {
+        logWarn('Optional route skipped', {
             route: routePath,
             module: modulePath,
             error: safeErrorMessage(error)
@@ -993,7 +1101,6 @@ async function mountOptionalRoute(routePath, modulePath) {
 
 async function mountPublishingRoutes() {
     const modulePath = 'modules/publishing/routes.js';
-
     const namespace = await loadLocalModule(modulePath);
 
     const router = assertRouter(
@@ -1009,35 +1116,18 @@ async function mountPublishingRoutes() {
         required: true
     });
 
-    logInfo('Publishing API mounted', {
-        route: '/api/publishing'
-    });
+    logInfo('Publishing routes mounted');
 }
 
 async function configureApiRoutes() {
     if (routesConfigured) {
-        throw new Error(
-            'API routes have already been configured'
-        );
+        throw new Error('API routes already configured');
     }
 
-    // Required routes: failure aborts startup.
-    await mountRequiredRoute(
-        '/api',
-        'routes/chat.js'
-    );
+    await mountRequiredRoute('/api', 'routes/chat.js');
+    await mountRequiredRoute('/api', 'routes/documents.js');
+    await mountRequiredRoute('/api', 'routes/enquiry.js');
 
-    await mountRequiredRoute(
-        '/api',
-        'routes/documents.js'
-    );
-
-    await mountRequiredRoute(
-        '/api',
-        'routes/enquiry.js'
-    );
-
-    // Optional routes: failure is logged and skipped.
     const optionalRoutes = [
         ['/api/auth', 'modules/auth/routes.js'],
         ['/api/payments', 'modules/payment/routes.js'],
@@ -1049,10 +1139,7 @@ async function configureApiRoutes() {
     ];
 
     for (const [routePath, modulePath] of optionalRoutes) {
-        await mountOptionalRoute(
-            routePath,
-            modulePath
-        );
+        await mountOptionalRoute(routePath, modulePath);
     }
 
     await mountPublishingRoutes();
@@ -1060,9 +1147,23 @@ async function configureApiRoutes() {
     routesConfigured = true;
 }
 
-// ============================================================================
-// 10. PUBLIC STATIC FILE DELIVERY
-// ============================================================================
+// =============================================================================
+// 12. PUBLIC STATIC FILES
+// =============================================================================
+
+function containsSensitivePathSegment(relativePath) {
+    const segments = relativePath
+        .split(/[\\/]+/)
+        .filter(Boolean)
+        .map((segment) => segment.toLowerCase());
+
+    return segments.some((segment) => (
+        SENSITIVE_PATH_SEGMENTS.has(segment) ||
+        segment.startsWith('.env') ||
+        segment.endsWith('.pem') ||
+        segment.endsWith('.key')
+    ));
+}
 
 function staticOptions() {
     return {
@@ -1071,6 +1172,7 @@ function staticOptions() {
         fallthrough: true,
         index: false,
         dotfiles: 'deny',
+        redirect: false,
 
         setHeaders(res, filePath) {
             const normalized = filePath
@@ -1079,127 +1181,248 @@ function staticOptions() {
                 .toLowerCase();
 
             if (normalized.endsWith('.html')) {
-                res.setHeader(
-                    'Cache-Control',
-                    'no-cache'
-                );
+                res.setHeader('Cache-Control', 'no-cache');
             }
 
-            res.setHeader(
-                'X-Content-Type-Options',
-                'nosniff'
-            );
+            res.setHeader('X-Content-Type-Options', 'nosniff');
+            res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
         }
     };
 }
 
-function staticDirectory(directory) {
-    const absoluteDirectory = path.resolve(
-        ROOT_DIR,
-        directory
-    );
+async function resolvePublicDirectory(directory) {
+    const candidate = path.resolve(ROOT_DIR, directory);
 
-    if (!isInsideDirectory(ROOT_DIR, absoluteDirectory)) {
+    if (!isInsideDirectory(ROOT_DIR, candidate)) {
         throw new Error(
-            `Static directory escapes repository: ${directory}`
+            `Public directory escapes project root: ${directory}`
         );
     }
 
-    return express.static(
-        absoluteDirectory,
-        staticOptions()
-    );
+    let realRoot;
+    let realDirectory;
+
+    try {
+        [realRoot, realDirectory] = await Promise.all([
+            fs.realpath(ROOT_DIR),
+            fs.realpath(candidate)
+        ]);
+    } catch (error) {
+        if (error?.code === 'ENOENT') {
+            return null;
+        }
+
+        throw createError(
+            `Cannot resolve public directory: ${directory}`,
+            error
+        );
+    }
+
+    if (!isInsideDirectory(realRoot, realDirectory)) {
+        throw new Error(
+            `Public directory resolves outside project root: ${directory}`
+        );
+    }
+
+    const stat = await fs.stat(realDirectory);
+
+    if (!stat.isDirectory()) {
+        throw new Error(`Public path is not a directory: ${directory}`);
+    }
+
+    return realDirectory;
 }
 
-function sendAllowedHtml(res, filename) {
-    const allowedFiles = new Set([
-        'index.html',
-        'notifications.html',
-        'offline.html'
-    ]);
+function createStaticContainmentMiddleware(rootDirectory) {
+    return async function staticContainment(req, res, next) {
+        try {
+            let decodedPath;
 
-    if (!allowedFiles.has(filename)) {
+            try {
+                decodedPath = decodeURIComponent(req.path);
+            } catch {
+                return res.status(400).end();
+            }
+
+            if (
+                decodedPath.includes('\0') ||
+                decodedPath.includes('\\') ||
+                decodedPath.split('/').some((part) => part === '..')
+            ) {
+                return res.status(400).end();
+            }
+
+            const relativePath = decodedPath.replace(/^\/+/, '');
+
+            if (containsSensitivePathSegment(relativePath)) {
+                return res.status(404).end();
+            }
+
+            const candidate = path.resolve(
+                rootDirectory,
+                relativePath
+            );
+
+            if (!isInsideDirectory(rootDirectory, candidate)) {
+                return res.status(404).end();
+            }
+
+            let realPath;
+
+            try {
+                realPath = await fs.realpath(candidate);
+            } catch (error) {
+                if (error?.code === 'ENOENT') {
+                    return next();
+                }
+
+                throw error;
+            }
+
+            if (!isInsideDirectory(rootDirectory, realPath)) {
+                return res.status(404).end();
+            }
+
+            const stat = await fs.stat(realPath);
+
+            if (!stat.isFile() && !stat.isDirectory()) {
+                return res.status(404).end();
+            }
+
+            return next();
+        } catch (error) {
+            logWarn('Static path validation failed', {
+                error: safeErrorMessage(error)
+            });
+
+            return res.status(400).end();
+        }
+    };
+}
+
+async function sendAllowedHtml(res, filename) {
+    if (!PUBLIC_HTML_FILES.has(filename)) {
         return res.status(404).json({
             success: false,
             message: 'Page not found'
         });
     }
 
-    const absolutePath = path.resolve(
-        ROOT_DIR,
-        filename
-    );
+    const candidate = path.resolve(ROOT_DIR, filename);
 
-    if (!isInsideDirectory(ROOT_DIR, absolutePath)) {
-        return res.status(400).json({
-            success: false,
-            message: 'Invalid page path'
-        });
+    if (!isInsideDirectory(ROOT_DIR, candidate)) {
+        return res.status(404).end();
     }
 
-    return res.sendFile(
-        absolutePath,
-        {
+    try {
+        const [realRoot, realFile] = await Promise.all([
+            fs.realpath(ROOT_DIR),
+            fs.realpath(candidate)
+        ]);
+
+        if (!isInsideDirectory(realRoot, realFile)) {
+            return res.status(404).end();
+        }
+
+        const stat = await fs.stat(realFile);
+
+        if (!stat.isFile()) {
+            return res.status(404).end();
+        }
+
+        return res.sendFile(realFile, {
             headers: {
                 'Cache-Control': 'no-cache',
                 'X-Content-Type-Options': 'nosniff'
             }
-        },
-        (error) => {
-            if (error && !res.headersSent) {
-                res.status(error.statusCode || 404).json({
-                    success: false,
-                    message: 'Page not found'
-                });
-            }
+        });
+    } catch (error) {
+        if (error?.code !== 'ENOENT') {
+            logWarn('HTML delivery failed', {
+                filename,
+                error: safeErrorMessage(error)
+            });
         }
-    );
-}
 
-function configureStaticRoutes() {
-    app.get('/', (req, res) => {
-        sendAllowedHtml(res, 'index.html');
-    });
+        if (!res.headersSent) {
+            return res.status(404).json({
+                success: false,
+                message: 'Page not found'
+            });
+        }
 
-    app.get('/index.html', (req, res) => {
-        sendAllowedHtml(res, 'index.html');
-    });
-
-    app.get('/notifications.html', (req, res) => {
-        sendAllowedHtml(res, 'notifications.html');
-    });
-
-    app.get('/offline.html', (req, res) => {
-        sendAllowedHtml(res, 'offline.html');
-    });
-
-    // Only intentionally public directories are exposed.
-    // Do not mount private documents, uploads, accounts, backups,
-    // logs, secrets, or the complete data directory.
-
-    const publicDirectories = [
-        ['/public', 'public'],
-        ['/assets', 'assets'],
-        ['/pages', 'pages'],
-        ['/education', 'education'],
-        ['/career', 'career'],
-        ['/support', 'support'],
-        ['/legal', 'legal']
-    ];
-
-    for (const [mountPath, directory] of publicDirectories) {
-        app.use(
-            mountPath,
-            staticDirectory(directory)
-        );
+        return undefined;
     }
 }
 
-// ============================================================================
-// 11. HEALTH AND READINESS ENDPOINTS
-// ============================================================================
+async function configureStaticRoutes() {
+    if (staticConfigured) {
+        throw new Error('Static routes already configured');
+    }
+
+    app.get('/', (req, res) => {
+        void sendAllowedHtml(res, 'index.html');
+    });
+
+    for (const filename of PUBLIC_HTML_FILES) {
+        app.get(`/${filename}`, (req, res) => {
+            void sendAllowedHtml(res, filename);
+        });
+    }
+
+    for (const [mountPath, directory] of PUBLIC_DIRECTORIES) {
+        const resolvedDirectory = await resolvePublicDirectory(directory);
+
+        if (!resolvedDirectory) {
+            logWarn('Public directory does not exist', {
+                directory,
+                mountPath
+            });
+
+            continue;
+        }
+
+        app.use(
+            mountPath,
+            createStaticContainmentMiddleware(resolvedDirectory),
+            express.static(resolvedDirectory, staticOptions())
+        );
+
+        logInfo('Static directory mounted', {
+            directory,
+            mountPath
+        });
+    }
+
+    staticConfigured = true;
+}
+
+// =============================================================================
+// 13. HEALTH AND READINESS
+// =============================================================================
+
+function getReadinessState() {
+    const ready =
+        startupCompleted &&
+        databaseReady &&
+        databaseStatusCache.connected &&
+        isPostgreSQLDialect(databaseStatusCache.dialect) &&
+        !shutdownStarted;
+
+    return {
+        ready,
+        database: readDatabaseStatus(),
+        emailReady,
+        startupState,
+        shutdownStarted
+    };
+}
 
 function configureHealthRoutes() {
+    if (healthConfigured) {
+        throw new Error('Health routes already configured');
+    }
+
     app.get('/health/live', (req, res) => {
         res.setHeader('Cache-Control', 'no-store');
 
@@ -1207,184 +1430,182 @@ function configureHealthRoutes() {
             success: true,
             service: APP_NAME,
             version: APP_VERSION,
+            projectVersion: PROJECT_VERSION,
             status: 'alive',
             timestamp: new Date().toISOString(),
             uptimeSeconds: Math.floor(process.uptime())
         });
     });
 
-    app.get('/health/ready', (req, res) => {
-        const db = readDatabaseStatus();
-
-        const ready =
-            startupCompleted &&
-            databaseReady &&
-            db.connected &&
-            !shutdownStarted;
+    const readinessHandler = (req, res) => {
+        const state = getReadinessState();
 
         res.setHeader('Cache-Control', 'no-store');
 
-        return res.status(ready ? 200 : 503).json({
-            success: ready,
+        return res.status(state.ready ? 200 : 503).json({
+            success: state.ready,
             service: APP_NAME,
             version: APP_VERSION,
-            status: ready ? 'ready' : 'not-ready',
+            status: state.ready ? 'ready' : 'not-ready',
             timestamp: new Date().toISOString(),
 
             database: {
-                status: db.status,
-                connected: db.connected,
-                dialect: db.dialect
+                status: state.database.status,
+                connected: state.database.connected,
+                dialect: state.database.dialect,
+                lastCheckedAt: lastDatabaseCheckAt
             },
 
             email: {
-                ready: emailReady
+                ready: state.emailReady
             },
 
-            optionalRoutesUnavailable:
-                unavailableOptionalRoutes.length
+            startupState: state.startupState,
+            unavailableOptionalRoutes: unavailableOptionalRoutes.length
         });
-    });
+    };
+
+    app.get('/health/ready', readinessHandler);
+    app.get('/api/health', readinessHandler);
 
     app.get('/health', (req, res) => {
-        const db = readDatabaseStatus();
-
-        const healthy =
-            startupCompleted &&
-            databaseReady &&
-            db.connected &&
-            !shutdownStarted;
+        const state = getReadinessState();
 
         res.setHeader('Cache-Control', 'no-store');
 
-        return res.status(healthy ? 200 : 503).json({
-            success: healthy,
+        return res.status(state.ready ? 200 : 503).json({
+            success: state.ready,
             service: APP_NAME,
             version: APP_VERSION,
-            status: healthy ? 'ok' : 'degraded',
+            status: state.ready ? 'ok' : 'degraded',
             timestamp: new Date().toISOString(),
             uptimeSeconds: Math.floor(process.uptime()),
 
-            environment: normalizeString(
-                config?.NODE_ENV ?? process.env.NODE_ENV,
-                'development'
-            ),
-
             database: {
-                status: db.status,
-                connected: db.connected,
-                dialect: db.dialect
+                status: state.database.status,
+                connected: state.database.connected,
+                dialect: state.database.dialect
             },
 
             email: {
-                ready: emailReady
+                ready: state.emailReady
             }
         });
     });
+
+    healthConfigured = true;
 }
 
-// ============================================================================
-// 12. CENTRALIZED ERROR HANDLING
-// ============================================================================
+// =============================================================================
+// 14. CENTRAL ERROR HANDLING
+// =============================================================================
 
 function configureErrorHandling() {
-    app.use(
-        assertMiddleware(
-            notFoundHandler,
-            'notFoundHandler'
-        )
+    if (errorHandlingConfigured) {
+        throw new Error('Error handling already configured');
+    }
+
+    const normalizer = createErrorNormalizer({
+        ...ERROR_NORMALIZER_OPTIONS
+    });
+
+    errorNormalizer = assertMiddleware(
+        normalizer,
+        'createErrorNormalizer()'
     );
 
-    app.use(
-        assertMiddleware(
-            errorHandler,
-            'errorHandler'
-        )
-    );
+    // Order matters: 404 middleware, normalizer, then fallback handler.
+    app.use(assertMiddleware(notFoundHandler, 'notFoundHandler'));
+    app.use(errorNormalizer);
+    app.use(assertMiddleware(errorHandler, 'errorHandler'));
+
+    errorHandlingConfigured = true;
+
+    logInfo('Central error handling configured', {
+        normalizer: true,
+        includeRequestId: true,
+        includeStack: false,
+        includeDetails: false
+    });
 }
 
-// ============================================================================
-// 13. HTTP SERVER LIFECYCLE
-// ============================================================================
+// =============================================================================
+// 15. HTTP SERVER
+// =============================================================================
 
 function listen(port, host) {
     return new Promise((resolve, reject) => {
-        const httpServer = app.listen(port, host);
+        const httpServer = http.createServer(app);
+
+        let settled = false;
 
         const onError = (error) => {
-            httpServer.removeListener(
-                'listening',
-                onListening
-            );
+            if (!settled) {
+                settled = true;
+                httpServer.removeListener('listening', onListening);
+                reject(error);
+            } else {
+                logError('HTTP server runtime error', {
+                    error: safeErrorMessage(error)
+                });
 
-            reject(error);
+                process.exitCode = 1;
+                void shutdown('HTTP_SERVER_ERROR');
+            }
         };
 
         const onListening = () => {
-            httpServer.removeListener(
-                'error',
-                onError
-            );
+            if (settled) return;
 
+            settled = true;
+            httpServer.removeListener('error', onError);
             resolve(httpServer);
         };
 
         httpServer.once('error', onError);
         httpServer.once('listening', onListening);
+
+        httpServer.listen(port, host);
     });
 }
 
 function applyServerTimeouts(httpServer) {
-    httpServer.requestTimeout =
-        SERVER_TIMEOUTS.requestTimeout;
-
-    httpServer.headersTimeout =
-        SERVER_TIMEOUTS.headersTimeout;
-
-    httpServer.keepAliveTimeout =
-        SERVER_TIMEOUTS.keepAliveTimeout;
-
-    if ('maxRequestsPerSocket' in httpServer) {
-        httpServer.maxRequestsPerSocket = 1_000;
-    }
+    httpServer.requestTimeout = SERVER_TIMEOUTS.requestTimeout;
+    httpServer.headersTimeout = SERVER_TIMEOUTS.headersTimeout;
+    httpServer.keepAliveTimeout = SERVER_TIMEOUTS.keepAliveTimeout;
+    httpServer.maxRequestsPerSocket =
+        SERVER_TIMEOUTS.maxRequestsPerSocket;
 }
 
 async function closeHttpServer() {
-    if (!server) {
-        return;
-    }
+    if (!server) return;
 
     const currentServer = server;
+
+    if (!currentServer.listening) {
+        server = null;
+        return;
+    }
 
     await new Promise((resolve, reject) => {
         let settled = false;
 
         const finish = (error) => {
-            if (settled) {
-                return;
-            }
+            if (settled) return;
 
             settled = true;
-
             clearTimeout(forceCloseTimer);
 
-            if (error) {
-                reject(error);
-            } else {
-                resolve();
-            }
+            if (error) reject(error);
+            else resolve();
         };
 
         const forceCloseTimer = setTimeout(() => {
             logWarn(
-                'HTTP graceful shutdown deadline reached; closing remaining connections'
+                'HTTP shutdown deadline reached; closing remaining connections'
             );
 
-            if (
-                typeof currentServer.closeAllConnections === 'function'
-            ) {
-                currentServer.closeAllConnections();
-            }
+            currentServer.closeAllConnections?.();
         }, SHUTDOWN_TIMEOUT_MS);
 
         forceCloseTimer.unref?.();
@@ -1393,11 +1614,7 @@ async function closeHttpServer() {
             finish(error);
         });
 
-        if (
-            typeof currentServer.closeIdleConnections === 'function'
-        ) {
-            currentServer.closeIdleConnections();
-        }
+        currentServer.closeIdleConnections?.();
     });
 
     if (server === currentServer) {
@@ -1405,33 +1622,89 @@ async function closeHttpServer() {
     }
 }
 
-// ============================================================================
-// 14. GRACEFUL SHUTDOWN
-// ============================================================================
+// =============================================================================
+// 16. RESOURCE CLEANUP
+// =============================================================================
+
+async function disconnectDatabase() {
+    stopDatabaseMonitor();
+
+    if (!database || typeof database.disconnect !== 'function') {
+        databaseReady = false;
+        return;
+    }
+
+    try {
+        await database.disconnect();
+    } finally {
+        databaseReady = false;
+
+        databaseStatusCache = Object.freeze({
+            status: 'disconnected',
+            connected: false,
+            dialect: normalizeString(database.dialect, 'unknown')
+        });
+    }
+}
+
+async function cleanupAfterStartupFailure() {
+    startupCompleted = false;
+    startupState = 'failed';
+
+    const cleanupErrors = [];
+
+    try {
+        await closeHttpServer();
+    } catch (error) {
+        cleanupErrors.push({
+            resource: 'http',
+            error: safeErrorMessage(error)
+        });
+    }
+
+    try {
+        await disconnectDatabase();
+    } catch (error) {
+        cleanupErrors.push({
+            resource: 'database',
+            error: safeErrorMessage(error)
+        });
+    }
+
+    emailReady = false;
+
+    for (const item of cleanupErrors) {
+        logError('Startup cleanup failed', item);
+    }
+}
+
+// =============================================================================
+// 17. GRACEFUL SHUTDOWN
+// =============================================================================
 
 async function performShutdown(signal) {
     shutdownStarted = true;
     startupCompleted = false;
+    startupState = 'shutting-down';
 
-    logInfo('Graceful shutdown started', {
-        signal
-    });
+    logInfo('Shutdown initiated', { signal });
 
-    // Wait for startup to settle before disconnecting the database.
+    // Wait for an in-progress startup to settle before closing resources.
     if (startPromise) {
         try {
             await startPromise;
         } catch {
-            // Startup already logs its failure and performs cleanup.
+            // Startup failure is logged by the startup path.
         }
     }
+
+    stopDatabaseMonitor();
 
     try {
         await closeHttpServer();
-
-        logInfo('HTTP server closed');
+        logInfo('HTTP server stopped');
     } catch (error) {
-        logError('HTTP server shutdown failed', {
+        logError('HTTP shutdown failed', {
             error: safeErrorMessage(error)
         });
 
@@ -1439,26 +1712,20 @@ async function performShutdown(signal) {
     }
 
     try {
-        if (typeof database?.disconnect === 'function') {
-            await database.disconnect();
-        }
-
-        databaseReady = false;
-
-        logInfo('PostgreSQL connection closed');
+        await disconnectDatabase();
+        logInfo('PostgreSQL disconnected');
     } catch (error) {
-        databaseReady = false;
-
-        logError('PostgreSQL shutdown failed', {
+        logError('Database shutdown failed', {
             error: safeErrorMessage(error)
         });
 
         process.exitCode = 1;
     }
 
-    logInfo('Graceful shutdown completed', {
-        signal
-    });
+    emailReady = false;
+    startupState = 'stopped';
+
+    logInfo('Shutdown completed', { signal });
 }
 
 function shutdown(signal = 'MANUAL') {
@@ -1466,67 +1733,100 @@ function shutdown(signal = 'MANUAL') {
         return shutdownPromise;
     }
 
+    shutdownStarted = true;
     shutdownPromise = performShutdown(signal);
 
     return shutdownPromise;
 }
 
-// ============================================================================
-// 15. STARTUP SEQUENCE
-// ============================================================================
+// =============================================================================
+// 18. STARTUP SEQUENCE
+// =============================================================================
 
 async function performStart() {
-    if (server) {
+    if (server?.listening) {
         return server;
     }
 
     if (shutdownStarted) {
+        throw new Error('Cannot start after shutdown has begun');
+    }
+
+    if (startupAttempted) {
         throw new Error(
-            'Cannot start the server after shutdown has begun'
+            'Startup has already been attempted; restart the process after a startup failure'
         );
     }
+
+    startupAttempted = true;
+    startupState = 'starting';
+    lastStartupError = null;
 
     try {
         logInfo('MedOrbits startup initiated', {
             version: APP_VERSION,
+            projectVersion: PROJECT_VERSION,
             node: process.versions.node,
-            environment: process.env.NODE_ENV || 'development',
+            environment: runtimeDiagnostics.environment,
             startedAt: startupTime.toISOString()
         });
 
         const modules = await loadRequiredModules();
 
-        const { port, host } = await validateEnvironment();
+        const {
+            port,
+            host,
+            trustProxy
+        } = await validateEnvironment();
 
         if (shutdownStarted) {
-            throw new Error(
-                'Shutdown was requested during startup'
-            );
+            throw new Error('Shutdown requested during startup');
         }
 
-        configureMiddleware(modules);
+        // 1. Global middleware.
+        configureMiddleware(modules, trustProxy);
 
+        // 2. Application routes.
         await configureApiRoutes();
 
+        // 3. Health endpoints.
         configureHealthRoutes();
-        configureStaticRoutes();
 
+        // 4. Public static directories.
+        await configureStaticRoutes();
+
+        // 5. Database.
         await initializeDatabase();
+
+        if (shutdownStarted) {
+            throw new Error('Shutdown requested during startup');
+        }
+
+        // 6. Email service.
         await initializeEmail();
 
+        // 7. Not-found and error handlers.
         configureErrorHandling();
 
         if (shutdownStarted) {
-            throw new Error(
-                'Shutdown was requested during startup'
-            );
+            throw new Error('Shutdown requested during startup');
         }
 
+        // 8. HTTP listener.
         server = await listen(port, host);
 
         applyServerTimeouts(server);
 
+        if (shutdownStarted) {
+            throw new Error(
+                'Shutdown requested while HTTP server was starting'
+            );
+        }
+
         startupCompleted = true;
+        startupState = 'running';
+
+        startDatabaseMonitor();
 
         const address = server.address();
 
@@ -1537,53 +1837,37 @@ async function performStart() {
 
         logInfo('MedOrbits server started', {
             version: APP_VERSION,
+            projectVersion: PROJECT_VERSION,
             host,
             port: actualPort,
-            environment: process.env.NODE_ENV || 'development',
+            environment: runtimeDiagnostics.environment,
             databaseReady,
-            databaseDialect: readDatabaseStatus().dialect,
+            databaseDialect: databaseStatusCache.dialect,
             emailReady,
+            requestContextEnabled: true,
+            errorNormalizerEnabled: true,
             mountedRouteCount: mountedRoutes.length,
-            unavailableOptionalRoutes:
-                unavailableOptionalRoutes.length
+            unavailableOptionalRoutes: unavailableOptionalRoutes.length
         });
 
         return server;
     } catch (error) {
         startupCompleted = false;
+        startupState = 'failed';
+        lastStartupError = safeErrorMessage(error);
 
         logError('MedOrbits startup failed', {
-            error: safeErrorMessage(error)
+            error: lastStartupError
         });
 
-        try {
-            if (server) {
-                await closeHttpServer();
-            }
-        } catch (closeError) {
-            logError('HTTP startup cleanup failed', {
-                error: safeErrorMessage(closeError)
-            });
-        }
-
-        try {
-            if (typeof database?.disconnect === 'function') {
-                await database.disconnect();
-            }
-        } catch (disconnectError) {
-            logError('Database startup cleanup failed', {
-                error: safeErrorMessage(disconnectError)
-            });
-        }
-
-        databaseReady = false;
+        await cleanupAfterStartupFailure();
 
         throw error;
     }
 }
 
 function start() {
-    if (server) {
+    if (server?.listening) {
         return Promise.resolve(server);
     }
 
@@ -1602,14 +1886,12 @@ function start() {
     return startPromise;
 }
 
-// ============================================================================
-// 16. PROCESS SIGNAL AND FATAL ERROR HANDLING
-// ============================================================================
+// =============================================================================
+// 19. PROCESS SIGNAL HANDLERS
+// =============================================================================
 
 function registerProcessHandlers() {
-    if (processHandlersRegistered) {
-        return;
-    }
+    if (processHandlersRegistered) return;
 
     processHandlersRegistered = true;
 
@@ -1624,63 +1906,76 @@ function registerProcessHandlers() {
         });
     };
 
-    process.once('SIGINT', () => {
-        handleSignal('SIGINT');
-    });
-
-    process.once('SIGTERM', () => {
-        handleSignal('SIGTERM');
-    });
+    process.once('SIGINT', () => handleSignal('SIGINT'));
+    process.once('SIGTERM', () => handleSignal('SIGTERM'));
 
     process.on('unhandledRejection', (reason) => {
-        logError('Unhandled promise rejection', {
-            error: safeErrorMessage(reason)
-        });
+        logFatal('Unhandled promise rejection', reason);
+        process.exitCode = 1;
 
-        if (IS_PRODUCTION) {
-            process.exitCode = 1;
-
-            void shutdown('UNHANDLED_REJECTION').finally(() => {
+        void shutdown('UNHANDLED_REJECTION')
+            .finally(() => {
                 process.exit(1);
             });
-        }
     });
 
     process.on('uncaughtException', (error) => {
-        logError('Uncaught exception; process will terminate', {
-            error: safeErrorMessage(error)
-        });
-
+        logFatal('Uncaught exception', error);
         process.exitCode = 1;
 
-        void shutdown('UNCAUGHT_EXCEPTION').finally(() => {
-            process.exit(1);
-        });
+        // The process may be in an undefined state. Attempt bounded cleanup,
+        // then terminate instead of continuing to serve traffic.
+        void shutdown('UNCAUGHT_EXCEPTION')
+            .finally(() => {
+                process.exit(1);
+            });
     });
 }
 
-// ============================================================================
-// 17. EXPORTS
-// ============================================================================
+// =============================================================================
+// 20. DIAGNOSTICS
+// =============================================================================
+
+function getServerDiagnostics() {
+    return {
+        service: APP_NAME,
+        version: APP_VERSION,
+        projectVersion: PROJECT_VERSION,
+        state: startupState,
+        startupCompleted,
+        shutdownStarted,
+        databaseReady,
+        emailReady,
+        database: readDatabaseStatus(),
+        lastDatabaseCheckAt,
+        lastStartupError,
+        mountedRoutes: mountedRoutes.map((route) => ({ ...route })),
+        unavailableOptionalRoutes:
+            unavailableOptionalRoutes.map((route) => ({ ...route }))
+    };
+}
+
+// =============================================================================
+// 21. EXPORTS
+// =============================================================================
 
 export {
     app,
     start,
     shutdown,
-    readDatabaseStatus
+    readDatabaseStatus,
+    getServerDiagnostics
 };
 
 export default app;
 
-// ============================================================================
-// 18. DIRECT EXECUTION
-// ============================================================================
+// =============================================================================
+// 22. DIRECT EXECUTION
+// =============================================================================
 
 const isDirectExecution =
     Boolean(process.argv[1]) &&
-    pathToFileURL(
-        path.resolve(process.argv[1])
-    ).href === import.meta.url;
+    pathToFileURL(path.resolve(process.argv[1])).href === import.meta.url;
 
 if (isDirectExecution) {
     registerProcessHandlers();

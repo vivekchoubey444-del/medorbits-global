@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://medorbits.in/schemas/primitives/string.schema.json",
+  "title": "MedOrbits String",
+  "description": "Reusable string data type for MedOrbits API requests, responses, user profiles, educational records, admission information, applications, documents, integrations and shared data contracts.",
+  "type": "string",
+  "minLength": 0,
+  "maxLength": 10000,
+  "examples": [
+    "",
+    "MedOrbits Global",
+    "Medical Education and Career Guidance",
+    "Student Application Information"
+  ],
+  "x-medorbits": {
+    "schemaVersion": "1.0.0",
+    "category": "primitive",
+    "dataType": "string",
+    "encoding": "Unicode",
+    "normalization": "Defined by the consuming schema and business requirements.",
+    "coercion": "disabled",
+    "trimPolicy": "Defined by the consuming schema.",
+    "caseSensitivity": "Preserve original representation unless explicitly normalized.",
+    "nullable": false,
+    "defaultConstraints": {
+      "minLength": 0,
+      "maxLength": 10000
+    },
+    "security": {
+      "rejectUnexpectedTypes": true,
+      "validateUntrustedInput": true,
+      "preventMassAssignment": true,
+      "applyContextualOutputEncoding": true,
+      "avoidUnsafeHtmlInterpretation": true
+    },
+    "owner": "Backend Engineering",
+    "status": "draft"
+  }
+}

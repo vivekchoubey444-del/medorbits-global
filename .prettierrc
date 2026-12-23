@@ -1,0 +1,130 @@
+{
+  "$schema": "https://json.schemastore.org/prettierrc",
+
+  "printWidth": 100,
+  "tabWidth": 2,
+  "useTabs": false,
+
+  "semi": true,
+  "singleQuote": true,
+  "quoteProps": "as-needed",
+
+  "jsxSingleQuote": false,
+  "trailingComma": "all",
+  "bracketSpacing": true,
+  "bracketSameLine": false,
+  "arrowParens": "always",
+
+  "endOfLine": "lf",
+
+  "proseWrap": "preserve",
+  "htmlWhitespaceSensitivity": "css",
+
+  "vueIndentScriptAndStyle": false,
+  "embeddedLanguageFormatting": "auto",
+
+  "singleAttributePerLine": false,
+
+  "requirePragma": false,
+  "insertPragma": false,
+
+  "overrides": [
+    {
+      "files": [
+        "*.json",
+        "*.jsonc",
+        "*.json5",
+        "*.webmanifest",
+        "package.json",
+        "tsconfig.json",
+        "jsconfig.json"
+      ],
+      "options": {
+        "tabWidth": 2,
+        "singleQuote": false,
+        "trailingComma": "none"
+      }
+    },
+    {
+      "files": [
+        "*.yaml",
+        "*.yml"
+      ],
+      "options": {
+        "tabWidth": 2,
+        "singleQuote": false,
+        "proseWrap": "preserve"
+      }
+    },
+    {
+      "files": [
+        "*.md",
+        "*.mdx",
+        "*.markdown",
+        "*.mdown",
+        "*.mkd"
+      ],
+      "options": {
+        "printWidth": 100,
+        "proseWrap": "preserve",
+        "singleQuote": false,
+        "embeddedLanguageFormatting": "auto"
+      }
+    },
+    {
+      "files": [
+        "*.html",
+        "*.htm",
+        "*.xhtml",
+        "*.vue",
+        "*.astro"
+      ],
+      "options": {
+        "tabWidth": 2,
+        "htmlWhitespaceSensitivity": "css",
+        "bracketSameLine": false,
+        "singleAttributePerLine": false
+      }
+    },
+    {
+      "files": [
+        "*.css",
+        "*.scss",
+        "*.less"
+      ],
+      "options": {
+        "tabWidth": 2,
+        "singleQuote": true
+      }
+    },
+    {
+      "files": [
+        "*.graphql",
+        "*.gql"
+      ],
+      "options": {
+        "tabWidth": 2,
+        "singleQuote": false
+      }
+    },
+    {
+      "files": [
+        "*.js",
+        "*.jsx",
+        "*.mjs",
+        "*.cjs",
+        "*.ts",
+        "*.tsx",
+        "*.mts",
+        "*.cts"
+      ],
+      "options": {
+        "tabWidth": 2,
+        "singleQuote": true,
+        "semi": true,
+        "trailingComma": "all",
+        "arrowParens": "always"
+      }
+    }
+  ]
+}

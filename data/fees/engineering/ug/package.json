@@ -1,0 +1,141 @@
+{
+  "$schema": "https://json.schemastore.org/package.json",
+  "name": "@medorbits/engineering-ug-fees",
+  "version": "3.2.2",
+  "private": true,
+  "license": "UNLICENSED",
+  "type": "module",
+  "description": "MedOrbits Global undergraduate engineering fee data management, validation, financial eligibility, counselling payments, scholarships, notifications and seat-category fee structures.",
+  "packageManager": "npm@10.9.0",
+  "engines": {
+    "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
+    "npm": ">=10.9.0"
+  },
+  "scripts": {
+    "validate": "npm run validate:json && npm run validate:schemas && npm run validate:fees",
+    "validate:json": "node ../../../../tools/validate-json.js data/fees/engineering/ug",
+    "validate:schemas": "node ../../../../tools/validate-schemas.js data/fees/engineering/ug",
+    "validate:fees": "node ../../../../tools/validate-fees.js data/fees/engineering/ug",
+    "validate:2026-27": "node ../../../../tools/validate-fees.js data/fees/engineering/ug/2026-27",
+    "format": "prettier --write \"2026-27/**/*.json\" \"*.json\"",
+    "format:check": "prettier --check \"2026-27/**/*.json\" \"*.json\"",
+    "audit": "npm audit",
+    "audit:production": "npm audit --omit=dev",
+    "check": "npm run format:check && npm run validate"
+  },
+  "medorbits": {
+    "module": "engineering-ug-fees",
+    "moduleVersion": "3.2.2",
+    "moduleType": "fee-data",
+    "project": "MedOrbits Global",
+    "dataRoot": "data/fees/engineering/ug",
+    "schemaRoot": "data/schemas",
+    "academicYears": {
+      "2025-26": {
+        "status": "historical",
+        "directory": "2025-26"
+      },
+      "2026-27": {
+        "status": "current_cycle",
+        "directory": "2026-27"
+      }
+    },
+    "datasets": [
+      {
+        "name": "counselling",
+        "file": "counselling.json",
+        "schema": "engineering-ug-fee-counselling.schema.json",
+        "description": "Counselling registration fees, security deposits, seat acceptance payments, admission deposits and refund conditions."
+      },
+      {
+        "name": "cutoffs",
+        "file": "cutoffs.json",
+        "schema": "engineering-ug-fee-cutoffs.schema.json",
+        "description": "Financial thresholds, family income limits, scholarship cutoffs, fee concessions and reimbursement ceilings."
+      },
+      {
+        "name": "eligibility",
+        "file": "eligibility.json",
+        "schema": "engineering-ug-fee-eligibility.schema.json",
+        "description": "Financial eligibility criteria for scholarships, fee waivers, reimbursements and financial assistance."
+      },
+      {
+        "name": "important-dates",
+        "file": "important-dates.json",
+        "schema": "engineering-ug-fee-important-dates.schema.json",
+        "description": "Financial payment deadlines, scholarship application dates, reimbursement deadlines, withdrawal and refund dates."
+      },
+      {
+        "name": "official-notifications",
+        "file": "official-notifications.json",
+        "schema": "engineering-ug-fee-official-notifications.schema.json",
+        "description": "Official financial notifications, payment schedules, fee revisions, scholarships and refund policies."
+      },
+      {
+        "name": "seat-matrix",
+        "file": "seat-matrix.json",
+        "schema": "engineering-ug-fee-seat-matrix.schema.json",
+        "description": "Financial information associated with engineering seat categories, quotas and institutional fee structures."
+      }
+    ],
+    "supportedCourses": [
+      "BE",
+      "BTECH",
+      "INTEGRATED_BTECH",
+      "DUAL_DEGREE",
+      "BTECH_MTECH",
+      "OTHER"
+    ],
+    "supportedExaminations": [
+      "JEE_MAIN",
+      "JEE_ADVANCED",
+      "BITSAT",
+      "VITEEE",
+      "SRMJEEE",
+      "MET",
+      "COMEDK_UGET",
+      "MHT_CET",
+      "KCET",
+      "WBJEE",
+      "AP_EAPCET",
+      "TS_EAPCET",
+      "KEAM",
+      "OJEE",
+      "ASSAM_CEE",
+      "UNIVERSITY_ENTRANCE_EXAM",
+      "INSTITUTIONAL_EXAM",
+      "MERIT_BASED",
+      "OTHER"
+    ],
+    "currency": "INR",
+    "timezone": "Asia/Kolkata",
+    "governance": {
+      "officialSourcesRequired": true,
+      "academicYearVerificationRequired": true,
+      "institutionVerificationRequired": true,
+      "manualReviewRequired": true,
+      "documentChecksumRequired": true,
+      "preserveOriginalNotifications": true,
+      "preserveRevisionHistory": true,
+      "allowInventedFeeAmounts": false,
+      "allowEstimatedFeePublication": false,
+      "allowUnverifiedPublication": false
+    },
+    "dataSeparation": {
+      "educationDataRoot": "data/education/engineering/ug",
+      "feeDataRoot": "data/fees/engineering/ug",
+      "academicEligibilityLocation": "data/education/engineering/ug",
+      "admissionCutoffsLocation": "data/education/engineering/ug",
+      "actualSeatCountsLocation": "data/education/engineering/ug",
+      "financialEligibilityLocation": "data/fees/engineering/ug",
+      "financialCutoffsLocation": "data/fees/engineering/ug",
+      "financialSeatStructuresLocation": "data/fees/engineering/ug"
+    }
+  },
+  "devDependencies": {
+    "ajv": "^8.17.1",
+    "ajv-formats": "^3.0.1",
+    "check-jsonschema": "^0.33.0",
+    "prettier": "^3.6.2"
+  }
+}

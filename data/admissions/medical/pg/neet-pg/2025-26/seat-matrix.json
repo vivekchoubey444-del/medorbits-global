@@ -1,0 +1,716 @@
+{
+  "$schema": "../../../../../schemas/neet-pg-seat-matrix.schema.json",
+  "metadata": {
+    "id": "neet-pg-seat-matrix-2025-26",
+    "name": "NEET PG 2025-26 Seat Matrix",
+    "description": "Historical postgraduate medical seat matrix for MD, MS, PG Diploma and eligible postgraduate medical programmes during the 2025-26 admission cycle.",
+    "version": "2.0.0",
+    "status": "historical",
+    "academic_year": "2025-2026",
+    "admission_year": 2025,
+    "examination_year": 2025,
+    "country": "India",
+    "language": "en",
+    "maintainer": "MedOrbits Global",
+    "created_at": null,
+    "updated_at": null,
+    "last_verified_at": null,
+    "license": "Proprietary"
+  },
+  "settings": {
+    "enabled": true,
+    "allow_public_display": false,
+    "allow_search": true,
+    "allow_filtering": true,
+    "allow_comparison": true,
+    "allow_download": true,
+    "allow_export": true,
+    "allow_historical_access": true,
+    "require_official_source": true,
+    "require_manual_verification": true,
+    "show_unverified_records": false,
+    "show_vacant_seats": true,
+    "show_category_breakdown": true,
+    "show_round_wise_breakdown": true,
+    "show_quota_breakdown": true,
+    "show_institution_breakdown": true,
+    "show_course_breakdown": true,
+    "show_speciality_breakdown": true,
+    "show_state_breakdown": true,
+    "prevent_duplicate_seat_counting": true,
+    "timezone": "Asia/Kolkata",
+    "default_sort": "institution_name",
+    "default_sort_order": "ascending",
+    "default_page_size": 25,
+    "maximum_page_size": 100
+  },
+  "admission": {
+    "examination_code": "NEET_PG_2025",
+    "examination_name": "National Eligibility cum Entrance Test Postgraduate",
+    "academic_year": "2025-2026",
+    "admission_year": 2025,
+    "examination_year": 2025,
+    "examination_authority": "National Board of Examinations in Medical Sciences",
+    "central_counselling_authority": "Medical Counselling Committee",
+    "official_examination_website": "https://natboard.edu.in/",
+    "official_counselling_website": "https://mcc.nic.in/",
+    "verification_status": "pending"
+  },
+  "authorities": [
+    {
+      "code": "MCC",
+      "name": "Medical Counselling Committee",
+      "authority_type": "central_counselling",
+      "website": "https://mcc.nic.in/",
+      "responsibilities": [
+        "all_india_quota",
+        "central_institutions",
+        "deemed_universities",
+        "central_counselling_seat_matrix",
+        "round_wise_seat_availability",
+        "allotment_and_vacancy_updates"
+      ]
+    },
+    {
+      "code": "STATE",
+      "name": "State Medical Counselling Authority",
+      "authority_type": "state_counselling",
+      "website": null,
+      "responsibilities": [
+        "state_quota",
+        "state_private_colleges",
+        "state_merit_allocation",
+        "state_seat_matrix",
+        "state_vacancy_updates"
+      ]
+    },
+    {
+      "code": "INSTITUTION",
+      "name": "Medical Institution or University",
+      "authority_type": "institutional",
+      "website": null,
+      "responsibilities": [
+        "institutional_seat_information",
+        "recognition_and_intake",
+        "institutional_admission"
+      ]
+    }
+  ],
+  "course_categories": [
+    {
+      "code": "MD",
+      "name": "Doctor of Medicine",
+      "level": "postgraduate",
+      "enabled": true
+    },
+    {
+      "code": "MS",
+      "name": "Master of Surgery",
+      "level": "postgraduate",
+      "enabled": true
+    },
+    {
+      "code": "PG_DIPLOMA",
+      "name": "Postgraduate Diploma",
+      "level": "postgraduate",
+      "enabled": true
+    },
+    {
+      "code": "DNB",
+      "name": "Diplomate of National Board",
+      "level": "postgraduate",
+      "enabled": false,
+      "note": "Maintain DNB seat datasets separately where counselling and admission workflows differ."
+    },
+    {
+      "code": "OTHER",
+      "name": "Other Postgraduate Medical Course",
+      "level": "postgraduate",
+      "enabled": false
+    }
+  ],
+  "specialities": [
+    "ANATOMY",
+    "PHYSIOLOGY",
+    "BIOCHEMISTRY",
+    "PHARMACOLOGY",
+    "PATHOLOGY",
+    "MICROBIOLOGY",
+    "FORENSIC_MEDICINE",
+    "COMMUNITY_MEDICINE",
+    "GENERAL_MEDICINE",
+    "PAEDIATRICS",
+    "DERMATOLOGY",
+    "PSYCHIATRY",
+    "RESPIRATORY_MEDICINE",
+    "GENERAL_SURGERY",
+    "ORTHOPAEDICS",
+    "OPHTHALMOLOGY",
+    "ENT",
+    "OBSTETRICS_GYNAECOLOGY",
+    "ANAESTHESIOLOGY",
+    "RADIO_DIAGNOSIS",
+    "RADIATION_ONCOLOGY",
+    "EMERGENCY_MEDICINE",
+    "NUCLEAR_MEDICINE",
+    "PHYSICAL_MEDICINE_REHABILITATION",
+    "OTHER"
+  ],
+  "institution_types": [
+    {
+      "code": "GOVERNMENT",
+      "name": "Government Medical College"
+    },
+    {
+      "code": "CENTRAL",
+      "name": "Central Government Institution"
+    },
+    {
+      "code": "DEEMED",
+      "name": "Deemed University"
+    },
+    {
+      "code": "PRIVATE",
+      "name": "Private Medical College"
+    },
+    {
+      "code": "UNIVERSITY",
+      "name": "University Medical Institution"
+    },
+    {
+      "code": "OTHER",
+      "name": "Other Recognised Institution"
+    }
+  ],
+  "seat_types": [
+    {
+      "code": "SANCTIONED_INTAKE",
+      "name": "Sanctioned Intake",
+      "description": "Approved postgraduate course intake for the applicable academic session."
+    },
+    {
+      "code": "COUNSELLING_SEATS",
+      "name": "Counselling Seats",
+      "description": "Seats included in an official counselling matrix."
+    },
+    {
+      "code": "AVAILABLE_SEATS",
+      "name": "Available Seats",
+      "description": "Seats available for the specified counselling record and round."
+    },
+    {
+      "code": "ALLOTTED_SEATS",
+      "name": "Allotted Seats",
+      "description": "Seats allocated through the relevant counselling round."
+    },
+    {
+      "code": "OCCUPIED_SEATS",
+      "name": "Occupied Seats",
+      "description": "Seats confirmed as occupied according to verified reporting data."
+    },
+    {
+      "code": "VACANT_SEATS",
+      "name": "Vacant Seats",
+      "description": "Seats officially reported as vacant."
+    },
+    {
+      "code": "CONVERTED_SEATS",
+      "name": "Converted Seats",
+      "description": "Seats converted under applicable official counselling rules."
+    }
+  ],
+  "quotas": [
+    {
+      "code": "AIQ",
+      "name": "All India Quota"
+    },
+    {
+      "code": "STATE",
+      "name": "State Quota"
+    },
+    {
+      "code": "DEEMED",
+      "name": "Deemed University Quota"
+    },
+    {
+      "code": "CENTRAL",
+      "name": "Central Institution Quota"
+    },
+    {
+      "code": "MANAGEMENT",
+      "name": "Management Quota"
+    },
+    {
+      "code": "NRI",
+      "name": "Non-Resident Indian Quota"
+    },
+    {
+      "code": "INSTITUTIONAL",
+      "name": "Institutional Quota"
+    },
+    {
+      "code": "OTHER",
+      "name": "Other Officially Defined Quota"
+    }
+  ],
+  "reservation_categories": [
+    {
+      "code": "UR",
+      "name": "Unreserved"
+    },
+    {
+      "code": "EWS",
+      "name": "Economically Weaker Section"
+    },
+    {
+      "code": "OBC_NCL",
+      "name": "Other Backward Classes - Non Creamy Layer"
+    },
+    {
+      "code": "SC",
+      "name": "Scheduled Caste"
+    },
+    {
+      "code": "ST",
+      "name": "Scheduled Tribe"
+    },
+    {
+      "code": "UR_PWD",
+      "name": "Unreserved Persons with Benchmark Disabilities"
+    },
+    {
+      "code": "EWS_PWD",
+      "name": "EWS Persons with Benchmark Disabilities"
+    },
+    {
+      "code": "OBC_NCL_PWD",
+      "name": "OBC-NCL Persons with Benchmark Disabilities"
+    },
+    {
+      "code": "SC_PWD",
+      "name": "SC Persons with Benchmark Disabilities"
+    },
+    {
+      "code": "ST_PWD",
+      "name": "ST Persons with Benchmark Disabilities"
+    },
+    {
+      "code": "OTHER",
+      "name": "Other Officially Defined Category"
+    }
+  ],
+  "counselling_rounds": [
+    {
+      "code": "ROUND_1",
+      "name": "Round 1",
+      "sequence": 1
+    },
+    {
+      "code": "ROUND_2",
+      "name": "Round 2",
+      "sequence": 2
+    },
+    {
+      "code": "ROUND_3",
+      "name": "Round 3",
+      "sequence": 3
+    },
+    {
+      "code": "STRAY",
+      "name": "Stray Vacancy Round",
+      "sequence": 4
+    },
+    {
+      "code": "SPECIAL_STRAY",
+      "name": "Special Stray Vacancy Round",
+      "sequence": 5
+    },
+    {
+      "code": "OTHER",
+      "name": "Other Official Round",
+      "sequence": 99
+    }
+  ],
+  "record_statuses": [
+    "draft",
+    "published",
+    "verified",
+    "unverified",
+    "active",
+    "superseded",
+    "withdrawn",
+    "cancelled",
+    "archived"
+  ],
+  "seat_matrix_records": [],
+  "institution_records": [],
+  "course_wise_records": [],
+  "speciality_wise_records": [],
+  "state_wise_records": [],
+  "quota_wise_records": [],
+  "category_wise_records": [],
+  "round_wise_records": [],
+  "vacancy_records": [],
+  "conversion_records": [],
+  "institution_recognition_records": [],
+  "record_structure": {
+    "id": null,
+    "academic_year": "2025-2026",
+    "examination_code": "NEET_PG_2025",
+    "authority_code": null,
+    "institution_id": null,
+    "institution_name": null,
+    "institution_type": null,
+    "state": null,
+    "city": null,
+    "course_code": null,
+    "course_name": null,
+    "speciality_code": null,
+    "speciality_name": null,
+    "degree_type": null,
+    "quota_code": null,
+    "quota_name": null,
+    "reservation_category": null,
+    "seat_type": "COUNSELLING_SEATS",
+    "round_code": null,
+    "sanctioned_intake": null,
+    "total_counselling_seats": null,
+    "available_seats": null,
+    "allotted_seats": null,
+    "occupied_seats": null,
+    "vacant_seats": null,
+    "converted_seats": null,
+    "gender_restriction": null,
+    "pwd_applicability": null,
+    "minority_status": null,
+    "management_status": null,
+    "nri_status": null,
+    "seat_matrix_document_id": null,
+    "source_notification_id": null,
+    "source_document_url": null,
+    "source_url": null,
+    "source_published_at": null,
+    "source_accessed_at": null,
+    "effective_from": null,
+    "effective_until": null,
+    "record_status": "unverified",
+    "verification_status": "pending",
+    "verified_by": null,
+    "verified_at": null,
+    "notes": null
+  },
+  "institution_structure": {
+    "institution_id": null,
+    "institution_name": null,
+    "institution_type": null,
+    "university_name": null,
+    "state": null,
+    "city": null,
+    "official_website": null,
+    "recognition_authority": "NMC",
+    "recognition_status": "pending",
+    "recognition_reference": null,
+    "recognition_valid_from": null,
+    "recognition_valid_until": null,
+    "courses": [],
+    "specialities": [],
+    "seat_records": [],
+    "source_url": null,
+    "verification_status": "pending"
+  },
+  "seat_calculation": {
+    "enabled": true,
+    "calculation_mode": "source_based",
+    "allow_derived_totals": true,
+    "require_verified_input": true,
+    "prevent_negative_values": true,
+    "prevent_over_allocation": true,
+    "prevent_duplicate_records": true,
+    "rules": [
+      "Sanctioned intake must remain separate from counselling seat availability.",
+      "Counselling seat availability must be sourced from the applicable official seat matrix.",
+      "Do not assume sanctioned intake equals seats available in a particular counselling quota.",
+      "Allotted seats must not exceed the applicable available seat count.",
+      "Occupied seats require verified reporting or admission information.",
+      "Vacant seats must follow the applicable official vacancy publication.",
+      "Do not sum the same seats across multiple counselling rounds.",
+      "Do not add overlapping quota or category totals as if they were independent seats.",
+      "Maintain separate records for each institution, course, speciality, quota and round.",
+      "Do not treat missing values as zero."
+    ],
+    "derived_fields": {
+      "remaining_available_seats": "available_seats - allotted_seats",
+      "unoccupied_seats": "available_seats - occupied_seats"
+    },
+    "round_aggregation": {
+      "enabled": true,
+      "method": "latest_applicable_verified_snapshot",
+      "sum_rounds": false,
+      "preserve_round_history": true
+    }
+  },
+  "seat_conversion": {
+    "enabled": true,
+    "require_official_rule": true,
+    "require_authority_confirmation": true,
+    "conversion_types": [
+      "category_conversion",
+      "quota_conversion",
+      "round_conversion",
+      "other_official_conversion"
+    ],
+    "conversion_fields": [
+      "source_seat_record_id",
+      "destination_seat_record_id",
+      "original_category",
+      "converted_category",
+      "original_quota",
+      "converted_quota",
+      "conversion_count",
+      "effective_date",
+      "source_notification_id",
+      "verification_status"
+    ],
+    "rules": [
+      "Never infer conversion eligibility.",
+      "Every conversion must reference an official rule or notification.",
+      "Preserve the original seat category and quota.",
+      "Do not count a converted seat twice.",
+      "Maintain the conversion history for each affected seat record."
+    ]
+  },
+  "vacancy_tracking": {
+    "enabled": true,
+    "require_official_vacancy_source": true,
+    "track_round_wise_vacancies": true,
+    "track_category_wise_vacancies": true,
+    "track_quota_wise_vacancies": true,
+    "track_institution_wise_vacancies": true,
+    "track_speciality_wise_vacancies": true,
+    "track_state_wise_vacancies": true,
+    "allow_historical_snapshots": true,
+    "require_verification": true,
+    "vacancy_statuses": [
+      "reported",
+      "verified",
+      "allotted",
+      "filled",
+      "withdrawn",
+      "superseded",
+      "unknown"
+    ]
+  },
+  "comparison": {
+    "enabled": true,
+    "allow_institution_comparison": true,
+    "allow_course_comparison": true,
+    "allow_speciality_comparison": true,
+    "allow_state_comparison": true,
+    "allow_quota_comparison": true,
+    "allow_category_comparison": true,
+    "allow_round_comparison": true,
+    "comparison_fields": [
+      "institution_name",
+      "institution_type",
+      "state",
+      "course_code",
+      "speciality_code",
+      "quota_code",
+      "reservation_category",
+      "round_code",
+      "available_seats",
+      "vacant_seats"
+    ],
+    "require_same_academic_year": true,
+    "require_same_round_for_round_comparison": true,
+    "require_verified_records": true
+  },
+  "search": {
+    "enabled": true,
+    "search_fields": [
+      "institution_name",
+      "institution_id",
+      "university_name",
+      "state",
+      "city",
+      "course_name",
+      "course_code",
+      "speciality_name",
+      "speciality_code",
+      "quota_name",
+      "reservation_category"
+    ],
+    "filters": [
+      "academic_year",
+      "authority_code",
+      "institution_type",
+      "state",
+      "city",
+      "course_code",
+      "speciality_code",
+      "quota_code",
+      "reservation_category",
+      "round_code",
+      "seat_type",
+      "record_status",
+      "verification_status"
+    ],
+    "case_sensitive": false,
+    "partial_match": true,
+    "full_text_search": true,
+    "default_sort": "institution_name",
+    "default_sort_order": "ascending"
+  },
+  "validation": {
+    "enabled": true,
+    "prevent_negative_seat_counts": true,
+    "prevent_over_allocation": true,
+    "prevent_duplicate_records": true,
+    "require_academic_year": true,
+    "require_institution": true,
+    "require_course": true,
+    "require_speciality": true,
+    "require_quota": true,
+    "require_source_reference": true,
+    "rules": [
+      "Seat counts must be non-negative integers.",
+      "Available seats must not exceed the applicable verified seat matrix.",
+      "Allotted seats must not exceed available seats.",
+      "Occupied seats must be supported by verified reporting information.",
+      "Vacancy values must be supported by official vacancy publications.",
+      "Sanctioned intake must not be substituted for counselling availability.",
+      "Each record must identify its academic year and counselling authority.",
+      "Each round-specific record must identify its counselling round.",
+      "Category and quota allocations must not be double counted.",
+      "Converted seats must retain their original category and conversion reference.",
+      "Missing seat counts must not be interpreted as zero.",
+      "Superseded seat records must remain available for historical auditing."
+    ]
+  },
+  "verification": {
+    "status": "pending",
+    "verified": false,
+    "verification_required": true,
+    "require_official_source": true,
+    "require_manual_review": true,
+    "verification_methods": [
+      "official_mcc_seat_matrix",
+      "official_state_seat_matrix",
+      "official_institution_notification",
+      "official_nmc_recognition_records",
+      "official_counselling_vacancy_publication",
+      "source_document_review",
+      "round_wise_reconciliation",
+      "category_and_quota_reconciliation"
+    ],
+    "verification_fields": [
+      "institution_name",
+      "institution_type",
+      "state",
+      "course_code",
+      "speciality_code",
+      "quota_code",
+      "reservation_category",
+      "round_code",
+      "sanctioned_intake",
+      "available_seats",
+      "source_document_url",
+      "source_notification_id"
+    ],
+    "verified_by": null,
+    "verified_at": null,
+    "verification_notes": "All seat counts and institution recognition information must be checked against official records applicable to the 2025-26 admission cycle."
+  },
+  "sources": {
+    "primary": [
+      {
+        "name": "Medical Counselling Committee",
+        "url": "https://mcc.nic.in/",
+        "scope": "Central counselling seat matrices, quota allocations, round-wise availability and vacancies.",
+        "priority": 1
+      },
+      {
+        "name": "National Medical Commission",
+        "url": "https://www.nmc.org.in/",
+        "scope": "Recognised medical colleges, postgraduate course permissions and approved intake.",
+        "priority": 2
+      },
+      {
+        "name": "National Board of Examinations in Medical Sciences",
+        "url": "https://natboard.edu.in/",
+        "scope": "NEET PG examination and postgraduate admission-related official information.",
+        "priority": 3
+      },
+      {
+        "name": "Ministry of Health and Family Welfare",
+        "url": "https://mohfw.gov.in/",
+        "scope": "Government medical education policy and official notifications.",
+        "priority": 4
+      }
+    ],
+    "state_authorities": [],
+    "institution_sources": [],
+    "official_seat_matrix_documents": [],
+    "source_policy": {
+      "official_sources_required": true,
+      "unofficial_sources_allowed_for_research": true,
+      "unofficial_sources_allowed_for_final_verification": false,
+      "require_source_url": true,
+      "require_document_date": true,
+      "require_academic_year_match": true,
+      "preserve_original_documents": true
+    }
+  },
+  "audit": {
+    "enabled": true,
+    "created_by": null,
+    "updated_by": null,
+    "last_reviewed_by": null,
+    "last_reviewed_at": null,
+    "change_history": [],
+    "seat_record_history": [],
+    "seat_conversion_history": [],
+    "vacancy_history": [],
+    "verification_history": [],
+    "publication_history": []
+  },
+  "statistics": {
+    "calculated": false,
+    "total_institutions": null,
+    "total_courses": null,
+    "total_specialities": null,
+    "total_sanctioned_intake": null,
+    "total_counselling_seats": null,
+    "total_available_seats": null,
+    "total_allotted_seats": null,
+    "total_occupied_seats": null,
+    "total_vacant_seats": null,
+    "total_converted_seats": null,
+    "total_verified_records": null,
+    "total_pending_records": null,
+    "last_calculated_at": null,
+    "calculation_method": "verified_non_overlapping_records_only"
+  },
+  "publication": {
+    "status": "draft",
+    "published": false,
+    "published_at": null,
+    "published_by": null,
+    "public_api_enabled": false,
+    "search_index_enabled": false,
+    "allow_download": true,
+    "show_source_attribution": true,
+    "show_verification_badge": true,
+    "show_last_updated": true,
+    "show_historical_label": true,
+    "show_round_information": true,
+    "show_quota_information": true,
+    "show_category_information": true,
+    "disclaimer_required": true
+  },
+  "disclaimer": {
+    "title": "NEET PG 2025-26 Historical Seat Matrix",
+    "text": "This dataset is designed to organise historical postgraduate medical seat information for the 2025-26 admission cycle. Sanctioned intake, counselling seat availability, allotted seats, occupied seats and vacancies are different measures and must not be treated as interchangeable. Seat availability may differ by counselling authority, quota, category, speciality and round. MedOrbits Global is an independent educational guidance platform and is not an official examination, counselling or regulatory authority. Always consult the original official seat matrix and applicable notifications before making admission decisions.",
+    "official_confirmation_required": true
+  }
+}

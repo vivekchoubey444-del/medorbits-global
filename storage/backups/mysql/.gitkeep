@@ -1,0 +1,36 @@
+# MEDORBITS GLOBAL
+# MySQL Backup Storage Root
+
+Policy: MO-MYSQL-BACKUP-001
+Version: 1.0.0
+Classification: Internal
+
+PURPOSE
+Root directory for governed MySQL backup, integrity, logging, and recovery operations.
+
+DIRECTORY GOVERNANCE
+- dumps/        Finalized MySQL backup artifacts.
+- temporary/    Temporary backup-processing files.
+- checksums/    SHA-256 integrity records.
+- manifests/    Backup metadata and recovery references.
+- logs/         Backup and recovery operation logs.
+- restore-tests/ Restoration test evidence.
+
+SECURITY
+- Restrict access to authorized backup services.
+- Encrypt sensitive backup data.
+- Protect backup artifacts and recovery metadata.
+- Never store credentials, tokens, or private keys here.
+
+RETENTION
+- Apply approved backup retention policies.
+- Preserve artifacts required for recovery.
+- Perform periodic restoration tests.
+
+GIT POLICY
+- Never commit production backup data or operational records.
+- Track documentation and directory markers only.
+- Enforce repository ignore rules.
+
+IMPLEMENTATION
+Backup generation, encryption, verification, monitoring, retention, and restoration are managed by the MySQL backup service.

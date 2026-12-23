@@ -1,47 +1,69 @@
 # =============================================================================
 # MEDORBITS GLOBAL | CODEQL PATH EXCLUSION POLICY
-# File: /.github/codeql/policies/paths-ignore.yml
-# Version: 2.0.0
+# File: .github/codeql/policies/paths-ignore.yml
+# Version: 3.0.0
+# Project Version: 3.2.3
 #
 # Policy: MO-CODEQL-PATH-001
+# Classification: Internal Security
 #
 # PURPOSE
-#   Exclude generated, vendor, temporary, and non-production files
-#   from custom CodeQL analysis.
+#   Govern repository exclusions for CodeQL analysis.
 #
 # SECURITY
-#   Application source code, authentication, payment, database,
-#   API, and security configuration files must remain analyzable.
+#   Application source, authentication, authorization, payment, database,
+#   API, workflow and security configuration files must remain analyzable.
 #
 # IMPORTANT
-#   This is a MedOrbits custom policy configuration.
-#   A workflow or policy validator must translate and enforce these rules.
+#   This is a custom MedOrbits governance policy.
+#   A policy validator or workflow must translate and enforce its rules.
 # =============================================================================
 
 policy:
   id: MO-CODEQL-PATH-001
   name: MedOrbits CodeQL Path Exclusion Policy
-  version: 2.0.0
+  version: 3.0.0
   enabled: true
 
   classification: Internal Security
   owner: MedOrbits Global Security Engineering
 
   description: >
-    Centralized exclusions for generated, vendored, cached, and
-    non-production files while preserving analysis of application
-    source code and security-sensitive components.
+    Centralized repository exclusion governance for generated, vendored,
+    cached and non-production files while preserving analysis coverage
+    of application source code, security-sensitive components and
+    GitHub Actions workflows.
+
+  native_configuration:
+    path: .github/codeql/codeql-config.yml
+    translation_required: true
+
+  enforcement:
+    require_policy_loader: true
+    require_pattern_validation: true
+    require_protected_path_validation: true
+
+# -----------------------------------------------------------------------------
+# EXCLUSION RULES
+# -----------------------------------------------------------------------------
 
 exclusion_rules:
   enabled: true
+
   matching_mode: glob
   case_sensitive: false
+
+  default_action: analyze
+
+  require_explicit_approval: true
+  require_justification: true
 
   paths-ignore:
 
     # -------------------------------------------------------------------------
-    # Dependencies and vendored packages
+    # Dependencies and third-party packages
     # -------------------------------------------------------------------------
+
     - "**/node_modules/**"
     - "**/vendor/**"
     - "**/.venv/**"
@@ -49,10 +71,13 @@ exclusion_rules:
     - "**/site-packages/**"
     - "**/bower_components/**"
     - "**/third_party/**"
+    - "**/third-party/**"
+    - "**/external_dependencies/**"
 
     # -------------------------------------------------------------------------
     # Generated build output
     # -------------------------------------------------------------------------
+
     - "**/dist/**"
     - "**/build/**"
     - "**/coverage/**"
@@ -63,10 +88,13 @@ exclusion_rules:
     - "**/target/**"
     - "**/release/**"
     - "**/storybook-static/**"
+    - "**/compiled/**"
+    - "**/generated-build/**"
 
     # -------------------------------------------------------------------------
     # Cache and temporary directories
     # -------------------------------------------------------------------------
+
     - "**/.cache/**"
     - "**/.pytest_cache/**"
     - "**/.mypy_cache/**"
@@ -77,10 +105,14 @@ exclusion_rules:
     - "**/tmp/**"
     - "**/temp/**"
     - "**/.temp/**"
+    - "**/.turbo/**"
+    - "**/.parcel-cache/**"
+    - "**/.vite/**"
 
     # -------------------------------------------------------------------------
     # Generated and minified assets
     # -------------------------------------------------------------------------
+
     - "**/*.min.js"
     - "**/*.min.css"
     - "**/*.map"
@@ -95,31 +127,41 @@ exclusion_rules:
     # -------------------------------------------------------------------------
     # Documentation-only assets
     # -------------------------------------------------------------------------
+
     - "**/docs/assets/**"
     - "**/documentation/assets/**"
 
     # -------------------------------------------------------------------------
-    # Test output and reports
+    # Test output and generated reports
     # -------------------------------------------------------------------------
+
     - "**/test-results/**"
     - "**/playwright-report/**"
     - "**/htmlcov/**"
     - "**/junit-reports/**"
     - "**/allure-results/**"
     - "**/allure-report/**"
+    - "**/coverage-reports/**"
 
     # -------------------------------------------------------------------------
-    # Tool-generated reports
+    # Tool-generated logs
     # -------------------------------------------------------------------------
+
     - "**/npm-debug.log"
     - "**/yarn-debug.log"
     - "**/yarn-error.log"
     - "**/lerna-debug.log"
+    - "**/codeql-results/**"
+
+# -----------------------------------------------------------------------------
+# PROTECTED PATHS
+# -----------------------------------------------------------------------------
 
 protected_paths:
   enabled: true
 
-  # These locations must not be excluded by policy.
+  enforcement: mandatory
+
   paths:
     - "src/**"
     - "app/**"
@@ -139,7 +181,9 @@ protected_paths:
     - "lib/**"
     - "functions/**"
     - ".github/workflows/**"
+    - ".github/actions/**"
     - ".github/codeql/**"
+    - "scripts/**"
 
   security_sensitive_paths:
     - "**/auth/**"
@@ -153,6 +197,61 @@ protected_paths:
     - "**/crypto/**"
     - "**/identity/**"
     - "**/access-control/**"
+    - "**/file-upload/**"
+    - "**/document-processing/**"
+    - "**/transactions/**"
+    - "**/session/**"
+    - "**/middleware/**"
+
+  protected_extensions:
+    - ".js"
+    - ".jsx"
+    - ".mjs"
+    - ".cjs"
+    - ".ts"
+    - ".tsx"
+    - ".mts"
+    - ".cts"
+    - ".py"
+    - ".pyi"
+    - ".yml"
+    - ".yaml"
+
+  rules:
+    prevent_exclusion: true
+    require_security_review: true
+    require_coverage_verification: true
+
+# -----------------------------------------------------------------------------
+# EXCLUSION EXCEPTIONS
+# -----------------------------------------------------------------------------
+
+exceptions:
+  enabled: true
+
+  default_action: deny
+
+  require:
+    - path_or_pattern
+    - justification
+    - owner
+    - security_approval
+    - review_date
+    - expiration_date
+
+  maximum_review_interval_days: 90
+
+  prohibit:
+    - unapproved_security_source_exclusions
+    - silent_baseline_suppression
+    - wildcard_repository_exclusion
+    - permanent_unreviewed_exclusions
+
+  expired_exception_action: reject
+
+# -----------------------------------------------------------------------------
+# VALIDATION
+# -----------------------------------------------------------------------------
 
 validation:
   enabled: true
@@ -169,10 +268,90 @@ validation:
 
   detect_overlapping_patterns: true
   detect_broad_exclusions: true
+  detect_duplicate_patterns: true
+
+  validate_repository_relative_paths: true
+  validate_path_separator_consistency: true
+
+  reject_absolute_paths: true
+  reject_parent_directory_traversal: true
 
   fail_on_protected_path_conflict: true
+  fail_on_unapproved_exception: true
+
+  coverage:
+    enabled: true
+    verify_javascript_sources: true
+    verify_typescript_sources: true
+    verify_python_sources: true
+    verify_actions_workflows: true
+
+  # Policy validation must distinguish intentional exclusions from
+  # accidental exclusion of first-party source code.
+  first_party_source:
+    reject_dependency_directory_overlap: true
+    reject_generated_directory_overlap: true
+    require_security_sensitive_path_review: true
+
+# -----------------------------------------------------------------------------
+# NATIVE CODEQL TRANSLATION
+# -----------------------------------------------------------------------------
+
+native_codeql:
+  enabled: true
+
+  configuration_file: .github/codeql/codeql-config.yml
+
+  translation:
+    required: true
+
+    target_key: paths-ignore
+
+    preserve_pattern_order: true
+    validate_translated_patterns: true
+
+  restrictions:
+    do_not_translate_protected_paths_as_exclusions: true
+    do_not_translate_governance_metadata: true
+    do_not_assume_native_codeql_enforces_exceptions: true
+
+  validation:
+    require_native_config_validation: true
+    require_workflow_compatibility_review: true
+
+# -----------------------------------------------------------------------------
+# REPORTING
+# -----------------------------------------------------------------------------
+
+reporting:
+  enabled: true
+
+  include_excluded_paths: true
+  include_exclusion_reasons: true
+  include_policy_version: true
+
+  include_protected_paths: true
+  include_exception_records: true
+  include_validation_results: true
+
+  retain_validation_artifacts: true
+
+  artifact:
+    name: codeql-path-exclusion-validation
+    format: json
+
+  failure_reporting:
+    include_invalid_patterns: true
+    include_protected_path_conflicts: true
+    include_unapproved_exceptions: true
+
+# -----------------------------------------------------------------------------
+# GOVERNANCE
+# -----------------------------------------------------------------------------
 
 governance:
+  owner: MedOrbits Global Security Engineering
+
   require_security_owner_approval: true
   require_change_documentation: true
   require_version_update: true
@@ -184,30 +363,53 @@ governance:
     - new_security_sensitive_directory
     - new_build_tool
     - new_generated_asset_format
+    - new_dependency_manager
+    - source_directory_reorganization
     - exclusion_policy_change
+    - codeql_configuration_change
+    - codeql_workflow_change
 
-reporting:
-  enabled: true
-  include_excluded_paths: true
-  include_exclusion_reasons: true
-  include_policy_version: true
+  change_control:
+    require_pull_request_review: true
+    require_security_approval: true
+    require_validation_evidence: true
+    require_documentation_update: true
 
-  retain_validation_artifacts: true
+# -----------------------------------------------------------------------------
+# POLICY STATUS
+# -----------------------------------------------------------------------------
+
+status:
+  policy_defined: true
+  schema_validation: pending
+  repository_path_validation: pending
+  protected_path_validation: pending
+  native_configuration_translation: pending
+  workflow_integration: pending
+  security_review: pending
+  production_enforcement: pending
 
 # =============================================================================
 # IMPLEMENTATION NOTES
 #
-# 1. This file is a custom MedOrbits policy, not a native CodeQL configuration.
+# 1. This file is a custom MedOrbits policy, not native CodeQL configuration.
 #
-# 2. GitHub CodeQL configuration supports paths-ignore under the top-level
-#    paths-ignore key in a native CodeQL configuration file.
+# 2. Native CodeQL configuration supports the top-level paths-ignore key.
 #
-# 3. The exclusion_rules.paths-ignore list must be translated by the
-#    repository workflow or policy resolver before native CodeQL execution.
+# 3. The exclusion_rules.paths-ignore list must be translated into the
+#    native configuration by an explicitly implemented policy resolver.
 #
-# 4. protected_paths and validation are governance rules. CodeQL does not
-#    automatically enforce them.
+# 4. protected_paths, exceptions, validation and governance are custom
+#    policy definitions. CodeQL does not automatically enforce them.
 #
-# 5. Never exclude authentication, payment, database, API, or security
-#    implementation code merely to reduce findings or execution time.
+# 5. Do not exclude first-party authentication, authorization, payment,
+#    database, API, document-processing or security implementation code.
+#
+# 6. Broad exclusions must be reviewed against the actual repository tree.
+#
+# 7. Excluding a directory from CodeQL analysis does not make its contents
+#    safe or remove the need for separate dependency and security scanning.
+#
+# =============================================================================
+# END OF POLICY
 # =============================================================================

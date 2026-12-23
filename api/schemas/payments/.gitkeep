@@ -1,0 +1,8 @@
+# This directory contains reusable JSON Schema definitions for MedOrbits payment APIs.
+# Schemas cover payment requests, payment transactions, payment confirmations,
+# payment methods, payment gateways, invoices, receipts, billing records,
+# subscription payments, admission fees, counselling fees, application fees,
+# refunds, cancellations, payment reconciliation, transaction references,
+# currency definitions, tax calculations, discounts, payment verification,
+# gateway callbacks, webhook events, payment statuses, failed transactions,
+# fraud detection metadata, financial audit records, and payment security workflows.

@@ -1,0 +1,362 @@
+{
+  "$schema": "../../../../../schemas/management-ug-fee-seat-matrix.schema.json",
+  "version": "2.0.0",
+  "dataset": "management-ug-fee-seat-matrix",
+  "academic_year": "2026-27",
+  "status": "current_cycle",
+  "category": "management",
+  "level": "ug",
+  "currency": "INR",
+  "timezone": "Asia/Kolkata",
+  "last_updated": null,
+  "verification": {
+    "status": "pending",
+    "verified_at": null,
+    "verified_by": null,
+    "review_required": true,
+    "notes": "All quota-specific financial structures, fee amounts, deposits, concessions and refund conditions require verification against official 2026-27 institutional fee schedules and admission notifications."
+  },
+  "scope": {
+    "description": "Financial structures associated with undergraduate management programmes, institutional admission categories, quotas and applicable fee classifications.",
+    "included_programmes": [
+      "BBA",
+      "BMS",
+      "BBM",
+      "BHM",
+      "BCA",
+      "INTEGRATED_MBA",
+      "INTEGRATED_MCA",
+      "OTHER"
+    ],
+    "included_examinations": [
+      "CUET_UG",
+      "IPMAT",
+      "JIPMAT",
+      "NPAT",
+      "SET",
+      "AIMA_UGAT",
+      "INSTITUTIONAL_EXAM",
+      "MERIT_BASED",
+      "OTHER"
+    ],
+    "included_financial_categories": [
+      "GENERAL",
+      "SC",
+      "ST",
+      "OBC",
+      "EWS",
+      "PWD",
+      "MINORITY",
+      "STATE_QUOTA",
+      "ALL_INDIA_QUOTA",
+      "INSTITUTIONAL_QUOTA",
+      "MANAGEMENT_QUOTA",
+      "NRI",
+      "FOREIGN_NATIONAL",
+      "SPONSORED",
+      "INTERNATIONAL",
+      "OTHER"
+    ],
+    "included_financial_components": [
+      "APPLICATION_FEE",
+      "COUNSELLING_FEE",
+      "ADMISSION_FEE",
+      "TUITION_FEE",
+      "SEAT_ACCEPTANCE_FEE",
+      "SECURITY_DEPOSIT",
+      "DEVELOPMENT_FEE",
+      "LIBRARY_FEE",
+      "EXAMINATION_FEE",
+      "HOSTEL_FEE",
+      "MESS_FEE",
+      "SCHOLARSHIP",
+      "FEE_WAIVER",
+      "FEE_CONCESSION",
+      "OTHER"
+    ],
+    "excluded_data": [
+      "Sanctioned seat intake",
+      "Approved seat intake",
+      "Counselling seat availability",
+      "Seat allotment counts",
+      "Occupied seats",
+      "Vacant seats",
+      "Opening admission ranks",
+      "Closing admission ranks",
+      "Merit-list positions"
+    ]
+  },
+  "authorities": [
+    {
+      "id": "NTA",
+      "name": "National Testing Agency",
+      "scope": "CUET UG and JIPMAT examination administration; participating institutions determine their own financial admission rules.",
+      "official_website": "https://exams.nta.ac.in/",
+      "verification_status": "pending"
+    },
+    {
+      "id": "IIM_INSTITUTES",
+      "name": "Indian Institutes of Management",
+      "scope": "Institution-specific undergraduate management admission fees, deposits and applicable financial categories.",
+      "official_website": "https://www.iimcat.ac.in/",
+      "verification_status": "pending"
+    },
+    {
+      "id": "NMIMS",
+      "name": "SVKM's NMIMS",
+      "scope": "Institution-specific NPAT admission and financial structures.",
+      "official_website": "https://www.nmims.edu/",
+      "verification_status": "pending"
+    },
+    {
+      "id": "SYMBIOSIS",
+      "name": "Symbiosis International University",
+      "scope": "Institution-specific SET admission and financial structures.",
+      "official_website": "https://www.set-test.org/",
+      "verification_status": "pending"
+    },
+    {
+      "id": "AIMA",
+      "name": "All India Management Association",
+      "scope": "UGAT examination administration; participating institutions determine their own fee structures.",
+      "official_website": "https://www.aima.in/",
+      "verification_status": "pending"
+    },
+    {
+      "id": "STATE_ADMISSION_AUTHORITIES",
+      "name": "State undergraduate admission and counselling authorities",
+      "scope": "State-specific undergraduate management admission financial structures.",
+      "official_website": null,
+      "verification_status": "pending"
+    },
+    {
+      "id": "UNIVERSITIES_AND_INSTITUTIONS",
+      "name": "Universities and undergraduate management institutions",
+      "scope": "Institution-specific tuition, admission deposits, concessions and quota-related charges.",
+      "official_website": null,
+      "verification_status": "pending"
+    }
+  ],
+  "financial_components": [
+    {
+      "id": "APPLICATION_FEE",
+      "name": "Institutional application fee",
+      "description": "Institutional admission application charges, excluding entrance examination application fees."
+    },
+    {
+      "id": "COUNSELLING_FEE",
+      "name": "Counselling fee",
+      "description": "Charges for counselling registration, processing and choice filling where applicable."
+    },
+    {
+      "id": "ADMISSION_FEE",
+      "name": "Admission fee",
+      "description": "One-time institutional admission charges."
+    },
+    {
+      "id": "TUITION_FEE",
+      "name": "Tuition fee",
+      "description": "Programme tuition charges for the applicable academic period."
+    },
+    {
+      "id": "SEAT_ACCEPTANCE_FEE",
+      "name": "Seat acceptance fee",
+      "description": "Payment required to accept an admission offer or allotted seat."
+    },
+    {
+      "id": "SECURITY_DEPOSIT",
+      "name": "Security deposit",
+      "description": "Deposit collected under the institution's published financial policy."
+    },
+    {
+      "id": "DEVELOPMENT_FEE",
+      "name": "Development fee",
+      "description": "Institutional development charges where officially applicable."
+    },
+    {
+      "id": "LIBRARY_FEE",
+      "name": "Library fee",
+      "description": "Library and academic resource charges."
+    },
+    {
+      "id": "EXAMINATION_FEE",
+      "name": "Institutional examination fee",
+      "description": "Academic examination charges collected by the institution, excluding entrance examination application fees."
+    },
+    {
+      "id": "HOSTEL_FEE",
+      "name": "Hostel fee",
+      "description": "Accommodation charges where hostel facilities are allotted."
+    },
+    {
+      "id": "MESS_FEE",
+      "name": "Mess fee",
+      "description": "Food and mess charges where applicable."
+    },
+    {
+      "id": "OTHER",
+      "name": "Other financial component",
+      "description": "Other officially documented institutional charges."
+    }
+  ],
+  "quota_categories": [
+    {
+      "id": "GENERAL",
+      "name": "General category",
+      "description": "General admission category where institution-specific fee rules identify it."
+    },
+    {
+      "id": "SC",
+      "name": "Scheduled Caste",
+      "description": "Category-specific financial arrangements where officially applicable."
+    },
+    {
+      "id": "ST",
+      "name": "Scheduled Tribe",
+      "description": "Category-specific financial arrangements where officially applicable."
+    },
+    {
+      "id": "OBC",
+      "name": "Other Backward Classes",
+      "description": "Category-specific financial arrangements where officially applicable."
+    },
+    {
+      "id": "EWS",
+      "name": "Economically Weaker Section",
+      "description": "Financial provisions applicable under verified institutional or government rules."
+    },
+    {
+      "id": "PWD",
+      "name": "Persons with Disabilities",
+      "description": "Applicable financial concessions or assistance under verified rules."
+    },
+    {
+      "id": "MINORITY",
+      "name": "Minority category",
+      "description": "Financial classification where officially defined by the institution or applicable scheme."
+    },
+    {
+      "id": "STATE_QUOTA",
+      "name": "State quota",
+      "description": "Financial classification applicable where a state admission authority officially defines it."
+    },
+    {
+      "id": "ALL_INDIA_QUOTA",
+      "name": "All India category",
+      "description": "Financial classification applicable where the institution officially defines it."
+    },
+    {
+      "id": "INSTITUTIONAL_QUOTA",
+      "name": "Institutional quota",
+      "description": "Institution-specific financial category where officially defined."
+    },
+    {
+      "id": "MANAGEMENT_QUOTA",
+      "name": "Management quota",
+      "description": "Financial classification only where the institution is legally authorised to offer such seats and publishes the applicable fee schedule."
+    },
+    {
+      "id": "NRI",
+      "name": "Non-Resident Indian",
+      "description": "Institution-specific NRI fee classification where officially offered."
+    },
+    {
+      "id": "FOREIGN_NATIONAL",
+      "name": "Foreign national",
+      "description": "Institution-specific fee classification for eligible foreign nationals."
+    },
+    {
+      "id": "SPONSORED",
+      "name": "Sponsored category",
+      "description": "Financial classification for officially defined employer-sponsored or institution-sponsored candidates."
+    },
+    {
+      "id": "INTERNATIONAL",
+      "name": "International category",
+      "description": "Institution-specific financial classification for international admission applicants."
+    },
+    {
+      "id": "OTHER",
+      "name": "Other category",
+      "description": "Other officially documented admission and financial classifications."
+    }
+  ],
+  "institutions": [],
+  "financial_seat_records": [],
+  "fee_rules": [],
+  "concessions": [],
+  "scholarships": [],
+  "refund_rules": [],
+  "financial_fields": {
+    "amount": null,
+    "currency": "INR",
+    "frequency": [
+      "ONE_TIME",
+      "PER_SEMESTER",
+      "PER_TRIMESTER",
+      "PER_YEAR",
+      "FULL_PROGRAMME",
+      "AS_APPLICABLE"
+    ],
+    "refundability": [
+      "REFUNDABLE",
+      "NON_REFUNDABLE",
+      "PARTIALLY_REFUNDABLE",
+      "CONDITIONALLY_REFUNDABLE",
+      "NOT_SPECIFIED"
+    ],
+    "applicability": [
+      "ALL_STUDENTS",
+      "CATEGORY_SPECIFIC",
+      "QUOTA_SPECIFIC",
+      "HOSTEL_RESIDENTS",
+      "INTERNATIONAL_STUDENTS",
+      "SPONSORED_CANDIDATES",
+      "INSTITUTION_SPECIFIC",
+      "PROGRAMME_SPECIFIC",
+      "OTHER"
+    ]
+  },
+  "data_separation": {
+    "education_seat_matrix": "data/education/management/ug/2026-27/seat-matrix.json",
+    "financial_seat_matrix": "data/fees/management/ug/2026-27/seat-matrix.json",
+    "rules": [
+      "Do not store actual seat counts in this fee dataset.",
+      "Do not store sanctioned or approved intake.",
+      "Do not store counselling seat availability or vacancy statistics.",
+      "Do not store opening or closing admission ranks.",
+      "Do not store admission allotment counts.",
+      "Store only verified financial amounts and fee classifications.",
+      "Do not assume a fee difference between categories without an official source.",
+      "Do not assume management, NRI or international quota availability at an institution.",
+      "Do not treat an entrance examination fee as a counselling or admission fee.",
+      "Keep scholarship and fee waiver details linked to their official financial policies."
+    ]
+  },
+  "publication_policy": {
+    "official_source_required": true,
+    "institution_must_be_identified": true,
+    "programme_must_be_identified": true,
+    "academic_year_must_be_explicit": true,
+    "quota_applicability_must_be_verified": true,
+    "financial_amounts_must_be_verified": true,
+    "refund_conditions_must_be_disclosed": true,
+    "unverified_fee_amounts_must_not_be_published": true,
+    "estimated_fees_must_not_be_presented_as_official": true,
+    "actual_seat_counts_must_remain_in_education_data": true
+  },
+  "sources": [],
+  "change_history": [],
+  "notes": [
+    "This dataset represents financial structures only, not actual seat availability or an admission matrix.",
+    "BBA, BMS, BBM, BHM, BCA and integrated management programme fee structures differ across institutions.",
+    "CUET UG and JIPMAT examination administration must be distinguished from institutional admission and financial procedures.",
+    "IPMAT, NPAT, SET and UGAT examination application fees must not be mixed with institutional tuition or admission charges.",
+    "State admission authorities and individual institutions may publish different financial structures.",
+    "Management and NRI quota categories must not be assumed to exist at every institution.",
+    "Hostel and mess charges must be separated from academic tuition.",
+    "Refundability and payment frequency must be recorded exactly as published by the authority.",
+    "No financial amount or quota-specific fee should be published without official verification.",
+    "All unverified financial records remain empty."
+  ]
+}
