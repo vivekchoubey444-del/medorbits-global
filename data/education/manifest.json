@@ -3,8 +3,8 @@
   "version": "3.2.2",
   "manifest_id": "MO-EDUCATION-MASTER-MANIFEST-001",
   "policy_id": "MO-DATA-PACKAGE-001",
-  "name": "MedOrbits Global Education Master Manifest",
-  "description": "Master manifest governing the education data architecture, academic datasets, module registries, source provenance, validation, historical preservation and publication controls.",
+  "name": "@medorbits/education-data",
+  "description": "MedOrbits Global centralized education data registry for medical, engineering, law and management undergraduate and postgraduate admissions.",
   "project": {
     "name": "MedOrbits Global",
     "domain": "https://medorbits.in",
@@ -454,5 +454,37 @@
     "release_status": "configured",
     "changelog": []
   },
-  "last_updated": null
+  "last_updated": null,
+  "package": {
+    "name": "@medorbits/education-data",
+    "version": "3.2.2",
+    "private": true,
+    "license": "UNLICENSED",
+    "description": "MedOrbits Global centralized education data registry for medical, engineering, law and management undergraduate and postgraduate admissions.",
+    "engines": {
+      "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
+      "npm": ">=10.9.0"
+    },
+    "repository": {
+      "type": "git",
+      "url": "https://github.com/vivekchoubey366-dot/MedOrbits-global.git",
+      "directory": "data/education"
+    },
+    "packageManager": "npm",
+    "packageManagerVersion": "10.9.0",
+    "type": "module"
+  },
+  "manifestVersion": "1.0.0",
+  "private": true,
+  "license": "UNLICENSED",
+  "engines": {
+    "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
+    "npm": ">=10.9.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/vivekchoubey366-dot/MedOrbits-global.git",
+    "directory": "data/education"
+  },
+  "packageManager": "npm@10.9.0"
 }

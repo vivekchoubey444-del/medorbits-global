@@ -1,8 +1,8 @@
 {
-  "$schema": "https://json.schemastore.org/package.json",
   "name": "@medorbits/reports",
   "version": "1.0.0",
   "private": true,
+  "$schema": "https://json.schemastore.org/package.json",
   "description": "MedOrbits Global build reports, deployment records, release assessments, artifact integrity evidence and production-readiness documentation.",
   "type": "module",
   "packageManager": "npm@10.9.0",

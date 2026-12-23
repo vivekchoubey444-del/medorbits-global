@@ -2,9 +2,9 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://medorbits.in/api/manifest.json",
   "manifestVersion": "4.0.0",
-  "name": "MedOrbits Global API",
+  "name": "medorbits-global-api",
   "slug": "medorbits-global-api",
-  "description": "Central API platform for MedOrbits Global educational admissions, student services, career guidance, recruitment and AI-powered assistance.",
+  "description": "Secure API services and OpenAI integration for MedOrbits Global.",
   "private": true,
   "status": "active",
   "license": "UNLICENSED",
@@ -244,5 +244,21 @@
     "createdFor": "Central API repository management",
     "compatibilityPolicy": "Backward-compatible changes preferred; breaking changes require versioning.",
     "lastUpdated": "2026-12-22"
+  },
+  "package": {
+    "name": "medorbits-global-api",
+    "version": "4.0.0",
+    "private": true,
+    "license": "UNLICENSED",
+    "description": "Secure API services and OpenAI integration for MedOrbits Global.",
+    "engines": {
+      "node": ">=22.0.0",
+      "npm": ">=10.0.0"
+    }
+  },
+  "version": "4.0.0",
+  "engines": {
+    "node": ">=22.0.0",
+    "npm": ">=10.0.0"
   }
 }

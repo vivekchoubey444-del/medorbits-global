@@ -3,8 +3,8 @@
   "version": "3.2.2",
   "manifest_id": "MO-LAW-PG-MANIFEST-001",
   "policy_id": "MO-LAW-PG-MANIFEST-POLICY-001",
-  "name": "MedOrbits Global Postgraduate Law Admissions",
-  "description": "Central manifest for postgraduate law admission datasets, including counselling, cutoffs, eligibility, important dates, official notifications and seat matrices.",
+  "name": "medorbits-data-admissions-law-pg",
+  "description": "MedOrbits Global postgraduate law admissions datasets, eligibility, counselling, cutoffs, important dates, official notifications and seat matrices.",
   "project": {
     "name": "MedOrbits Global",
     "domain": "https://medorbits.in",
@@ -167,5 +167,24 @@
     "review_frequency": "per_admission_cycle",
     "last_reviewed": null,
     "next_review": null
+  },
+  "package": {
+    "name": "medorbits-data-admissions-law-pg",
+    "version": "3.2.2",
+    "private": true,
+    "license": "UNLICENSED",
+    "description": "MedOrbits Global postgraduate law admissions datasets, eligibility, counselling, cutoffs, important dates, official notifications and seat matrices.",
+    "engines": {
+      "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
+      "npm": ">=10.9.0"
+    },
+    "type": "module"
+  },
+  "manifestVersion": "1.0.0",
+  "private": true,
+  "license": "UNLICENSED",
+  "engines": {
+    "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
+    "npm": ">=10.9.0"
   }
 }

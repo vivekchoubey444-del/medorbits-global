@@ -313,5 +313,27 @@
       "/official-notifications",
       "/seat-matrix"
     ]
+  },
+  "package": {
+    "name": "medorbits-data-admissions-engineering-pg",
+    "version": "3.2.2",
+    "private": true,
+    "license": "UNLICENSED",
+    "description": "MedOrbits Global postgraduate engineering admissions datasets covering counselling, cutoffs, eligibility, important dates, official notifications and seat matrices.",
+    "engines": {
+      "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
+      "npm": ">=10.9.0"
+    },
+    "type": "module"
+  },
+  "manifestVersion": "1.0.0",
+  "name": "medorbits-data-admissions-engineering-pg",
+  "version": "3.2.2",
+  "private": true,
+  "license": "UNLICENSED",
+  "description": "MedOrbits Global postgraduate engineering admissions datasets covering counselling, cutoffs, eligibility, important dates, official notifications and seat matrices.",
+  "engines": {
+    "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
+    "npm": ">=10.9.0"
   }
 }

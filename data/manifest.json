@@ -5,8 +5,8 @@
   "policy_id": "MO-DATA-PACKAGE-001",
   "project": "MedOrbits Global",
   "domain": "https://medorbits.in",
-  "name": "MedOrbits Centralized Data Registry",
-  "description": "Central manifest governing MedOrbits Global educational, medical admission, counselling, institutional, financial, reference, source and historical datasets.",
+  "name": "medorbits-data",
+  "description": "MedOrbits Global centralized educational, medical admission, counselling, institutional, financial, reference and historical data registry.",
   "status": "active",
   "data_format": "JSON",
   "schema_standard": "JSON Schema Draft 2020-12",
@@ -485,5 +485,27 @@
     }
   ],
   "change_history": [],
-  "last_updated": null
+  "last_updated": null,
+  "package": {
+    "name": "medorbits-data",
+    "version": "3.2.2",
+    "private": true,
+    "license": "UNLICENSED",
+    "description": "MedOrbits Global centralized educational, medical admission, counselling, institutional, financial, reference and historical data registry.",
+    "engines": {
+      "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
+      "npm": ">=10.9.0"
+    },
+    "packageManager": "npm",
+    "packageManagerVersion": "10.9.0",
+    "type": "module"
+  },
+  "manifestVersion": "1.0.0",
+  "private": true,
+  "license": "UNLICENSED",
+  "engines": {
+    "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
+    "npm": ">=10.9.0"
+  },
+  "packageManager": "npm@10.9.0"
 }

@@ -3,8 +3,8 @@
   "version": "3.2.2",
   "manifest_id": "MO-FEES-LAW-UG-MANIFEST-001",
   "policy_id": "MO-FEES-LAW-UG-MANIFEST-POLICY-001",
-  "name": "MedOrbits Global -- Undergraduate Law Fee Data Manifest",
-  "description": "Central manifest for undergraduate law financial datasets covering counselling payments, financial cutoffs, scholarship eligibility, financial deadlines, official notifications and institutional fee structures.",
+  "name": "@medorbits/law-ug-fees",
+  "description": "MedOrbits Global undergraduate law financial data management, counselling payments, fee cutoffs, scholarship eligibility, financial deadlines, official notifications and institutional fee structures.",
   "project": "MedOrbits Global",
   "module": "law-ug-fees",
   "module_version": "3.2.2",
@@ -188,5 +188,27 @@
       "npm run validate:fees --prefix data/fees/law/ug"
     ]
   },
-  "last_updated": null
+  "last_updated": null,
+  "package": {
+    "name": "@medorbits/law-ug-fees",
+    "version": "3.2.2",
+    "private": true,
+    "license": "UNLICENSED",
+    "description": "MedOrbits Global undergraduate law financial data management, counselling payments, fee cutoffs, scholarship eligibility, financial deadlines, official notifications and institutional fee structures.",
+    "engines": {
+      "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
+      "npm": ">=10.9.0"
+    },
+    "packageManager": "npm",
+    "packageManagerVersion": "10.9.0",
+    "type": "module"
+  },
+  "manifestVersion": "1.0.0",
+  "private": true,
+  "license": "UNLICENSED",
+  "engines": {
+    "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
+    "npm": ">=10.9.0"
+  },
+  "packageManager": "npm@10.9.0"
 }

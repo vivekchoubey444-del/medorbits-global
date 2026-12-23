@@ -1,8 +1,8 @@
 {
-  "$schema": "https://json.schemastore.org/package.json",
   "name": "medorbits-data-education-medical-ug-neet-ug",
   "version": "3.2.2",
   "private": true,
+  "$schema": "https://json.schemastore.org/package.json",
   "license": "UNLICENSED",
   "description": "MedOrbits Global - NEET UG medical undergraduate admission datasets, eligibility criteria, counselling, cutoffs, seat matrices, fees, official notifications and admission guidance.",
   "engines": {

@@ -4,8 +4,8 @@
   "manifest_id": "MO-EDUCATION-ENGINEERING-UG-MANIFEST-001",
   "policy_id": "MO-EDUCATION-ENGINEERING-UG-MANIFEST-POLICY-001",
   "project": "MedOrbits Global",
-  "name": "Undergraduate Engineering Admissions Data Manifest",
-  "description": "Central manifest for managing undergraduate engineering admission datasets, academic-year releases, counselling systems, entrance examinations, eligibility requirements, cutoffs, official notifications and seat matrices.",
+  "name": "@medorbits/engineering-ug-data",
+  "description": "MedOrbits Global undergraduate engineering admissions datasets, eligibility, counselling, cutoffs, important dates, official notifications and seat matrices.",
   "category": "engineering",
   "level": "undergraduate",
   "status": "active",
@@ -302,5 +302,26 @@
     "revision": 1,
     "previous_revision": null,
     "last_verified_at": null
-  }
+  },
+  "package": {
+    "name": "@medorbits/engineering-ug-data",
+    "version": "3.2.2",
+    "private": true,
+    "license": "UNLICENSED",
+    "description": "MedOrbits Global undergraduate engineering admissions datasets, eligibility, counselling, cutoffs, important dates, official notifications and seat matrices.",
+    "engines": {
+      "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
+      "npm": ">=10.9.0"
+    },
+    "packageManager": "npm",
+    "packageManagerVersion": "10.9.0",
+    "type": "module"
+  },
+  "manifestVersion": "1.0.0",
+  "private": true,
+  "engines": {
+    "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
+    "npm": ">=10.9.0"
+  },
+  "packageManager": "npm@10.9.0"
 }

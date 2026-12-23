@@ -4,8 +4,8 @@
   "manifest_id": "MO-EDUCATION-MANAGEMENT-PG-MANIFEST-001",
   "policy_id": "MO-EDUCATION-MANAGEMENT-PG-MANIFEST-POLICY-001",
   "project": "MedOrbits Global",
-  "name": "Postgraduate Management Admissions Data Manifest",
-  "description": "Central registry for postgraduate management admission datasets, academic-year releases, entrance examinations, eligibility, cutoffs, counselling, important dates, official notifications and seat matrices.",
+  "name": "@medorbits/management-pg-data",
+  "description": "MedOrbits Global postgraduate management admissions datasets, validation, governance and publication tooling.",
   "category": "management",
   "level": "postgraduate",
   "status": "active",
@@ -316,5 +316,23 @@
     "revision": 1,
     "previous_revision": null,
     "last_verified_at": null
+  },
+  "package": {
+    "name": "@medorbits/management-pg-data",
+    "version": "3.2.2",
+    "private": true,
+    "license": "UNLICENSED",
+    "description": "MedOrbits Global postgraduate management admissions datasets, validation, governance and publication tooling.",
+    "engines": {
+      "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
+      "npm": ">=10.9.0"
+    },
+    "type": "module"
+  },
+  "manifestVersion": "1.0.0",
+  "private": true,
+  "engines": {
+    "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
+    "npm": ">=10.9.0"
   }
 }

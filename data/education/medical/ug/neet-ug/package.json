@@ -1,8 +1,8 @@
 {
-  "$schema": "https://json.schemastore.org/package.json",
   "name": "@medorbits/neet-ug-education",
   "version": "3.2.2",
   "private": true,
+  "$schema": "https://json.schemastore.org/package.json",
   "license": "UNLICENSED",
   "type": "module",
   "description": "MedOrbits Global NEET UG education datasets covering examination information, admission eligibility, counselling, cutoffs, important dates and seat matrices.",

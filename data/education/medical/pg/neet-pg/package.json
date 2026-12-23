@@ -1,8 +1,8 @@
 {
-  "$schema": "https://json.schemastore.org/package.json",
   "name": "@medorbits/neet-pg-data",
   "version": "3.2.2",
   "private": true,
+  "$schema": "https://json.schemastore.org/package.json",
   "license": "UNLICENSED",
   "description": "MedOrbits Global NEET PG academic-year datasets, eligibility, counselling, cutoffs, important dates, official notifications and seat matrices.",
   "type": "module",

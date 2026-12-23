@@ -3,7 +3,6 @@
   "manifestVersion": "2.0.0",
   "kind": "project",
   "schemaVersion": "2.0.0",
-
   "project": {
     "name": "medorbits",
     "displayName": "MedOrbits Global",
@@ -11,25 +10,19 @@
     "status": "active",
     "private": true,
     "license": "UNLICENSED",
-
     "description": "MedOrbits Global - Medical Education, Admissions, Student Services, Career Guidance and Recruitment Platform",
-
     "homepage": "https://medorbits.in",
-
     "author": {
       "name": "MedOrbits Team"
     },
-
     "repository": {
       "type": "git",
       "url": "https://github.com/vivekchoubey444-del/medorbits-global.git",
       "defaultBranch": "main"
     },
-
     "bugs": {
       "url": "https://github.com/vivekchoubey444-del/medorbits-global/issues"
     },
-
     "runtime": {
       "type": "node",
       "moduleSystem": "esm",
@@ -53,12 +46,10 @@
         ]
       }
     },
-
     "entrypoints": {
       "server": "server.js",
       "frontendWorkspace": "apps/web"
     },
-
     "workspaces": [
       {
         "path": "apps/web",
@@ -67,7 +58,6 @@
       }
     ]
   },
-
   "metadata": {
     "category": [
       "medical-education",
@@ -77,7 +67,6 @@
       "career-guidance",
       "recruitment"
     ],
-
     "keywords": [
       "medical",
       "medical-education",
@@ -100,14 +89,12 @@
       "subscriptions",
       "payment-integration"
     ],
-
     "maintainer": "MedOrbits Global",
     "website": "https://medorbits.in",
     "platform": "web",
     "applicationType": "full-stack-web-application",
     "deploymentModel": "private-managed-deployment"
   },
-
   "capabilities": {
     "backend": {
       "enabled": true,
@@ -116,14 +103,12 @@
       "moduleSystem": "esm",
       "database": "postgresql"
     },
-
     "frontend": {
       "enabled": true,
       "workspace": "apps/web",
       "framework": "react",
       "buildTool": "vite"
     },
-
     "education": {
       "enabled": true,
       "services": [
@@ -135,24 +120,20 @@
         "recruitment"
       ]
     },
-
     "payments": {
       "enabled": true,
       "provider": "razorpay"
     },
-
     "email": {
       "enabled": true,
       "provider": "nodemailer"
     },
-
     "automation": {
       "enabled": true,
       "siteAutobot": true,
       "localAgent": true
     }
   },
-
   "tooling": {
     "packageScripts": {
       "start": "node server.js",
@@ -168,34 +149,28 @@
       "validate": "npm run validate",
       "strictValidation": "npm run validate:strict:all"
     },
-
     "quality": {
       "eslint": {
         "enabled": true,
         "configuration": "eslint.config.js",
         "format": "flat-config"
       },
-
       "prettier": {
         "enabled": true,
         "configuration": ".prettierrc"
       },
-
       "editorConfig": {
         "enabled": true,
         "configuration": ".editorconfig"
       },
-
       "typescript": {
         "enabled": true
       },
-
       "python": {
         "enabled": true,
         "formatter": "ruff",
         "typeChecker": "mypy"
       },
-
       "security": {
         "enabled": true,
         "repositorySecretScanning": true,
@@ -203,7 +178,6 @@
         "pythonDependencyAuditing": true
       }
     },
-
     "testing": {
       "nodeTestRunner": true,
       "vitest": true,
@@ -212,24 +186,20 @@
       "coverage": true
     }
   },
-
   "infrastructure": {
     "database": {
       "engine": "postgresql",
       "configuration": "environment"
     },
-
     "deployment": {
       "containerization": "docker",
       "orchestration": "docker-compose",
       "configuration": "environment"
     },
-
     "staticAssets": {
       "frontendWorkspace": "apps/web"
     }
   },
-
   "environment": {
     "configurationSource": "environment-variables",
     "secretsPolicy": "never-commit-secrets",
@@ -238,7 +208,6 @@
     ],
     "productionRequiresExplicitConfiguration": true
   },
-
   "policies": {
     "proprietary": true,
     "publicDistribution": false,
@@ -251,7 +220,6 @@
     "requireEnvironmentSecretProtection": true,
     "prohibitCommittedCredentials": true
   },
-
   "consistency": {
     "sourceOfTruth": "package.json",
     "requiredMatches": {
@@ -274,5 +242,13 @@
       "failOnMismatch": true,
       "allowUnmappedPackageFields": true
     }
-  }
+  },
+  "package": {
+    "name": "medorbits",
+    "version": "1.0.0",
+    "private": true
+  },
+  "name": "medorbits",
+  "version": "1.0.0",
+  "private": true
 }

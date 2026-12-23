@@ -1,8 +1,8 @@
 {
-  "$schema": "https://json.schemastore.org/package.json",
   "name": "medorbits-data-admissions-engineering-pg",
   "version": "3.2.2",
   "private": true,
+  "$schema": "https://json.schemastore.org/package.json",
   "type": "module",
   "description": "MedOrbits Global postgraduate engineering admissions datasets covering counselling, cutoffs, eligibility, important dates, official notifications and seat matrices.",
   "license": "UNLICENSED",

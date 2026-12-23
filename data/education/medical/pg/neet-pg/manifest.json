@@ -4,8 +4,8 @@
   "manifest_id": "MO-EDUCATION-MEDICAL-PG-NEET-PG-MANIFEST-001",
   "policy_id": "MO-EDUCATION-MEDICAL-PG-NEET-PG-MANIFEST-POLICY-001",
   "project": "MedOrbits Global",
-  "name": "NEET PG Academic Data Manifest",
-  "description": "Central manifest for NEET PG postgraduate medical admission datasets, including counselling, eligibility, cutoffs, important dates, official notifications and seat matrices.",
+  "name": "@medorbits/neet-pg-data",
+  "description": "MedOrbits Global NEET PG academic-year datasets, eligibility, counselling, cutoffs, important dates, official notifications and seat matrices.",
   "category": "medical",
   "level": "postgraduate",
   "entrance_examination": "NEET_PG",
@@ -254,5 +254,26 @@
     "revision": 1,
     "previous_revision": null,
     "checksum_generated_at": null
-  }
+  },
+  "package": {
+    "name": "@medorbits/neet-pg-data",
+    "version": "3.2.2",
+    "private": true,
+    "license": "UNLICENSED",
+    "description": "MedOrbits Global NEET PG academic-year datasets, eligibility, counselling, cutoffs, important dates, official notifications and seat matrices.",
+    "engines": {
+      "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
+      "npm": ">=10.9.0"
+    },
+    "packageManager": "npm",
+    "packageManagerVersion": "10.9.0",
+    "type": "module"
+  },
+  "manifestVersion": "1.0.0",
+  "private": true,
+  "engines": {
+    "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
+    "npm": ">=10.9.0"
+  },
+  "packageManager": "npm@10.9.0"
 }

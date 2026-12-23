@@ -5,8 +5,8 @@
   "policy_id": "MO-EDUCATION-ENGINEERING-PG-MANIFEST-POLICY-001",
   "project": "MedOrbits Global",
   "project_version": "4.1.0",
-  "name": "Postgraduate Engineering Admissions Data Manifest",
-  "description": "Central registry for postgraduate engineering admission datasets covering counselling, cutoffs, eligibility, important dates, official notifications and seat matrices.",
+  "name": "@medorbits/engineering-pg-data",
+  "description": "MedOrbits Global postgraduate engineering admission data package covering counselling, cutoffs, eligibility, important dates, official notifications and seat matrices.",
   "domain": "engineering",
   "level": "postgraduate",
   "root_directory": "data/education/engineering/pg",
@@ -191,5 +191,27 @@
     "previous_revision": null,
     "generated_at": null,
     "maintainer": "MedOrbits Global"
-  }
+  },
+  "package": {
+    "name": "@medorbits/engineering-pg-data",
+    "version": "3.2.2",
+    "private": true,
+    "license": "UNLICENSED",
+    "description": "MedOrbits Global postgraduate engineering admission data package covering counselling, cutoffs, eligibility, important dates, official notifications and seat matrices.",
+    "engines": {
+      "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
+      "npm": ">=10.9.0"
+    },
+    "packageManager": "npm",
+    "packageManagerVersion": "10.9.0",
+    "type": "module"
+  },
+  "manifestVersion": "1.0.0",
+  "private": true,
+  "license": "UNLICENSED",
+  "engines": {
+    "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
+    "npm": ">=10.9.0"
+  },
+  "packageManager": "npm@10.9.0"
 }

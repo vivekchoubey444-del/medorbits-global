@@ -4,8 +4,8 @@
   "manifest_id": "MO-EDUCATION-LAW-PG-MANIFEST-001",
   "policy_id": "MO-EDUCATION-LAW-PG-MANIFEST-POLICY-001",
   "project": "MedOrbits Global",
-  "name": "Postgraduate Law Admissions Data Manifest",
-  "description": "Central manifest for postgraduate law admission datasets, academic-year releases, entrance examinations, counselling, eligibility, cutoffs, important dates, official notifications and seat matrices.",
+  "name": "@medorbits/law-pg-data",
+  "description": "MedOrbits Global postgraduate law admissions datasets, eligibility, counselling, cutoffs, important dates, official notifications and seat matrices.",
   "category": "law",
   "level": "postgraduate",
   "status": "active",
@@ -306,5 +306,26 @@
     "revision": 1,
     "previous_revision": null,
     "last_verified_at": null
-  }
+  },
+  "package": {
+    "name": "@medorbits/law-pg-data",
+    "version": "3.2.2",
+    "private": true,
+    "license": "UNLICENSED",
+    "description": "MedOrbits Global postgraduate law admissions datasets, eligibility, counselling, cutoffs, important dates, official notifications and seat matrices.",
+    "engines": {
+      "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
+      "npm": ">=10.9.0"
+    },
+    "packageManager": "npm",
+    "packageManagerVersion": "10.9.0",
+    "type": "module"
+  },
+  "manifestVersion": "1.0.0",
+  "private": true,
+  "engines": {
+    "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
+    "npm": ">=10.9.0"
+  },
+  "packageManager": "npm@10.9.0"
 }

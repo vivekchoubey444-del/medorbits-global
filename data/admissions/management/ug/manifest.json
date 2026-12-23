@@ -3,8 +3,8 @@
   "version": "3.2.2",
   "manifest_id": "MO-MANAGEMENT-UG-MANIFEST-001",
   "policy_id": "MO-MANAGEMENT-UG-MANIFEST-POLICY-001",
-  "name": "MedOrbits Global Undergraduate Management Admissions",
-  "description": "Central manifest for undergraduate management admission datasets, including counselling, cutoffs, eligibility, important dates, official notifications and seat matrices.",
+  "name": "medorbits-data-admissions-management-ug",
+  "description": "MedOrbits Global undergraduate management admissions datasets, including counselling, cutoffs, eligibility, important dates, official notifications and seat matrices.",
   "project": {
     "name": "MedOrbits Global",
     "domain": "https://medorbits.in",
@@ -172,5 +172,24 @@
     "review_frequency": "per_admission_cycle",
     "last_reviewed": null,
     "next_review": null
+  },
+  "package": {
+    "name": "medorbits-data-admissions-management-ug",
+    "version": "3.2.2",
+    "private": true,
+    "license": "UNLICENSED",
+    "description": "MedOrbits Global undergraduate management admissions datasets, including counselling, cutoffs, eligibility, important dates, official notifications and seat matrices.",
+    "engines": {
+      "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
+      "npm": ">=10.9.0"
+    },
+    "type": "module"
+  },
+  "manifestVersion": "1.0.0",
+  "private": true,
+  "license": "UNLICENSED",
+  "engines": {
+    "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
+    "npm": ">=10.9.0"
   }
 }

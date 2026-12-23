@@ -1,8 +1,8 @@
 {
-  "$schema": "https://json.schemastore.org/package.json",
   "name": "medorbits-data",
   "version": "3.2.2",
   "private": true,
+  "$schema": "https://json.schemastore.org/package.json",
   "license": "UNLICENSED",
   "description": "MedOrbits Global centralized educational, medical admission, counselling, institutional, financial, reference and historical data registry.",
   "engines": {

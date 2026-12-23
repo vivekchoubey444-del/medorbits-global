@@ -2,14 +2,22 @@
   "$schema": "../../../schemas/admission-manifest.schema.json",
   "manifest_id": "MO-MANAGEMENT-PG-MANIFEST-001",
   "policy_id": "MO-MANAGEMENT-PG-MANIFEST-POLICY-001",
-  "name": "MedOrbits Management Postgraduate Admissions Registry",
+  "name": "medorbits-data-admissions-management-pg",
   "version": "3.2.2",
   "status": "active",
   "package": {
     "name": "medorbits-data-admissions-management-pg",
     "version": "3.2.2",
     "license": "UNLICENSED",
-    "private": true
+    "private": true,
+    "description": "MedOrbits Global - Management Postgraduate Admissions Data Registry",
+    "engines": {
+      "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
+      "npm": ">=10.9.0"
+    },
+    "packageManager": "npm",
+    "packageManagerVersion": "10.9.0",
+    "type": "module"
   },
   "registry": {
     "root": "data/admissions/management/pg/",
@@ -185,5 +193,14 @@
     "generate_checksums": true,
     "verify_checksums_before_publication": true
   },
-  "disclaimer": "Management postgraduate admissions are institution-, course-, examination- and authority-specific. This registry is a structured data catalogue, not an admission authority. Applicants must verify eligibility, dates, fees, seat availability and selection criteria against current official notifications."
+  "disclaimer": "Management postgraduate admissions are institution-, course-, examination- and authority-specific. This registry is a structured data catalogue, not an admission authority. Applicants must verify eligibility, dates, fees, seat availability and selection criteria against current official notifications.",
+  "manifestVersion": "1.0.0",
+  "private": true,
+  "license": "UNLICENSED",
+  "description": "MedOrbits Global - Management Postgraduate Admissions Data Registry",
+  "engines": {
+    "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
+    "npm": ">=10.9.0"
+  },
+  "packageManager": "npm@10.9.0"
 }

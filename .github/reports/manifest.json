@@ -328,5 +328,40 @@
     "last_reviewed_at": null,
     "last_reviewed_by_role": "",
     "notes": "Registry metadata does not establish that every listed file exists. Validate file references against the repository before treating the manifest as an inventory of actual files."
-  }
+  },
+  "package": {
+    "name": "@medorbits/reports",
+    "version": "1.0.0",
+    "private": true,
+    "license": "UNLICENSED",
+    "description": "MedOrbits Global build reports, deployment records, release assessments, artifact integrity evidence and production-readiness documentation.",
+    "engines": {
+      "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
+      "npm": ">=10.9.0"
+    },
+    "repository": {
+      "type": "git",
+      "url": "https://github.com/vivekchoubey444-del/medorbits-global.git",
+      "directory": ".github/reports"
+    },
+    "packageManager": "npm",
+    "packageManagerVersion": "10.9.0",
+    "type": "module"
+  },
+  "manifestVersion": "1.0.0",
+  "name": "@medorbits/reports",
+  "version": "1.0.0",
+  "private": true,
+  "license": "UNLICENSED",
+  "description": "MedOrbits Global build reports, deployment records, release assessments, artifact integrity evidence and production-readiness documentation.",
+  "engines": {
+    "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
+    "npm": ">=10.9.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/vivekchoubey444-del/medorbits-global.git",
+    "directory": ".github/reports"
+  },
+  "packageManager": "npm@10.9.0"
 }

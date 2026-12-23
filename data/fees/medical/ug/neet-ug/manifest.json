@@ -1,0 +1,11 @@
+{
+  "package": {
+    "name": "medorbits-data-fees-medical-ug-neet-ug",
+    "version": "1.0.0",
+    "private": true
+  },
+  "manifestVersion": "1.0.0",
+  "name": "medorbits-data-fees-medical-ug-neet-ug",
+  "version": "1.0.0",
+  "private": true
+}

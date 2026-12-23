@@ -1,19 +1,16 @@
 {
-  "$schema": "https://json.schemastore.org/package.json",
   "name": "@medorbits/core",
   "version": "3.2.3",
   "private": true,
+  "$schema": "https://json.schemastore.org/package.json",
   "license": "UNLICENSED",
   "description": "MedOrbits Global - Core Application, Business Logic, Domain Services, Repositories and Shared Modules",
   "type": "module",
-
   "engines": {
     "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
     "npm": ">=10.9.0"
   },
-
   "packageManager": "npm@10.9.0",
-
   "exports": {
     ".": {
       "types": "./types/index.d.ts",
@@ -30,7 +27,6 @@
     "./config": "./config/index.js",
     "./package.json": "./package.json"
   },
-
   "files": [
     "index.js",
     "exports.js",
@@ -38,6 +34,5 @@
     "utils/",
     "config/"
   ],
-
   "sideEffects": false
 }

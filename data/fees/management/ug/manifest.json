@@ -9,7 +9,7 @@
   "category": "management",
   "level": "ug",
   "title": "Undergraduate Management Fee Data Manifest",
-  "description": "Central manifest for undergraduate management programme financial data, including counselling charges, financial cutoffs, financial eligibility, payment deadlines, official fee notifications and quota-specific fee structures.",
+  "description": "MedOrbits Global -- Undergraduate Management Admissions Fee Data, Counselling Charges, Financial Eligibility, Scholarships, Refunds and Institutional Fee Structures.",
   "status": "active",
   "data_root": "data/fees/management/ug",
   "schema_root": "data/schemas",
@@ -294,5 +294,28 @@
       "role": "Data publisher",
       "website": "https://medorbits.in"
     }
-  ]
+  ],
+  "package": {
+    "name": "@medorbits/management-ug-fees",
+    "version": "3.2.2",
+    "private": true,
+    "license": "UNLICENSED",
+    "description": "MedOrbits Global -- Undergraduate Management Admissions Fee Data, Counselling Charges, Financial Eligibility, Scholarships, Refunds and Institutional Fee Structures.",
+    "engines": {
+      "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
+      "npm": ">=10.9.0"
+    },
+    "packageManager": "npm",
+    "packageManagerVersion": "10.9.0",
+    "type": "module"
+  },
+  "manifestVersion": "1.0.0",
+  "name": "@medorbits/management-ug-fees",
+  "private": true,
+  "license": "UNLICENSED",
+  "engines": {
+    "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
+    "npm": ">=10.9.0"
+  },
+  "packageManager": "npm@10.9.0"
 }

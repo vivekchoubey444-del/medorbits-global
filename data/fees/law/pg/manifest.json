@@ -3,8 +3,8 @@
   "version": "3.2.2",
   "manifest_id": "MO-FEES-LAW-PG-MANIFEST-001",
   "policy_id": "MO-FEES-LAW-PG-MANIFEST-POLICY-001",
-  "name": "MedOrbits Global -- Postgraduate Law Fee Data Manifest",
-  "description": "Central manifest for postgraduate law financial datasets, including counselling charges, financial cutoffs, scholarship and concession eligibility, financial deadlines, official fee notifications and financial seat-category structures.",
+  "name": "@medorbits/law-pg-fees",
+  "description": "MedOrbits Global postgraduate law financial data management, counselling payments, fee cutoffs, scholarship eligibility, financial deadlines, official notifications and institutional fee structures.",
   "project": "MedOrbits Global",
   "module": "law-pg-fees",
   "module_version": "3.2.2",
@@ -177,5 +177,27 @@
       "npm run validate:fees --prefix data/fees/law/pg"
     ]
   },
-  "last_updated": null
+  "last_updated": null,
+  "package": {
+    "name": "@medorbits/law-pg-fees",
+    "version": "3.2.2",
+    "private": true,
+    "license": "UNLICENSED",
+    "description": "MedOrbits Global postgraduate law financial data management, counselling payments, fee cutoffs, scholarship eligibility, financial deadlines, official notifications and institutional fee structures.",
+    "engines": {
+      "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
+      "npm": ">=10.9.0"
+    },
+    "packageManager": "npm",
+    "packageManagerVersion": "10.9.0",
+    "type": "module"
+  },
+  "manifestVersion": "1.0.0",
+  "private": true,
+  "license": "UNLICENSED",
+  "engines": {
+    "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
+    "npm": ">=10.9.0"
+  },
+  "packageManager": "npm@10.9.0"
 }

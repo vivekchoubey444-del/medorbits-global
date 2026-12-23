@@ -1,8 +1,8 @@
 {
-  "$schema": "https://json.schemastore.org/package.json",
   "name": "@medorbits/law-ug-fees",
   "version": "3.2.2",
   "private": true,
+  "$schema": "https://json.schemastore.org/package.json",
   "license": "UNLICENSED",
   "type": "module",
   "description": "MedOrbits Global undergraduate law financial data management, counselling payments, fee cutoffs, scholarship eligibility, financial deadlines, official notifications and institutional fee structures.",
