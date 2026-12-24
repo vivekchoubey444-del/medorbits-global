@@ -1,9 +1,9 @@
 {
   "$schema": "https://json.schemastore.org/package.json",
-  "name": ".medorbits-local-agent",
-  "version": "1.3.0",
+  "name": "medorbits-local-agent",
+  "version": "5.0.0",
   "private": true,
-  "description": "MedOrbits Local Agent - Local repository diagnostics, validation, security auditing, task planning and read-only automation.",
+  "description": "MedOrbits Global Local Agent: repository file management, local automation, configuration management, archive governance, integrity verification, access control, authorization, audit logging, backup and recovery operations.",
   "license": "UNLICENSED",
   "metadata": {
     "product": "MedOrbits Global",
@@ -207,21 +207,21 @@
   },
   "package": {
     "name": "medorbits-local-agent",
-    "version": "1.3.0",
+    "version": "5.0.0",
     "private": true,
     "license": "UNLICENSED",
-    "description": "MedOrbits Local Agent - Local repository diagnostics, validation, security auditing, task planning and read-only automation.",
+    "description": "MedOrbits Global Local Agent: repository file management, local automation, configuration management, archive governance, integrity verification, access control, authorization, audit logging, backup and recovery operations.",
     "engines": {
-      "node": ">=20.0.0",
-      "npm": ">=10.8.0"
+      "node": ">=22.19.0",
+      "npm": ">=10.9.0"
     },
     "packageManager": "npm",
     "packageManagerVersion": "10.9.0",
-    "type": "module"
+    "type": "commonjs"
   },
   "engines": {
-    "node": ">=20.0.0",
-    "npm": ">=10.8.0"
+    "node": ">=22.19.0",
+    "npm": ">=10.9.0"
   },
   "packageManager": "npm@10.9.0",
   "manifestVersion": "1.0.0"
