@@ -1142,3 +1142,5 @@ local.settings.json
 /logs/**
 !/.env
 
+/logs/**
+/logs/**

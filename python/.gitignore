@@ -383,3 +383,10 @@ settings.local/
 
 !/reports/runtime/runtime-diagnostics.json
 
+/reports/enviroments/**
+/reports/dependency-audit/**
+/reports/runtime/**
+/logs/**
+/tools/**
+/logs/**
+/logs/**
