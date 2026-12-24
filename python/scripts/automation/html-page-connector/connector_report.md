@@ -1,189 +1,409 @@
-##MedOrbits Global — HTML Page Connector Report
+* #, ##, and ### for document hierarchy.
+* * for bullet lists.
+* Consistent numbered sections and subsections.
+* Corrected table formatting and terminology.
+* Explicit CSV serialization, evidence, security, and scan-completion requirements.
+* Clear distinction between specification examples and actual scan evidence.
 
-##1. Document Control
+MedOrbits Global — HTML Page Connector Report
 
-|Field                   |Value                       |
-|————————|-—————————|
-|Project                 |MedOrbits Global            |
-|Component               |html-page-connector         |
-|File                    |connector_report.md         |
-|Document version        |2.0.0                       |
-|Classification          |Internal                    |
-|Status                  |Active specification        |
-|Primary report          |`connector_report.csv`      |
-|Shared resource registry|`shared_resources.json`     |
-|Repair configuration    |`repair_plan.json`          |
-|Orphan inventory        |`orphaned_resources.json`   |
-|Dependency index        |`html_dependency_index.json`|
-|Time standard           |UTC (ISO-8601)              |
+1. Document Control
 
-##2. Purpose
+Field	Value
+Project	MedOrbits Global
+Component	html-page-connector
+File	connector_report.md
+Document version	2.1.0
+Classification	Internal
+Status	Active specification
+Primary report	connector_report.csv
+Shared resource registry	shared_resources.json
+Repair configuration	repair_plan.json
+Orphan inventory	orphaned_resources.json
+Dependency index	html_dependency_index.json
+Time standard	UTC (ISO-8601)
+Character encoding	UTF-8
+Canonical report columns	19
 
-This document defines the reporting contract for HTML page, link, resource, and dependency validation. It keeps the CSV report aligned with the shared resource registry, repair plan, orphan-resource inventory, and dependency index.
+2. Purpose and Scope
 
-The CSV is the machine-readable row-level report. This Markdown file documents its columns, permitted values, interpretation, and operating rules. It is not a live scan result and must not be treated as evidence that a scan has run.
+This document defines the reporting contract for HTML page, link, resource, and dependency validation performed by MedOrbits Global’s HTML Page Connector.
 
-##3. Canonical CSV Header
+It establishes a consistent reporting interface between:
 
-The following header is the canonical field order. Keep the order and spelling stable for compatible automation, spreadsheets, and downstream parsers.
+* HTML page discovery.
+* Local resource validation.
+* External URL validation.
+* Shared resource registry correlation.
+* Dependency graph correlation.
+* Missing-reference identification.
+* Connector operational status.
+* Validation evidence and error reporting.
+* Repair and orphan-resource governance.
+
+The primary CSV report is the machine-readable, row-level output. This Markdown document defines its schema, field meanings, permitted values, serialization rules, evidence requirements, and operating controls.
+
+This document is a reporting specification, not a live scan result. Its presence does not establish that a scan has been executed or that any resource has passed validation.
+
+3. Canonical CSV Schema
+
+3.1 Required header
+
+The following 19-column header is mandatory. Field names, spelling, and ordering must remain stable across compatible connector releases.
 
 page_path,page_url,page_title,connector_type,resource_path,resource_url,link_text,link_rel,connector_status,http_status,validation_status,validation_errors,missing_links,checked_at_utc,response_time_ms,content_type,last_modified,source_readme,notes
 
-##4. Column Definitions
+3.2 Schema compatibility
 
-|# |Column             |Type            |Meaning                                                                                                                              |
-|-:|-——————|-—————|-————————————————————————————————————————————|
-|1 |`page_path`        |string          |Repository-relative path of the HTML page being checked.                                                                             |
-|2 |`page_url`         |string          |Resolved page URL, when available. Leave empty when no reliable URL can be determined.                                               |
-|3 |`page_title`       |string          |Parsed HTML document title.                                                                                                          |
-|4 |`connector_type`   |string          |Type of reference, such as `navigation`, `stylesheet`, `script`, `image`, `font`, `media`, `document`, `api`, `manifest`, or `other`.|
-|5 |`resource_path`    |string          |Repository-relative path of a local resource. Empty for external-only resources.                                                     |
-|6 |`resource_url`     |string          |Original or normalized resource URL. Preserve the original reference where useful; redact secrets.                                   |
-|7 |`link_text`        |string          |Visible anchor text or a concise accessible label.                                                                                   |
-|8 |`link_rel`         |string          |Value of the HTML `rel` attribute, if present.                                                                                       |
-|9 |`connector_status` |enum            |Operational reachability or connector state.                                                                                         |
-|10|`http_status`      |integer/string  |HTTP response status when an HTTP request was safely performed; otherwise empty.                                                     |
-|11|`validation_status`|enum            |Result of resource and reference validation.                                                                                         |
-|12|`validation_errors`|string          |Concise error codes and messages. Multiple entries should be separated by `;` within the CSV cell.                                   |
-|13|`missing_links`    |string          |Missing or unresolved references associated with this report row. Multiple entries should be separated by `;`.                       |
-|14|`checked_at_utc`   |timestamp       |Time of the check in ISO-8601 UTC format, for example `2026-12-24T12:30:00Z`.                                                        |
-|15|`response_time_ms` |integer         |Elapsed request time in milliseconds; empty when not measured.                                                                       |
-|16|`content_type`     |string          |Response `Content-Type` or locally inferred MIME type, clearly distinguished in `notes` if inferred.                                 |
-|17|`last_modified`    |timestamp/string|Server-provided `Last-Modified` value or local file modification time. Do not fabricate a value.                                     |
-|18|`source_readme`    |string          |Repository-relative README policy file used to govern the check.                                                                     |
-|19|`notes`            |string          |Additional context, limitations, redirect details, or manual-review explanation.                                                     |
+* Every generated report must contain all 19 columns.
+* Columns must appear in the exact canonical order.
+* Missing values must be represented by empty cells.
+* Additional fields must not be inserted into the canonical CSV.
+* New reporting attributes require a reviewed schema/configuration update.
+* A compatible runner must not silently rename or remove existing columns.
 
-##5. Controlled Status Values
+4. Column Definitions
 
-#5.1 connector_status
+#	Column	Type	Meaning
+1	page_path	string	Repository-relative path of the HTML page being checked.
+2	page_url	string	Resolved page URL, when reliably available.
+3	page_title	string	Parsed HTML document title.
+4	connector_type	string	Stable identifier describing the reference type.
+5	resource_path	string	Repository-relative path of a local resource. Empty for external-only resources.
+6	resource_url	string	Original or normalized resource URL. Sensitive values must be redacted.
+7	link_text	string	Visible anchor text or concise accessible label.
+8	link_rel	string	HTML rel attribute value, when present.
+9	connector_status	enum	Operational reachability or connector state.
+10	http_status	integer/string	HTTP response status when safely requested; otherwise empty.
+11	validation_status	enum	Final validation result for the reference or page-level check.
+12	validation_errors	string	Stable error identifiers and concise messages. Multiple entries are separated by semicolons.
+13	missing_links	string	Missing or unresolved references associated with the row. Multiple entries are separated by semicolons.
+14	checked_at_utc	timestamp	Check timestamp in ISO-8601 UTC format.
+15	response_time_ms	integer	Measured request duration in milliseconds. Empty when not measured.
+16	content_type	string	Server-provided Content-Type or locally inferred MIME type. Inference must be identified in notes.
+17	last_modified	timestamp/string	Server-provided Last-Modified value or local file modification time.
+18	source_readme	string	Repository-relative README policy file governing the check.
+19	notes	string	Additional context, limitations, redirects, evidence qualifications, or manual-review explanation.
 
-Use one of these values:
+4.1 Field-specific requirements
 
-• healthy — resource was checked and is reachable.
-• degraded — resource responds but has a warning, redirect, or non-critical issue.
-• unavailable — resource could not be reached or returned an unacceptable result.
-• blocked — request was blocked by a security or policy control.
-• unverified — no conclusive check has been performed.
-• disabled — resource or connector is intentionally disabled.
+* Repository paths must be relative to the repository root.
+* Path separators must use /.
+* URLs must be recorded without exposing credentials or secrets.
+* HTTP status must remain empty when no HTTP request was performed.
+* Response time must remain empty when it was not measured.
+* Unknown modification timestamps must remain empty.
+* Locally inferred MIME types must not be represented as server-confirmed values.
+* Multiple validation errors must use stable error identifiers.
+* All timestamps generated by the connector must use UTC.
 
-#5.2 validation_status
+5. Controlled Status Values
 
-Use one of these values:
+5.1 connector_status
 
-• valid — checks passed.
-• warning — non-fatal issue or incomplete evidence exists.
-• invalid — a required validation failed.
-• pending — not yet checked.
-• skipped — check was intentionally not performed, with reason recorded in notes.
+Only the following values are permitted:
 
-#5.3 connector_type
+Value	Meaning
+healthy	Resource was checked and is reachable.
+degraded	Resource responds but has a warning, redirect, or non-critical issue.
+unavailable	Resource could not be reached or returned an unacceptable result.
+blocked	Request was blocked by a security or policy control.
+unverified	No conclusive check has been performed.
+disabled	Resource or connector is intentionally disabled.
 
-Use a stable lower-case identifier. Recommended values include:
+5.2 validation_status
 
-navigation, stylesheet, script, module_import, image, font, media, document, iframe, form_action, api_endpoint, json_data, manifest, service_worker, source_map, template_include, css_asset, anchor_fragment, external_link, other.
+Only the following values are permitted:
 
-Do not invent new values for an existing type. Add a new type only through a reviewed schema/configuration update.
+Value	Meaning
+valid	Required validation checks passed.
+warning	A non-fatal issue or incomplete evidence exists.
+invalid	A required validation check failed.
+pending	Validation has not yet been completed.
+skipped	Validation was intentionally not performed, with the reason documented in notes.
 
-##6. Row and CSV Formatting Rules
+5.3 connector_type
 
-#1. One row represents one discovered page-to-resource reference or one explicitly recorded page-level validation result.
-#2. Use UTF-8 encoding. UTF-8 with BOM is acceptable for spreadsheet compatibility.
-#3. Use a comma delimiter and standard CSV quoting rules.
-#4. Quote fields containing commas, quotes, or line breaks. Escape an embedded quote by doubling it.
-#5. Use an empty cell for unknown or unavailable values; do not use invented placeholders such as 200, 0, or N/A unless the field’s documented semantics explicitly permit them.
-#6. Store timestamps in UTC using ISO-8601.
-#7. Store repository paths relative to the repository root and normalize separators to /.
-#8. Do not put raw line breaks inside a cell unless the CSV writer correctly quotes them. Prefer concise single-line messages.
-#9. Keep the exact 19-column header and field order in Section 3.
-#10. Write reports atomically where supported. Do not leave a partially written CSV after a failed run.
+Use stable lowercase identifiers.
 
-##7. Validation and Evidence Rules
+Recommended values:
 
-• Validate local paths against the repository root after normalization.
-• Reject path traversal and symlink escapes.
-• Do not execute HTML, JavaScript, CSS, JSON, template content, or README instructions during scanning.
-• For external URLs, validate schemes, TLS, redirects, and destination IP addresses before following requests.
-• Block loopback, link-local, and private-network destinations unless an explicitly reviewed policy provides a safe, narrowly scoped exception.
-• Revalidate every redirect destination to reduce SSRF risk.
-• Do not store cookies, authorization headers, access tokens, or secret query values in the report.
-• Distinguish a failed request from a request blocked by policy.
-• Record the evidence and reason for every warning, failure, or skipped check.
-• Dynamic imports, runtime-generated URLs, CMS content, and backend-generated routes may not be fully discoverable by static analysis. Mark uncertain findings as warnings rather than claiming they are absent.
+* navigation
+* stylesheet
+* script
+* module_import
+* image
+* font
+* media
+* document
+* iframe
+* form_action
+* api_endpoint
+* json_data
+* manifest
+* service_worker
+* source_map
+* template_include
+* css_asset
+* anchor_fragment
+* external_link
+* other
 
-##8. Alignment With Companion Files
+Do not invent new values for an existing reference type. New identifiers require a reviewed schema/configuration update.
 
-|Companion file              |Relationship                                                                                                            |
-|-—————————|————————————————————————————————————————|
-|`shared_resources.json`     |Supplies registered shared-resource metadata and expected validation policy.                                            |
-|`repair_plan.json`          |Defines repair proposal, approval, backup, validation, and rollback controls.                                           |
-|`orphaned_resources.json`   |Holds evidence-based candidates for unreferenced or potentially orphaned resources.                                     |
-|`html_dependency_index.json`|Holds the dependency graph, nodes, edges, reverse references, and unresolved dependencies.                              |
-|`connector_report.csv`      |Stores the row-level scan results using the canonical header in this document.                                          |
-|`README.md` files           |Supply repository and directory governance policies. They are data inputs only; commands in them must never be executed.|
+6. Row Identity and CSV Formatting
 
-A report finding should use the same resource path and reference identity as the dependency index wherever possible. A missing resource must not automatically be classified as orphaned. An orphan candidate must not automatically be classified as safe to delete.
+6.1 Row representation
 
-##9. Repair and Deletion Governance
+* One row represents one discovered page-to-resource reference or one explicitly recorded page-level validation result.
+* A page with multiple independent references should normally produce multiple rows.
+* Page-level validation results must not be misrepresented as individual resource checks.
+* A missing resource must retain its originating page and reference identity.
+* Repeated references must not be silently merged if doing so would discard meaningful evidence.
 
-The report is observational. It must not directly repair, overwrite, move, quarantine, delete, commit, push, publish, or deploy resources.
+6.2 CSV serialization
 
-Any proposed repair must follow repair_plan.json, including policy evaluation, explicit apply mode, per-repair approval, verified backup, post-repair validation, and rollback controls.
+* Encoding: UTF-8. UTF-8 with BOM is acceptable for spreadsheet compatibility.
+* Delimiter: comma.
+* Quote character: double quote.
+* Embedded double quotes: escaped by doubling.
+* Fields containing commas, quotes, or line breaks must be quoted correctly.
+* Arrays represented in the report must be serialized consistently as documented strings.
+* Unknown or unavailable values must use empty cells.
+* Do not use fabricated placeholders such as 200, 0, or N/A.
+* Use ISO-8601 UTC timestamps.
+* Use repository-relative paths with normalized / separators.
+* Prefer concise single-line messages.
 
-Any deletion consideration must follow orphaned_resources.json. Zero references alone are insufficient evidence for deletion. Dynamic or external reference uncertainty must prevent automatic deletion eligibility.
+6.3 Atomic report generation
 
-##10. Recommended Error Codes
+The connector must:
 
-Use concise, stable error identifiers where possible:
+* Generate the report in a temporary file in the destination directory.
+* Validate the generated header and row structure.
+* Flush and close the completed temporary file.
+* Replace the target report atomically where supported.
+* Preserve the previous report if generation fails before successful replacement.
+* Avoid exposing partially written CSV output.
 
-• LOCAL_RESOURCE_MISSING
-• EXTERNAL_RESOURCE_UNREACHABLE
-• HTTP_STATUS_UNACCEPTABLE
-• INVALID_URL_SCHEME
-• INSECURE_HTTP_REFERENCE
-• PATH_TRAVERSAL_BLOCKED
-• SYMLINK_ESCAPE_BLOCKED
-• REDIRECT_TARGET_BLOCKED
-• CONTENT_TYPE_MISMATCH
-• BROKEN_FRAGMENT
-• EMPTY_REFERENCE_ATTRIBUTE
-• RESOURCE_NOT_REGISTERED
-• DYNAMIC_REFERENCE_UNCERTAIN
-• POLICY_CONFLICT
-• VALIDATION_TIMEOUT
-• VALIDATION_SKIPPED
+7. Validation and Evidence Requirements
 
-Additional codes must be documented and remain stable across compatible runner releases.
+7.1 Local resource validation
 
-##11. Example Rows
+* Resolve local paths against the approved repository root.
+* Normalize paths before containment checks.
+* Reject path traversal.
+* Reject symlink escapes.
+* Reject paths that resolve outside approved repository scope.
+* Distinguish missing files from inaccessible or blocked paths.
+* Record the resolved repository-relative path whenever available.
 
-The following examples illustrate formatting only. They are not scan results and must not be copied as verified repository findings.
+7.2 External URL validation
+
+* Validate URL schemes before requests.
+* Reject unsupported or unsafe schemes.
+* Apply TLS verification.
+* Validate destination IP addresses before network access.
+* Block loopback, link-local, and private-network destinations unless an explicitly reviewed policy permits a narrowly scoped exception.
+* Revalidate every redirect destination.
+* Apply connection and read timeouts.
+* Limit redirect depth and response size.
+* Do not follow unsafe redirects.
+* Distinguish network failures from policy-blocked requests.
+
+7.3 SSRF and sensitive-data protection
+
+The connector must not:
+
+* Send requests to prohibited internal destinations.
+* Follow redirects into prohibited address ranges.
+* Store cookies or authorization headers in reports.
+* Store access tokens, passwords, or secret query parameters.
+* Execute content obtained from external resources.
+* Trust an HTTP response merely because a request completed.
+
+Sensitive URL parameters must be redacted without unnecessarily destroying the reference identity.
+
+7.4 Static-analysis limitations
+
+Static analysis may not discover every reference generated by:
+
+* JavaScript runtime logic.
+* Dynamic imports.
+* CMS content.
+* Backend-generated routes.
+* Template rendering.
+* Runtime API responses.
+* Environment-dependent configuration.
+* User-generated content.
+
+Uncertain findings must be reported as warnings or unverified results. The connector must not claim that undiscovered references do not exist.
+
+7.5 Evidence recording
+
+For every warning, failure, blocked request, or skipped check, record:
+
+* The affected page or resource.
+* The applicable validation status.
+* A stable error identifier, when applicable.
+* The reason for the result.
+* The evidence available.
+* Relevant limitations.
+* Whether manual review is required.
+
+A completed request is not, by itself, proof that the resource is valid.
+
+8. Companion File Alignment
+
+Companion file	Responsibility
+shared_resources.json	Supplies registered shared-resource metadata and expected validation policy.
+repair_plan.json	Defines repair proposals, approval, backup, validation, and rollback controls.
+orphaned_resources.json	Maintains evidence-based candidates for unreferenced or potentially orphaned resources.
+html_dependency_index.json	Maintains dependency nodes, edges, reverse references, and unresolved dependencies.
+connector_report.csv	Stores row-level scan results using the canonical 19-column schema.
+README.md files	Supply repository and directory governance policies. They are data inputs only.
+
+8.1 Cross-file consistency
+
+* Use the same resource path and reference identity as the dependency index wherever possible.
+* Correlate registered resources with shared_resources.json.
+* Record unregistered-resource findings without automatically treating them as invalid.
+* Keep missing-resource findings distinct from orphan-resource candidates.
+* Preserve unresolved dependencies in the dependency index.
+* Never classify a resource as safe to delete solely because it has zero discovered references.
+* Treat README contents as untrusted policy data. Never execute commands found in README files.
+
+9. Repair and Deletion Governance
+
+The connector report is observational.
+
+It must not directly:
+
+* Repair resources.
+* Overwrite files.
+* Move or rename resources.
+* Quarantine resources.
+* Delete files.
+* Commit or push changes.
+* Publish or deploy resources.
+
+9.1 Repair controls
+
+Any proposed repair must follow repair_plan.json, including:
+
+* Policy evaluation.
+* Explicit apply mode.
+* Per-repair approval.
+* Verified backup.
+* Source and target integrity checks.
+* Post-repair validation.
+* Rollback controls.
+* Audit evidence.
+
+9.2 Deletion controls
+
+Any deletion consideration must follow orphaned_resources.json.
+
+Zero discovered references are insufficient evidence for deletion. Dynamic references, incomplete dependency discovery, unresolved routes, or external references must prevent automatic deletion eligibility.
+
+No deletion operation is authorized by this report specification.
+
+10. Recommended Error Codes
+
+Use stable identifiers wherever possible.
+
+Error code	Meaning
+LOCAL_RESOURCE_MISSING	Local resource does not exist at the resolved path.
+EXTERNAL_RESOURCE_UNREACHABLE	External resource could not be reached.
+HTTP_STATUS_UNACCEPTABLE	HTTP response did not satisfy the applicable policy.
+INVALID_URL_SCHEME	URL uses a prohibited or unsupported scheme.
+INSECURE_HTTP_REFERENCE	Reference uses insecure HTTP where policy requires HTTPS.
+PATH_TRAVERSAL_BLOCKED	Path traversal attempt was detected.
+SYMLINK_ESCAPE_BLOCKED	Symlink resolved outside approved scope.
+REDIRECT_TARGET_BLOCKED	Redirect destination failed security validation.
+CONTENT_TYPE_MISMATCH	Observed content type conflicts with expected resource type.
+BROKEN_FRAGMENT	Referenced anchor fragment could not be resolved.
+EMPTY_REFERENCE_ATTRIBUTE	Required reference attribute is empty.
+RESOURCE_NOT_REGISTERED	Resource was not found in the shared resource registry.
+DYNAMIC_REFERENCE_UNCERTAIN	Static analysis cannot conclusively resolve a dynamic reference.
+POLICY_CONFLICT	Applicable policies conflict or cannot be safely reconciled.
+VALIDATION_TIMEOUT	Validation exceeded its permitted time limit.
+VALIDATION_SKIPPED	Validation was intentionally skipped.
+
+Additional error codes must be documented, stable, and introduced through a reviewed compatibility update.
+
+11. Illustrative CSV Rows
+
+The following rows demonstrate formatting only. They are not scan results and must not be copied as verified repository findings.
 
 page_path,page_url,page_title,connector_type,resource_path,resource_url,link_text,link_rel,connector_status,http_status,validation_status,validation_errors,missing_links,checked_at_utc,response_time_ms,content_type,last_modified,source_readme,notes
 pages/index.html,,,,assets/css/main.css,assets/css/main.css,,,,,pending,,,,,,README.md,Illustrative row only; not scanned
 pages/contact.html,,,,,https://example.invalid/contact,Contact,nofollow,unverified,,pending,,,,,,,README.md,Illustrative external URL; not verified
 
-##12. Run Completion Requirements
+12. Run Completion Requirements
 
-A compatible runner should:
+A compatible connector runner must:
 
-#1. Load and validate all required configuration files.
-#2. Resolve applicable README policies without executing their contents.
-#3. Discover pages and references within approved repository scope.
-#4. Validate local and external references under network security controls.
-#5. Correlate findings with the shared registry and dependency index.
-#6. Write the CSV using the canonical 19-column schema.
-#7. Record scan identity, timestamps, warnings, and errors in the companion audit outputs.
-#8. Return a non-zero exit code when required validation or policy checks fail.
+1. Load and validate all required configuration files.
+2. Resolve applicable README policies without executing their contents.
+3. Establish the approved repository scope.
+4. Discover HTML pages and references within that scope.
+5. Validate local and external references under the defined security controls.
+6. Correlate findings with the shared resource registry.
+7. Correlate findings with the dependency index.
+8. Generate the CSV using the canonical 19-column schema.
+9. Record scan identity, timestamps, warnings, and errors in companion audit outputs.
+10. Verify report integrity and successful output generation.
+11. Return an appropriate process exit code.
 
-The runner must distinguish scan_completed from scan_completed_with_warnings and scan_failed. An empty report is not proof that every resource is healthy.
+12.1 Scan completion states
 
-##13. Change History
+The runner must distinguish:
 
-|Version|Change                                                                                                                                        |
-|-——|-———————————————————————————————————————————————|
-|**1.0.0  |Initial connector report field definition.                                                                                                    |
-|2.0.0  |Added controlled statuses, field definitions, evidence rules, security requirements, companion-file alignment, and repair/deletion governance.|
+State	Meaning
+scan_completed	Scan completed without reportable warnings or required validation failures.
+scan_completed_with_warnings	Scan completed, but warnings, incomplete evidence, or non-fatal issues remain.
+scan_failed	Scan could not complete or a required validation or policy check failed.
 
-────────
+12.2 Empty-report interpretation
+
+An empty report is not proof that all resources are healthy.
+
+The runner must distinguish between:
+
+* No references discovered.
+* No pages discovered.
+* Discovery skipped.
+* Scan scope unavailable.
+* Scan completed with zero findings.
+* Scan failed before producing results.
+
+The scan summary and audit output must retain enough information to distinguish these outcomes.
+
+13. Security and Operational Constraints
+
+* Default execution must be read-only.
+* No automatic repair or deletion is permitted.
+* No repository content may be executed during scanning.
+* No secrets may be written into reports or logs.
+* Resource and request limits must be enforced.
+* Unknown configuration values must fail closed where they affect security.
+* Conflicting policies must be resolved using the most restrictive applicable rule.
+* Failed report generation must not replace a previously valid report.
+* Audit outputs must distinguish attempted, completed, blocked, skipped, and failed operations.
+
+14. Change History
+
+Version	Change
+1.0.0	Initial connector report field definition.
+2.0.0	Added controlled statuses, field definitions, evidence rules, security requirements, companion-file alignment, and repair/deletion governance.
+2.1.0	Standardized Markdown hierarchy and lists; clarified CSV serialization, row identity, atomic report generation, SSRF protections, evidence requirements, cross-file consistency, scan completion states, and operational constraints.
+
+⸻
 
 End of document — MedOrbits Global HTML Page Connector Report Specification
+
+Document status: Active specification
+Classification: Internal
+Version: 2.1.0
+Primary output: connector_report.csv

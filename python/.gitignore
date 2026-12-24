@@ -379,3 +379,7 @@ settings.local/
 
 !/reports/dependency-audit/current/*
 
+!/reports/runtime/runtime-diagnostics.csv
+
+!/reports/runtime/runtime-diagnostics.json
+

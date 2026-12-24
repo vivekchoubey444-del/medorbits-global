@@ -1,1 +1,814 @@
-page_path,page_url,page_title,connector_type,resource_path,resource_url,link_text,link_rel,connector_status,http_status,validation_status,validation_errors,missing_links,checked_at_utc,response_time_ms,content_type,last_modified,source_readme,notes
+{
+  "schema_version": "3.1.0",
+  "project": "MedOrbits Global",
+  "component": "html-page-connector",
+  "file": "shared_resources.json",
+  "description": "Governed central registry for verified shared resources referenced by MedOrbits HTML pages, frontend assets and approved external dependencies.",
+  "registry_id": "medorbits-html-shared-resources",
+  "status": "active",
+  "metadata": {
+    "owner": "MedOrbits Global",
+    "classification": "internal",
+    "created_at_utc": null,
+    "updated_at_utc": null,
+    "created_by": null,
+    "updated_by": null,
+    "registry_version": "3.1.0",
+    "minimum_connector_version": "3.1.0",
+    "registry_checksum": null,
+    "checksum_algorithm": "sha256",
+    "last_verified_at_utc": null,
+    "last_verified_commit": null,
+    "approval_status": "pending_review"
+  },
+  "defaults": {
+    "enabled": true,
+    "required": false,
+    "connector_status": "unverified",
+    "validation_status": "pending",
+    "resource_type": "other",
+    "ownership": "shared",
+    "environment": [
+      "development",
+      "staging",
+      "production"
+    ],
+    "cache": {
+      "enabled": false,
+      "strategy": "no-store",
+      "ttl_seconds": 0,
+      "stale_while_revalidate_seconds": 0,
+      "stale_if_error_seconds": 0,
+      "immutable": false
+    },
+    "request": {
+      "timeout_seconds": 15,
+      "connect_timeout_seconds": 5,
+      "read_timeout_seconds": 10,
+      "retry": {
+        "enabled": true,
+        "max_attempts": 2,
+        "backoff_strategy": "exponential",
+        "backoff_seconds": 1,
+        "max_backoff_seconds": 5,
+        "jitter": true
+      },
+      "follow_redirects": true,
+      "max_redirects": 5,
+      "retry_only_idempotent_requests": true
+    },
+    "integrity": {
+      "algorithm": "sha256",
+      "required": false,
+      "verify_before_use": false,
+      "record_in_audit": true
+    }
+  },
+  "resources": [],
+  "page_overrides": {},
+  "groups": {},
+  "environments": {
+    "development": {
+      "base_url": null,
+      "enabled": true,
+      "require_https": false,
+      "allow_external_resources": true,
+      "integrity_required": false
+    },
+    "staging": {
+      "base_url": null,
+      "enabled": true,
+      "require_https": true,
+      "allow_external_resources": true,
+      "integrity_required": true
+    },
+    "production": {
+      "base_url": null,
+      "enabled": true,
+      "require_https": true,
+      "allow_external_resources": true,
+      "integrity_required": true
+    }
+  },
+  "resolution": {
+    "path_base": "repository_root",
+    "allow_absolute_local_paths": false,
+    "allow_parent_directory_traversal": false,
+    "follow_symlinks": false,
+    "reject_symlink_escape": true,
+    "case_sensitive_paths": true,
+    "normalize_path_separators": true,
+    "normalize_unicode_paths": true,
+    "reject_encoded_path_traversal": true,
+    "reject_null_bytes": true,
+    "reject_ambiguous_paths": true,
+    "require_canonical_relative_paths": true,
+    "url_resolution_order": [
+      "page_override",
+      "resource_environment",
+      "resource_url",
+      "resource_path"
+    ],
+    "duplicate_resource_policy": "error",
+    "unknown_resource_policy": "report",
+    "missing_environment_policy": "fail_closed",
+    "missing_override_policy": "use_resource_default",
+    "override_security_policy": "cannot_weaken_resource_security",
+    "environment_fallback": "disabled",
+    "resolve_case_mismatch": "report_only"
+  },
+  "validation": {
+    "enabled": true,
+    "check_local_paths": true,
+    "check_external_urls": true,
+    "check_http_status": true,
+    "check_content_type": true,
+    "check_integrity_hash": true,
+    "check_redirects": true,
+    "check_expiry": true,
+    "check_resource_identity": true,
+    "check_resource_ownership": true,
+    "check_environment_compatibility": true,
+    "check_registry_references": true,
+    "check_duplicate_resource_ids": true,
+    "check_duplicate_resource_paths": true,
+    "check_unregistered_dependencies": true,
+    "check_resource_size": true,
+    "check_file_permissions": true,
+    "check_symlink_targets": true,
+    "check_url_credentials": true,
+    "check_response_content_type": true,
+    "check_external_tls": true,
+    "allow_http": false,
+    "allowed_url_schemes": [
+      "https",
+      "mailto",
+      "tel"
+    ],
+    "allowed_local_file_extensions": [
+      ".html",
+      ".htm",
+      ".css",
+      ".js",
+      ".mjs",
+      ".json",
+      ".svg",
+      ".png",
+      ".jpg",
+      ".jpeg",
+      ".webp",
+      ".avif",
+      ".ico",
+      ".woff",
+      ".woff2",
+      ".ttf",
+      ".otf",
+      ".pdf"
+    ],
+    "allowed_content_types": [],
+    "allow_missing_optional_resources": true,
+    "fail_on_missing_required_resources": true,
+    "fail_on_external_timeout": false,
+    "fail_on_integrity_mismatch": true,
+    "fail_on_content_type_mismatch": true,
+    "max_resource_size_bytes": 20971520,
+    "max_response_time_ms": 10000,
+    "accepted_http_statuses": [
+      200,
+      204,
+      301,
+      302,
+      304
+    ],
+    "validation_result_expiry_seconds": 3600,
+    "maximum_validation_age_seconds": 86400
+  },
+  "security": {
+    "require_https_for_external_resources": true,
+    "block_private_network_targets": true,
+    "block_loopback_targets": true,
+    "block_link_local_targets": true,
+    "block_reserved_ip_targets": true,
+    "block_multicast_targets": true,
+    "block_file_url_scheme": true,
+    "block_data_url_by_default": true,
+    "allow_data_url_for_types": [],
+    "reject_embedded_credentials": true,
+    "reject_untrusted_redirect_targets": true,
+    "prevent_server_side_request_forgery": true,
+    "validate_dns_and_resolved_ip": true,
+    "reject_dns_rebinding": true,
+    "revalidate_every_redirect": true,
+    "never_execute_resource_content": true,
+    "never_execute_readme_instructions": true,
+    "never_execute_discovered_scripts": true,
+    "never_follow_external_instructions": true,
+    "reject_unknown_url_schemes": true,
+    "reject_url_userinfo": true,
+    "reject_unsafe_redirect_downgrade": true,
+    "reject_external_localhost_aliases": true,
+    "sensitive_query_parameter_names": [
+      "token",
+      "access_token",
+      "refresh_token",
+      "api_key",
+      "apikey",
+      "secret",
+      "password",
+      "authorization",
+      "client_secret",
+      "signature",
+      "session"
+    ],
+    "redact_sensitive_values_in_reports": true,
+    "protect_registry_credentials": true,
+    "never_store_plaintext_secrets": true,
+    "external_resource_policy": "verify_only"
+  },
+  "integrity": {
+    "algorithm": "sha256",
+    "supported_algorithms": [
+      "sha256",
+      "sha384",
+      "sha512"
+    ],
+    "require_hash_for_production": true,
+    "hash_format": "hex",
+    "verify_before_use": true,
+    "verify_after_download": true,
+    "record_hash_in_audit": true,
+    "reject_malformed_hash": true,
+    "reject_algorithm_mismatch": true,
+    "hash_source": "verified_resource_content",
+    "hash_change_requires_approval": true,
+    "integrity_failure_policy": "block_resource",
+    "remote_hash_trust": "approved_registry_only",
+    "never_auto_update_hash": true,
+    "manifest_checksum_required": true
+  },
+  "discovery": {
+    "enabled": true,
+    "html_patterns": [
+      "**/*.html",
+      "**/*.htm"
+    ],
+    "asset_patterns": [
+      "**/*.css",
+      "**/*.js",
+      "**/*.mjs",
+      "**/*.json",
+      "**/*.svg",
+      "**/*.png",
+      "**/*.jpg",
+      "**/*.jpeg",
+      "**/*.webp",
+      "**/*.avif",
+      "**/*.ico",
+      "**/*.woff",
+      "**/*.woff2",
+      "**/*.ttf",
+      "**/*.pdf"
+    ],
+    "exclude_patterns": [
+      ".git/**",
+      "node_modules/**",
+      "vendor/**",
+      "dist/**",
+      "build/**",
+      ".venv/**",
+      "venv/**",
+      "__pycache__/**",
+      ".medorbits-local-agent/backups/**",
+      ".medorbits-local-agent/runtime/**",
+      ".medorbits-local-agent/locks/**",
+      "coverage/**",
+      ".next/**"
+    ],
+    "follow_symlinks": false,
+    "reject_symlink_escapes": true,
+    "max_file_size_bytes": 5242880,
+    "max_total_files": 10000,
+    "include_hidden_files": false,
+    "respect_gitignore": true,
+    "record_source_file_hashes": true,
+    "hash_algorithm": "sha256",
+    "discover_unregistered_resources": true,
+    "discovery_creates_registry_entries": false,
+    "discovery_requires_verification": true
+  },
+  "ownership": {
+    "enabled": true,
+    "default_owner": "frontend",
+    "supported_ownership_types": [
+      "shared",
+      "frontend",
+      "backend",
+      "infrastructure",
+      "external",
+      "third_party"
+    ],
+    "require_owner_for_required_resources": true,
+    "require_owner_for_production_resources": true,
+    "ownership_change_requires_approval": true,
+    "ownership_transfer_requires_audit": true,
+    "unowned_resource_policy": "report",
+    "owner_cannot_bypass_security": true
+  },
+  "dependencies": {
+    "enabled": true,
+    "track_resource_dependencies": true,
+    "track_page_dependencies": true,
+    "track_environment_dependencies": true,
+    "detect_dependency_cycles": true,
+    "detect_orphaned_resources": true,
+    "detect_unregistered_dependencies": true,
+    "require_dependency_integrity": true,
+    "allow_circular_dependencies": false,
+    "allow_unknown_dependencies": false,
+    "dependency_change_requires_validation": true,
+    "dependency_deletion_requires_impact_analysis": true,
+    "orphaned_resource_policy": "report_only"
+  },
+  "change_control": {
+    "require_readme_policy": true,
+    "require_explicit_approval_for_registry_updates": true,
+    "allow_automatic_resource_discovery": true,
+    "allow_automatic_registry_write": false,
+    "allow_automatic_resource_deletion": false,
+    "preserve_unknown_fields": false,
+    "reject_schema_downgrade": true,
+    "require_schema_validation_before_write": true,
+    "require_registry_backup_before_write": true,
+    "require_before_after_hashes": true,
+    "require_change_reason": true,
+    "require_change_identity": true,
+    "require_change_timestamp": true,
+    "require_resource_identity_verification": true,
+    "require_impact_analysis": true,
+    "require_post_update_validation": true,
+    "reject_unapproved_environment_changes": true,
+    "reject_security_policy_relaxation": true,
+    "unknown_change_policy": "fail_closed",
+    "automatic_migration": false
+  },
+  "monitoring": {
+    "enabled": true,
+    "record_last_checked_at": true,
+    "record_last_success_at": true,
+    "record_last_failure_at": true,
+    "record_last_known_good_hash": true,
+    "record_consecutive_failures": true,
+    "record_consecutive_successes": true,
+    "failure_threshold": 3,
+    "recovery_threshold": 1,
+    "alert_on_required_resource_failure": true,
+    "alert_on_integrity_mismatch": true,
+    "alert_on_content_type_mismatch": true,
+    "alert_on_resource_expiry": true,
+    "alert_on_unregistered_dependency": true,
+    "alert_on_ownership_change": true,
+    "alert_on_registry_drift": true,
+    "monitoring_updates_registry_definition": false,
+    "health_observations_are_separate": true,
+    "health_history_retention_days": 90,
+    "unknown_health_policy": "unverified"
+  },
+  "audit": {
+    "enabled": true,
+    "append_only": true,
+    "report_file": "connector_report.csv",
+    "log_file": "resource_registry_audit.jsonl",
+    "record_registry_changes": true,
+    "record_validation_results": true,
+    "record_before_after_hashes": true,
+    "record_resource_identity": true,
+    "record_environment_changes": true,
+    "record_ownership_changes": true,
+    "record_approval_decisions": true,
+    "record_rejected_updates": true,
+    "record_integrity_failures": true,
+    "record_dependency_changes": true,
+    "record_policy_decisions": true,
+    "timestamp_format": "ISO-8601",
+    "timestamp_timezone": "UTC",
+    "redact_secrets": true,
+    "hash_algorithm": "sha256",
+    "audit_chain_enabled": true,
+    "audit_chain_failure_policy": "block_registry_writes",
+    "prevent_audit_log_overwrite": true
+  },
+  "outputs": {
+    "validation_report": "connector_report.csv",
+    "registry_snapshot": "shared_resources.snapshot.json",
+    "error_log": "resource_registry_errors.jsonl",
+    "dependency_report": "resource_dependencies.json",
+    "integrity_report": "resource_integrity_report.json",
+    "health_report": "resource_health_report.json",
+    "change_report": "resource_registry_changes.json"
+  },
+  "compatibility": {
+    "minimum_connector_version": "3.1.0",
+    "backward_compatible_with": [
+      "3.0.0",
+      "2.0.0"
+    ],
+    "unknown_schema_version_policy": "fail_closed",
+    "reject_schema_downgrade": true,
+    "require_explicit_migration": true,
+    "automatic_migration": false,
+    "migration_requires_backup": true,
+    "preserve_unknown_fields": false
+  },
+  "resource_record_schema": {
+    "required_fields": [
+      "id",
+      "resource_type",
+      "resource_path"
+    ],
+    "recommended_fields": [
+      "name",
+      "description",
+      "enabled",
+      "required",
+      "owner",
+      "ownership",
+      "environment",
+      "tags",
+      "integrity",
+      "metadata"
+    ],
+    "supported_resource_types": [
+      "html",
+      "css",
+      "javascript",
+      "json",
+      "image",
+      "font",
+      "document",
+      "api",
+      "external_url",
+      "other"
+    ],
+    "supported_connector_statuses": [
+      "unverified",
+      "healthy",
+      "degraded",
+      "unavailable",
+      "blocked",
+      "disabled"
+    ],
+    "supported_validation_statuses": [
+      "pending",
+      "valid",
+      "warning",
+      "invalid",
+      "skipped"
+    ],
+    "supported_ownership_types": [
+      "shared",
+      "frontend",
+      "backend",
+      "infrastructure",
+      "external",
+      "third_party"
+    ],
+    "supported_environments": [
+      "development",
+      "staging",
+      "production"
+    ],
+    "resource_id_policy": "immutable_after_approval",
+    "resource_path_policy": "repository_relative",
+    "resource_url_policy": "approved_absolute_url",
+    "duplicate_id_policy": "reject",
+    "unknown_resource_type_policy": "reject"
+  },
+  "resource_record_schema_v2": {
+    "required_fields": [
+      "id",
+      "resource_type",
+      "resource_path"
+    ],
+    "recommended_fields": [
+      "name",
+      "description",
+      "enabled",
+      "required",
+      "owner",
+      "tags"
+    ],
+    "migration_policy": "explicit_review_required"
+  },
+  "resources_example": {
+    "id": "example-shared-stylesheet",
+    "name": "Shared stylesheet",
+    "description": "Example only; replace with a verified repository resource.",
+    "resource_type": "css",
+    "resource_path": "assets/css/shared.css",
+    "resource_url": null,
+    "enabled": true,
+    "required": true,
+    "owner": "frontend",
+    "ownership": "shared",
+    "environment": [
+      "development",
+      "staging",
+      "production"
+    ],
+    "tags": [
+      "shared",
+      "stylesheet"
+    ],
+    "dependencies": [],
+    "integrity": {
+      "algorithm": "sha256",
+      "value": null,
+      "verified": false,
+      "last_verified_at_utc": null
+    },
+    "cache": {
+      "enabled": true,
+      "strategy": "cache-first",
+      "ttl_seconds": 3600,
+      "stale_while_revalidate_seconds": 0
+    },
+    "request": {
+      "timeout_seconds": 15,
+      "retry": {
+        "enabled": true,
+        "max_attempts": 2,
+        "backoff_seconds": 1
+      },
+      "follow_redirects": true,
+      "max_redirects": 5
+    },
+    "environment_urls": {},
+    "metadata": {},
+    "connector_status": "unverified",
+    "validation_status": "pending",
+    "last_checked_at_utc": null,
+    "last_success_at_utc": null,
+    "last_failure_at_utc": null,
+    "last_http_status": null,
+    "last_error": null
+  },
+  "operational_limits": {
+    "max_resources": 10000,
+    "max_page_overrides": 10000,
+    "max_groups": 1000,
+    "max_dependencies_per_resource": 100,
+    "max_resource_metadata_bytes": 65536,
+    "max_external_hosts": 500,
+    "max_validation_requests_per_run": 1000,
+    "max_registry_size_bytes": 52428800,
+    "max_dependency_depth": 50
+  },
+  "recovery": {
+    "enabled": true,
+    "snapshot_before_registry_write": true,
+    "verify_snapshot_hash": true,
+    "rollback_requires_approval": true,
+    "preserve_previous_valid_registry": true,
+    "restore_requires_schema_validation": true,
+    "restore_requires_integrity_verification": true,
+    "failed_restore_policy": "stop_and_escalate"
+  },
+  "notes": [
+    "The resources array is intentionally empty; the example record is documentation and is not registered.",
+    "Register only resources whose paths or URLs have been verified in the repository or approved configuration.",
+    "Resource identifiers are stable identities and must not be silently reused.",
+    "Page overrides must reference existing resource IDs and cannot weaken the resource security policy.",
+    "Environment-specific resource resolution must never silently fall back to another environment.",
+    "Production resources require approved integrity hashes.",
+    "Integrity hashes must never be automatically updated following a mismatch.",
+    "External URL validation must enforce redirect, DNS and private-network protections.",
+    "Health observations must remain separate from authoritative resource definitions.",
+    "Automatic discovery may generate proposals but cannot automatically register or approve resources.",
+    "Registry modifications require schema validation, approval, backup and audit records.",
+    "Resource deletion requires dependency impact analysis and explicit approval.",
+    "This registry is configuration data; a compatible connector implementation must enforce every declared policy.",
+    "Registry writes, resource deletion, publication, Git commits and pushes are not performed by this JSON file.",
+    "Version 3.1.0 defines the validation report contract and its ordered CSV columns; the connector runner must populate these fields and serialize array fields as JSON arrays."
+  ],
+  "reporting": {
+    "validation_report": {
+      "enabled": true,
+      "file": "connector_report.csv",
+      "format": "csv",
+      "encoding": "utf-8",
+      "delimiter": ",",
+      "quote_character": "\"",
+      "line_ending": "LF",
+      "include_header": true,
+      "column_order": [
+        "page_path",
+        "page_url",
+        "page_title",
+        "connector_type",
+        "resource_path",
+        "resource_url",
+        "link_text",
+        "link_rel",
+        "connector_status",
+        "http_status",
+        "validation_status",
+        "validation_errors",
+        "missing_links",
+        "checked_at_utc",
+        "response_time_ms",
+        "content_type",
+        "last_modified",
+        "source_readme",
+        "notes"
+      ],
+      "null_representation": "",
+      "timestamp_timezone": "UTC",
+      "timestamp_format": "ISO-8601",
+      "response_time_unit": "milliseconds",
+      "http_status_representation": "integer_or_empty",
+      "list_field_serialization": "json_array",
+      "append_only": false,
+      "overwrite_policy": "atomic_replace_after_successful_generation",
+      "redact_sensitive_values": true,
+      "columns": {
+        "page_path": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Repository-relative path of the HTML page containing the reference."
+        },
+        "page_url": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uri-reference",
+          "description": "Resolved page URL when available; otherwise empty."
+        },
+        "page_title": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Document title extracted from the source page."
+        },
+        "connector_type": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "html",
+            "stylesheet",
+            "javascript",
+            "module",
+            "image",
+            "font",
+            "document",
+            "api",
+            "external_url",
+            "other"
+          ],
+          "description": "Type of connector or referenced resource."
+        },
+        "resource_path": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Repository-relative path of the referenced local resource."
+        },
+        "resource_url": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uri-reference",
+          "description": "Resolved resource URL or external URL."
+        },
+        "link_text": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Visible anchor text or accessible label associated with the reference."
+        },
+        "link_rel": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "HTML rel attribute value, if present."
+        },
+        "connector_status": {
+          "type": "string",
+          "enum": [
+            "unverified",
+            "healthy",
+            "degraded",
+            "unavailable",
+            "blocked",
+            "disabled"
+          ],
+          "description": "Operational state observed by the connector."
+        },
+        "http_status": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 100,
+          "maximum": 599,
+          "description": "HTTP response status code, or empty for non-HTTP/local references."
+        },
+        "validation_status": {
+          "type": "string",
+          "enum": [
+            "pending",
+            "valid",
+            "warning",
+            "invalid",
+            "skipped"
+          ],
+          "description": "Outcome of the resource validation."
+        },
+        "validation_errors": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Validation errors associated with this page/resource reference."
+        },
+        "missing_links": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Unresolved or missing link targets discovered for this page."
+        },
+        "checked_at_utc": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time",
+          "description": "UTC timestamp when the connector checked the reference."
+        },
+        "response_time_ms": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "description": "Measured response time in milliseconds."
+        },
+        "content_type": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Observed HTTP Content-Type or locally inferred media type."
+        },
+        "last_modified": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Observed Last-Modified response header, when available."
+        },
+        "source_readme": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Repository-relative README policy file used to determine effective connector policy."
+        },
+        "notes": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Non-sensitive diagnostic notes; secrets and credentials must be redacted."
+        }
+      },
+      "row_identity": [
+        "page_path",
+        "resource_path",
+        "resource_url",
+        "connector_type"
+      ],
+      "validation_rules": {
+        "require_page_path_for_local_pages": true,
+        "require_resource_path_or_resource_url": true,
+        "require_checked_at_utc_for_completed_checks": true,
+        "response_time_must_be_non_negative": true,
+        "http_status_must_be_valid_http_code": true,
+        "validation_errors_must_be_array": true,
+        "missing_links_must_be_array": true,
+        "redact_credentials_and_sensitive_query_parameters": true,
+        "do_not_execute_source_readme_content": true
+      }
+    }
+  }
+}
