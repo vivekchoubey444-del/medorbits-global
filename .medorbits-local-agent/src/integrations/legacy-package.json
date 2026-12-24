@@ -1,0 +1,95 @@
+{
+  "name": "medorbits-local-agent",
+  "version": "1.3.0",
+  "private": true,
+  "license": "UNLICENSED",
+  "description": "MedOrbits Local Agent - Local repository diagnostics, validation, security auditing, task planning and read-only automation.",
+  "engines": {
+    "node": ">=20.0.0",
+    "npm": ">=10.8.0"
+  },
+  "packageManager": "npm@10.9.0",
+  "type": "module",
+  "$schema": "https://json.schemastore.org/package.json",
+  "main": "server.js",
+  "exports": {
+    "./planner": "./src/agent/planner.js",
+    "./prompts": "./src/agent/prompts.js"
+  },
+  "files": [
+    "server.js",
+    "src/",
+    "tools/",
+    "public/",
+    "config/",
+    "docs/",
+    "manifest.json"
+  ],
+  "scripts": {
+    "start": "node server.js",
+    "start:check": "node --check server.js",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "lint:strict": "eslint . --max-warnings 0",
+    "lint:config": "eslint --inspect-config",
+    "check": "npm run check:server && npm run lint:strict",
+    "check:server": "node --check server.js",
+    "check:planner": "node --check src/agent/planner.js",
+    "check:prompts": "node --check src/agent/prompts.js",
+    "check:tools": "python tools/validate_repository.py",
+    "validate": "npm run check",
+    "audit:dependencies": "npm audit",
+    "audit:fix": "npm audit fix",
+    "clean:reports": "node -e \"console.log('Review reports before removing any files.')\"",
+    "version:show": "node -p \"require('./package.json').version\""
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.0.0",
+    "eslint": "^9.0.0"
+  },
+  "optionalDependencies": {},
+  "overrides": {},
+  "config": {
+    "agent": {
+      "mode": "read-only",
+      "allowShell": false,
+      "allowRepositoryMutation": false,
+      "allowDeployment": false,
+      "allowGitPush": false,
+      "allowDependencyInstallation": false
+    }
+  },
+  "metadata": {
+    "product": "MedOrbits Global",
+    "application": "MedOrbits Local Agent",
+    "applicationId": "medorbits.local-agent",
+    "release": "1.3.0",
+    "architecture": "local-first",
+    "executionMode": "read-only",
+    "moduleSystem": "esm",
+    "runtime": {
+      "node": ">=20.0.0",
+      "npm": ">=10.8.0",
+      "python": ">=3.12"
+    },
+    "capabilities": [
+      "repository-catalog",
+      "repository-validation",
+      "syntax-checking",
+      "security-auditing",
+      "task-planning",
+      "task-execution",
+      "execution-reporting",
+      "automatic-diagnostics"
+    ],
+    "security": {
+      "arbitraryCommandExecution": false,
+      "repositoryMutation": false,
+      "automaticDeployment": false,
+      "automaticGitOperations": false,
+      "secretRedaction": true,
+      "boundedFileReads": true,
+      "boundedTaskExecution": true
+    }
+  }
+}
