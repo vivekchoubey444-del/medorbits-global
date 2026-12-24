@@ -1,0 +1,143 @@
+# ============================================================
+# MEDORBITS GLOBAL
+# Component      : Local Agent
+# Directory      : backups/
+# File           : .gitignore
+# Version        : 3.1.0
+# Policy         : MO-LOCAL-AGENT-BACKUP-001
+# Classification : INTERNAL / OPERATIONAL
+# Encoding       : UTF-8
+# Line Endings   : LF
+# ============================================================
+
+# ------------------------------------------------------------
+# 1. Backup payloads
+# ------------------------------------------------------------
+
+*.bak
+*.backup
+*.old
+*.orig
+*.dump
+*.sql
+*.sql.gz
+*.db
+*.sqlite
+*.sqlite3
+*.archive
+*.snapshot
+*.tar
+*.tar.gz
+*.tgz
+*.zip
+*.7z
+*.rar
+
+# ------------------------------------------------------------
+# 2. Generated backup archives
+# ------------------------------------------------------------
+
+backup-*
+backup_*
+*.backup.json
+*.backup-manifest
+*.backup-metadata
+*.backup-package
+
+# ------------------------------------------------------------
+# 3. Temporary and incomplete backup files
+# ------------------------------------------------------------
+
+*.tmp
+*.temp
+*.partial
+*.incomplete
+*.pending
+*.staging
+*.working
+*.swp
+*.swo
+*~
+
+# ------------------------------------------------------------
+# 4. Credentials and sensitive material
+# ------------------------------------------------------------
+
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*.cer
+*.secret
+*.secrets
+*.credentials
+*.token
+*.private
+
+# ------------------------------------------------------------
+# 5. Encryption and recovery material
+# ------------------------------------------------------------
+
+*.enc
+*.encrypted
+*.gpg
+*.asc
+*.keyfile
+*.recovery-key
+*.recovery-code
+*.master-key
+
+# ------------------------------------------------------------
+# 6. Runtime locks and process artifacts
+# ------------------------------------------------------------
+
+*.lock
+*.pid
+*.sock
+
+# ------------------------------------------------------------
+# 7. Logs and diagnostic artifacts
+# ------------------------------------------------------------
+
+*.log
+*.log.*
+*.trace
+*.debug
+*.stackdump
+core
+core.*
+
+# ------------------------------------------------------------
+# 8. Operating system and editor artifacts
+# ------------------------------------------------------------
+
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/
+__pycache__/
+*.pyc
+
+# ------------------------------------------------------------
+# 9. Preserve approved backup governance files
+# ------------------------------------------------------------
+
+!.gitkeep
+!README.md
+!backup-manifest.json
+!backup-index.json
+!backup-policy.json
+!backup-integrity.json
+!backup-verification.json
+!backup-history.json
+!backup-events.json
+!backup-restore-registry.json
+!backup-retention.json
+
+# ============================================================
+# END OF FILE
+# ============================================================

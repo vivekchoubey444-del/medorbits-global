@@ -1,0 +1,20 @@
+{
+    "version": "1.0.0",
+    "tables": {
+        "applications": {
+            "required_columns": [
+                "application_ref",
+                "user_id",
+                "course_id",
+                "status"
+            ],
+            "required_indexes": []
+        },
+        "users": {
+            "required_columns": [
+                "id"
+            ],
+            "required_indexes": []
+        }
+    }
+}

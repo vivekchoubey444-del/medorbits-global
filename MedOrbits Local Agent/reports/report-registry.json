@@ -1,0 +1,275 @@
+{
+  "$schema": "./report-registry.schema.json",
+  "schema_version": "3.1.0",
+  "registry_id": "RPT-REGISTRY-INITIAL-0001",
+  "application": "MedOrbits Local Agent",
+  "project": "MedOrbits Global",
+  "environment": "local",
+  "status": "pending_activation",
+  "enabled": false,
+
+  "registry_policy": {
+    "authoritative_registry_required": true,
+    "explicit_registration_required": true,
+    "automatic_registration_allowed": false,
+    "automatic_unregistration_allowed": false,
+    "duplicate_report_ids_allowed": false,
+    "unregistered_report_access_allowed": false,
+    "unverified_registration_allowed": false,
+    "partial_registration_allowed": false,
+    "authorization_required": true,
+    "validation_required": true,
+    "integrity_verification_required": true,
+    "audit_event_required": true,
+    "fail_closed": true
+  },
+
+  "storage": {
+    "root_directory": ".medorbits-local-agent/reports",
+    "history_directory": ".medorbits-local-agent/reports/history",
+    "registry_file": "./report-registry.json",
+    "manifest_reference": "./report-manifest.json",
+    "index_reference": "./report-index.json",
+    "catalogue_reference": "./report-catalogue.json",
+    "generation_reference": "./report-generation.json",
+    "validation_reference": "./report-validation.json",
+    "integrity_reference": "./report-integrity.json",
+    "verification_reference": "./report-verification.json",
+    "history_reference": "./report-history.json",
+    "events_reference": "./report-events.json",
+    "access_reference": "./report-access.json",
+    "retention_reference": "./report-retention.json",
+    "audit_reference": "../logs/archive/archive-audit.json",
+    "path_type": "relative",
+    "external_paths_allowed": false,
+    "path_traversal_blocked": true,
+    "symlinks_allowed": false,
+    "ownership_verification_required": true
+  },
+
+  "registration_policy": {
+    "registered_report_types_only": true,
+    "registered_templates_only": true,
+    "registered_schemas_only": true,
+    "report_id_required": true,
+    "report_type_required": true,
+    "report_version_required": true,
+    "source_operation_required": true,
+    "authorization_binding_required": true,
+    "pre_registration_validation_required": true,
+    "pre_registration_integrity_check_required": true,
+    "post_registration_verification_required": true,
+    "overwrite_existing_records_allowed": false,
+    "duplicate_registration_allowed": false,
+    "unverified_records_allowed": false,
+    "automatic_repair_allowed": false
+  },
+
+  "record_structure": {
+    "primary_key": "report_id",
+    "unique_identifiers_required": true,
+    "case_sensitive_identifiers": true,
+    "relative_paths_required": true,
+    "required_fields": [
+      "report_id",
+      "report_type",
+      "report_name",
+      "report_version",
+      "file_path",
+      "schema_reference",
+      "template_reference",
+      "source_operation_id",
+      "generation_timestamp",
+      "classification",
+      "implementation_status",
+      "registration_status",
+      "validation_status",
+      "integrity_status",
+      "verification_status",
+      "authorization_reference",
+      "checksum"
+    ],
+    "supported_registration_statuses": [
+      "pending",
+      "registered",
+      "suspended",
+      "rejected",
+      "quarantined",
+      "revoked",
+      "archived"
+    ],
+    "supported_implementation_statuses": [
+      "proposed",
+      "not_implemented",
+      "partially_implemented",
+      "implemented",
+      "verified",
+      "failed",
+      "deprecated"
+    ]
+  },
+
+  "report_records": [],
+
+  "summary": {
+    "total_records": 0,
+    "registered_records": 0,
+    "pending_records": 0,
+    "suspended_records": 0,
+    "rejected_records": 0,
+    "quarantined_records": 0,
+    "revoked_records": 0,
+    "archived_records": 0,
+    "verified_records": 0,
+    "unverified_records": 0,
+    "failed_records": 0,
+    "last_registration_at": null,
+    "last_update_at": null,
+    "last_verification_at": null
+  },
+
+  "consistency": {
+    "manifest_consistency_required": true,
+    "index_consistency_required": true,
+    "catalogue_consistency_required": true,
+    "generation_consistency_required": true,
+    "validation_consistency_required": true,
+    "integrity_consistency_required": true,
+    "verification_consistency_required": true,
+    "history_consistency_required": true,
+    "event_consistency_required": true,
+    "duplicate_detection_required": true,
+    "missing_file_detection_required": true,
+    "orphan_record_detection_required": true,
+    "summary_reconciliation_required": true,
+    "last_consistency_status": "pending",
+    "last_consistency_check_at": null,
+    "consistent": false
+  },
+
+  "integrity": {
+    "checksum_algorithm": "SHA-256",
+    "checksum_encoding": "lowercase_hex",
+    "canonicalization": "RFC8785",
+    "record_checksum_required": true,
+    "file_checksum_required": true,
+    "signature_algorithm": "Ed25519",
+    "signature_required": false,
+    "hash_chain_required": true,
+    "hash_chain_enabled": false,
+    "external_integrity_anchor_required": true,
+    "external_integrity_anchor_enabled": false,
+    "verification_required_before_registration": true,
+    "verification_required_after_registration": true,
+    "automatic_checksum_replacement_allowed": false,
+    "integrity_status": "pending",
+    "verified": false,
+    "last_integrity_check_at": null
+  },
+
+  "security": {
+    "classification": "internal",
+    "default_deny": true,
+    "fail_closed": true,
+    "authentication_required": true,
+    "authorization_required": true,
+    "identity_verification_required": true,
+    "process_identity_verification_required": true,
+    "filesystem_ownership_verification_required": true,
+    "path_traversal_blocked": true,
+    "symlinks_allowed": false,
+    "hardlinks_allowed": false,
+    "external_paths_allowed": false,
+    "network_access_allowed": false,
+    "external_services_allowed": false,
+    "python_access_allowed": false,
+    "secret_storage_allowed": false,
+    "sensitive_data_redaction_required": true,
+    "unauthorized_modification_detection_required": true,
+    "security_review_status": "pending"
+  },
+
+  "access_control": {
+    "policy_reference": "./report-access.json",
+    "default_deny": true,
+    "registration_authorization_required": true,
+    "update_authorization_required": true,
+    "unregistration_authorization_required": true,
+    "approval_required": true,
+    "self_approval_allowed": false,
+    "operation_binding_required": true,
+    "resource_binding_required": true,
+    "scope_binding_required": true,
+    "replay_protection_required": true,
+    "expiry_validation_required": true,
+    "revocation_validation_required": true,
+    "status": "pending"
+  },
+
+  "event_integration": {
+    "event_ledger_reference": "./report-events.json",
+    "history_reference": "./report-history.json",
+    "registration_event_required": true,
+    "update_event_required": true,
+    "verification_event_required": true,
+    "rejection_event_required": true,
+    "quarantine_event_required": true,
+    "revocation_event_required": true,
+    "unregistration_event_required": true,
+    "append_only_events_required": true,
+    "status": "pending"
+  },
+
+  "retention": {
+    "policy_reference": "./report-retention.json",
+    "legal_hold_supported": true,
+    "automatic_deletion_allowed": false,
+    "automatic_archiving_allowed": false,
+    "registry_record_preservation_required": true,
+    "retention_enforcement_enabled": false,
+    "status": "pending"
+  },
+
+  "failure_handling": {
+    "fail_closed": true,
+    "block_registration_on_validation_failure": true,
+    "block_registration_on_integrity_failure": true,
+    "block_registration_on_authorization_failure": true,
+    "block_registration_on_ownership_failure": true,
+    "block_registration_on_identity_failure": true,
+    "quarantine_on_integrity_failure": true,
+    "preserve_failure_evidence": true,
+    "automatic_repair_allowed": false,
+    "automatic_retry_allowed": false,
+    "partial_registration_allowed": false,
+    "manual_recovery_authorization_required": true
+  },
+
+  "activation": {
+    "approved": false,
+    "authorized": false,
+    "validated": false,
+    "integrity_verified": false,
+    "security_reviewed": false,
+    "activated": false,
+    "activation_timestamp": null,
+    "approval_reference": null
+  },
+
+  "metadata": {
+    "record_type": "report_registry",
+    "created_at": null,
+    "updated_at": null,
+    "last_reviewed": null,
+    "owner": "MedOrbits Global",
+    "classification": "internal",
+    "implementation_status": "proposed",
+    "approval_status": "proposed",
+    "notes": [
+      "This registry is a proposed governance configuration.",
+      "No report records have been registered.",
+      "Registration, modification and unregistration remain disabled pending implementation and approval.",
+      "Runtime authorization, validation, integrity and audit enforcement are not established by this JSON file alone."
+    ]
+  }
+}

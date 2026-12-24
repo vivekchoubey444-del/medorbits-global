@@ -1,0 +1,359 @@
+{
+  "$schema": "./report-retention.schema.json",
+  "schema_version": "3.1.0",
+  "retention_id": "RPT-RETENTION-INITIAL-0001",
+  "application": "MedOrbits Local Agent",
+  "project": "MedOrbits Global",
+  "environment": "local",
+  "status": "pending_activation",
+  "enabled": false,
+
+  "retention_policy": {
+    "policy_id": "MO-REPORT-RETENTION-001",
+    "policy_version": "3.1.0",
+    "default_action": "preserve",
+    "default_deny": true,
+    "fail_closed": true,
+    "explicit_retention_class_required": true,
+    "retention_period_required": true,
+    "legal_hold_required": true,
+    "manual_review_required": true,
+    "automatic_deletion_allowed": false,
+    "automatic_archiving_allowed": false,
+    "automatic_purge_allowed": false,
+    "automatic_overwrite_allowed": false,
+    "unverified_record_deletion_allowed": false,
+    "retention_extension_allowed": true,
+    "retention_reduction_requires_approval": true
+  },
+
+  "storage": {
+    "root_directory": ".medorbits-local-agent/reports",
+    "history_directory": ".medorbits-local-agent/reports/history",
+    "retention_file": "./report-retention.json",
+    "manifest_reference": "./report-manifest.json",
+    "registry_reference": "./report-registry.json",
+    "catalogue_reference": "./report-catalogue.json",
+    "index_reference": "./report-index.json",
+    "generation_reference": "./report-generation.json",
+    "validation_reference": "./report-validation.json",
+    "integrity_reference": "./report-integrity.json",
+    "verification_reference": "./report-verification.json",
+    "history_reference": "./report-history.json",
+    "events_reference": "./report-events.json",
+    "access_reference": "./report-access.json",
+    "audit_reference": "../logs/archive/archive-audit.json",
+    "path_type": "relative",
+    "external_paths_allowed": false,
+    "path_traversal_blocked": true,
+    "symlinks_allowed": false,
+    "ownership_verification_required": true
+  },
+
+  "retention_classes": {
+    "operational": {
+      "description": "Routine operational reports and non-security operational evidence.",
+      "retention_period_days": 365,
+      "minimum_retention_days": 90,
+      "maximum_retention_days": 1825,
+      "manual_review_required": true,
+      "automatic_deletion_allowed": false,
+      "legal_hold_supported": true
+    },
+    "security": {
+      "description": "Security audit, incident and security verification reports.",
+      "retention_period_days": 1825,
+      "minimum_retention_days": 365,
+      "maximum_retention_days": 3650,
+      "manual_review_required": true,
+      "automatic_deletion_allowed": false,
+      "legal_hold_supported": true
+    },
+    "compliance": {
+      "description": "Compliance, licensing, dependency and regulatory evidence reports.",
+      "retention_period_days": 1825,
+      "minimum_retention_days": 365,
+      "maximum_retention_days": 3650,
+      "manual_review_required": true,
+      "automatic_deletion_allowed": false,
+      "legal_hold_supported": true
+    }
+  },
+
+  "record_retention": {
+    "report_records": {
+      "retention_class_required": true,
+      "retention_start_event": "report_generation_completed",
+      "retention_end_calculation_required": true,
+      "preserve_original_timestamp": true,
+      "preserve_original_checksum": true,
+      "preserve_registration_history": true,
+      "preserve_verification_history": true
+    },
+    "registry_records": {
+      "retention_class": "compliance",
+      "preserve_registration_records": true,
+      "preserve_revocation_records": true,
+      "preserve_quarantine_records": true,
+      "preserve_unregistration_history": true,
+      "automatic_deletion_allowed": false
+    },
+    "history_records": {
+      "retention_class": "compliance",
+      "append_only_required": true,
+      "modification_allowed": false,
+      "deletion_allowed": false,
+      "automatic_deletion_allowed": false
+    },
+    "event_records": {
+      "retention_class": "security",
+      "append_only_required": true,
+      "modification_allowed": false,
+      "deletion_allowed": false,
+      "automatic_deletion_allowed": false
+    },
+    "integrity_evidence": {
+      "retention_class": "security",
+      "preserve_checksums": true,
+      "preserve_signatures": true,
+      "preserve_verification_evidence": true,
+      "preserve_failure_evidence": true,
+      "automatic_deletion_allowed": false
+    }
+  },
+
+  "legal_hold": {
+    "enabled": true,
+    "hold_registry_reference": null,
+    "explicit_hold_record_required": true,
+    "hold_id_required": true,
+    "reason_required": true,
+    "requester_identity_required": true,
+    "approval_required": true,
+    "approval_identity_required": true,
+    "scope_binding_required": true,
+    "resource_binding_required": true,
+    "operation_binding_required": true,
+    "effective_timestamp_required": true,
+    "release_timestamp_required": true,
+    "release_authorization_required": true,
+    "self_approval_allowed": false,
+    "hold_overrides_retention_expiry": true,
+    "hold_overrides_deletion_requests": true,
+    "hold_overrides_archiving_requests": true,
+    "automatic_hold_release_allowed": false,
+    "active_holds": [],
+    "status": "pending"
+  },
+
+  "retention_calculation": {
+    "timezone": "UTC",
+    "timestamp_format": "ISO-8601",
+    "date_arithmetic": "calendar_days",
+    "start_timestamp_required": true,
+    "end_timestamp_calculation_required": true,
+    "clock_source_verification_required": true,
+    "future_timestamp_rejection_required": true,
+    "invalid_timestamp_action": "block",
+    "missing_timestamp_action": "block",
+    "unverified_record_action": "preserve",
+    "legal_hold_check_required": true,
+    "authorization_check_required": true,
+    "integrity_check_required": true
+  },
+
+  "review_policy": {
+    "review_required": true,
+    "review_mode": "manual",
+    "review_interval_days": 90,
+    "reviewer_identity_required": true,
+    "independent_approval_required": true,
+    "self_approval_allowed": false,
+    "review_evidence_required": true,
+    "review_decision_required": true,
+    "review_expiry_required": true,
+    "overdue_review_action": "block",
+    "unreviewed_records_must_be_preserved": true,
+    "review_history_append_only": true
+  },
+
+  "retention_actions": {
+    "preserve": {
+      "enabled": true,
+      "authorization_required": true,
+      "integrity_verification_required": true,
+      "audit_event_required": true
+    },
+    "extend_retention": {
+      "enabled": true,
+      "authorization_required": true,
+      "approval_required": true,
+      "audit_event_required": true
+    },
+    "reduce_retention": {
+      "enabled": false,
+      "authorization_required": true,
+      "independent_approval_required": true,
+      "legal_hold_check_required": true,
+      "integrity_verification_required": true,
+      "audit_event_required": true
+    },
+    "archive": {
+      "enabled": false,
+      "authorization_required": true,
+      "approval_required": true,
+      "integrity_verification_required": true,
+      "verification_required": true,
+      "legal_hold_check_required": true,
+      "audit_event_required": true
+    },
+    "delete": {
+      "enabled": false,
+      "authorization_required": true,
+      "independent_approval_required": true,
+      "legal_hold_check_required": true,
+      "retention_expiry_check_required": true,
+      "integrity_verification_required": true,
+      "audit_event_required": true
+    },
+    "purge": {
+      "enabled": false,
+      "authorization_required": true,
+      "independent_approval_required": true,
+      "legal_hold_check_required": true,
+      "retention_expiry_check_required": true,
+      "audit_event_required": true
+    }
+  },
+
+  "integrity": {
+    "checksum_algorithm": "SHA-256",
+    "checksum_encoding": "lowercase_hex",
+    "canonicalization": "RFC8785",
+    "preserve_original_checksums": true,
+    "verify_before_retention_action": true,
+    "verify_after_authorized_movement": true,
+    "preserve_signature_evidence": true,
+    "preserve_hash_chain_evidence": true,
+    "automatic_checksum_replacement_allowed": false,
+    "automatic_repair_allowed": false,
+    "integrity_failure_action": "block_and_preserve",
+    "verification_status": "pending"
+  },
+
+  "security": {
+    "classification": "internal",
+    "default_deny": true,
+    "fail_closed": true,
+    "authentication_required": true,
+    "authorization_required": true,
+    "identity_verification_required": true,
+    "process_identity_verification_required": true,
+    "filesystem_ownership_verification_required": true,
+    "path_traversal_blocked": true,
+    "symlinks_allowed": false,
+    "hardlinks_allowed": false,
+    "external_paths_allowed": false,
+    "network_access_allowed": false,
+    "external_services_allowed": false,
+    "python_access_allowed": false,
+    "secret_storage_allowed": false,
+    "sensitive_data_redaction_required": true,
+    "unauthorized_modification_detection_required": true,
+    "security_review_status": "pending"
+  },
+
+  "access_control": {
+    "policy_reference": "./report-access.json",
+    "default_deny": true,
+    "retention_review_authorization_required": true,
+    "retention_change_authorization_required": true,
+    "deletion_authorization_required": true,
+    "independent_approval_required": true,
+    "self_approval_allowed": false,
+    "operation_binding_required": true,
+    "resource_binding_required": true,
+    "scope_binding_required": true,
+    "replay_protection_required": true,
+    "expiry_validation_required": true,
+    "revocation_validation_required": true,
+    "status": "pending"
+  },
+
+  "event_integration": {
+    "event_ledger_reference": "./report-events.json",
+    "history_reference": "./report-history.json",
+    "retention_review_event_required": true,
+    "retention_extended_event_required": true,
+    "retention_reduced_event_required": true,
+    "legal_hold_created_event_required": true,
+    "legal_hold_released_event_required": true,
+    "deletion_blocked_event_required": true,
+    "archive_blocked_event_required": true,
+    "append_only_events_required": true,
+    "audit_reference": "../logs/archive/archive-audit.json",
+    "status": "pending"
+  },
+
+  "failure_handling": {
+    "fail_closed": true,
+    "block_on_missing_policy": true,
+    "block_on_missing_record": true,
+    "block_on_missing_timestamp": true,
+    "block_on_invalid_timestamp": true,
+    "block_on_unverified_integrity": true,
+    "block_on_unverified_identity": true,
+    "block_on_unverified_ownership": true,
+    "block_on_active_legal_hold": true,
+    "block_on_missing_authorization": true,
+    "preserve_failure_evidence": true,
+    "automatic_retry_allowed": false,
+    "automatic_repair_allowed": false,
+    "automatic_deletion_allowed": false,
+    "manual_recovery_authorization_required": true
+  },
+
+  "activation": {
+    "approved": false,
+    "authorized": false,
+    "validated": false,
+    "integrity_verified": false,
+    "security_reviewed": false,
+    "activated": false,
+    "activation_timestamp": null,
+    "approval_reference": null
+  },
+
+  "statistics": {
+    "total_retained_records": 0,
+    "operational_records": 0,
+    "security_records": 0,
+    "compliance_records": 0,
+    "active_legal_holds": 0,
+    "pending_reviews": 0,
+    "expired_records": 0,
+    "deletion_candidates": 0,
+    "archiving_candidates": 0,
+    "last_review_at": null,
+    "last_retention_evaluation_at": null
+  },
+
+  "metadata": {
+    "record_type": "report_retention_policy",
+    "created_at": null,
+    "updated_at": null,
+    "last_reviewed": null,
+    "owner": "MedOrbits Global",
+    "classification": "internal",
+    "implementation_status": "proposed",
+    "approval_status": "proposed",
+    "notes": [
+      "This is a proposed report retention policy.",
+      "No automatic deletion, purge or archiving operation is enabled.",
+      "Retention periods are policy defaults and require legal and operational review before activation.",
+      "Legal hold records must be explicitly created, authorized and independently approved.",
+      "Retention enforcement has not been implemented or verified.",
+      "No actual report records or retention evaluations are asserted by this configuration."
+    ]
+  }
+}

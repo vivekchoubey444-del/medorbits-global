@@ -1,13 +1,45 @@
 {
   "name": "medorbits-python",
-  "version": "3.2.2",
+  "version": "3.2.3",
   "private": true,
   "license": "UNLICENSED",
-  "description": "MedOrbits Global - Medical Education, Admissions, Student Services, Career Guidance and Recruitment Platform",
+  "description": "MedOrbits Global -- Medical Education, Admissions, Student Services, Career Guidance, Recruitment and Technology Platform.",
+  "keywords": [
+    "medorbits",
+    "medical-education",
+    "medical-admissions",
+    "student-services",
+    "career-guidance",
+    "recruitment",
+    "education-consultancy",
+    "healthcare-technology",
+    "admission-management",
+    "global-education"
+  ],
   "engines": {
     "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
     "npm": ">=10.9.0"
   },
   "packageManager": "npm@10.9.0",
-  "type": "module"
+  "type": "module",
+  "private": true,
+  "publishConfig": {
+    "access": "restricted"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/vivekchoubey366-dot/Ghar"
+  },
+  "bugs": {
+    "url": "https://github.com/vivekchoubey366-dot/Ghar/issues"
+  },
+  "homepage": "https://medorbits.in",
+  "os": [
+    "linux",
+    "darwin",
+    "win32"
+  ],
+  "funding": {
+    "type": "individual"
+  }
 }

@@ -1,0 +1,252 @@
+{
+  "$schema": "./report-access.schema.json",
+  "schema_version": "3.1.0",
+  "policy_version": "3.1.0",
+  "registry_id": "RPT-ACCESS-INITIAL-0001",
+  "application": "MedOrbits Local Agent",
+  "project": "MedOrbits Global",
+  "environment": "local",
+  "status": "pending_activation",
+  "enabled": false,
+  "access_control": {
+    "enabled": false,
+    "default_decision": "deny",
+    "authentication_required": true,
+    "authorization_required": true,
+    "least_privilege_required": true,
+    "separation_of_duties_required": true,
+    "explicit_permission_required": true,
+    "unverified_identity_access_allowed": false,
+    "anonymous_access_allowed": false,
+    "external_access_allowed": false,
+    "fail_closed": true
+  },
+  "resource_scope": {
+    "root_directory": ".medorbits-local-agent/reports",
+    "protected_resources": [
+      "report-manifest.json",
+      "report-index.json",
+      "report-registry.json",
+      "report-catalogue.json",
+      "report-generation.json",
+      "report-validation.json",
+      "report-integrity.json",
+      "report-verification.json",
+      "report-history.json",
+      "report-events.json",
+      "report-access.json",
+      "report-retention.json",
+      "history/"
+    ],
+    "generated_payload_access_requires_authorization": true,
+    "path_traversal_blocked": true,
+    "external_path_access_blocked": true,
+    "symlink_escape_blocked": true
+  },
+  "roles": [
+    {
+      "role_id": "report_administrator",
+      "description": "Responsible for approved report access-policy administration.",
+      "permissions": [
+        "access_policy.read",
+        "access_policy.manage",
+        "access_request.review",
+        "access_grant.revoke",
+        "access_audit.read"
+      ],
+      "enabled": false
+    },
+    {
+      "role_id": "report_operator",
+      "description": "Responsible for authorized report generation and operational handling.",
+      "permissions": [
+        "report.metadata.read",
+        "report.generate",
+        "report.validate",
+        "report.verify"
+      ],
+      "enabled": false
+    },
+    {
+      "role_id": "report_reviewer",
+      "description": "Responsible for reviewing authorized reports and verification evidence.",
+      "permissions": [
+        "report.metadata.read",
+        "report.read",
+        "report.verify",
+        "report.integrity.read"
+      ],
+      "enabled": false
+    },
+    {
+      "role_id": "report_reader",
+      "description": "Read-only access to explicitly authorized report resources.",
+      "permissions": [
+        "report.metadata.read",
+        "report.read"
+      ],
+      "enabled": false
+    },
+    {
+      "role_id": "report_auditor",
+      "description": "Read-only access to report access and audit evidence.",
+      "permissions": [
+        "report.metadata.read",
+        "report.integrity.read",
+        "report.verification.read",
+        "access_audit.read"
+      ],
+      "enabled": false
+    }
+  ],
+  "permission_model": {
+    "type": "RBAC",
+    "resource_level_authorization": true,
+    "operation_level_authorization": true,
+    "environment_binding_required": true,
+    "report_id_binding_required": true,
+    "owner_binding_required": true,
+    "permission_inheritance_allowed": false,
+    "wildcard_permissions_allowed": false,
+    "implicit_permissions_allowed": false
+  },
+  "identity": {
+    "provider": null,
+    "integration_enabled": false,
+    "identity_verification_required": true,
+    "session_verification_required": true,
+    "service_identity_allowed": true,
+    "service_identity_verification_required": true,
+    "unverified_service_identity_allowed": false,
+    "identity_reference": null
+  },
+  "authorization": {
+    "explicit_grant_required": true,
+    "approval_required": true,
+    "independent_approval_required": true,
+    "self_approval_allowed": false,
+    "operation_binding_required": true,
+    "resource_binding_required": true,
+    "scope_binding_required": true,
+    "expiry_validation_required": true,
+    "revocation_validation_required": true,
+    "replay_protection_required": true,
+    "authorization_reference": null
+  },
+  "access_requests": {
+    "enabled": false,
+    "approval_status": "pending",
+    "request_reference": null,
+    "request_expiry_required": true,
+    "reason_required": true,
+    "scope_required": true,
+    "audit_record_required": true
+  },
+  "grants": {
+    "enabled": false,
+    "grant_records": [],
+    "permanent_grants_allowed": false,
+    "maximum_grant_duration_seconds": 86400,
+    "automatic_grant_allowed": false,
+    "grant_reuse_allowed": false,
+    "revocation_supported": true,
+    "revocation_verification_required": true
+  },
+  "sensitive_data": {
+    "classification": "internal",
+    "sensitive_data_access_restricted": true,
+    "secret_values_access_allowed": false,
+    "credential_access_allowed": false,
+    "redaction_required": true,
+    "download_requires_authorization": true,
+    "export_requires_authorization": true,
+    "external_sharing_allowed": false
+  },
+  "filesystem_security": {
+    "ownership_verification_required": true,
+    "permissions_verification_required": true,
+    "private_directory_mode": "0700",
+    "private_file_mode": "0600",
+    "symlink_following_allowed": false,
+    "hardlink_escape_allowed": false,
+    "external_mount_access_allowed": false,
+    "unverified_path_access_allowed": false,
+    "temporary_file_access_allowed": false
+  },
+  "audit": {
+    "required": true,
+    "enabled": false,
+    "append_only_required": true,
+    "access_attempts_recorded": true,
+    "denied_attempts_recorded": true,
+    "grant_events_recorded": true,
+    "revocation_events_recorded": true,
+    "policy_changes_recorded": true,
+    "sensitive_values_recorded": false,
+    "audit_reference": "../logs/archive/archive-audit.json",
+    "integrity_verification_required": true
+  },
+  "rate_limits": {
+    "enabled": true,
+    "maximum_requests_per_minute": 60,
+    "maximum_failed_attempts_per_minute": 10,
+    "temporary_blocking_enabled": true,
+    "automatic_permanent_lockout_enabled": false
+  },
+  "retention": {
+    "policy_reference": "./report-retention.json",
+    "access_history_retention_required": true,
+    "grant_history_retention_required": true,
+    "revocation_history_retention_required": true,
+    "automatic_deletion_allowed": false,
+    "legal_hold_supported": true
+  },
+  "security_controls": {
+    "default_deny": true,
+    "fail_closed": true,
+    "policy_tampering_detection_required": true,
+    "authorization_replay_detection_required": true,
+    "privilege_escalation_detection_required": true,
+    "unauthorized_access_detection_required": true,
+    "security_review_required": true,
+    "security_review_status": "pending"
+  },
+  "activation": {
+    "runtime_implementation_completed": false,
+    "identity_integration_verified": false,
+    "authorization_enforcement_verified": false,
+    "filesystem_controls_verified": false,
+    "audit_integration_verified": false,
+    "policy_validation_completed": false,
+    "security_review_completed": false,
+    "approval_granted": false,
+    "enabled": false,
+    "activated_at": null,
+    "activated_by": null,
+    "activation_reference": null
+  },
+  "metadata": {
+    "owner": "MedOrbits Global",
+    "maintainer": "MedOrbits Local Agent",
+    "generator": "MedOrbits Local Agent",
+    "generator_version": "4.2.0",
+    "classification": "internal",
+    "record_type": "report_access_control_registry",
+    "status": "pending_activation",
+    "description": "Initial report access-control registry. All report access is denied by default until identity, authorization, filesystem enforcement, audit integration, validation and approval have been completed.",
+    "created_at": null,
+    "updated_at": null,
+    "tags": [
+      "reports",
+      "access-control",
+      "rbac",
+      "authorization",
+      "identity",
+      "least-privilege",
+      "separation-of-duties",
+      "filesystem-security",
+      "audit",
+      "governance"
+    ]
+  }
+}

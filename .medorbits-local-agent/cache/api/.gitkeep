@@ -1,5 +1,0 @@
-# MEDORBITS GLOBAL
-# Purpose: Preserve the API cache directory in Git.
-# Runtime cache files should remain untracked.
-*
-!.gitkeep

@@ -1,0 +1,33 @@
+Path: /python/reports/.gitkeep
+
+Recommended: Zero-byte file
+
+For maximum repository quality, keep .gitkeep completely empty. It is a Git directory-preservation marker, not a configuration or documentation file.
+
+Recommended repository structure:
+
+python/
+└── reports/
+    ├── .gitkeep
+    ├── README.md
+    ├── dependency-audit/
+    │   ├── .gitkeep
+    │   └── README.md
+    └── diagnostics/
+        ├── .gitkeep
+        └── README.md
+
+Repository governance:
+
+* Preserve the reports directory even when no reports exist.
+* Keep generated reports separate from source scripts.
+* Do not commit secrets, credentials, tokens, or sensitive diagnostic output.
+* Keep historical reports according to the retention policy.
+* Do not use .gitkeep to store report metadata.
+
+Create it from the repository root:
+
+mkdir -p python/reports
+touch python/reports/.gitkeep
+
+Final decision: Zero-byte .gitkeep. No additional content is necessary.

@@ -1,0 +1,1224 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://medorbits.in/schemas/local-agent/reports/report-index.schema.json",
+  "title": "MedOrbits Local Agent Report Index",
+  "description": "Validates the central report index, report categories, registered report references, summary statistics, consistency controls, integrity, security and activation governance.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "$schema",
+    "schema_version",
+    "policy_version",
+    "index_id",
+    "application",
+    "project",
+    "environment",
+    "status",
+    "enabled",
+    "index_policy",
+    "storage",
+    "index_structure",
+    "report_categories",
+    "reports",
+    "summary",
+    "consistency",
+    "integrity",
+    "security",
+    "access_control",
+    "event_integration",
+    "retention",
+    "activation",
+    "metadata"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "const": "./report-index.schema.json"
+    },
+    "schema_version": {
+      "$ref": "#/$defs/version"
+    },
+    "policy_version": {
+      "$ref": "#/$defs/version"
+    },
+    "index_id": {
+      "$ref": "#/$defs/identifier"
+    },
+    "application": {
+      "type": "string",
+      "const": "MedOrbits Local Agent"
+    },
+    "project": {
+      "type": "string",
+      "const": "MedOrbits Global"
+    },
+    "environment": {
+      "$ref": "#/$defs/environment"
+    },
+    "status": {
+      "$ref": "#/$defs/lifecycleStatus"
+    },
+    "enabled": {
+      "type": "boolean",
+      "const": false
+    },
+    "index_policy": {
+      "$ref": "#/$defs/indexPolicy"
+    },
+    "storage": {
+      "$ref": "#/$defs/storage"
+    },
+    "index_structure": {
+      "$ref": "#/$defs/indexStructure"
+    },
+    "report_categories": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/reportCategory"
+      }
+    },
+    "reports": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/reportEntry"
+      }
+    },
+    "summary": {
+      "$ref": "#/$defs/summary"
+    },
+    "consistency": {
+      "$ref": "#/$defs/consistency"
+    },
+    "integrity": {
+      "$ref": "#/$defs/integrity"
+    },
+    "security": {
+      "$ref": "#/$defs/security"
+    },
+    "access_control": {
+      "$ref": "#/$defs/accessControl"
+    },
+    "event_integration": {
+      "$ref": "#/$defs/eventIntegration"
+    },
+    "retention": {
+      "$ref": "#/$defs/retention"
+    },
+    "activation": {
+      "$ref": "#/$defs/activation"
+    },
+    "metadata": {
+      "$ref": "#/$defs/metadata"
+    }
+  },
+  "$defs": {
+    "version": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+    },
+    "identifier": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+    },
+    "nullableString": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "nullableDateTime": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time"
+    },
+    "nullableChecksum": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "environment": {
+      "type": "string",
+      "enum": [
+        "local",
+        "development",
+        "testing",
+        "staging",
+        "production"
+      ]
+    },
+    "lifecycleStatus": {
+      "type": "string",
+      "enum": [
+        "pending_activation",
+        "active",
+        "inactive",
+        "suspended",
+        "disabled",
+        "failed",
+        "archived"
+      ]
+    },
+    "verificationStatus": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "not_verified",
+        "verified",
+        "failed",
+        "blocked"
+      ]
+    },
+    "indexPolicy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "central_index_required",
+        "registered_reports_only",
+        "automatic_registration_allowed",
+        "automatic_unregistration_allowed",
+        "automatic_index_rebuild_allowed",
+        "manual_index_modification_allowed",
+        "duplicate_report_ids_allowed",
+        "duplicate_report_paths_allowed",
+        "missing_report_references_allowed",
+        "unverified_reports_publishable",
+        "index_consistency_validation_required",
+        "registry_consistency_validation_required",
+        "catalogue_consistency_validation_required",
+        "history_consistency_validation_required",
+        "event_correlation_required"
+      ],
+      "properties": {
+        "central_index_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "registered_reports_only": {
+          "type": "boolean",
+          "const": true
+        },
+        "automatic_registration_allowed": {
+          "type": "boolean",
+          "const": false
+        },
+        "automatic_unregistration_allowed": {
+          "type": "boolean",
+          "const": false
+        },
+        "automatic_index_rebuild_allowed": {
+          "type": "boolean",
+          "const": false
+        },
+        "manual_index_modification_allowed": {
+          "type": "boolean",
+          "const": false
+        },
+        "duplicate_report_ids_allowed": {
+          "type": "boolean",
+          "const": false
+        },
+        "duplicate_report_paths_allowed": {
+          "type": "boolean",
+          "const": false
+        },
+        "missing_report_references_allowed": {
+          "type": "boolean",
+          "const": false
+        },
+        "unverified_reports_publishable": {
+          "type": "boolean",
+          "const": false
+        },
+        "index_consistency_validation_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "registry_consistency_validation_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "catalogue_consistency_validation_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "history_consistency_validation_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "event_correlation_required": {
+          "type": "boolean",
+          "const": true
+        }
+      }
+    },
+    "storage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "root_directory",
+        "history_directory",
+        "manifest_reference",
+        "registry_reference",
+        "catalogue_reference",
+        "generation_reference",
+        "validation_reference",
+        "integrity_reference",
+        "verification_reference",
+        "history_reference",
+        "events_reference",
+        "access_reference",
+        "retention_reference"
+      ],
+      "properties": {
+        "root_directory": {
+          "type": "string",
+          "const": ".medorbits-local-agent/reports"
+        },
+        "history_directory": {
+          "type": "string",
+          "const": ".medorbits-local-agent/reports/history"
+        },
+        "manifest_reference": {
+          "type": "string",
+          "const": "./report-manifest.json"
+        },
+        "registry_reference": {
+          "type": "string",
+          "const": "./report-registry.json"
+        },
+        "catalogue_reference": {
+          "type": "string",
+          "const": "./report-catalogue.json"
+        },
+        "generation_reference": {
+          "type": "string",
+          "const": "./report-generation.json"
+        },
+        "validation_reference": {
+          "type": "string",
+          "const": "./report-validation.json"
+        },
+        "integrity_reference": {
+          "type": "string",
+          "const": "./report-integrity.json"
+        },
+        "verification_reference": {
+          "type": "string",
+          "const": "./report-verification.json"
+        },
+        "history_reference": {
+          "type": "string",
+          "const": "./report-history.json"
+        },
+        "events_reference": {
+          "type": "string",
+          "const": "./report-events.json"
+        },
+        "access_reference": {
+          "type": "string",
+          "const": "./report-access.json"
+        },
+        "retention_reference": {
+          "type": "string",
+          "const": "./report-retention.json"
+        }
+      }
+    },
+    "indexStructure": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "primary_key",
+        "secondary_keys",
+        "sort_order",
+        "case_sensitive_identifiers",
+        "case_sensitive_paths",
+        "path_normalization_required",
+        "relative_paths_required",
+        "external_paths_allowed",
+        "symbolic_link_paths_allowed"
+      ],
+      "properties": {
+        "primary_key": {
+          "type": "string",
+          "const": "report_id"
+        },
+        "secondary_keys": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "enum": [
+              "report_type",
+              "category",
+              "status",
+              "created_at",
+              "updated_at",
+              "verification_status",
+              "integrity_status"
+            ]
+          }
+        },
+        "sort_order": {
+          "type": "string",
+          "const": "report_id_ascending"
+        },
+        "case_sensitive_identifiers": {
+          "type": "boolean",
+          "const": true
+        },
+        "case_sensitive_paths": {
+          "type": "boolean",
+          "const": true
+        },
+        "path_normalization_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "relative_paths_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "external_paths_allowed": {
+          "type": "boolean",
+          "const": false
+        },
+        "symbolic_link_paths_allowed": {
+          "type": "boolean",
+          "const": false
+        }
+      }
+    },
+    "reportCategory": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "category_id",
+        "name",
+        "description",
+        "enabled",
+        "report_types"
+      ],
+      "properties": {
+        "category_id": {
+          "type": "string",
+          "enum": [
+            "system",
+            "security",
+            "compliance",
+            "operations",
+            "configuration"
+          ]
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1
+        },
+        "enabled": {
+          "type": "boolean",
+          "const": false
+        },
+        "report_types": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "enum": [
+              "system_health",
+              "runtime_status",
+              "performance",
+              "security_audit",
+              "incident",
+              "dependency_audit",
+              "license_compliance",
+              "sbom",
+              "backup_audit",
+              "archive_audit",
+              "retention_audit",
+              "configuration_audit"
+            ]
+          }
+        }
+      }
+    },
+    "reportEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "report_id",
+        "report_type",
+        "category",
+        "title",
+        "description",
+        "status",
+        "classification",
+        "format",
+        "relative_path",
+        "schema_reference",
+        "template_reference",
+        "created_at",
+        "updated_at",
+        "verification_status",
+        "integrity_status",
+        "checksum",
+        "manifest_reference",
+        "history_reference",
+        "authorization_reference"
+      ],
+      "properties": {
+        "report_id": {
+          "$ref": "#/$defs/identifier"
+        },
+        "report_type": {
+          "type": "string",
+          "enum": [
+            "system_health",
+            "runtime_status",
+            "performance",
+            "security_audit",
+            "incident",
+            "dependency_audit",
+            "license_compliance",
+            "sbom",
+            "backup_audit",
+            "archive_audit",
+            "retention_audit",
+            "configuration_audit"
+          ]
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "system",
+            "security",
+            "compliance",
+            "operations",
+            "configuration"
+          ]
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "description": {
+          "type": "string"
+        },
+        "status": {
+          "$ref": "#/$defs/lifecycleStatus"
+        },
+        "classification": {
+          "type": "string",
+          "enum": [
+            "internal",
+            "confidential",
+            "restricted"
+          ]
+        },
+        "format": {
+          "type": "string",
+          "enum": [
+            "json",
+            "md",
+            "txt",
+            "csv"
+          ]
+        },
+        "relative_path": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$))(?!.*\\\\)(?!.*(?:^|/)\\.?(?:/|$)).+$"
+        },
+        "schema_reference": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "template_reference": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "created_at": {
+          "$ref": "#/$defs/nullableDateTime"
+        },
+        "updated_at": {
+          "$ref": "#/$defs/nullableDateTime"
+        },
+        "verification_status": {
+          "$ref": "#/$defs/verificationStatus"
+        },
+        "integrity_status": {
+          "$ref": "#/$defs/verificationStatus"
+        },
+        "checksum": {
+          "$ref": "#/$defs/nullableChecksum"
+        },
+        "manifest_reference": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "history_reference": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "authorization_reference": {
+          "$ref": "#/$defs/nullableString"
+        }
+      }
+    },
+    "summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "total_reports",
+        "registered_reports",
+        "active_reports",
+        "inactive_reports",
+        "pending_reports",
+        "verified_reports",
+        "unverified_reports",
+        "failed_reports",
+        "quarantined_reports",
+        "archived_reports",
+        "deleted_reports",
+        "system_reports",
+        "security_reports",
+        "compliance_reports",
+        "operations_reports",
+        "configuration_reports",
+        "duplicate_report_ids",
+        "duplicate_report_paths",
+        "missing_report_references",
+        "integrity_failures",
+        "last_index_update_at",
+        "last_index_verification_at"
+      ],
+      "properties": {
+        "total_reports": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "registered_reports": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "active_reports": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "inactive_reports": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "pending_reports": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "verified_reports": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "unverified_reports": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "failed_reports": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "quarantined_reports": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "archived_reports": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "deleted_reports": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "system_reports": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "security_reports": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "compliance_reports": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "operations_reports": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "configuration_reports": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "duplicate_report_ids": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "duplicate_report_paths": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "missing_report_references": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "integrity_failures": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "last_index_update_at": {
+          "$ref": "#/$defs/nullableDateTime"
+        },
+        "last_index_verification_at": {
+          "$ref": "#/$defs/nullableDateTime"
+        }
+      }
+    },
+    "consistency": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "registry_comparison_required",
+        "catalogue_comparison_required",
+        "manifest_comparison_required",
+        "history_comparison_required",
+        "event_ledger_comparison_required",
+        "report_file_existence_check_required",
+        "report_checksum_check_required",
+        "report_schema_validation_required",
+        "duplicate_detection_required",
+        "missing_reference_detection_required",
+        "consistency_status",
+        "consistency_verified",
+        "last_consistency_check_at",
+        "last_consistency_check_reference"
+      ],
+      "properties": {
+        "registry_comparison_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "catalogue_comparison_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "manifest_comparison_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "history_comparison_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "event_ledger_comparison_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "report_file_existence_check_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "report_checksum_check_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "report_schema_validation_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "duplicate_detection_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "missing_reference_detection_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "consistency_status": {
+          "$ref": "#/$defs/verificationStatus"
+        },
+        "consistency_verified": {
+          "type": "boolean",
+          "const": false
+        },
+        "last_consistency_check_at": {
+          "$ref": "#/$defs/nullableDateTime"
+        },
+        "last_consistency_check_reference": {
+          "$ref": "#/$defs/nullableString"
+        }
+      }
+    },
+    "integrity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "algorithm",
+        "canonicalization",
+        "index_checksum_required",
+        "report_checksum_reference_required",
+        "checksum_verification_required",
+        "signature_algorithm",
+        "digital_signature_required",
+        "integrity_status",
+        "integrity_verified",
+        "index_checksum",
+        "signature_reference",
+        "last_integrity_check_at"
+      ],
+      "properties": {
+        "algorithm": {
+          "type": "string",
+          "const": "SHA-256"
+        },
+        "canonicalization": {
+          "type": "string",
+          "const": "RFC8785"
+        },
+        "index_checksum_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "report_checksum_reference_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "checksum_verification_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "signature_algorithm": {
+          "type": "string",
+          "const": "Ed25519"
+        },
+        "digital_signature_required": {
+          "type": "boolean",
+          "const": false
+        },
+        "integrity_status": {
+          "$ref": "#/$defs/verificationStatus"
+        },
+        "integrity_verified": {
+          "type": "boolean",
+          "const": false
+        },
+        "index_checksum": {
+          "$ref": "#/$defs/nullableChecksum"
+        },
+        "signature_reference": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "last_integrity_check_at": {
+          "$ref": "#/$defs/nullableDateTime"
+        }
+      }
+    },
+    "security": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "classification",
+        "access_control_required",
+        "authentication_required",
+        "authorization_required",
+        "default_decision",
+        "fail_closed",
+        "identity_verification_required",
+        "ownership_verification_required",
+        "path_traversal_blocked",
+        "external_path_access_blocked",
+        "symlink_following_allowed",
+        "unauthorized_index_modification_blocked",
+        "secret_scanning_required",
+        "sensitive_data_scanning_required",
+        "redaction_before_persistence",
+        "external_access_allowed",
+        "security_review_status"
+      ],
+      "properties": {
+        "classification": {
+          "type": "string",
+          "const": "internal"
+        },
+        "access_control_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "authentication_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "authorization_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "default_decision": {
+          "type": "string",
+          "const": "deny"
+        },
+        "fail_closed": {
+          "type": "boolean",
+          "const": true
+        },
+        "identity_verification_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "ownership_verification_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "path_traversal_blocked": {
+          "type": "boolean",
+          "const": true
+        },
+        "external_path_access_blocked": {
+          "type": "boolean",
+          "const": true
+        },
+        "symlink_following_allowed": {
+          "type": "boolean",
+          "const": false
+        },
+        "unauthorized_index_modification_blocked": {
+          "type": "boolean",
+          "const": true
+        },
+        "secret_scanning_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "sensitive_data_scanning_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "redaction_before_persistence": {
+          "type": "boolean",
+          "const": true
+        },
+        "external_access_allowed": {
+          "type": "boolean",
+          "const": false
+        },
+        "security_review_status": {
+          "type": "string",
+          "enum": [
+            "pending",
+            "in_progress",
+            "approved",
+            "rejected"
+          ]
+        }
+      }
+    },
+    "accessControl": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "policy_reference",
+        "default_decision",
+        "authentication_required",
+        "authorization_required",
+        "read_access_requires_authorization",
+        "write_access_requires_authorization",
+        "index_modification_requires_approval",
+        "self_approval_allowed",
+        "unverified_identity_allowed"
+      ],
+      "properties": {
+        "policy_reference": {
+          "type": "string",
+          "const": "./report-access.json"
+        },
+        "default_decision": {
+          "type": "string",
+          "const": "deny"
+        },
+        "authentication_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "authorization_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "read_access_requires_authorization": {
+          "type": "boolean",
+          "const": true
+        },
+        "write_access_requires_authorization": {
+          "type": "boolean",
+          "const": true
+        },
+        "index_modification_requires_approval": {
+          "type": "boolean",
+          "const": true
+        },
+        "self_approval_allowed": {
+          "type": "boolean",
+          "const": false
+        },
+        "unverified_identity_allowed": {
+          "type": "boolean",
+          "const": false
+        }
+      }
+    },
+    "eventIntegration": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "event_ledger_reference",
+        "history_reference",
+        "registration_events_required",
+        "index_update_events_required",
+        "index_verification_events_required",
+        "failure_events_required",
+        "event_correlation_required",
+        "event_integration_verified"
+      ],
+      "properties": {
+        "event_ledger_reference": {
+          "type": "string",
+          "const": "./report-events.json"
+        },
+        "history_reference": {
+          "type": "string",
+          "const": "./report-history.json"
+        },
+        "registration_events_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "index_update_events_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "index_verification_events_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "failure_events_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "event_correlation_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "event_integration_verified": {
+          "type": "boolean",
+          "const": false
+        }
+      }
+    },
+    "retention": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "policy_reference",
+        "retention_policy_required",
+        "legal_hold_supported",
+        "automatic_index_deletion_allowed",
+        "automatic_report_deletion_allowed",
+        "retention_enforcement_enabled",
+        "manual_review_required"
+      ],
+      "properties": {
+        "policy_reference": {
+          "type": "string",
+          "const": "./report-retention.json"
+        },
+        "retention_policy_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "legal_hold_supported": {
+          "type": "boolean",
+          "const": true
+        },
+        "automatic_index_deletion_allowed": {
+          "type": "boolean",
+          "const": false
+        },
+        "automatic_report_deletion_allowed": {
+          "type": "boolean",
+          "const": false
+        },
+        "retention_enforcement_enabled": {
+          "type": "boolean",
+          "const": false
+        },
+        "manual_review_required": {
+          "type": "boolean",
+          "const": true
+        }
+      }
+    },
+    "activation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "index_engine_implemented",
+        "registry_integration_verified",
+        "catalogue_integration_verified",
+        "manifest_integration_verified",
+        "history_integration_verified",
+        "event_integration_verified",
+        "access_control_integration_verified",
+        "integrity_integration_verified",
+        "consistency_validation_verified",
+        "security_review_completed",
+        "automated_tests_passed",
+        "approval_granted",
+        "enabled",
+        "activated_at",
+        "activated_by",
+        "activation_reference"
+      ],
+      "properties": {
+        "index_engine_implemented": {
+          "type": "boolean",
+          "const": false
+        },
+        "registry_integration_verified": {
+          "type": "boolean",
+          "const": false
+        },
+        "catalogue_integration_verified": {
+          "type": "boolean",
+          "const": false
+        },
+        "manifest_integration_verified": {
+          "type": "boolean",
+          "const": false
+        },
+        "history_integration_verified": {
+          "type": "boolean",
+          "const": false
+        },
+        "event_integration_verified": {
+          "type": "boolean",
+          "const": false
+        },
+        "access_control_integration_verified": {
+          "type": "boolean",
+          "const": false
+        },
+        "integrity_integration_verified": {
+          "type": "boolean",
+          "const": false
+        },
+        "consistency_validation_verified": {
+          "type": "boolean",
+          "const": false
+        },
+        "security_review_completed": {
+          "type": "boolean",
+          "const": false
+        },
+        "automated_tests_passed": {
+          "type": "boolean",
+          "const": false
+        },
+        "approval_granted": {
+          "type": "boolean",
+          "const": false
+        },
+        "enabled": {
+          "type": "boolean",
+          "const": false
+        },
+        "activated_at": {
+          "$ref": "#/$defs/nullableDateTime"
+        },
+        "activated_by": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "activation_reference": {
+          "$ref": "#/$defs/nullableString"
+        }
+      }
+    },
+    "metadata": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "owner",
+        "maintainer",
+        "generator",
+        "generator_version",
+        "classification",
+        "record_type",
+        "status",
+        "description",
+        "created_at",
+        "updated_at",
+        "tags"
+      ],
+      "properties": {
+        "owner": {
+          "type": "string",
+          "minLength": 1
+        },
+        "maintainer": {
+          "type": "string",
+          "minLength": 1
+        },
+        "generator": {
+          "type": "string",
+          "minLength": 1
+        },
+        "generator_version": {
+          "$ref": "#/$defs/version"
+        },
+        "classification": {
+          "type": "string",
+          "const": "internal"
+        },
+        "record_type": {
+          "type": "string",
+          "const": "report_index_registry"
+        },
+        "status": {
+          "$ref": "#/$defs/lifecycleStatus"
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1
+        },
+        "created_at": {
+          "$ref": "#/$defs/nullableDateTime"
+        },
+        "updated_at": {
+          "$ref": "#/$defs/nullableDateTime"
+        },
+        "tags": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    }
+  }
+}

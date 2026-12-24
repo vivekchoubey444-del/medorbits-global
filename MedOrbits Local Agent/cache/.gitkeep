@@ -1,0 +1,96 @@
+===============================================================================
+MEDORBITS LOCAL AGENT
+RUNTIME CACHE DIRECTORY -- GOVERNANCE MARKER
+===============================================================================
+
+PROJECT          : MedOrbits Global
+APPLICATION      : MedOrbits Local Agent
+PROJECT VERSION  : 3.1.0
+DIRECTORY        : .medorbits-local-agent/cache/
+FILE             : .gitkeep
+POLICY ID        : MO-LOCAL-AGENT-CACHE-001
+POLICY VERSION   : 3.1.0
+CLASSIFICATION   : INTERNAL
+STATUS           : GOVERNANCE MARKER -- RUNTIME CONTROLS REQUIRED
+GIT TRACKING     : DIRECTORY MARKER ONLY
+RUNTIME DATA     : PROHIBITED IN VERSION CONTROL
+SECURITY DEFAULT : DENY / FAIL-CLOSED
+===============================================================================
+
+1. PURPOSE
+-------------------------------------------------------------------------------
+
+Preserves the runtime cache directory for temporary, controlled and
+recreatable MedOrbits Local Agent data.
+
+This marker is not a cache record, database, configuration or security control.
+
+2. CACHE GOVERNANCE
+-------------------------------------------------------------------------------
+
+Cache operations must follow:
+
+- config/local_agent/cache settings, where defined.
+- config/local_agent/paths.config.json
+- config/local_agent/security.config.json
+- config/local_agent/retention.config.json
+- config/local_agent/logging.config.json
+
+Runtime implementation must validate cache paths, ownership, permissions,
+expiry, integrity and access authorization.
+
+3. STORAGE AND SECURITY
+-------------------------------------------------------------------------------
+
+- Allow only approved, recreatable cache data.
+- Reject credentials, secrets and unauthorized sensitive information.
+- Prevent external and cross-project storage.
+- Reject path traversal and unsafe symbolic links.
+- Verify ownership and directory containment.
+- Apply least-privilege permissions.
+- Recommended directory permissions: 0700.
+- Recommended private file permissions: 0600.
+- Prevent executable content and unauthorized code execution.
+- Do not use cache as authoritative runtime state or permanent storage.
+
+4. RETENTION AND CLEANUP
+-------------------------------------------------------------------------------
+
+Cache expiration and cleanup must follow the approved retention policy.
+
+Cleanup must verify ownership, path containment and artifact eligibility.
+
+Preserve this .gitkeep file during cleanup. Never delete unverified or
+actively used cache resources.
+
+Automatic cleanup must remain disabled unless separately implemented,
+authorized and verified.
+
+5. GIT PROTECTION
+-------------------------------------------------------------------------------
+
+Only approved governance material and this directory marker may be tracked.
+
+Runtime cache files, temporary data, generated artifacts, credentials,
+secrets and sensitive metadata must remain outside version control.
+
+Git ignore rules do not replace access controls or data protection.
+
+6. IMPLEMENTATION STATUS
+-------------------------------------------------------------------------------
+
+This marker does not implement caching, encryption, access control, integrity
+verification, retention or cleanup.
+
+Production use requires validated configuration, secure filesystem controls,
+ownership verification, authorized operations and appropriate tests.
+
+7. CHANGE MANAGEMENT
+-------------------------------------------------------------------------------
+
+Changes require a documented reason, review, applicable configuration and
+schema updates, security assessment and required approval.
+
+===============================================================================
+END OF GOVERNANCE MARKER
+===============================================================================

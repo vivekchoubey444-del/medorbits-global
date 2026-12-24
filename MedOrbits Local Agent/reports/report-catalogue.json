@@ -1,0 +1,360 @@
+{
+  "$schema": "./report-catalogue.schema.json",
+  "schema_version": "3.1.0",
+  "policy_version": "3.1.0",
+  "catalogue_id": "RPT-CATALOGUE-INITIAL-0001",
+  "application": "MedOrbits Local Agent",
+  "project": "MedOrbits Global",
+  "environment": "local",
+  "status": "pending_activation",
+  "enabled": false,
+  "catalogue": {
+    "name": "MedOrbits Local Agent Report Catalogue",
+    "description": "Central registry of supported report definitions, classifications, generation requirements and verification policies.",
+    "version": "3.1.0",
+    "total_report_types": 12,
+    "active_report_types": 0,
+    "inactive_report_types": 12,
+    "generated_report_count": 0,
+    "verified_report_count": 0,
+    "last_updated_at": null
+  },
+  "storage": {
+    "root_directory": ".medorbits-local-agent/reports",
+    "history_directory": ".medorbits-local-agent/reports/history",
+    "manifest_reference": "./report-manifest.json",
+    "index_reference": "./report-index.json",
+    "registry_reference": "./report-registry.json",
+    "generation_reference": "./report-generation.json",
+    "validation_reference": "./report-validation.json",
+    "integrity_reference": "./report-integrity.json",
+    "verification_reference": "./report-verification.json",
+    "access_reference": "./report-access.json",
+    "retention_reference": "./report-retention.json"
+  },
+  "report_types": [
+    {
+      "report_type_id": "system_health",
+      "name": "System Health Report",
+      "description": "Summarizes application health, component availability and operational checks.",
+      "category": "system",
+      "classification": "internal",
+      "format": [
+        "json",
+        "md"
+      ],
+      "enabled": false,
+      "generation_allowed": false,
+      "validation_required": true,
+      "integrity_verification_required": true,
+      "authorization_required": true,
+      "retention_class": "operational",
+      "template_reference": null,
+      "schema_reference": null
+    },
+    {
+      "report_type_id": "runtime_status",
+      "name": "Runtime Status Report",
+      "description": "Records runtime lifecycle, process state, lock state and subsystem readiness.",
+      "category": "runtime",
+      "classification": "internal",
+      "format": [
+        "json",
+        "md"
+      ],
+      "enabled": false,
+      "generation_allowed": false,
+      "validation_required": true,
+      "integrity_verification_required": true,
+      "authorization_required": true,
+      "retention_class": "operational",
+      "template_reference": null,
+      "schema_reference": null
+    },
+    {
+      "report_type_id": "security_audit",
+      "name": "Security Audit Report",
+      "description": "Summarizes security controls, access decisions, security findings and review evidence.",
+      "category": "security",
+      "classification": "restricted",
+      "format": [
+        "json",
+        "md"
+      ],
+      "enabled": false,
+      "generation_allowed": false,
+      "validation_required": true,
+      "integrity_verification_required": true,
+      "authorization_required": true,
+      "retention_class": "security",
+      "template_reference": null,
+      "schema_reference": null
+    },
+    {
+      "report_type_id": "configuration_audit",
+      "name": "Configuration Audit Report",
+      "description": "Records configuration inventory, schema validation results and policy consistency findings.",
+      "category": "configuration",
+      "classification": "internal",
+      "format": [
+        "json",
+        "md"
+      ],
+      "enabled": false,
+      "generation_allowed": false,
+      "validation_required": true,
+      "integrity_verification_required": true,
+      "authorization_required": true,
+      "retention_class": "operational",
+      "template_reference": null,
+      "schema_reference": null
+    },
+    {
+      "report_type_id": "dependency_audit",
+      "name": "Dependency Audit Report",
+      "description": "Summarizes dependency inventory, vulnerability findings and dependency policy compliance.",
+      "category": "dependency",
+      "classification": "internal",
+      "format": [
+        "json",
+        "md"
+      ],
+      "enabled": false,
+      "generation_allowed": false,
+      "validation_required": true,
+      "integrity_verification_required": true,
+      "authorization_required": true,
+      "retention_class": "compliance",
+      "template_reference": null,
+      "schema_reference": null
+    },
+    {
+      "report_type_id": "license_compliance",
+      "name": "License Compliance Report",
+      "description": "Summarizes detected software licenses, policy compatibility, obligations and approved exceptions.",
+      "category": "compliance",
+      "classification": "internal",
+      "format": [
+        "json",
+        "md"
+      ],
+      "enabled": false,
+      "generation_allowed": false,
+      "validation_required": true,
+      "integrity_verification_required": true,
+      "authorization_required": true,
+      "retention_class": "compliance",
+      "template_reference": null,
+      "schema_reference": null
+    },
+    {
+      "report_type_id": "sbom",
+      "name": "Software Bill of Materials",
+      "description": "Describes software components, dependencies, services and component relationships.",
+      "category": "supply_chain",
+      "classification": "internal",
+      "format": [
+        "json"
+      ],
+      "enabled": false,
+      "generation_allowed": false,
+      "validation_required": true,
+      "integrity_verification_required": true,
+      "authorization_required": true,
+      "retention_class": "compliance",
+      "template_reference": null,
+      "schema_reference": null
+    },
+    {
+      "report_type_id": "backup_audit",
+      "name": "Backup Audit Report",
+      "description": "Records backup inventory, backup integrity, verification and recovery readiness.",
+      "category": "backup",
+      "classification": "restricted",
+      "format": [
+        "json",
+        "md"
+      ],
+      "enabled": false,
+      "generation_allowed": false,
+      "validation_required": true,
+      "integrity_verification_required": true,
+      "authorization_required": true,
+      "retention_class": "security",
+      "template_reference": null,
+      "schema_reference": null
+    },
+    {
+      "report_type_id": "archive_audit",
+      "name": "Archive Audit Report",
+      "description": "Records archive inventory, lifecycle operations, integrity checks, authorization and recovery evidence.",
+      "category": "archive",
+      "classification": "restricted",
+      "format": [
+        "json",
+        "md"
+      ],
+      "enabled": false,
+      "generation_allowed": false,
+      "validation_required": true,
+      "integrity_verification_required": true,
+      "authorization_required": true,
+      "retention_class": "security",
+      "template_reference": null,
+      "schema_reference": null
+    },
+    {
+      "report_type_id": "retention_audit",
+      "name": "Retention Audit Report",
+      "description": "Summarizes retention rules, legal holds, expiry assessments and authorized retention actions.",
+      "category": "retention",
+      "classification": "restricted",
+      "format": [
+        "json",
+        "md"
+      ],
+      "enabled": false,
+      "generation_allowed": false,
+      "validation_required": true,
+      "integrity_verification_required": true,
+      "authorization_required": true,
+      "retention_class": "compliance",
+      "template_reference": null,
+      "schema_reference": null
+    },
+    {
+      "report_type_id": "performance",
+      "name": "Performance Report",
+      "description": "Summarizes measured resource consumption, execution timings and performance indicators.",
+      "category": "performance",
+      "classification": "internal",
+      "format": [
+        "json",
+        "md"
+      ],
+      "enabled": false,
+      "generation_allowed": false,
+      "validation_required": true,
+      "integrity_verification_required": true,
+      "authorization_required": true,
+      "retention_class": "operational",
+      "template_reference": null,
+      "schema_reference": null
+    },
+    {
+      "report_type_id": "incident",
+      "name": "Incident Report",
+      "description": "Records incident classification, impact, response actions, evidence and resolution status.",
+      "category": "incident",
+      "classification": "restricted",
+      "format": [
+        "json",
+        "md"
+      ],
+      "enabled": false,
+      "generation_allowed": false,
+      "validation_required": true,
+      "integrity_verification_required": true,
+      "authorization_required": true,
+      "retention_class": "security",
+      "template_reference": null,
+      "schema_reference": null
+    }
+  ],
+  "classification_policy": {
+    "allowed_values": [
+      "public",
+      "internal",
+      "confidential",
+      "restricted"
+    ],
+    "default_classification": "internal",
+    "unknown_classification_action": "deny",
+    "classification_override_requires_approval": true
+  },
+  "generation_policy": {
+    "default_enabled": false,
+    "explicit_authorization_required": true,
+    "registered_type_required": true,
+    "template_validation_required": true,
+    "schema_validation_required": true,
+    "integrity_verification_required": true,
+    "unregistered_report_types_allowed": false,
+    "automatic_generation_allowed": false,
+    "overwrite_existing_reports_allowed": false,
+    "partial_report_publication_allowed": false
+  },
+  "verification_policy": {
+    "checksum_algorithm": "SHA-256",
+    "canonicalization": "RFC8785",
+    "verification_required_before_registration": true,
+    "verification_required_before_export": true,
+    "verification_required_before_restoration": true,
+    "verification_failure_action": "block_and_quarantine",
+    "unverified_report_usage_allowed": false
+  },
+  "access_policy": {
+    "policy_reference": "./report-access.json",
+    "default_decision": "deny",
+    "authentication_required": true,
+    "authorization_required": true,
+    "external_access_allowed": false,
+    "unauthorized_export_allowed": false
+  },
+  "retention_policy": {
+    "policy_reference": "./report-retention.json",
+    "retention_required": true,
+    "legal_hold_supported": true,
+    "automatic_deletion_allowed": false,
+    "retention_enforcement_enabled": false
+  },
+  "audit_policy": {
+    "audit_required": true,
+    "audit_enabled": false,
+    "generation_events_recorded": true,
+    "validation_events_recorded": true,
+    "verification_events_recorded": true,
+    "access_events_recorded": true,
+    "export_events_recorded": true,
+    "audit_reference": "../logs/archive/archive-audit.json"
+  },
+  "activation": {
+    "catalogue_validation_completed": false,
+    "report_schemas_verified": false,
+    "report_templates_verified": false,
+    "generation_engine_verified": false,
+    "access_control_verified": false,
+    "audit_integration_verified": false,
+    "retention_integration_verified": false,
+    "security_review_completed": false,
+    "approval_granted": false,
+    "enabled": false,
+    "activated_at": null,
+    "activated_by": null
+  },
+  "metadata": {
+    "owner": "MedOrbits Global",
+    "maintainer": "MedOrbits Local Agent",
+    "generator": "MedOrbits Local Agent",
+    "generator_version": "4.2.0",
+    "classification": "internal",
+    "record_type": "report_catalogue",
+    "status": "pending_activation",
+    "description": "Initial report catalogue definition. Report types are registered as proposed definitions only; generation remains disabled pending schema validation, implementation, security review and approval.",
+    "created_at": null,
+    "updated_at": null,
+    "tags": [
+      "reports",
+      "catalogue",
+      "registry",
+      "report-types",
+      "generation",
+      "validation",
+      "integrity",
+      "access-control",
+      "retention",
+      "audit",
+      "governance"
+    ]
+  }
+}

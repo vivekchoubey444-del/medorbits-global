@@ -1,0 +1,305 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "schema_version": "3.1.0",
+  "config_version": "3.1.0",
+  "document_type": "runtime_integrity_registry",
+  "application": {
+    "name": "medorbits-local-agent",
+    "component": "runtime-integrity-manager",
+    "version": "3.1.0"
+  },
+  "registry": {
+    "id": "MO-RUNTIME-INTEGRITY-001",
+    "name": "MedOrbits Local Agent Runtime Integrity Registry",
+    "description": "Maintains integrity policies, checksum metadata and verification records for protected runtime artifacts.",
+    "status": "active",
+    "storage_path": ".medorbits-local-agent/runtime/runtime-integrity.json",
+    "format": "json",
+    "encoding": "UTF-8",
+    "timestamp_format": "ISO-8601",
+    "timezone": "UTC",
+    "allow_unverified_artifacts": false,
+    "allow_silent_integrity_failure": false,
+    "allow_unverified_modification": false
+  },
+  "integrity_policy": {
+    "enabled": true,
+    "default_algorithm": "SHA-256",
+    "verify_runtime_state": true,
+    "verify_runtime_instance": true,
+    "verify_runtime_events": true,
+    "verify_runtime_health": true,
+    "verify_runtime_recovery": true,
+    "verify_runtime_locks": true,
+    "verify_configuration_references": true,
+    "verify_backup_references": true,
+    "verify_file_ownership": true,
+    "verify_file_type": true,
+    "verify_file_permissions": true,
+    "verify_path_boundaries": true,
+    "verify_before_sensitive_operation": true,
+    "verify_after_sensitive_operation": true,
+    "reject_missing_checksum": true,
+    "reject_invalid_checksum": true,
+    "reject_checksum_mismatch": true,
+    "reject_unregistered_artifact": true,
+    "reject_unverified_ownership": true,
+    "automatic_integrity_repair": false,
+    "automatic_artifact_replacement": false,
+    "automatic_integrity_override": false
+  },
+  "integrity_algorithms": {
+    "supported": [
+      "SHA-256"
+    ],
+    "default": "SHA-256",
+    "deprecated": [
+      "MD5",
+      "SHA-1"
+    ],
+    "allow_weak_algorithms": false,
+    "raw_file_hashing": true,
+    "structured_json_canonicalization": true,
+    "canonicalization_method": "RFC8785",
+    "canonicalization_required_for_all_files": false
+  },
+  "protected_artifacts": [
+    {
+      "id": "RUNTIME-ARTIFACT-001",
+      "name": "Runtime State",
+      "path": ".medorbits-local-agent/state/runtime-state.json",
+      "type": "json",
+      "critical": true,
+      "verification_required": true,
+      "modification_requires_authorization": true
+    },
+    {
+      "id": "RUNTIME-ARTIFACT-002",
+      "name": "Runtime Instance",
+      "path": ".medorbits-local-agent/runtime/runtime-instance.json",
+      "type": "json",
+      "critical": true,
+      "verification_required": true,
+      "modification_requires_authorization": true
+    },
+    {
+      "id": "RUNTIME-ARTIFACT-003",
+      "name": "Runtime Events",
+      "path": ".medorbits-local-agent/runtime/runtime-events.json",
+      "type": "json",
+      "critical": true,
+      "verification_required": true,
+      "modification_requires_authorization": true
+    },
+    {
+      "id": "RUNTIME-ARTIFACT-004",
+      "name": "Runtime Health",
+      "path": ".medorbits-local-agent/runtime/runtime-health.json",
+      "type": "json",
+      "critical": true,
+      "verification_required": true,
+      "modification_requires_authorization": true
+    },
+    {
+      "id": "RUNTIME-ARTIFACT-005",
+      "name": "Runtime Recovery",
+      "path": ".medorbits-local-agent/runtime/runtime-recovery.json",
+      "type": "json",
+      "critical": true,
+      "verification_required": true,
+      "modification_requires_authorization": true
+    },
+    {
+      "id": "RUNTIME-ARTIFACT-006",
+      "name": "Runtime Manifest",
+      "path": ".medorbits-local-agent/runtime/runtime-manifest.json",
+      "type": "json",
+      "critical": false,
+      "verification_required": true,
+      "modification_requires_authorization": true
+    },
+    {
+      "id": "RUNTIME-ARTIFACT-007",
+      "name": "Runtime Lock Metadata",
+      "path": ".medorbits-local-agent/runtime/locks",
+      "type": "directory",
+      "critical": true,
+      "verification_required": true,
+      "modification_requires_authorization": true
+    }
+  ],
+  "checksum_records": {
+    "enabled": true,
+    "records": [],
+    "required_fields": [
+      "artifact_id",
+      "artifact_path",
+      "algorithm",
+      "checksum",
+      "file_size_bytes",
+      "calculated_at",
+      "calculated_by",
+      "verification_status"
+    ],
+    "checksum_format": "lowercase hexadecimal",
+    "sha256_length": 64,
+    "reject_duplicate_artifact_records": true,
+    "preserve_previous_checksum": true,
+    "overwrite_existing_checksum_without_authorization": false
+  },
+  "verification_policy": {
+    "enabled": true,
+    "startup_verification_required": true,
+    "periodic_verification_enabled": true,
+    "periodic_interval_seconds": 300,
+    "verify_before_read": false,
+    "verify_before_write": true,
+    "verify_after_write": true,
+    "verify_before_recovery": true,
+    "verify_before_restore": true,
+    "verify_after_restore": true,
+    "verify_before_cleanup": true,
+    "require_verified_ownership": true,
+    "require_registered_artifact": true,
+    "preserve_verification_history": true,
+    "record_successful_verification": true,
+    "record_failed_verification": true
+  },
+  "verification_statuses": [
+    "not_checked",
+    "pending",
+    "verified",
+    "failed",
+    "mismatch",
+    "missing",
+    "invalid",
+    "unregistered",
+    "ownership_unverified",
+    "quarantined"
+  ],
+  "integrity_failure_handling": {
+    "enabled": true,
+    "fail_closed": true,
+    "block_sensitive_operation": true,
+    "preserve_original_artifact": true,
+    "preserve_previous_checksum": true,
+    "preserve_failure_evidence": true,
+    "automatic_repair": false,
+    "automatic_replacement": false,
+    "automatic_deletion": false,
+    "automatic_quarantine": false,
+    "require_authorized_investigation": true,
+    "require_reverification_after_recovery": true,
+    "record_failure_when_possible": true,
+    "redact_sensitive_error_data": true
+  },
+  "quarantine_policy": {
+    "enabled": true,
+    "automatic_quarantine": false,
+    "manual_authorization_required": true,
+    "quarantine_directory": ".medorbits-local-agent/runtime/quarantine",
+    "preserve_original_path": true,
+    "preserve_original_metadata": true,
+    "preserve_integrity_evidence": true,
+    "require_ownership_verification": true,
+    "require_audit_record": true,
+    "allow_unverified_release": false
+  },
+  "integrity_extensions": {
+    "hash_chain": {
+      "enabled": false,
+      "algorithm": "SHA-256",
+      "implementation_status": "not_implemented"
+    },
+    "digital_signatures": {
+      "enabled": false,
+      "algorithm": null,
+      "key_source": null,
+      "implementation_status": "not_implemented"
+    },
+    "external_timestamping": {
+      "enabled": false,
+      "implementation_status": "not_implemented"
+    }
+  },
+  "filesystem_security": {
+    "approved_directory": ".medorbits-local-agent/runtime",
+    "approved_file": ".medorbits-local-agent/runtime/runtime-integrity.json",
+    "reject_path_traversal": true,
+    "reject_symbolic_links": true,
+    "reject_external_paths": true,
+    "reject_cross_project_access": true,
+    "reject_unverified_ownership": true,
+    "reject_unexpected_file_types": true,
+    "verify_directory_permissions": true,
+    "verify_file_permissions": true,
+    "directory_permissions": "0700",
+    "private_file_permissions": "0600"
+  },
+  "access_control": {
+    "enabled": true,
+    "default_policy": "deny",
+    "read_requires_authorization": true,
+    "write_requires_authorization": true,
+    "checksum_registration_requires_authorization": true,
+    "verification_requires_authorization": true,
+    "integrity_override_allowed": false,
+    "unverified_modification_allowed": false,
+    "deletion_allowed": false,
+    "external_access_allowed": false,
+    "cross_project_access_allowed": false,
+    "python_project_access_allowed": false,
+    "audit_required": true
+  },
+  "retention": {
+    "configuration_source": "config/local_agent/retention.config.json",
+    "automatic_deletion": false,
+    "automatic_purge": false,
+    "preserve_integrity_history": true,
+    "legal_hold_required": true,
+    "ownership_verification_required": true,
+    "retention_status": "policy_controlled"
+  },
+  "python_project_isolation": {
+    "project_root": "python",
+    "independently_managed": true,
+    "runtime_access_allowed": false,
+    "integrity_scanning_allowed": false,
+    "file_discovery_allowed": false,
+    "modification_allowed": false,
+    "shared_integrity_registry_allowed": false
+  },
+  "postgresql": {
+    "enabled": false,
+    "integration_status": "proposed",
+    "schema": "security",
+    "automatic_schema_creation": false,
+    "automatic_migrations": false,
+    "application_integration": false,
+    "proposed_table": "local_agent_runtime_integrity",
+    "implementation_status": "not_implemented"
+  },
+  "verification_history": [],
+  "integrity_incidents": [],
+  "metadata": {
+    "owner": "MedOrbits Global",
+    "maintained_by": "MedOrbits Engineering",
+    "classification": "INTERNAL",
+    "created_for": "MedOrbits Local Agent",
+    "last_reviewed": "2026-12-24",
+    "implementation_status": "proposed",
+    "approval_status": "proposed",
+    "notes": [
+      "Integrity records are initially empty.",
+      "SHA-256 is the approved default checksum algorithm.",
+      "Structured JSON canonicalization uses RFC 8785 where required.",
+      "Integrity failures must block sensitive operations.",
+      "Automatic integrity repair and replacement are disabled.",
+      "Hash chaining, digital signatures and external timestamping are not implemented.",
+      "The quarantine directory is a proposed runtime location and must be separately approved and provisioned.",
+      "Python project integrity scanning and modification are prohibited.",
+      "PostgreSQL integration remains disabled and proposed.",
+      "This registry does not independently implement integrity verification."
+    ]
+  }
+}

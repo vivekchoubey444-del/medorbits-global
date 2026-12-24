@@ -1,0 +1,185 @@
+{
+  "name": "medorbits-local-agent",
+  "version": "5.0.0",
+  "private": true,
+  "description": "MedOrbits Global Local Agent: repository file management, local automation, configuration management, archive governance, integrity verification, access control, authorization, audit logging, backup and recovery operations.",
+  "license": "UNLICENSED",
+  "engines": {
+    "node": ">=22.19.0",
+    "npm": ">=10.9.0"
+  },
+  "packageManager": "npm@10.9.0",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node index.js",
+    "dev": "node --watch index.js",
+
+    "version:check": "node --version && npm --version",
+    "runtime:check": "node -e \"const [a,b,c]=process.versions.node.split('.').map(Number);if(a>22||(a===22&&(b>19||(b===19&&c>=0))))process.exit(0);console.error('Node.js >=22.19.0 required');process.exit(1)\"",
+    "environment:check": "npm run version:check && npm run runtime:check",
+
+    "syntax:check": "node --check index.js",
+    "syntax:check:all": "node --check index.js && node --check .medorbits-local-agent/local-agent.py",
+    "test": "node --test",
+    "test:watch": "node --test --watch",
+    "test:strict": "node --test --test-reporter=spec",
+    "test:coverage": "node --experimental-test-coverage --test",
+    "test:coverage:ci": "node --experimental-test-coverage --test --test-reporter=spec",
+    "test:ci": "npm run environment:check && npm run syntax:check && npm test",
+
+    "agent:health": "node -e \"fetch('http://127.0.0.1:4317/health').then(async r=>{console.log(await r.text());if(!r.ok)process.exitCode=1}).catch(e=>{console.error(e.message);process.exitCode=1})\"",
+    "agent:ready": "node -e \"fetch('http://127.0.0.1:4317/ready').then(async r=>{console.log(await r.text());if(!r.ok)process.exitCode=1}).catch(e=>{console.error(e.message);process.exitCode=1})\"",
+    "agent:status": "node -e \"fetch('http://127.0.0.1:4317/status').then(async r=>{console.log(await r.text());if(!r.ok)process.exitCode=1}).catch(e=>{console.error(e.message);process.exitCode=1})\"",
+
+    "agent:request": "node -e \"const p=process.env.MEDORBITS_AGENT_REQUEST_PATH;const m=process.env.MEDORBITS_AGENT_REQUEST_METHOD||'POST';const raw=process.env.MEDORBITS_AGENT_REQUEST_JSON||'{}';if(!p||!p.startsWith('/')||p.startsWith('//')){console.error('Set a valid MEDORBITS_AGENT_REQUEST_PATH');process.exit(1)}let body;try{body=JSON.parse(raw)}catch(e){console.error('MEDORBITS_AGENT_REQUEST_JSON must contain valid JSON');process.exit(1)}const headers={'content-type':'application/json'};if(process.env.MEDORBITS_AGENT_TOKEN)headers.authorization='Bearer '+process.env.MEDORBITS_AGENT_TOKEN;fetch('http://127.0.0.1:4317'+p,{method:m,headers,body:m==='GET'||m==='HEAD'?undefined:JSON.stringify(body)}).then(async r=>{const t=await r.text();console.log(t);if(!r.ok)process.exitCode=1}).catch(e=>{console.error(e.message);process.exitCode=1})\"",
+
+    "agent:file:write": "node -e \"process.env.MEDORBITS_AGENT_REQUEST_PATH='/write';process.env.MEDORBITS_AGENT_REQUEST_METHOD='POST';require('child_process').execFileSync(process.execPath,['-e',\\\"const p=process.env.MEDORBITS_AGENT_REQUEST_PATH;const m=process.env.MEDORBITS_AGENT_REQUEST_METHOD;const raw=process.env.MEDORBITS_AGENT_REQUEST_JSON||'{}';let body;try{body=JSON.parse(raw)}catch(e){console.error('Invalid request JSON');process.exit(1)}const h={'content-type':'application/json'};if(process.env.MEDORBITS_AGENT_TOKEN)h.authorization='Bearer '+process.env.MEDORBITS_AGENT_TOKEN;fetch('http://127.0.0.1:4317'+p,{method:m,headers:h,body:JSON.stringify(body)}).then(async r=>{console.log(await r.text());if(!r.ok)process.exitCode=1}).catch(e=>{console.error(e.message);process.exitCode=1})\\\"],{stdio:'inherit',env:process.env})\"",
+
+    "agent:file:delete": "node -e \"process.env.MEDORBITS_AGENT_REQUEST_PATH='/delete';process.env.MEDORBITS_AGENT_REQUEST_METHOD='POST';require('child_process').execFileSync(process.execPath,['-e',\\\"const raw=process.env.MEDORBITS_AGENT_REQUEST_JSON||'{}';let body;try{body=JSON.parse(raw)}catch(e){console.error('Invalid request JSON');process.exit(1)}const h={'content-type':'application/json'};if(process.env.MEDORBITS_AGENT_TOKEN)h.authorization='Bearer '+process.env.MEDORBITS_AGENT_TOKEN;fetch('http://127.0.0.1:4317/delete',{method:'POST',headers:h,body:JSON.stringify(body)}).then(async r=>{console.log(await r.text());if(!r.ok)process.exitCode=1}).catch(e=>{console.error(e.message);process.exitCode=1})\\\"],{stdio:'inherit',env:process.env})\"",
+
+    "agent:git": "node -e \"process.env.MEDORBITS_AGENT_REQUEST_PATH='/git';process.env.MEDORBITS_AGENT_REQUEST_METHOD='POST';const raw=process.env.MEDORBITS_AGENT_REQUEST_JSON||'{}';let body;try{body=JSON.parse(raw)}catch(e){console.error('Invalid request JSON');process.exit(1)}const h={'content-type':'application/json'};if(process.env.MEDORBITS_AGENT_TOKEN)h.authorization='Bearer '+process.env.MEDORBITS_AGENT_TOKEN;fetch('http://127.0.0.1:4317/git',{method:'POST',headers:h,body:JSON.stringify(body)}).then(async r=>{console.log(await r.text());if(!r.ok)process.exitCode=1}).catch(e=>{console.error(e.message);process.exitCode=1})\"",
+
+    "agent:commit-push": "node -e \"const body={action:'commit_push',message:process.env.MEDORBITS_COMMIT_MESSAGE||'Automated MedOrbits repository update'};const h={'content-type':'application/json'};if(process.env.MEDORBITS_AGENT_TOKEN)h.authorization='Bearer '+process.env.MEDORBITS_AGENT_TOKEN;fetch('http://127.0.0.1:4317/git',{method:'POST',headers:h,body:JSON.stringify(body)}).then(async r=>{console.log(await r.text());if(!r.ok)process.exitCode=1}).catch(e=>{console.error(e.message);process.exitCode=1})\"",
+    "agent:sync": "node -e \"const h={'content-type':'application/json'};if(process.env.MEDORBITS_AGENT_TOKEN)h.authorization='Bearer '+process.env.MEDORBITS_AGENT_TOKEN;fetch('http://127.0.0.1:4317/automation',{method:'POST',headers:h,body:JSON.stringify({mode:'sync'})}).then(async r=>{console.log(await r.text());if(!r.ok)process.exitCode=1}).catch(e=>{console.error(e.message);process.exitCode=1})\"",
+
+    "audit": "npm audit --audit-level=high",
+    "audit:production": "npm audit --omit=dev --audit-level=high",
+    "audit:fix:review": "npm audit fix --dry-run",
+    "outdated": "npm outdated",
+    "dependencies:tree": "npm ls --all",
+    "dependencies:production": "npm ls --omit=dev",
+    "dependencies:check": "npm ls",
+    "package:check": "npm pkg get name version private license engines packageManager",
+    "package:validate": "npm pkg fix --dry-run",
+
+    "git:status": "git status --short --branch",
+    "git:diff": "git diff",
+    "git:branches": "git branch --all",
+    "git:log": "git log -10 --oneline",
+    "git:fetch": "git fetch --all --prune",
+    "git:pull": "git pull --ff-only",
+    "git:push": "git push"
+  },
+  "keywords": [
+    "medorbits",
+    "medorbits-global",
+    "medorbits-local-agent",
+    "local-agent",
+    "local-automation",
+    "repository-management",
+    "repository-automation",
+    "file-management",
+    "git-automation",
+    "git-sync",
+    "archive-management",
+    "archive-governance",
+    "backup",
+    "recovery",
+    "disaster-recovery",
+    "security",
+    "cybersecurity",
+    "integrity",
+    "cryptographic-verification",
+    "authorization",
+    "access-control",
+    "rbac",
+    "audit-logging",
+    "data-protection",
+    "configuration-management",
+    "json-schema",
+    "draft-2020-12",
+    "operational-monitoring",
+    "runtime-monitoring",
+    "process-management",
+    "health-checks",
+    "secure-logging",
+    "incident-response",
+    "fail-closed",
+    "local-security"
+  ],
+  "config": {
+    "medorbits": {
+      "application": "MedOrbits Global",
+      "project": "MedOrbits Local Agent",
+      "projectVersion": "5.0.0",
+      "agentVersion": "5.0.0",
+      "runtime": {
+        "platform": "nodejs",
+        "minimumNodeVersion": "22.19.0",
+        "minimumNpmVersion": "10.9.0",
+        "moduleSystem": "commonjs",
+        "networkBinding": "loopback-only",
+        "defaultHost": "127.0.0.1",
+        "defaultPort": 4317
+      },
+      "repository": {
+        "root": ".",
+        "fileOperations": [
+          "read",
+          "inspect",
+          "create",
+          "replace",
+          "move",
+          "delete",
+          "search"
+        ],
+        "gitOperations": [
+          "status",
+          "branches",
+          "log",
+          "diff",
+          "fetch",
+          "pull",
+          "pull_rebase",
+          "push",
+          "add_all",
+          "commit",
+          "commit_push",
+          "sync",
+          "checkout",
+          "create_branch",
+          "current_branch",
+          "remotes"
+        ],
+        "automatedUpdates": true
+      },
+      "archivePolicyVersion": "4.0.0",
+      "documentationVersion": "4.2.0",
+      "schemaStandard": "JSON Schema Draft 2020-12",
+      "security": {
+        "defaultClassification": "internal",
+        "defaultAuthorization": "deny",
+        "failureMode": "fail-closed",
+        "authenticationSupport": true,
+        "remoteAccess": false,
+        "proxyTrust": false,
+        "corsEnabled": false,
+        "secretRedaction": true,
+        "processLocking": true,
+        "pidOwnershipVerification": true
+      },
+      "logging": {
+        "format": "jsonl",
+        "structuredLogging": true,
+        "separateErrorLog": true,
+        "rotationSupported": true,
+        "sensitiveDataRedaction": true
+      },
+      "operations": {
+        "healthEndpoint": "/health",
+        "readinessEndpoint": "/ready",
+        "statusEndpoint": "/status",
+        "gracefulShutdown": true,
+        "rateLimiting": true,
+        "requestConcurrencyLimit": true
+      },
+      "archive": {
+        "enabled": false,
+        "activationRequired": true,
+        "policyVersion": "4.0.0"
+      },
+      "productionActivation": false
+    }
+  },
+  "funding": false
+}

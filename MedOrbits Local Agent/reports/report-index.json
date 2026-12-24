@@ -1,0 +1,263 @@
+{
+  "$schema": "./report-index.schema.json",
+  "schema_version": "3.1.0",
+  "policy_version": "3.1.0",
+  "index_id": "RPT-INDEX-INITIAL-0001",
+  "application": "MedOrbits Local Agent",
+  "project": "MedOrbits Global",
+  "environment": "local",
+  "status": "pending_activation",
+  "enabled": false,
+  "index_policy": {
+    "central_index_required": true,
+    "registered_reports_only": true,
+    "automatic_registration_allowed": false,
+    "automatic_unregistration_allowed": false,
+    "automatic_index_rebuild_allowed": false,
+    "manual_index_modification_allowed": false,
+    "duplicate_report_ids_allowed": false,
+    "duplicate_report_paths_allowed": false,
+    "missing_report_references_allowed": false,
+    "unverified_reports_publishable": false,
+    "index_consistency_validation_required": true,
+    "registry_consistency_validation_required": true,
+    "catalogue_consistency_validation_required": true,
+    "history_consistency_validation_required": true,
+    "event_correlation_required": true
+  },
+  "storage": {
+    "root_directory": ".medorbits-local-agent/reports",
+    "history_directory": ".medorbits-local-agent/reports/history",
+    "manifest_reference": "./report-manifest.json",
+    "registry_reference": "./report-registry.json",
+    "catalogue_reference": "./report-catalogue.json",
+    "generation_reference": "./report-generation.json",
+    "validation_reference": "./report-validation.json",
+    "integrity_reference": "./report-integrity.json",
+    "verification_reference": "./report-verification.json",
+    "history_reference": "./report-history.json",
+    "events_reference": "./report-events.json",
+    "access_reference": "./report-access.json",
+    "retention_reference": "./report-retention.json"
+  },
+  "index_structure": {
+    "primary_key": "report_id",
+    "secondary_keys": [
+      "report_type",
+      "category",
+      "status",
+      "created_at",
+      "updated_at",
+      "verification_status",
+      "integrity_status"
+    ],
+    "sort_order": "report_id_ascending",
+    "case_sensitive_identifiers": true,
+    "case_sensitive_paths": true,
+    "path_normalization_required": true,
+    "relative_paths_required": true,
+    "external_paths_allowed": false,
+    "symbolic_link_paths_allowed": false
+  },
+  "report_categories": [
+    {
+      "category_id": "system",
+      "name": "System Reports",
+      "description": "Reports covering agent health, runtime state and system operations.",
+      "enabled": false,
+      "report_types": [
+        "system_health",
+        "runtime_status",
+        "performance"
+      ]
+    },
+    {
+      "category_id": "security",
+      "name": "Security Reports",
+      "description": "Reports covering security posture, access control and security events.",
+      "enabled": false,
+      "report_types": [
+        "security_audit",
+        "incident"
+      ]
+    },
+    {
+      "category_id": "compliance",
+      "name": "Compliance Reports",
+      "description": "Reports covering dependencies, licensing and software bill of materials.",
+      "enabled": false,
+      "report_types": [
+        "dependency_audit",
+        "license_compliance",
+        "sbom"
+      ]
+    },
+    {
+      "category_id": "operations",
+      "name": "Operational Reports",
+      "description": "Reports covering backup, archive and retention operations.",
+      "enabled": false,
+      "report_types": [
+        "backup_audit",
+        "archive_audit",
+        "retention_audit"
+      ]
+    },
+    {
+      "category_id": "configuration",
+      "name": "Configuration Reports",
+      "description": "Reports covering configuration consistency and policy compliance.",
+      "enabled": false,
+      "report_types": [
+        "configuration_audit"
+      ]
+    }
+  ],
+  "reports": [],
+  "summary": {
+    "total_reports": 0,
+    "registered_reports": 0,
+    "active_reports": 0,
+    "inactive_reports": 0,
+    "pending_reports": 0,
+    "verified_reports": 0,
+    "unverified_reports": 0,
+    "failed_reports": 0,
+    "quarantined_reports": 0,
+    "archived_reports": 0,
+    "deleted_reports": 0,
+    "system_reports": 0,
+    "security_reports": 0,
+    "compliance_reports": 0,
+    "operations_reports": 0,
+    "configuration_reports": 0,
+    "duplicate_report_ids": 0,
+    "duplicate_report_paths": 0,
+    "missing_report_references": 0,
+    "integrity_failures": 0,
+    "last_index_update_at": null,
+    "last_index_verification_at": null
+  },
+  "consistency": {
+    "registry_comparison_required": true,
+    "catalogue_comparison_required": true,
+    "manifest_comparison_required": true,
+    "history_comparison_required": true,
+    "event_ledger_comparison_required": true,
+    "report_file_existence_check_required": true,
+    "report_checksum_check_required": true,
+    "report_schema_validation_required": true,
+    "duplicate_detection_required": true,
+    "missing_reference_detection_required": true,
+    "consistency_status": "pending",
+    "consistency_verified": false,
+    "last_consistency_check_at": null,
+    "last_consistency_check_reference": null
+  },
+  "integrity": {
+    "algorithm": "SHA-256",
+    "canonicalization": "RFC8785",
+    "index_checksum_required": true,
+    "report_checksum_reference_required": true,
+    "checksum_verification_required": true,
+    "signature_algorithm": "Ed25519",
+    "digital_signature_required": false,
+    "integrity_status": "pending",
+    "integrity_verified": false,
+    "index_checksum": null,
+    "signature_reference": null,
+    "last_integrity_check_at": null
+  },
+  "security": {
+    "classification": "internal",
+    "access_control_required": true,
+    "authentication_required": true,
+    "authorization_required": true,
+    "default_decision": "deny",
+    "fail_closed": true,
+    "identity_verification_required": true,
+    "ownership_verification_required": true,
+    "path_traversal_blocked": true,
+    "external_path_access_blocked": true,
+    "symlink_following_allowed": false,
+    "unauthorized_index_modification_blocked": true,
+    "secret_scanning_required": true,
+    "sensitive_data_scanning_required": true,
+    "redaction_before_persistence": true,
+    "external_access_allowed": false,
+    "security_review_status": "pending"
+  },
+  "access_control": {
+    "policy_reference": "./report-access.json",
+    "default_decision": "deny",
+    "authentication_required": true,
+    "authorization_required": true,
+    "read_access_requires_authorization": true,
+    "write_access_requires_authorization": true,
+    "index_modification_requires_approval": true,
+    "self_approval_allowed": false,
+    "unverified_identity_allowed": false
+  },
+  "event_integration": {
+    "event_ledger_reference": "./report-events.json",
+    "history_reference": "./report-history.json",
+    "registration_events_required": true,
+    "index_update_events_required": true,
+    "index_verification_events_required": true,
+    "failure_events_required": true,
+    "event_correlation_required": true,
+    "event_integration_verified": false
+  },
+  "retention": {
+    "policy_reference": "./report-retention.json",
+    "retention_policy_required": true,
+    "legal_hold_supported": true,
+    "automatic_index_deletion_allowed": false,
+    "automatic_report_deletion_allowed": false,
+    "retention_enforcement_enabled": false,
+    "manual_review_required": true
+  },
+  "activation": {
+    "index_engine_implemented": false,
+    "registry_integration_verified": false,
+    "catalogue_integration_verified": false,
+    "manifest_integration_verified": false,
+    "history_integration_verified": false,
+    "event_integration_verified": false,
+    "access_control_integration_verified": false,
+    "integrity_integration_verified": false,
+    "consistency_validation_verified": false,
+    "security_review_completed": false,
+    "automated_tests_passed": false,
+    "approval_granted": false,
+    "enabled": false,
+    "activated_at": null,
+    "activated_by": null,
+    "activation_reference": null
+  },
+  "metadata": {
+    "owner": "MedOrbits Global",
+    "maintainer": "MedOrbits Local Agent",
+    "generator": "MedOrbits Local Agent",
+    "generator_version": "4.2.0",
+    "classification": "internal",
+    "record_type": "report_index_registry",
+    "status": "pending_activation",
+    "description": "Initial central report index for registered report discovery, category classification, lifecycle tracking, integrity references and cross-registry consistency management. No existing report records are asserted.",
+    "created_at": null,
+    "updated_at": null,
+    "tags": [
+      "reports",
+      "index",
+      "registry",
+      "catalogue",
+      "report-discovery",
+      "consistency",
+      "integrity",
+      "authorization",
+      "security",
+      "retention",
+      "governance"
+    ]
+  }
+}

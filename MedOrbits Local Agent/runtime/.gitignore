@@ -1,0 +1,116 @@
+# ============================================================
+# MEDORBITS GLOBAL
+# Component      : Local Agent
+# Directory      : runtime/
+# File           : .gitignore
+# Version        : 3.1.0
+# Policy         : MO-LOCAL-AGENT-RUNTIME-001
+# Classification : INTERNAL / OPERATIONAL
+# Encoding       : UTF-8
+# Line Endings   : LF
+# ============================================================
+
+# ------------------------------------------------------------
+# 1. Runtime state and instance artifacts
+# ------------------------------------------------------------
+
+runtime-state.json
+runtime-instance.json
+runtime-processes.json
+runtime-health.json
+runtime-recovery.json
+runtime-manifest.json
+
+# ------------------------------------------------------------
+# 2. Runtime lock artifacts
+# ------------------------------------------------------------
+
+*.lock
+*.pid
+*.sock
+*.lck
+locks/*
+!locks/.gitkeep
+!locks/README.md
+
+# ------------------------------------------------------------
+# 3. Temporary and incomplete runtime files
+# ------------------------------------------------------------
+
+*.tmp
+*.temp
+*.partial
+*.incomplete
+*.pending
+*.staging
+*.working
+*.swp
+*.swo
+*~
+
+# ------------------------------------------------------------
+# 4. Runtime logs and diagnostics
+# ------------------------------------------------------------
+
+*.log
+*.log.*
+*.trace
+*.debug
+*.stackdump
+core
+core.*
+
+# ------------------------------------------------------------
+# 5. Credentials and sensitive material
+# ------------------------------------------------------------
+
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+*.secret
+*.secrets
+*.credentials
+*.token
+*.private
+
+# ------------------------------------------------------------
+# 6. Runtime archives and snapshots
+# ------------------------------------------------------------
+
+*.bak
+*.backup
+*.snapshot
+*.dump
+*.archive
+*.tar
+*.tar.gz
+*.tgz
+*.zip
+*.7z
+*.rar
+
+# ------------------------------------------------------------
+# 7. Operating system and editor artifacts
+# ------------------------------------------------------------
+
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/
+__pycache__/
+*.pyc
+
+# ------------------------------------------------------------
+# 8. Preserve approved runtime governance files
+# ------------------------------------------------------------
+
+!.gitkeep
+!README.md
+
+# ============================================================
+# END OF FILE
+# ============================================================

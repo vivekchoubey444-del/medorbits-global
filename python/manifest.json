@@ -1,10 +1,19 @@
 {
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "manifestVersion": "2.0.0",
+  "documentType": "medorbits_package_manifest",
+  "project": "MedOrbits",
+  "name": "medorbits-python",
+  "version": "3.2.3",
+  "private": true,
+  "license": "UNLICENSED",
+  "description": "MedOrbits Global - Medical Education, Admissions, Student Services, Career Guidance and Recruitment Platform.",
   "package": {
     "name": "medorbits-python",
-    "version": "3.2.2",
+    "version": "3.2.3",
     "private": true,
     "license": "UNLICENSED",
-    "description": "MedOrbits Global - Medical Education, Admissions, Student Services, Career Guidance and Recruitment Platform",
+    "description": "MedOrbits Global - Medical Education, Admissions, Student Services, Career Guidance and Recruitment Platform.",
     "engines": {
       "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
       "npm": ">=10.9.0"
@@ -13,15 +22,132 @@
     "packageManagerVersion": "10.9.0",
     "type": "module"
   },
-  "manifestVersion": "1.0.0",
-  "name": "medorbits-python",
-  "version": "3.2.2",
-  "private": true,
-  "license": "UNLICENSED",
-  "description": "MedOrbits Global - Medical Education, Admissions, Student Services, Career Guidance and Recruitment Platform",
   "engines": {
     "node": "^22.19.0 || ^24.0.0 || >=26.0.0",
     "npm": ">=10.9.0"
   },
-  "packageManager": "npm@10.9.0"
+  "packageManager": "npm@10.9.0",
+  "runtime": {
+    "module_system": "esm",
+    "node_version_policy": "supported_engines_only",
+    "npm_version_policy": "minimum_version",
+    "minimum_node_version": "22.19.0",
+    "minimum_npm_version": "10.9.0",
+    "supported_node_release_lines": [
+      "22.19.0",
+      "24.x",
+      "26.x_and_later"
+    ],
+    "runtime_validation_required": true
+  },
+  "repository": {
+    "root": ".",
+    "project_directory": "python/",
+    "manifest_file": "package.json",
+    "lockfile": "package-lock.json",
+    "lockfile_required": true,
+    "repository_url": null,
+    "repository_branch": null,
+    "repository_commit": null
+  },
+  "package_configuration": {
+    "publication": {
+      "private_package": true,
+      "npm_publication_allowed": false,
+      "publication_status": "blocked_by_private_flag"
+    },
+    "dependency_management": {
+      "package_manager": "npm",
+      "lockfile_version": null,
+      "install_strategy": "lockfile_preferred",
+      "reproducible_installation": true,
+      "ci_install_command": "npm ci"
+    },
+    "module_configuration": {
+      "type": "module",
+      "default_extension": ".js",
+      "esm_enabled": true,
+      "commonjs_default": false
+    }
+  },
+  "validation": {
+    "status": "not_run",
+    "required_checks": [
+      "manifest_json_syntax",
+      "package_identity",
+      "version_consistency",
+      "private_package_policy",
+      "license_metadata",
+      "node_engine_compatibility",
+      "npm_engine_compatibility",
+      "package_manager_consistency",
+      "module_system_consistency",
+      "lockfile_consistency"
+    ],
+    "results": [],
+    "errors": [],
+    "warnings": [],
+    "validated_at_utc": null,
+    "validator": null,
+    "validator_version": null
+  },
+  "integrity": {
+    "algorithm": "SHA-256",
+    "manifest_sha256": null,
+    "package_lock_sha256": null,
+    "integrity_status": "not_calculated",
+    "verification_status": "not_verified",
+    "digest_scope": "exact_file_bytes"
+  },
+  "lifecycle": {
+    "status": "draft",
+    "created_at_utc": null,
+    "updated_at_utc": null,
+    "approved_at_utc": null,
+    "approved_by": null,
+    "release_status": "not_released",
+    "change_reason": "Package metadata and manifest governance upgrade"
+  },
+  "security": {
+    "private_package_enforcement": true,
+    "untrusted_dependency_installation": "not_permitted_without_review",
+    "lockfile_integrity_required": true,
+    "credential_storage_in_manifest": false,
+    "sensitive_values_allowed": false,
+    "security_review_status": "not_assessed"
+  },
+  "database_sync": {
+    "enabled": false,
+    "engine": "PostgreSQL",
+    "schema": "configuration",
+    "table": "package_manifests",
+    "connection_env": "DATABASE_URL",
+    "sync_status": "not_started",
+    "implementation_status": "proposed_not_implemented"
+  },
+  "implementation_status": {
+    "manifest_validation": "not_implemented",
+    "runtime_validation": "not_implemented",
+    "lockfile_validation": "not_implemented",
+    "integrity_calculation": "not_implemented",
+    "security_enforcement": "not_implemented",
+    "database_integration": "not_implemented",
+    "production_readiness": "not_established"
+  },
+  "notes": [
+    "This file is a MedOrbits package metadata registry and is not a replacement for package.json.",
+    "The package object preserves the package metadata represented by package.json.",
+    "The root-level package fields are retained for manifest consumers that require direct access.",
+    "The nested package and root-level identity fields must remain consistent.",
+    "The version is set to 3.2.3 and must be synchronized with package.json before release.",
+    "The package is private and must not be published to the public npm registry.",
+    "The Node.js engine range must be enforced by the package installation and CI environments.",
+    "The package manager is npm version 10.9.0.",
+    "The package-lock.json file must be committed and synchronized with package.json.",
+    "npm ci should be used for reproducible CI installation.",
+    "SHA-256 values must be calculated from the exact file bytes.",
+    "Validation and verification statuses must only change after actual execution.",
+    "PostgreSQL synchronization is disabled and remains a proposed integration.",
+    "No validation, integrity, security or production-readiness claim is made by this template."
+  ]
 }

@@ -1,0 +1,428 @@
+{
+  "$schema": "./paths.config.schema.json",
+  "schema_version": "3.1.0",
+  "config_version": "3.1.0",
+
+  "application": {
+    "name": "medorbits-local-agent",
+    "component": "path-manager",
+    "version": "3.1.0",
+    "environment": "production"
+  },
+
+  "repository": {
+    "root": ".",
+    "root_resolution": "repository_root",
+    "configuration_directory": "config/local_agent",
+    "configuration_file": "config/local_agent/paths.config.json",
+    "configuration_schema": "config/local_agent/paths.config.schema.json",
+    "readme": "README.md",
+    "package_manifest": "package.json",
+    "entry_point": "index.js",
+    "repository_boundary_enforced": true,
+    "allow_external_repository_root": false
+  },
+
+  "directories": {
+    "configuration": {
+      "path": "config/local_agent",
+      "purpose": "Local agent configuration and JSON schemas",
+      "access": "read_only",
+      "required": true,
+      "allow_runtime_writes": false,
+      "allow_automatic_creation": false
+    },
+    "runtime": {
+      "root": ".medorbits-local-agent",
+      "required": true,
+      "directories": {
+        "backups": ".medorbits-local-agent/backups",
+        "cache": ".medorbits-local-agent/cache",
+        "logs": ".medorbits-local-agent/logs",
+        "log_archive": ".medorbits-local-agent/logs/archive",
+        "reports": ".medorbits-local-agent/reports",
+        "report_history": ".medorbits-local-agent/reports/history",
+        "runtime": ".medorbits-local-agent/runtime",
+        "state": ".medorbits-local-agent/state",
+        "temp": ".medorbits-local-agent/temp"
+      }
+    },
+    "python_project": {
+      "root": "python",
+      "scripts": "python/scripts",
+      "independently_managed": true,
+      "agent_access": false,
+      "agent_discovery": false,
+      "agent_execution": false,
+      "agent_modification": false,
+      "agent_cleanup": false
+    }
+  },
+
+  "configuration_files": {
+    "agent": {
+      "file": "config/local_agent/agent.config.json",
+      "schema": "config/local_agent/agent.config.schema.json",
+      "required": true,
+      "load_order": 10
+    },
+    "logging": {
+      "file": "config/local_agent/logging.config.json",
+      "schema": "config/local_agent/logging.config.schema.json",
+      "required": true,
+      "load_order": 20
+    },
+    "security": {
+      "file": "config/local_agent/security.config.json",
+      "schema": "config/local_agent/security.config.schema.json",
+      "required": false,
+      "load_order": 30
+    },
+    "paths": {
+      "file": "config/local_agent/paths.config.json",
+      "schema": "config/local_agent/paths.config.schema.json",
+      "required": true,
+      "load_order": 40
+    },
+    "runtime": {
+      "file": "config/local_agent/runtime.config.json",
+      "schema": "config/local_agent/runtime.config.schema.json",
+      "required": false,
+      "load_order": 50
+    },
+    "retention": {
+      "file": "config/local_agent/retention.config.json",
+      "schema": "config/local_agent/retention.config.schema.json",
+      "required": false,
+      "load_order": 60
+    },
+    "integrations": {
+      "file": "config/local_agent/integrations.config.json",
+      "schema": "config/local_agent/integrations.config.schema.json",
+      "required": false,
+      "load_order": 70
+    }
+  },
+
+  "path_resolution": {
+    "enabled": true,
+    "base_directory": "repository_root",
+    "normalize_paths": true,
+    "resolve_relative_paths": true,
+    "allow_absolute_paths": false,
+    "allow_parent_directory_traversal": false,
+    "allow_null_bytes": false,
+    "reject_empty_paths": true,
+    "reject_whitespace_only_paths": true,
+    "reject_path_escape": true,
+    "reject_symlink_escape": true,
+    "verify_resolved_path": true,
+    "verify_repository_boundary": true,
+    "verify_path_type": true,
+    "verify_path_existence_when_required": true,
+    "case_sensitive_comparison": "platform_default",
+    "canonicalization": "realpath",
+    "fail_on_ambiguous_resolution": true
+  },
+
+  "filesystem": {
+    "follow_symlinks": false,
+    "allow_symlink_creation": false,
+    "allow_external_symlinks": false,
+    "require_existing_parent": true,
+    "verify_directory_type": true,
+    "verify_file_type": true,
+    "verify_ownership": true,
+    "reject_unexpected_file_types": true,
+    "prevent_directory_escape": true,
+    "prevent_unapproved_mount_access": true,
+    "prevent_cross_project_access": true,
+    "reject_device_files": true,
+    "reject_socket_files": true,
+    "reject_fifo_files": true,
+    "verify_before_mutation": true,
+    "verify_after_mutation": true,
+    "protect_against_path_replacement": true,
+    "require_atomic_operations_when_supported": true
+  },
+
+  "access_control": {
+    "configuration": {
+      "read": true,
+      "write": false,
+      "delete": false,
+      "execute": false
+    },
+    "runtime": {
+      "read": true,
+      "write": true,
+      "delete": false,
+      "execute": false
+    },
+    "logs": {
+      "read": true,
+      "write": true,
+      "delete": false,
+      "execute": false
+    },
+    "reports": {
+      "read": true,
+      "write": true,
+      "delete": false,
+      "execute": false
+    },
+    "backups": {
+      "read": true,
+      "write": true,
+      "delete": false,
+      "execute": false
+    },
+    "cache": {
+      "read": true,
+      "write": true,
+      "delete": true,
+      "execute": false
+    },
+    "temporary": {
+      "read": true,
+      "write": true,
+      "delete": true,
+      "execute": false
+    },
+    "python_project": {
+      "read": false,
+      "write": false,
+      "delete": false,
+      "execute": false,
+      "discover": false
+    }
+  },
+
+  "directory_creation": {
+    "enabled": true,
+    "create_missing_runtime_directories": true,
+    "create_missing_configuration_directories": false,
+    "create_missing_repository_directories": false,
+    "create_parent_directories": true,
+    "verify_ownership_before_creation": true,
+    "verify_ownership_after_creation": true,
+    "verify_permissions_after_creation": true,
+    "reject_symlinked_parent_directories": true,
+    "reject_existing_non_directory_targets": true,
+    "fail_on_creation_error": true,
+    "record_creation_events": true,
+    "require_authorized_runtime_context": true
+  },
+
+  "permissions": {
+    "directories": "0700",
+    "private_files": "0600",
+    "public_files": "0644",
+    "preserve_existing_permissions": false,
+    "enforce_private_runtime_permissions": true,
+    "enforce_private_log_permissions": true,
+    "enforce_private_backup_permissions": true,
+    "enforce_private_state_permissions": true,
+    "enforce_private_temporary_permissions": true,
+    "prevent_world_writable_directories": true,
+    "prevent_world_readable_private_files": true,
+    "platform_permission_fallback": "restricted"
+  },
+
+  "path_groups": {
+    "source": [
+      "config/local_agent",
+      "index.js",
+      "package.json",
+      "README.md"
+    ],
+    "runtime": [
+      ".medorbits-local-agent/runtime",
+      ".medorbits-local-agent/state",
+      ".medorbits-local-agent/temp"
+    ],
+    "logging": [
+      ".medorbits-local-agent/logs",
+      ".medorbits-local-agent/logs/archive"
+    ],
+    "reporting": [
+      ".medorbits-local-agent/reports",
+      ".medorbits-local-agent/reports/history"
+    ],
+    "backup": [
+      ".medorbits-local-agent/backups"
+    ],
+    "cache": [
+      ".medorbits-local-agent/cache"
+    ],
+    "excluded": [
+      "python",
+      "python/**",
+      "**/python/**"
+    ]
+  },
+
+  "exclusions": {
+    "enabled": true,
+    "paths": [
+      "python",
+      "python/**",
+      "**/python/**",
+      "node_modules",
+      "node_modules/**",
+      ".git",
+      ".git/**",
+      ".env",
+      ".env.*",
+      "**/.env",
+      "**/.env.*",
+      "**/credentials/**",
+      "**/secrets/**",
+      "**/private-keys/**",
+      "**/*.pem",
+      "**/*.key",
+      "**/id_rsa",
+      "**/id_ed25519"
+    ],
+    "exclude_python_project": true,
+    "exclude_dependency_directories": true,
+    "exclude_git_metadata": true,
+    "exclude_environment_files": true,
+    "exclude_credentials": true,
+    "exclude_private_keys": true,
+    "exclude_sensitive_files_from_reports": true,
+    "exclude_sensitive_files_from_backups": true,
+    "exclusion_precedence": "deny_overrides_allow"
+  },
+
+  "temporary_storage": {
+    "directory": ".medorbits-local-agent/temp",
+    "enabled": true,
+    "private_permissions": true,
+    "allow_executable_files": false,
+    "allow_external_paths": false,
+    "allow_symlinks": false,
+    "cleanup_on_shutdown": true,
+    "cleanup_only_agent_owned_files": true,
+    "verify_ownership_before_cleanup": true,
+    "verify_path_before_cleanup": true,
+    "preserve_unverified_files": true,
+    "record_cleanup_events": true,
+    "fail_on_ownership_mismatch": true
+  },
+
+  "path_validation": {
+    "enabled": true,
+    "validate_before_read": true,
+    "validate_before_write": true,
+    "validate_before_delete": true,
+    "validate_before_directory_creation": true,
+    "validate_before_archive": true,
+    "validate_before_restore": true,
+    "validate_before_copy": true,
+    "validate_before_move": true,
+    "check_path_traversal": true,
+    "check_symlink_escape": true,
+    "check_file_ownership": true,
+    "check_directory_ownership": true,
+    "check_repository_boundary": true,
+    "check_exclusion_rules": true,
+    "check_file_type": true,
+    "check_permissions": true,
+    "check_mount_boundary": true,
+    "check_cross_project_boundary": true,
+    "fail_closed": true
+  },
+
+  "backup_and_restore": {
+    "enabled": true,
+    "backup_directory": ".medorbits-local-agent/backups",
+    "restore_requires_authorization": true,
+    "verify_source_ownership": true,
+    "verify_destination_boundary": true,
+    "reject_symlink_sources": true,
+    "reject_symlink_destinations": true,
+    "preserve_original_on_failure": true,
+    "require_integrity_verification": true,
+    "require_restore_validation": true,
+    "allow_external_backup_paths": false,
+    "allow_unverified_restore": false,
+    "record_backup_events": true,
+    "record_restore_events": true
+  },
+
+  "monitoring": {
+    "enabled": true,
+    "record_path_resolution_failures": true,
+    "record_access_denials": true,
+    "record_boundary_violations": true,
+    "record_symlink_rejections": true,
+    "record_ownership_failures": true,
+    "record_directory_creation_failures": true,
+    "record_cleanup_failures": true,
+    "record_backup_failures": true,
+    "record_restore_failures": true,
+    "include_sensitive_path_contents": false,
+    "include_secret_values": false,
+    "redact_sensitive_path_segments": true
+  },
+
+  "failure_handling": {
+    "fail_on_invalid_path": true,
+    "fail_on_path_escape": true,
+    "fail_on_symlink_escape": true,
+    "fail_on_unverified_ownership": true,
+    "fail_on_permission_error": true,
+    "fail_on_missing_required_directory": true,
+    "fail_on_invalid_file_type": true,
+    "fail_on_boundary_violation": true,
+    "allow_unapproved_fallback": false,
+    "allow_external_path_fallback": false,
+    "allow_unverified_ownership_fallback": false,
+    "preserve_original_error": true,
+    "record_failure_context": true,
+    "redact_sensitive_values": true,
+    "preserve_unverified_data": true,
+    "fail_closed": true
+  },
+
+  "integration_contract": {
+    "agent_config": "config/local_agent/agent.config.json",
+    "logging_config": "config/local_agent/logging.config.json",
+    "security_config": "config/local_agent/security.config.json",
+    "runtime_config": "config/local_agent/runtime.config.json",
+    "retention_config": "config/local_agent/retention.config.json",
+    "integrations_config": "config/local_agent/integrations.config.json",
+    "configuration_registry": "config/local_agent/paths.config.json",
+    "runtime_root": ".medorbits-local-agent",
+    "python_project_root": "python",
+    "python_project_access": false,
+    "require_schema_validation": true,
+    "require_configuration_version_alignment": true,
+    "require_path_policy_enforcement": true,
+    "reject_unregistered_configuration_files": true
+  },
+
+  "metadata": {
+    "owner": "MedOrbits Global",
+    "maintained_by": "MedOrbits Engineering",
+    "classification": "internal",
+    "created_for": "MedOrbits Local Agent",
+    "version": "3.1.0",
+    "last_reviewed": "2026-12-24",
+    "implementation_status": "proposed",
+    "approval_status": "proposed",
+    "notes": [
+      "All repository-relative paths are resolved from the verified repository root.",
+      "Runtime data is stored exclusively under .medorbits-local-agent.",
+      "Configuration files are stored under config/local_agent.",
+      "Python is independently managed and excluded from normal agent operations.",
+      "Configuration loading must validate each file against its corresponding JSON Schema.",
+      "Path ownership and filesystem boundary checks must be implemented before enforcement is considered active.",
+      "Cleanup must only affect verified agent-owned files.",
+      "Backup and restore operations require integrity verification and authorization.",
+      "Unverified paths, ownership mismatches and boundary violations must fail closed.",
+      "This configuration defines policy and does not independently implement filesystem enforcement."
+    ]
+  }
+}

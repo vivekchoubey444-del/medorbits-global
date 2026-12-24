@@ -1,3 +1,0 @@
-# Preserve the workflows state directory in Git.
-# Runtime workflow definitions, execution records and state files must remain untracked.
-# Do not store credentials, access tokens or other secrets in this directory.

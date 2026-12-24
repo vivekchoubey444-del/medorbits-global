@@ -1,0 +1,491 @@
+{
+  "$schema": "./retention.config.schema.json",
+  "schema_version": "3.1.0",
+  "config_version": "3.1.0",
+
+  "application": {
+    "name": "medorbits-local-agent",
+    "component": "retention-manager",
+    "version": "3.1.0",
+    "environment": "production"
+  },
+
+  "retention_scope": {
+    "repository_root": ".",
+    "configuration_directory": "config/local_agent",
+    "runtime_directory": ".medorbits-local-agent",
+    "retention_configuration": "config/local_agent/retention.config.json",
+    "retention_schema": "config/local_agent/retention.config.schema.json",
+    "python_project_root": "python",
+    "exclude_independently_managed_python_project": true,
+    "prevent_cross_project_retention": true,
+    "prevent_external_path_retention": true,
+    "enforce_repository_boundary": true,
+    "enforce_path_ownership": true
+  },
+
+  "retention": {
+    "enabled": true,
+    "default_enabled": false,
+    "mode": "policy_controlled",
+    "execution_mode": "dry_run",
+    "automatic_deletion": false,
+    "automatic_archiving": false,
+    "automatic_purge": false,
+    "require_explicit_activation": true,
+    "require_approved_policy": true,
+    "require_validated_configuration": true,
+    "require_verified_ownership": true,
+    "require_integrity_verification": true,
+    "require_authorized_operation": true,
+    "require_audit_event": true,
+    "fail_on_unknown_policy": true,
+    "fail_on_unverified_data": true,
+    "fail_on_policy_conflict": true
+  },
+
+  "retention_units": {
+    "default_unit": "days",
+    "supported_units": [
+      "hours",
+      "days",
+      "weeks",
+      "months",
+      "years"
+    ],
+    "calendar_month_calculation": true,
+    "calendar_year_calculation": true,
+    "timezone": "UTC",
+    "timestamp_format": "ISO-8601",
+    "date_boundary": "UTC"
+  },
+
+  "retention_periods": {
+    "logs": {
+      "enabled": true,
+      "directory": ".medorbits-local-agent/logs",
+      "period": 90,
+      "unit": "days",
+      "action_after_expiry": "review_required",
+      "automatic_deletion": false,
+      "preserve_security_logs": true,
+      "preserve_audit_logs": true,
+      "preserve_incident_logs": true
+    },
+    "log_archives": {
+      "enabled": true,
+      "directory": ".medorbits-local-agent/logs/archive",
+      "period": 365,
+      "unit": "days",
+      "action_after_expiry": "review_required",
+      "automatic_deletion": false,
+      "require_integrity_verification": true
+    },
+    "reports": {
+      "enabled": true,
+      "directory": ".medorbits-local-agent/reports",
+      "period": 365,
+      "unit": "days",
+      "action_after_expiry": "review_required",
+      "automatic_deletion": false,
+      "preserve_security_reports": true,
+      "preserve_compliance_reports": true
+    },
+    "report_history": {
+      "enabled": true,
+      "directory": ".medorbits-local-agent/reports/history",
+      "period": null,
+      "unit": "days",
+      "action_after_expiry": "manual_review",
+      "automatic_deletion": false,
+      "preserve_historical_records": true
+    },
+    "cache": {
+      "enabled": true,
+      "directory": ".medorbits-local-agent/cache",
+      "period": 7,
+      "unit": "days",
+      "action_after_expiry": "eligible_for_cleanup",
+      "automatic_deletion": false,
+      "allow_recreation": true
+    },
+    "temporary_files": {
+      "enabled": true,
+      "directory": ".medorbits-local-agent/temp",
+      "period": 24,
+      "unit": "hours",
+      "action_after_expiry": "eligible_for_cleanup",
+      "automatic_deletion": false,
+      "cleanup_on_shutdown": true,
+      "cleanup_only_agent_owned_files": true
+    },
+    "runtime_state": {
+      "enabled": true,
+      "directory": ".medorbits-local-agent/state",
+      "period": null,
+      "unit": "days",
+      "action_after_expiry": "manual_review",
+      "automatic_deletion": false,
+      "preserve_active_state": true,
+      "require_state_validation_before_cleanup": true
+    },
+    "runtime_data": {
+      "enabled": true,
+      "directory": ".medorbits-local-agent/runtime",
+      "period": null,
+      "unit": "days",
+      "action_after_expiry": "manual_review",
+      "automatic_deletion": false,
+      "preserve_active_runtime_data": true
+    },
+    "backups": {
+      "enabled": true,
+      "directory": ".medorbits-local-agent/backups",
+      "period": null,
+      "unit": "days",
+      "action_after_expiry": "manual_review",
+      "automatic_deletion": false,
+      "require_integrity_verification": true,
+      "preserve_latest_verified_backup": true,
+      "require_restore_point_assessment": true
+    }
+  },
+
+  "archive_policy": {
+    "enabled": true,
+    "default_archive_action": "disabled",
+    "archive_directory": ".medorbits-local-agent/logs/archive",
+    "allow_external_archive_paths": false,
+    "allow_cross_project_archiving": false,
+    "archive_before_disposal": true,
+    "require_archive_authorization": true,
+    "require_source_ownership_verification": true,
+    "require_destination_ownership_verification": true,
+    "require_integrity_verification": true,
+    "require_archive_manifest": true,
+    "require_archive_metadata": true,
+    "preserve_original_timestamp": true,
+    "preserve_source_identity": true,
+    "preserve_lifecycle_metadata": true,
+    "allow_unverified_archives": false,
+    "allow_overwrite": false,
+    "allow_silent_archive_failure": false
+  },
+
+  "deletion_policy": {
+    "enabled": true,
+    "default_enabled": false,
+    "automatic_deletion": false,
+    "automatic_purge": false,
+    "require_explicit_approval": true,
+    "require_policy_approval": true,
+    "require_retention_expiry_verification": true,
+    "require_ownership_verification": true,
+    "require_path_validation": true,
+    "require_integrity_assessment": true,
+    "require_legal_hold_check": true,
+    "require_dependency_check": true,
+    "require_audit_record": true,
+    "require_authorized_actor": true,
+    "reject_external_paths": true,
+    "reject_symlink_targets": true,
+    "reject_unverified_files": true,
+    "reject_active_runtime_files": true,
+    "reject_protected_records": true,
+    "reject_unknown_file_types": true,
+    "preserve_original_on_failure": true,
+    "fail_closed": true
+  },
+
+  "legal_hold": {
+    "enabled": true,
+    "default_status": "not_applied",
+    "require_authorized_creation": true,
+    "require_authorized_release": true,
+    "require_hold_reason": true,
+    "require_hold_reference": true,
+    "require_actor_identity": true,
+    "require_timestamp": true,
+    "require_audit_event": true,
+    "prevent_deletion": true,
+    "prevent_purge": true,
+    "prevent_archive_destruction": true,
+    "prevent_retention_reduction": true,
+    "support_multiple_holds": true,
+    "support_indefinite_holds": true,
+    "preserve_hold_history": true,
+    "allow_automatic_release": false
+  },
+
+  "protected_records": {
+    "enabled": true,
+    "categories": [
+      "security_events",
+      "audit_events",
+      "authentication_events",
+      "authorization_events",
+      "integrity_records",
+      "incident_records",
+      "legal_hold_records",
+      "approval_records",
+      "configuration_change_records",
+      "backup_verification_records",
+      "restore_verification_records",
+      "retention_change_records"
+    ],
+    "allow_automatic_deletion": false,
+    "allow_unverified_modification": false,
+    "require_authorized_access": true,
+    "require_integrity_verification": true,
+    "preserve_lifecycle_history": true
+  },
+
+  "integrity": {
+    "enabled": true,
+    "algorithm": "sha256",
+    "hash_scope": "exact_file_bytes",
+    "structured_data_canonicalization": "RFC8785_JCS",
+    "verify_before_archive": true,
+    "verify_before_restore": true,
+    "verify_before_deletion": true,
+    "verify_after_archive": true,
+    "verify_after_restore": true,
+    "reject_missing_digest": true,
+    "reject_invalid_digest": true,
+    "reject_mismatched_digest": true,
+    "preserve_original_digest": true,
+    "allow_unverified_disposal": false,
+    "hash_chain": {
+      "enabled": false,
+      "implementation_status": "not_implemented"
+    },
+    "digital_signatures": {
+      "enabled": false,
+      "implementation_status": "not_implemented"
+    }
+  },
+
+  "ownership_verification": {
+    "enabled": true,
+    "verify_file_ownership": true,
+    "verify_directory_ownership": true,
+    "verify_repository_boundary": true,
+    "verify_runtime_boundary": true,
+    "verify_agent_owned_files": true,
+    "reject_external_ownership": true,
+    "reject_symlink_escape": true,
+    "reject_unverified_ownership": true,
+    "reverify_before_mutation": true,
+    "preserve_unverified_files": true,
+    "fail_closed": true
+  },
+
+  "execution": {
+    "enabled": false,
+    "mode": "dry_run",
+    "automatic_scheduling": false,
+    "automatic_cleanup": false,
+    "automatic_archiving": false,
+    "automatic_deletion": false,
+    "automatic_purge": false,
+    "require_operator_activation": true,
+    "require_approved_configuration": true,
+    "require_runtime_authorization": true,
+    "require_pre_execution_validation": true,
+    "require_post_execution_verification": true,
+    "require_execution_lock": true,
+    "prevent_concurrent_conflicting_operations": true,
+    "support_cancellation": true,
+    "preserve_execution_results": true
+  },
+
+  "dry_run": {
+    "enabled": true,
+    "default_mode": true,
+    "allow_file_modification": false,
+    "allow_file_deletion": false,
+    "allow_archive_mutation": false,
+    "allow_backup_mutation": false,
+    "allow_state_mutation": false,
+    "generate_action_plan": true,
+    "generate_eligibility_report": true,
+    "report_blocked_operations": true,
+    "report_legal_holds": true,
+    "report_integrity_failures": true,
+    "report_ownership_failures": true,
+    "report_policy_conflicts": true
+  },
+
+  "policy_management": {
+    "enabled": true,
+    "policy_version": "3.1.0",
+    "require_policy_validation": true,
+    "require_policy_approval": true,
+    "require_change_reason": true,
+    "require_change_actor": true,
+    "require_change_timestamp": true,
+    "preserve_previous_versions": true,
+    "preserve_policy_history": true,
+    "allow_unapproved_policy_changes": false,
+    "allow_automatic_policy_replacement": false,
+    "allow_silent_policy_changes": false,
+    "conflict_resolution": "fail_closed"
+  },
+
+  "security": {
+    "enabled": true,
+    "default_action": "deny",
+    "fail_closed": true,
+    "prevent_path_traversal": true,
+    "prevent_symlink_escape": true,
+    "prevent_external_path_access": true,
+    "prevent_cross_project_access": true,
+    "prevent_python_project_access": true,
+    "prevent_unauthorized_deletion": true,
+    "prevent_unauthorized_archive": true,
+    "prevent_unauthorized_restore": true,
+    "prevent_unverified_disposal": true,
+    "prevent_secret_exposure": true,
+    "prevent_sensitive_data_logging": true,
+    "require_operation_authorization": true,
+    "require_actor_identity": true,
+    "require_path_validation": true,
+    "require_ownership_verification": true,
+    "require_audit_logging": true,
+    "reject_unknown_operations": true,
+    "reject_unregistered_paths": true
+  },
+
+  "logging": {
+    "enabled": true,
+    "use_shared_logging_configuration": true,
+    "configuration_file": "config/local_agent/logging.config.json",
+    "schema_file": "config/local_agent/logging.config.schema.json",
+    "record_policy_changes": true,
+    "record_retention_evaluations": true,
+    "record_archive_operations": true,
+    "record_deletion_attempts": true,
+    "record_deletion_results": true,
+    "record_legal_hold_events": true,
+    "record_integrity_failures": true,
+    "record_ownership_failures": true,
+    "record_execution_failures": true,
+    "record_authorization_failures": true,
+    "record_dry_run_results": true,
+    "include_secret_values": false,
+    "include_sensitive_payloads": false,
+    "require_correlation_id": true,
+    "require_event_timestamp": true
+  },
+
+  "monitoring": {
+    "enabled": true,
+    "monitor_retention_policy_changes": true,
+    "monitor_expired_records": true,
+    "monitor_legal_holds": true,
+    "monitor_integrity_failures": true,
+    "monitor_ownership_failures": true,
+    "monitor_failed_operations": true,
+    "monitor_pending_approvals": true,
+    "monitor_unverified_archives": true,
+    "monitor_retention_backlog": true,
+    "record_monitoring_events": true,
+    "include_sensitive_data": false
+  },
+
+  "failure_handling": {
+    "enabled": true,
+    "fail_on_invalid_configuration": true,
+    "fail_on_missing_policy": true,
+    "fail_on_unknown_retention_category": true,
+    "fail_on_ownership_failure": true,
+    "fail_on_integrity_failure": true,
+    "fail_on_legal_hold_check_failure": true,
+    "fail_on_authorization_failure": true,
+    "fail_on_path_validation_failure": true,
+    "fail_on_audit_logging_failure": true,
+    "allow_unapproved_fallback": false,
+    "allow_silent_failure": false,
+    "allow_unverified_deletion": false,
+    "allow_unverified_archive": false,
+    "preserve_original_data": true,
+    "preserve_failure_context": true,
+    "redact_sensitive_values": true,
+    "record_failure_events": true
+  },
+
+  "lifecycle": {
+    "enabled": true,
+    "supported_states": [
+      "active",
+      "retention_pending",
+      "eligible_for_archive",
+      "archived",
+      "retention_expired",
+      "pending_approval",
+      "under_review",
+      "legal_hold",
+      "deletion_approved",
+      "deletion_blocked",
+      "deleted",
+      "quarantined",
+      "unverified",
+      "integrity_failed"
+    ],
+    "require_valid_state_transition": true,
+    "require_authorized_transition": true,
+    "require_transition_reason": true,
+    "require_transition_timestamp": true,
+    "preserve_transition_history": true,
+    "allow_automatic_deletion_transition": false,
+    "allow_automatic_legal_hold_release": false
+  },
+
+  "postgresql": {
+    "enabled": false,
+    "integration_status": "proposed",
+    "schema": "security",
+    "automatic_schema_creation": false,
+    "automatic_migrations": false,
+    "automatic_table_creation": false,
+    "require_schema_review": true,
+    "require_migration_approval": true,
+    "require_backup_before_migration": true,
+    "require_least_privilege": true,
+    "require_audit_logging": true,
+    "proposed_tables": [
+      "local_agent_retention_policies",
+      "local_agent_retention_records",
+      "local_agent_retention_events",
+      "local_agent_legal_holds",
+      "local_agent_retention_approvals",
+      "local_agent_retention_executions",
+      "local_agent_retention_integrity"
+    ],
+    "implementation_status": "not_implemented"
+  },
+
+  "metadata": {
+    "owner": "MedOrbits Global",
+    "maintained_by": "MedOrbits Engineering",
+    "classification": "internal",
+    "created_for": "MedOrbits Local Agent",
+    "version": "3.1.0",
+    "last_reviewed": "2026-12-24",
+    "implementation_status": "proposed",
+    "approval_status": "proposed",
+    "notes": [
+      "Retention periods are proposed defaults and are not approved legal or regulatory retention requirements.",
+      "Automatic deletion, purge and archival remain disabled.",
+      "All destructive operations require explicit authorization and policy approval.",
+      "Legal holds override ordinary retention expiry and disposal eligibility.",
+      "Unverified ownership or integrity must block destructive operations.",
+      "Runtime data is restricted to .medorbits-local-agent.",
+      "The independently managed Python project is excluded from agent retention operations.",
+      "The shared logging configuration is authoritative for retention-manager event logging.",
+      "PostgreSQL integration is proposed and does not establish active database persistence.",
+      "Retention execution must remain in dry-run mode until implementation, testing and approval are complete.",
+      "Configuration values describe intended controls and do not independently enforce filesystem or retention operations."
+    ]
+  }
+}

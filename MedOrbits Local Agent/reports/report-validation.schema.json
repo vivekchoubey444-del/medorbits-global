@@ -1,0 +1,1990 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://medorbits.in/schemas/local-agent/reports/report-validation.schema.json",
+  "title": "MedOrbits Local Agent Report Validation Schema",
+  "description": "Strict schema for the MedOrbits Local Agent report validation configuration. Defines structural requirements, validation policies, filesystem controls, integrity requirements, authorization, execution limits, failure handling and governance metadata. Runtime enforcement is required for filesystem, cryptographic, authorization and cross-file checks.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "$schema",
+    "schema_version",
+    "validation_id",
+    "application",
+    "project",
+    "environment",
+    "status",
+    "enabled",
+    "validation_engine",
+    "storage",
+    "validation_policy",
+    "schema_validation",
+    "file_validation",
+    "report_validation",
+    "cross_reference_validation",
+    "consistency_validation",
+    "path_validation",
+    "integrity_validation",
+    "security_validation",
+    "authorization",
+    "validation_execution",
+    "failure_handling",
+    "access_control",
+    "event_integration",
+    "retention",
+    "activation",
+    "statistics",
+    "metadata"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "const": "./report-validation.schema.json"
+    },
+    "schema_version": {
+      "type": "string",
+      "const": "3.1.0"
+    },
+    "validation_id": {
+      "$ref": "#/$defs/identifier"
+    },
+    "application": {
+      "type": "string",
+      "const": "MedOrbits Local Agent"
+    },
+    "project": {
+      "type": "string",
+      "const": "MedOrbits Global"
+    },
+    "environment": {
+      "$ref": "#/$defs/environment"
+    },
+    "status": {
+      "$ref": "#/$defs/lifecycleStatus"
+    },
+    "enabled": {
+      "type": "boolean"
+    },
+    "validation_engine": {
+      "$ref": "#/$defs/validationEngine"
+    },
+    "storage": {
+      "$ref": "#/$defs/storage"
+    },
+    "validation_policy": {
+      "$ref": "#/$defs/validationPolicy"
+    },
+    "schema_validation": {
+      "$ref": "#/$defs/schemaValidation"
+    },
+    "file_validation": {
+      "$ref": "#/$defs/fileValidation"
+    },
+    "report_validation": {
+      "$ref": "#/$defs/reportValidation"
+    },
+    "cross_reference_validation": {
+      "$ref": "#/$defs/crossReferenceValidation"
+    },
+    "consistency_validation": {
+      "$ref": "#/$defs/consistencyValidation"
+    },
+    "path_validation": {
+      "$ref": "#/$defs/pathValidation"
+    },
+    "integrity_validation": {
+      "$ref": "#/$defs/integrityValidation"
+    },
+    "security_validation": {
+      "$ref": "#/$defs/securityValidation"
+    },
+    "authorization": {
+      "$ref": "#/$defs/authorization"
+    },
+    "validation_execution": {
+      "$ref": "#/$defs/validationExecution"
+    },
+    "failure_handling": {
+      "$ref": "#/$defs/failureHandling"
+    },
+    "access_control": {
+      "$ref": "#/$defs/accessControl"
+    },
+    "event_integration": {
+      "$ref": "#/$defs/eventIntegration"
+    },
+    "retention": {
+      "$ref": "#/$defs/retention"
+    },
+    "activation": {
+      "$ref": "#/$defs/activation"
+    },
+    "statistics": {
+      "$ref": "#/$defs/statistics"
+    },
+    "metadata": {
+      "$ref": "#/$defs/metadata"
+    }
+  },
+  "$defs": {
+    "identifier": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 160,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+    },
+    "nullableString": {
+      "type": ["string", "null"]
+    },
+    "nullableDateTime": {
+      "type": ["string", "null"],
+      "format": "date-time"
+    },
+    "environment": {
+      "type": "string",
+      "enum": [
+        "local",
+        "development",
+        "testing",
+        "staging",
+        "production"
+      ]
+    },
+    "lifecycleStatus": {
+      "type": "string",
+      "enum": [
+        "proposed",
+        "pending_activation",
+        "active",
+        "suspended",
+        "disabled",
+        "failed",
+        "archived"
+      ]
+    },
+    "verificationStatus": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "not_started",
+        "running",
+        "verified",
+        "passed",
+        "failed",
+        "unverified",
+        "not_applicable"
+      ]
+    },
+    "relativePath": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4096,
+      "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$))(?!.*\\\\)(?!.*://).+$"
+    },
+    "validationEngine": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "engine_status",
+        "validation_mode",
+        "explicit_authorization_required",
+        "automatic_validation_allowed",
+        "automatic_repair_allowed",
+        "automatic_retry_allowed",
+        "parallel_validation_allowed",
+        "maximum_concurrent_validations",
+        "process_identity_verification_required",
+        "filesystem_ownership_verification_required"
+      ],
+      "properties": {
+        "engine_status": {
+          "type": "string",
+          "enum": [
+            "proposed",
+            "not_implemented",
+            "partially_implemented",
+            "implemented",
+            "verified",
+            "failed"
+          ]
+        },
+        "validation_mode": {
+          "type": "string",
+          "enum": [
+            "strict",
+            "standard",
+            "diagnostic"
+          ]
+        },
+        "explicit_authorization_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "automatic_validation_allowed": {
+          "type": "boolean",
+          "const": false
+        },
+        "automatic_repair_allowed": {
+          "type": "boolean",
+          "const": false
+        },
+        "automatic_retry_allowed": {
+          "type": "boolean",
+          "const": false
+        },
+        "parallel_validation_allowed": {
+          "type": "boolean",
+          "const": false
+        },
+        "maximum_concurrent_validations": {
+          "type": "integer",
+          "const": 1
+        },
+        "process_identity_verification_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "filesystem_ownership_verification_required": {
+          "type": "boolean",
+          "const": true
+        }
+      }
+    },
+    "storage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "root_directory",
+        "history_directory",
+        "temporary_directory",
+        "validation_file",
+        "manifest_reference",
+        "registry_reference",
+        "index_reference",
+        "catalogue_reference",
+        "generation_reference",
+        "integrity_reference",
+        "verification_reference",
+        "history_reference",
+        "events_reference",
+        "access_reference",
+        "retention_reference",
+        "audit_reference",
+        "path_type",
+        "external_paths_allowed",
+        "path_traversal_blocked",
+        "symlinks_allowed",
+        "ownership_verification_required"
+      ],
+      "properties": {
+        "root_directory": {
+          "type": "string",
+          "const": ".medorbits-local-agent/reports"
+        },
+        "history_directory": {
+          "type": "string",
+          "const": ".medorbits-local-agent/reports/history"
+        },
+        "temporary_directory": {
+          "type": "string",
+          "const": ".medorbits-local-agent/temp"
+        },
+        "validation_file": {
+          "type": "string",
+          "const": "./report-validation.json"
+        },
+        "manifest_reference": {
+          "type": "string",
+          "const": "./report-manifest.json"
+        },
+        "registry_reference": {
+          "type": "string",
+          "const": "./report-registry.json"
+        },
+        "index_reference": {
+          "type": "string",
+          "const": "./report-index.json"
+        },
+        "catalogue_reference": {
+          "type": "string",
+          "const": "./report-catalogue.json"
+        },
+        "generation_reference": {
+          "type": "string",
+          "const": "./report-generation.json"
+        },
+        "integrity_reference": {
+          "type": "string",
+          "const": "./report-integrity.json"
+        },
+        "verification_reference": {
+          "type": "string",
+          "const": "./report-verification.json"
+        },
+        "history_reference": {
+          "type": "string",
+          "const": "./report-history.json"
+        },
+        "events_reference": {
+          "type": "string",
+          "const": "./report-events.json"
+        },
+        "access_reference": {
+          "type": "string",
+          "const": "./report-access.json"
+        },
+        "retention_reference": {
+          "type": "string",
+          "const": "./report-retention.json"
+        },
+        "audit_reference": {
+          "type": "string",
+          "const": "../logs/archive/archive-audit.json"
+        },
+        "path_type": {
+          "type": "string",
+          "const": "relative"
+        },
+        "external_paths_allowed": {
+          "type": "boolean",
+          "const": false
+        },
+        "path_traversal_blocked": {
+          "type": "boolean",
+          "const": true
+        },
+        "symlinks_allowed": {
+          "type": "boolean",
+          "const": false
+        },
+        "ownership_verification_required": {
+          "type": "boolean",
+          "const": true
+        }
+      }
+    },
+    "validationPolicy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_validation_required",
+        "structural_validation_required",
+        "semantic_validation_required",
+        "manifest_validation_required",
+        "registry_validation_required",
+        "index_validation_required",
+        "catalogue_validation_required",
+        "generation_configuration_validation_required",
+        "integrity_configuration_validation_required",
+        "verification_configuration_validation_required",
+        "access_configuration_validation_required",
+        "retention_configuration_validation_required",
+        "cross_reference_validation_required",
+        "path_validation_required",
+        "duplicate_detection_required",
+        "missing_component_detection_required",
+        "orphan_record_detection_required",
+        "version_compatibility_validation_required",
+        "unknown_properties_allowed",
+        "unregistered_components_allowed",
+        "unverified_components_allowed",
+        "partial_validation_allowed",
+        "validation_bypass_allowed"
+      ],
+      "properties": {
+        "schema_validation_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "structural_validation_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "semantic_validation_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "manifest_validation_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "registry_validation_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "index_validation_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "catalogue_validation_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "generation_configuration_validation_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "integrity_configuration_validation_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "verification_configuration_validation_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "access_configuration_validation_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "retention_configuration_validation_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "cross_reference_validation_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "path_validation_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "duplicate_detection_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "missing_component_detection_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "orphan_record_detection_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "version_compatibility_validation_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "unknown_properties_allowed": {
+          "type": "boolean",
+          "const": false
+        },
+        "unregistered_components_allowed": {
+          "type": "boolean",
+          "const": false
+        },
+        "unverified_components_allowed": {
+          "type": "boolean",
+          "const": false
+        },
+        "partial_validation_allowed": {
+          "type": "boolean",
+          "const": false
+        },
+        "validation_bypass_allowed": {
+          "type": "boolean",
+          "const": false
+        }
+      }
+    },
+    "schemaValidation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_standard",
+        "schema_draft",
+        "validator",
+        "validator_major_version",
+        "format_plugin_required",
+        "format_plugin",
+        "strict_mode_required",
+        "all_errors_required",
+        "unknown_formats_allowed",
+        "unknown_keywords_allowed",
+        "additional_properties_allowed",
+        "schema_reference_resolution_required",
+        "remote_schema_loading_allowed",
+        "untrusted_schema_loading_allowed",
+        "schema_identity_validation_required",
+        "schema_version_validation_required",
+        "schema_integrity_verification_required",
+        "schema_compilation_required",
+        "schema_compilation_failure_action",
+        "validation_failure_action",
+        "status"
+      ],
+      "properties": {
+        "schema_standard": {
+          "type": "string",
+          "const": "JSON Schema"
+        },
+        "schema_draft": {
+          "type": "string",
+          "const": "2020-12"
+        },
+        "validator": {
+          "type": "string",
+          "const": "Ajv"
+        },
+        "validator_major_version": {
+          "type": "integer",
+          "const": 8
+        },
+        "format_plugin_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "format_plugin": {
+          "type": "string",
+          "const": "ajv-formats"
+        },
+        "strict_mode_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "all_errors_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "unknown_formats_allowed": {
+          "type": "boolean",
+          "const": false
+        },
+        "unknown_keywords_allowed": {
+          "type": "boolean",
+          "const": false
+        },
+        "additional_properties_allowed": {
+          "type": "boolean",
+          "const": false
+        },
+        "schema_reference_resolution_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "remote_schema_loading_allowed": {
+          "type": "boolean",
+          "const": false
+        },
+        "untrusted_schema_loading_allowed": {
+          "type": "boolean",
+          "const": false
+        },
+        "schema_identity_validation_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "schema_version_validation_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "schema_integrity_verification_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "schema_compilation_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "schema_compilation_failure_action": {
+          "type": "string",
+          "const": "block"
+        },
+        "validation_failure_action": {
+          "type": "string",
+          "const": "block"
+        },
+        "status": {
+          "$ref": "#/$defs/verificationStatus"
+        }
+      }
+    },
+    "fileValidation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "regular_files_only",
+        "directories_as_report_files_allowed",
+        "symbolic_links_allowed",
+        "hard_links_allowed",
+        "external_files_allowed",
+        "empty_files_allowed",
+        "maximum_file_size_bytes",
+        "maximum_metadata_size_bytes",
+        "maximum_json_depth",
+        "maximum_json_properties",
+        "maximum_array_items",
+        "maximum_string_length",
+        "utf8_required",
+        "invalid_utf8_action",
+        "duplicate_json_keys_allowed",
+        "trailing_commas_allowed",
+        "non_standard_json_values_allowed",
+        "non_finite_numbers_allowed",
+        "trailing_content_allowed",
+        "file_ownership_verification_required",
+        "file_permission_verification_required",
+        "file_identity_verification_required"
+      ],
+      "properties": {
+        "regular_files_only": {
+          "type": "boolean",
+          "const": true
+        },
+        "directories_as_report_files_allowed": {
+          "type": "boolean",
+          "const": false
+        },
+        "symbolic_links_allowed": {
+          "type": "boolean",
+          "const": false
+        },
+        "hard_links_allowed": {
+          "type": "boolean",
+          "const": false
+        },
+        "external_files_allowed": {
+          "type": "boolean",
+          "const": false
+        },
+        "empty_files_allowed": {
+          "type": "boolean",
+          "const": false
+        },
+        "maximum_file_size_bytes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "maximum_metadata_size_bytes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "maximum_json_depth": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "maximum_json_properties": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "maximum_array_items": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "maximum_string_length": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "utf8_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "invalid_utf8_action": {
+          "type": "string",
+          "const": "block"
+        },
+        "duplicate_json_keys_allowed": {
+          "type": "boolean",
+          "const": false
+        },
+        "trailing_commas_allowed": {
+          "type": "boolean",
+          "const": false
+        },
+        "non_standard_json_values_allowed": {
+          "type": "boolean",
+          "const": false
+        },
+        "non_finite_numbers_allowed": {
+          "type": "boolean",
+          "const": false
+        },
+        "trailing_content_allowed": {
+          "type": "boolean",
+          "const": false
+        },
+        "file_ownership_verification_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "file_permission_verification_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "file_identity_verification_required": {
+          "type": "boolean",
+          "const": true
+        }
+      }
+    },
+    "reportValidation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "report_id_required",
+        "report_type_required",
+        "report_name_required",
+        "report_version_required",
+        "file_path_required",
+        "schema_reference_required",
+        "template_reference_required",
+        "source_operation_id_required",
+        "generation_timestamp_required",
+        "classification_required",
+        "implementation_status_required",
+        "registration_status_required",
+        "validation_status_required",
+        "integrity_status_required",
+        "verification_status_required",
+        "authorization_reference_required",
+        "checksum_required",
+        "report_id_uniqueness_required",
+        "report_type_registration_required",
+        "template_registration_required",
+        "schema_registration_required",
+        "classification_policy_validation_required",
+        "timestamp_validation_required",
+        "checksum_format_validation_required",
+        "report_content_validation_required",
+        "unregistered_report_types_allowed",
+        "unregistered_templates_allowed",
+        "unregistered_schemas_allowed"
+      ],
+      "properties": {
+        "report_id_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "report_type_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "report_name_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "report_version_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "file_path_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "schema_reference_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "template_reference_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "source_operation_id_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "generation_timestamp_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "classification_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "implementation_status_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "registration_status_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "validation_status_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "integrity_status_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "verification_status_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "authorization_reference_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "checksum_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "report_id_uniqueness_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "report_type_registration_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "template_registration_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "schema_registration_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "classification_policy_validation_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "timestamp_validation_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "checksum_format_validation_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "report_content_validation_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "unregistered_report_types_allowed": {
+          "type": "boolean",
+          "const": false
+        },
+        "unregistered_templates_allowed": {
+          "type": "boolean",
+          "const": false
+        },
+        "unregistered_schemas_allowed": {
+          "type": "boolean",
+          "const": false
+        }
+      }
+    },
+    "crossReferenceValidation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "manifest_registry_consistency_required",
+        "manifest_index_consistency_required",
+        "manifest_catalogue_consistency_required",
+        "registry_index_consistency_required",
+        "registry_catalogue_consistency_required",
+        "generation_registry_consistency_required",
+        "validation_integrity_consistency_required",
+        "integrity_verification_consistency_required",
+        "history_registry_consistency_required",
+        "events_history_consistency_required",
+        "access_registry_consistency_required",
+        "retention_registry_consistency_required",
+        "schema_reference_existence_required",
+        "template_reference_existence_required",
+        "component_reference_existence_required",
+        "audit_reference_existence_required",
+        "missing_reference_action",
+        "circular_reference_detection_required",
+        "reference_scope_validation_required",
+        "external_reference_allowed"
+      ],
+      "properties": {
+        "manifest_registry_consistency_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "manifest_index_consistency_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "manifest_catalogue_consistency_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "registry_index_consistency_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "registry_catalogue_consistency_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "generation_registry_consistency_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "validation_integrity_consistency_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "integrity_verification_consistency_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "history_registry_consistency_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "events_history_consistency_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "access_registry_consistency_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "retention_registry_consistency_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "schema_reference_existence_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "template_reference_existence_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "component_reference_existence_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "audit_reference_existence_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "missing_reference_action": {
+          "type": "string",
+          "const": "block"
+        },
+        "circular_reference_detection_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "reference_scope_validation_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "external_reference_allowed": {
+          "type": "boolean",
+          "const": false
+        }
+      }
+    },
+    "consistencyValidation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "summary_counter_reconciliation_required",
+        "record_count_reconciliation_required",
+        "component_count_reconciliation_required",
+        "report_id_uniqueness_required",
+        "event_sequence_validation_required",
+        "history_sequence_validation_required",
+        "checksum_consistency_required",
+        "manifest_version_consistency_required",
+        "schema_version_consistency_required",
+        "registry_status_consistency_required",
+        "index_status_consistency_required",
+        "catalogue_status_consistency_required",
+        "orphan_record_detection_required",
+        "missing_file_detection_required",
+        "stale_reference_detection_required",
+        "inconsistent_status_action",
+        "unverified_consistency_action"
+      ],
+      "properties": {
+        "summary_counter_reconciliation_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "record_count_reconciliation_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "component_count_reconciliation_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "report_id_uniqueness_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "event_sequence_validation_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "history_sequence_validation_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "checksum_consistency_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "manifest_version_consistency_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "schema_version_consistency_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "registry_status_consistency_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "index_status_consistency_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "catalogue_status_consistency_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "orphan_record_detection_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "missing_file_detection_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "stale_reference_detection_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "inconsistent_status_action": {
+          "type": "string",
+          "const": "block"
+        },
+        "unverified_consistency_action": {
+          "type": "string",
+          "const": "block"
+        }
+      }
+    },
+    "pathValidation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "relative_paths_only",
+        "repository_containment_required",
+        "report_directory_containment_required",
+        "path_traversal_blocked",
+        "absolute_paths_blocked",
+        "parent_directory_escape_blocked",
+        "symlink_escape_blocked",
+        "hardlink_escape_blocked",
+        "external_mounts_blocked",
+        "case_sensitivity_policy",
+        "canonical_path_resolution_required",
+        "filesystem_ownership_verification_required",
+        "filesystem_permission_verification_required",
+        "unresolved_path_action"
+      ],
+      "properties": {
+        "relative_paths_only": {
+          "type": "boolean",
+          "const": true
+        },
+        "repository_containment_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "report_directory_containment_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "path_traversal_blocked": {
+          "type": "boolean",
+          "const": true
+        },
+        "absolute_paths_blocked": {
+          "type": "boolean",
+          "const": true
+        },
+        "parent_directory_escape_blocked": {
+          "type": "boolean",
+          "const": true
+        },
+        "symlink_escape_blocked": {
+          "type": "boolean",
+          "const": true
+        },
+        "hardlink_escape_blocked": {
+          "type": "boolean",
+          "const": true
+        },
+        "external_mounts_blocked": {
+          "type": "boolean",
+          "const": true
+        },
+        "case_sensitivity_policy": {
+          "type": "string",
+          "const": "platform_aware"
+        },
+        "canonical_path_resolution_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "filesystem_ownership_verification_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "filesystem_permission_verification_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "unresolved_path_action": {
+          "type": "string",
+          "const": "block"
+        }
+      }
+    },
+    "integrityValidation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "integrity_configuration_reference",
+        "checksum_algorithm",
+        "checksum_encoding",
+        "canonicalization",
+        "file_checksum_verification_required",
+        "manifest_checksum_verification_required",
+        "schema_checksum_verification_required",
+        "template_checksum_verification_required",
+        "record_checksum_verification_required",
+        "signature_verification_required_when_present",
+        "hash_chain_verification_required_when_enabled",
+        "original_checksum_preservation_required",
+        "automatic_checksum_replacement_allowed",
+        "automatic_integrity_repair_allowed",
+        "integrity_failure_action",
+        "unverified_integrity_action",
+        "status"
+      ],
+      "properties": {
+        "integrity_configuration_reference": {
+          "type": "string",
+          "const": "./report-integrity.json"
+        },
+        "checksum_algorithm": {
+          "type": "string",
+          "const": "SHA-256"
+        },
+        "checksum_encoding": {
+          "type": "string",
+          "const": "lowercase_hex"
+        },
+        "canonicalization": {
+          "type": "string",
+          "const": "RFC8785"
+        },
+        "file_checksum_verification_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "manifest_checksum_verification_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "schema_checksum_verification_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "template_checksum_verification_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "record_checksum_verification_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "signature_verification_required_when_present": {
+          "type": "boolean",
+          "const": true
+        },
+        "hash_chain_verification_required_when_enabled": {
+          "type": "boolean",
+          "const": true
+        },
+        "original_checksum_preservation_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "automatic_checksum_replacement_allowed": {
+          "type": "boolean",
+          "const": false
+        },
+        "automatic_integrity_repair_allowed": {
+          "type": "boolean",
+          "const": false
+        },
+        "integrity_failure_action": {
+          "type": "string",
+          "const": "block_and_quarantine"
+        },
+        "unverified_integrity_action": {
+          "type": "string",
+          "const": "block"
+        },
+        "status": {
+          "$ref": "#/$defs/verificationStatus"
+        }
+      }
+    },
+    "securityValidation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "default_deny",
+        "fail_closed",
+        "authentication_required",
+        "authorization_required",
+        "identity_verification_required",
+        "process_identity_verification_required",
+        "filesystem_ownership_verification_required",
+        "path_traversal_blocked",
+        "symlinks_allowed",
+        "hardlinks_allowed",
+        "external_paths_allowed",
+        "network_access_allowed",
+        "external_services_allowed",
+        "python_access_allowed",
+        "shell_execution_allowed",
+        "secret_storage_allowed",
+        "sensitive_data_redaction_required",
+        "secret_scanning_required",
+        "malformed_input_rejection_required",
+        "resource_exhaustion_protection_required",
+        "security_failure_action",
+        "status"
+      ],
+      "properties": {
+        "default_deny": {
+          "type": "boolean",
+          "const": true
+        },
+        "fail_closed": {
+          "type": "boolean",
+          "const": true
+        },
+        "authentication_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "authorization_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "identity_verification_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "process_identity_verification_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "filesystem_ownership_verification_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "path_traversal_blocked": {
+          "type": "boolean",
+          "const": true
+        },
+        "symlinks_allowed": {
+          "type": "boolean",
+          "const": false
+        },
+        "hardlinks_allowed": {
+          "type": "boolean",
+          "const": false
+        },
+        "external_paths_allowed": {
+          "type": "boolean",
+          "const": false
+        },
+        "network_access_allowed": {
+          "type": "boolean",
+          "const": false
+        },
+        "external_services_allowed": {
+          "type": "boolean",
+          "const": false
+        },
+        "python_access_allowed": {
+          "type": "boolean",
+          "const": false
+        },
+        "shell_execution_allowed": {
+          "type": "boolean",
+          "const": false
+        },
+        "secret_storage_allowed": {
+          "type": "boolean",
+          "const": false
+        },
+        "sensitive_data_redaction_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "secret_scanning_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "malformed_input_rejection_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "resource_exhaustion_protection_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "security_failure_action": {
+          "type": "string",
+          "const": "block"
+        },
+        "status": {
+          "$ref": "#/$defs/verificationStatus"
+        }
+      }
+    },
+    "authorization": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "access_policy_reference",
+        "authorization_required",
+        "explicit_approval_required",
+        "operation_binding_required",
+        "resource_binding_required",
+        "scope_binding_required",
+        "identity_binding_required",
+        "replay_protection_required",
+        "expiry_validation_required",
+        "revocation_validation_required",
+        "self_approval_allowed",
+        "unverified_identity_allowed",
+        "missing_authorization_action",
+        "invalid_authorization_action",
+        "status"
+      ],
+      "properties": {
+        "access_policy_reference": {
+          "type": "string",
+          "const": "./report-access.json"
+        },
+        "authorization_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "explicit_approval_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "operation_binding_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "resource_binding_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "scope_binding_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "identity_binding_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "replay_protection_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "expiry_validation_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "revocation_validation_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "self_approval_allowed": {
+          "type": "boolean",
+          "const": false
+        },
+        "unverified_identity_allowed": {
+          "type": "boolean",
+          "const": false
+        },
+        "missing_authorization_action": {
+          "type": "string",
+          "const": "block"
+        },
+        "invalid_authorization_action": {
+          "type": "string",
+          "const": "block"
+        },
+        "status": {
+          "$ref": "#/$defs/verificationStatus"
+        }
+      }
+    },
+    "validationExecution": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "explicit_request_required",
+        "authorization_check_before_execution",
+        "configuration_check_before_execution",
+        "identity_check_before_execution",
+        "ownership_check_before_execution",
+        "integrity_check_before_execution",
+        "pre_validation_snapshot_required",
+        "post_validation_snapshot_required",
+        "validation_evidence_required",
+        "validation_result_persistence_required",
+        "append_only_history_required",
+        "append_only_event_required",
+        "partial_results_publication_allowed",
+        "automatic_retry_allowed",
+        "automatic_repair_allowed",
+        "maximum_execution_time_seconds",
+        "maximum_memory_bytes",
+        "maximum_concurrent_validations"
+      ],
+      "properties": {
+        "explicit_request_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "authorization_check_before_execution": {
+          "type": "boolean",
+          "const": true
+        },
+        "configuration_check_before_execution": {
+          "type": "boolean",
+          "const": true
+        },
+        "identity_check_before_execution": {
+          "type": "boolean",
+          "const": true
+        },
+        "ownership_check_before_execution": {
+          "type": "boolean",
+          "const": true
+        },
+        "integrity_check_before_execution": {
+          "type": "boolean",
+          "const": true
+        },
+        "pre_validation_snapshot_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "post_validation_snapshot_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "validation_evidence_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "validation_result_persistence_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "append_only_history_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "append_only_event_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "partial_results_publication_allowed": {
+          "type": "boolean",
+          "const": false
+        },
+        "automatic_retry_allowed": {
+          "type": "boolean",
+          "const": false
+        },
+        "automatic_repair_allowed": {
+          "type": "boolean",
+          "const": false
+        },
+        "maximum_execution_time_seconds": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "maximum_memory_bytes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "maximum_concurrent_validations": {
+          "type": "integer",
+          "const": 1
+        }
+      }
+    },
+    "failureHandling": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "fail_closed",
+        "block_on_missing_schema",
+        "block_on_invalid_schema",
+        "block_on_invalid_report",
+        "block_on_missing_reference",
+        "block_on_duplicate_identifier",
+        "block_on_path_violation",
+        "block_on_integrity_failure",
+        "block_on_authorization_failure",
+        "block_on_identity_failure",
+        "block_on_ownership_failure",
+        "block_on_resource_limit_exceeded",
+        "quarantine_on_integrity_failure",
+        "preserve_failure_evidence",
+        "automatic_repair_allowed",
+        "automatic_retry_allowed",
+        "partial_validation_allowed",
+        "manual_recovery_authorization_required"
+      ],
+      "properties": {
+        "fail_closed": {
+          "type": "boolean",
+          "const": true
+        },
+        "block_on_missing_schema": {
+          "type": "boolean",
+          "const": true
+        },
+        "block_on_invalid_schema": {
+          "type": "boolean",
+          "const": true
+        },
+        "block_on_invalid_report": {
+          "type": "boolean",
+          "const": true
+        },
+        "block_on_missing_reference": {
+          "type": "boolean",
+          "const": true
+        },
+        "block_on_duplicate_identifier": {
+          "type": "boolean",
+          "const": true
+        },
+        "block_on_path_violation": {
+          "type": "boolean",
+          "const": true
+        },
+        "block_on_integrity_failure": {
+          "type": "boolean",
+          "const": true
+        },
+        "block_on_authorization_failure": {
+          "type": "boolean",
+          "const": true
+        },
+        "block_on_identity_failure": {
+          "type": "boolean",
+          "const": true
+        },
+        "block_on_ownership_failure": {
+          "type": "boolean",
+          "const": true
+        },
+        "block_on_resource_limit_exceeded": {
+          "type": "boolean",
+          "const": true
+        },
+        "quarantine_on_integrity_failure": {
+          "type": "boolean",
+          "const": true
+        },
+        "preserve_failure_evidence": {
+          "type": "boolean",
+          "const": true
+        },
+        "automatic_repair_allowed": {
+          "type": "boolean",
+          "const": false
+        },
+        "automatic_retry_allowed": {
+          "type": "boolean",
+          "const": false
+        },
+        "partial_validation_allowed": {
+          "type": "boolean",
+          "const": false
+        },
+        "manual_recovery_authorization_required": {
+          "type": "boolean",
+          "const": true
+        }
+      }
+    },
+    "accessControl": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "policy_reference",
+        "default_deny",
+        "validation_request_authorization_required",
+        "validation_result_access_authorization_required",
+        "configuration_change_authorization_required",
+        "approval_required",
+        "self_approval_allowed",
+        "operation_binding_required",
+        "resource_binding_required",
+        "scope_binding_required",
+        "status"
+      ],
+      "properties": {
+        "policy_reference": {
+          "type": "string",
+          "const": "./report-access.json"
+        },
+        "default_deny": {
+          "type": "boolean",
+          "const": true
+        },
+        "validation_request_authorization_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "validation_result_access_authorization_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "configuration_change_authorization_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "approval_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "self_approval_allowed": {
+          "type": "boolean",
+          "const": false
+        },
+        "operation_binding_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "resource_binding_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "scope_binding_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "status": {
+          "$ref": "#/$defs/verificationStatus"
+        }
+      }
+    },
+    "eventIntegration": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "event_ledger_reference",
+        "history_reference",
+        "validation_started_event_required",
+        "validation_completed_event_required",
+        "validation_failed_event_required",
+        "validation_blocked_event_required",
+        "validation_quarantined_event_required",
+        "authorization_denied_event_required",
+        "append_only_events_required",
+        "audit_reference",
+        "status"
+      ],
+      "properties": {
+        "event_ledger_reference": {
+          "type": "string",
+          "const": "./report-events.json"
+        },
+        "history_reference": {
+          "type": "string",
+          "const": "./report-history.json"
+        },
+        "validation_started_event_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "validation_completed_event_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "validation_failed_event_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "validation_blocked_event_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "validation_quarantined_event_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "authorization_denied_event_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "append_only_events_required": {
+          "type": "boolean",
+          "const": true
+        },
+        "audit_reference": {
+          "type": "string",
+          "const": "../logs/archive/archive-audit.json"
+        },
+        "status": {
+          "$ref": "#/$defs/verificationStatus"
+        }
+      }
+    },
+    "retention": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "policy_reference",
+        "preserve_validation_results",
+        "preserve_failure_evidence",
+        "preserve_integrity_evidence",
+        "preserve_authorization_evidence",
+        "legal_hold_supported",
+        "automatic_deletion_allowed",
+        "retention_enforcement_enabled",
+        "status"
+      ],
+      "properties": {
+        "policy_reference": {
+          "type": "string",
+          "const": "./report-retention.json"
+        },
+        "preserve_validation_results": {
+          "type": "boolean",
+          "const": true
+        },
+        "preserve_failure_evidence": {
+          "type": "boolean",
+          "const": true
+        },
+        "preserve_integrity_evidence": {
+          "type": "boolean",
+          "const": true
+        },
+        "preserve_authorization_evidence": {
+          "type": "boolean",
+          "const": true
+        },
+        "legal_hold_supported": {
+          "type": "boolean",
+          "const": true
+        },
+        "automatic_deletion_allowed": {
+          "type": "boolean",
+          "const": false
+        },
+        "retention_enforcement_enabled": {
+          "type": "boolean",
+          "const": false
+        },
+        "status": {
+          "$ref": "#/$defs/verificationStatus"
+        }
+      }
+    },
+    "activation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "approved",
+        "authorized",
+        "validated",
+        "integrity_verified",
+        "security_reviewed",
+        "activated",
+        "activation_timestamp",
+        "approval_reference"
+      ],
+      "properties": {
+        "approved": {
+          "type": "boolean"
+        },
+        "authorized": {
+          "type": "boolean"
+        },
+        "validated": {
+          "type": "boolean"
+        },
+        "integrity_verified": {
+          "type": "boolean"
+        },
+        "security_reviewed": {
+          "type": "boolean"
+        },
+        "activated": {
+          "type": "boolean"
+        },
+        "activation_timestamp": {
+          "$ref": "#/$defs/nullableDateTime"
+        },
+        "approval_reference": {
+          "$ref": "#/$defs/nullableString"
+        }
+      }
+    },
+    "statistics": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "total_validation_runs",
+        "successful_validation_runs",
+        "failed_validation_runs",
+        "blocked_validation_runs",
+        "quarantined_validation_runs",
+        "validated_report_records",
+        "unverified_report_records",
+        "schema_validation_failures",
+        "integrity_validation_failures",
+        "security_validation_failures",
+        "last_validation_at",
+        "last_successful_validation_at",
+        "last_failed_validation_at"
+      ],
+      "properties": {
+        "total_validation_runs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "successful_validation_runs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "failed_validation_runs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "blocked_validation_runs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "quarantined_validation_runs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "validated_report_records": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "unverified_report_records": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "schema_validation_failures": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "integrity_validation_failures": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "security_validation_failures": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "last_validation_at": {
+          "$ref": "#/$defs/nullableDateTime"
+        },
+        "last_successful_validation_at": {
+          "$ref": "#/$defs/nullableDateTime"
+        },
+        "last_failed_validation_at": {
+          "$ref": "#/$defs/nullableDateTime"
+        }
+      }
+    },
+    "metadata": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "record_type",
+        "created_at",
+        "updated_at",
+        "last_reviewed",
+        "owner",
+        "classification",
+        "implementation_status",
+        "approval_status",
+        "notes"
+      ],
+      "properties": {
+        "record_type": {
+          "type": "string",
+          "const": "report_validation_configuration"
+        },
+        "created_at": {
+          "$ref": "#/$defs/nullableDateTime"
+        },
+        "updated_at": {
+          "$ref": "#/$defs/nullableDateTime"
+        },
+        "last_reviewed": {
+          "$ref": "#/$defs/nullableDateTime"
+        },
+        "owner": {
+          "type": "string",
+          "minLength": 1
+        },
+        "classification": {
+          "type": "string",
+          "enum": [
+            "internal",
+            "confidential",
+            "restricted"
+          ]
+        },
+        "implementation_status": {
+          "type": "string",
+          "enum": [
+            "proposed",
+            "not_implemented",
+            "partially_implemented",
+            "implemented",
+            "verified",
+            "failed",
+            "deprecated"
+          ]
+        },
+        "approval_status": {
+          "type": "string",
+          "enum": [
+            "proposed",
+            "pending",
+            "approved",
+            "rejected",
+            "revoked"
+          ]
+        },
+        "notes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,234 @@
+# ============================================================
+# MEDORBITS GLOBAL
+# Component      : Local Agent
+# Directory      : .medorbits-local-agent/reports/
+# File           : .gitignore
+# Version        : 4.1.0
+# Policy         : MO-LOCAL-AGENT-REPORT-001
+# Classification : INTERNAL / OPERATIONAL
+# Encoding       : UTF-8
+# Line Endings   : LF
+# ============================================================
+
+# ------------------------------------------------------------
+# 1. Default protection
+# ------------------------------------------------------------
+
+# Ignore generated report-directory contents by default.
+*
+
+# ------------------------------------------------------------
+# 2. Preserve governance and supporting directories
+# ------------------------------------------------------------
+
+!.gitignore
+!.gitkeep
+!README.md
+
+!schemas/
+!history/
+
+# ------------------------------------------------------------
+# 3. Preserve report governance registries
+# ------------------------------------------------------------
+
+!report-manifest.json
+!report-index.json
+!report-registry.json
+!report-catalogue.json
+!report-generation.json
+!report-validation.json
+!report-integrity.json
+!report-verification.json
+!report-history.json
+!report-events.json
+!report-access.json
+!report-retention.json
+
+# ------------------------------------------------------------
+# 4. Preserve JSON Schema supporting files
+# ------------------------------------------------------------
+
+# Preserve schema files at the report directory root.
+!*.schema.json
+
+# Preserve schema files inside the schemas directory.
+!schemas/*.schema.json
+!schemas/**/*.schema.json
+
+# ------------------------------------------------------------
+# 5. Preserve approved JSON templates
+# ------------------------------------------------------------
+
+!*.template.json
+!schemas/*.template.json
+!schemas/**/*.template.json
+
+# ------------------------------------------------------------
+# 6. Generated report artifacts
+# ------------------------------------------------------------
+
+*.pdf
+*.doc
+*.docx
+*.xls
+*.xlsx
+*.csv
+*.html
+*.htm
+*.xml
+*.jsonl
+*.ndjson
+*.txt
+*.md.tmp
+
+# ------------------------------------------------------------
+# 7. Generated report archives
+# ------------------------------------------------------------
+
+*.zip
+*.7z
+*.rar
+*.tar
+*.tar.gz
+*.tgz
+*.gz
+*.bz2
+
+# ------------------------------------------------------------
+# 8. Temporary and incomplete report files
+# ------------------------------------------------------------
+
+*.tmp
+*.temp
+*.partial
+*.incomplete
+*.pending
+*.staging
+*.working
+*.swp
+*.swo
+*~
+
+# ------------------------------------------------------------
+# 9. Sensitive and confidential report artifacts
+# ------------------------------------------------------------
+
+*confidential*
+*restricted*
+*private*
+*personal-data*
+*personal_data*
+*student-record*
+*student_record*
+*patient-record*
+*patient_record*
+*financial-record*
+*financial_record*
+*identity-document*
+*identity_document*
+
+# ------------------------------------------------------------
+# 10. Credentials and secrets
+# ------------------------------------------------------------
+
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+*.secret
+*.secrets
+*.credentials
+*.token
+*.private
+
+# ------------------------------------------------------------
+# 11. Logs and diagnostic artifacts
+# ------------------------------------------------------------
+
+*.log
+*.log.*
+*.trace
+*.debug
+*.stackdump
+core
+core.*
+
+# ------------------------------------------------------------
+# 12. Runtime and process artifacts
+# ------------------------------------------------------------
+
+*.lock
+*.pid
+*.sock
+
+# ------------------------------------------------------------
+# 13. Editor and operating system artifacts
+# ------------------------------------------------------------
+
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/
+__pycache__/
+*.pyc
+
+# ------------------------------------------------------------
+# 14. Historical generated report payloads
+# ------------------------------------------------------------
+
+# Preserve the history directory.
+!history/
+
+# Ignore generated historical records.
+history/*
+
+# Preserve only the approved history governance files.
+!history/.gitkeep
+!history/README.md
+
+# ------------------------------------------------------------
+# 15. Schema directory protection
+# ------------------------------------------------------------
+
+# Preserve the schema directory and its supporting files.
+!schemas/
+!schemas/*.schema.json
+!schemas/**/*.schema.json
+
+# Preserve schema documentation and approved templates.
+!schemas/README.md
+!schemas/*.template.json
+!schemas/**/*.template.json
+
+# ------------------------------------------------------------
+# 16. Final governance-file protection
+# ------------------------------------------------------------
+
+!.gitignore
+!.gitkeep
+!README.md
+
+!report-manifest.json
+!report-index.json
+!report-registry.json
+!report-catalogue.json
+!report-generation.json
+!report-validation.json
+!report-integrity.json
+!report-verification.json
+!report-history.json
+!report-events.json
+!report-access.json
+!report-retention.json
+
+# Preserve root-level schemas and templates.
+!*.schema.json
+!*.template.json
+
+# ============================================================
+# END OF FILE
+# ============================================================

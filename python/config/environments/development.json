@@ -1,0 +1,162 @@
+{
+  "$schema": "../../schemas/environment-config.schema.json",
+  "config_version": "1.0.0",
+  "environment": "development",
+  "application": {
+    "name": "MedOrbits Global",
+    "service": "python-backend",
+    "debug": true,
+    "testing": false
+  },
+  "runtime": {
+    "python_minimum_version": "3.11",
+    "timezone": "Asia/Kolkata",
+    "encoding": "utf-8",
+    "reload": true,
+    "worker_count": 1
+  },
+  "server": {
+    "host": "127.0.0.1",
+    "port": 8000,
+    "allowed_hosts": [
+      "127.0.0.1",
+      "localhost"
+    ],
+    "request_timeout_seconds": 30,
+    "shutdown_timeout_seconds": 15
+  },
+  "logging": {
+    "level": "DEBUG",
+    "format": "json",
+    "console": true,
+    "file_enabled": true,
+    "directory": "python/logs/application",
+    "filename": "development.log",
+    "rotation": {
+      "enabled": true,
+      "max_bytes": 10485760,
+      "backup_count": 5
+    },
+    "redact_sensitive_fields": true
+  },
+  "database": {
+    "engine": "mysql",
+    "host_env": "MEDORBITS_DB_HOST",
+    "port_env": "MEDORBITS_DB_PORT",
+    "name_env": "MEDORBITS_DB_NAME",
+    "username_env": "MEDORBITS_DB_USER",
+    "password_env": "MEDORBITS_DB_PASSWORD",
+    "connection_timeout_seconds": 10,
+    "pool": {
+      "enabled": true,
+      "minimum_connections": 1,
+      "maximum_connections": 5,
+      "connection_recycle_seconds": 1800
+    },
+    "ssl": {
+      "enabled": false,
+      "verify_certificate": true
+    }
+  },
+  "cache": {
+    "enabled": false,
+    "backend": "memory",
+    "default_ttl_seconds": 300
+  },
+  "security": {
+    "csrf_enabled": true,
+    "secure_cookies": false,
+    "http_only_cookies": true,
+    "same_site": "lax",
+    "rate_limiting": {
+      "enabled": true,
+      "requests": 100,
+      "window_seconds": 60
+    },
+    "password": {
+      "minimum_length": 12,
+      "require_uppercase": true,
+      "require_lowercase": true,
+      "require_number": true,
+      "require_special_character": true
+    }
+  },
+  "cors": {
+    "enabled": true,
+    "allow_credentials": true,
+    "allowed_origins_env": "MEDORBITS_CORS_ORIGINS",
+    "allowed_methods": [
+      "GET",
+      "POST",
+      "PUT",
+      "PATCH",
+      "DELETE",
+      "OPTIONS"
+    ],
+    "allowed_headers": [
+      "Authorization",
+      "Content-Type",
+      "X-Request-ID",
+      "X-CSRF-Token"
+    ]
+  },
+  "uploads": {
+    "enabled": true,
+    "storage_directory": "storage/uploads",
+    "maximum_file_size_mb": 10,
+    "allowed_extensions": [
+      ".pdf",
+      ".jpg",
+      ".jpeg",
+      ".png"
+    ],
+    "validate_mime_type": true,
+    "generate_safe_filenames": true
+  },
+  "integrations": {
+    "email": {
+      "enabled": false,
+      "provider": "smtp",
+      "host_env": "MEDORBITS_SMTP_HOST",
+      "port_env": "MEDORBITS_SMTP_PORT",
+      "username_env": "MEDORBITS_SMTP_USER",
+      "password_env": "MEDORBITS_SMTP_PASSWORD"
+    },
+    "payment": {
+      "enabled": false,
+      "provider": "configured_by_environment",
+      "api_key_env": "MEDORBITS_PAYMENT_API_KEY",
+      "webhook_secret_env": "MEDORBITS_PAYMENT_WEBHOOK_SECRET"
+    },
+    "ai": {
+      "enabled": false,
+      "api_key_env": "MEDORBITS_AI_API_KEY",
+      "api_url_env": "MEDORBITS_AI_API_URL",
+      "model_env": "MEDORBITS_AI_MODEL",
+      "request_timeout_seconds": 60
+    }
+  },
+  "observability": {
+    "health_checks": true,
+    "metrics_enabled": false,
+    "request_id_enabled": true,
+    "trace_enabled": false
+  },
+  "features": {
+    "admissions": true,
+    "applications": true,
+    "document_management": true,
+    "career_services": true,
+    "recruitment": true,
+    "notifications": true,
+    "payments": false,
+    "subscriptions": false
+  },
+  "development_tools": {
+    "interactive_debugging": true,
+    "api_documentation": true,
+    "profiling": false,
+    "seed_data": false,
+    "automatic_database_migrations": false
+  }
+}

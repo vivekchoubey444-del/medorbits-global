@@ -1,0 +1,95 @@
+# =============================================================================
+# MEDORBITS GLOBAL
+# Component      : Local Agent
+# Directory      : runtime/
+# File           : .gitkeep
+# Version        : 3.1.0
+# Policy         : MO-LOCAL-AGENT-RUNTIME-001
+# Classification : INTERNAL / OPERATIONAL
+# Encoding       : UTF-8
+# Line Endings   : LF
+# =============================================================================
+
+# 1. PURPOSE
+#
+# Preserve the runtime/ directory in the Git repository.
+#
+# This file is a directory marker only. It does not start, manage,
+# monitor, stop or recover the Local Agent runtime.
+
+# 2. RUNTIME STORAGE POLICY
+#
+# - Runtime artifacts are generated and managed by the Local Agent.
+# - Generated runtime state and process files must not be committed to Git.
+# - Only approved documentation and directory markers may be tracked.
+# - Keep runtime storage separate from source code and configuration.
+# - Preserve runtime identity and ownership information.
+# - Do not silently overwrite active runtime state.
+
+# 3. RUNTIME STATE MANAGEMENT
+#
+# - Validate runtime state before loading or updating it.
+# - Preserve state integrity and original timestamps.
+# - Use atomic state updates where supported.
+# - Reject malformed or unverified runtime state.
+# - Record authorized state changes and recovery operations.
+
+# 4. PROCESS AND INSTANCE MANAGEMENT
+#
+# - Verify runtime instance and process identity.
+# - Enforce configured single-instance ownership.
+# - Track authorized runtime processes.
+# - Prevent unauthorized process replacement or termination.
+# - Preserve unresolved ownership conflicts.
+
+# 5. LOCKING POLICY
+#
+# - Store runtime locks within the approved locks/ directory.
+# - Require atomic lock acquisition and verified ownership.
+# - Never steal, overwrite or release an unverified lock.
+# - Preserve unresolved lock artifacts for investigation.
+# - Follow the runtime lock governance policy.
+
+# 6. SECURITY
+#
+# - Restrict access to authorized Local Agent processes.
+# - Reject unsafe paths, unauthorized symlinks and path traversal.
+# - Prevent external and cross-project access.
+# - Do not store credentials, tokens or private keys.
+# - Apply least-privilege filesystem permissions.
+
+# 7. RECOVERY AND SHUTDOWN
+#
+# - Follow approved runtime recovery procedures.
+# - Verify ownership and integrity before recovery.
+# - Preserve original runtime evidence.
+# - Release locks only after verified ownership checks.
+# - Do not perform unverified cleanup or automatic recovery.
+
+# 8. GIT POLICY
+#
+# - Keep this .gitkeep file tracked.
+# - Keep generated runtime artifacts untracked.
+# - Preserve the runtime/ directory through this placeholder.
+# - Do not force-add active lock files, process files or runtime state.
+# - Apply the directory's .gitignore rules.
+
+# 9. IMPLEMENTATION RESPONSIBILITY
+#
+# Runtime initialization   : Runtime responsibility
+# State management         : Runtime responsibility
+# Instance ownership       : Runtime responsibility
+# Process management       : Runtime responsibility
+# Lock coordination        : Runtime responsibility
+# Health monitoring        : Runtime responsibility
+# Recovery and shutdown    : Runtime responsibility
+
+# 10. CHANGE HISTORY
+#
+# Version 1.0.0 - Initial directory-preservation placeholder.
+# Version 2.0.0 - Added runtime management governance.
+# Version 3.1.0 - Aligned with MedOrbits Local Agent runtime policies.
+
+# =============================================================================
+# END OF FILE
+# =============================================================================

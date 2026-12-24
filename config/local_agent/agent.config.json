@@ -1,0 +1,700 @@
+{
+  "$schema": "./agent.config.schema.json",
+  "schema_version": "3.1.0",
+  "config_version": "3.1.0",
+  "application": {
+    "name": "medorbits-agent",
+    "display_name": "MedOrbits Repository Agent",
+    "version": "3.1.0",
+    "description": "Repository-wide automation, diagnostics, monitoring, auditing and operational support agent for MedOrbits Global. The independent Python project owns its own configuration, dependencies, runtime, database and operational workflows.",
+    "environment": "development",
+    "mode": "local",
+    "instance_id": null
+  },
+  "repository_scope": {
+    "enabled": true,
+    "scope": "repository_root",
+    "repository_root": ".",
+    "included_paths": [
+      "**/*"
+    ],
+    "excluded_paths": [
+      "python",
+      "python/**",
+      "**/python/**"
+    ],
+    "configuration_path": "config/local_agent/agent.config.json",
+    "schema_path": "config/local_agent/agent.config.schema.json",
+    "scope_enforcement": {
+      "enabled": true,
+      "reject_operations_outside_scope": true,
+      "reject_python_project_operations": true,
+      "reject_path_traversal": true,
+      "reject_symbolic_link_scope_escape": true,
+      "verify_resolved_paths": true,
+      "enforce_project_ownership": true
+    },
+    "python_exclusion": {
+      "enabled": true,
+      "excluded_root": "python/",
+      "exclude_configuration": true,
+      "exclude_runtime_operations": true,
+      "exclude_automation": true,
+      "exclude_file_modification": true,
+      "exclude_file_deletion": true,
+      "exclude_package_operations": true,
+      "allow_controlled_script_execution": false
+    }
+  },
+  "runtime": {
+    "enabled": true,
+    "node_minimum_version": "22.13.0",
+    "strict_version_check": true,
+    "timezone": "UTC",
+    "locale": "en-IN",
+    "graceful_shutdown": true,
+    "shutdown_timeout_ms": 30000,
+    "startup_timeout_ms": 60000,
+    "uncaught_exception_policy": "log_and_shutdown",
+    "unhandled_rejection_policy": "log_and_shutdown",
+    "process_restart": {
+      "enabled": false,
+      "max_restarts": 3,
+      "restart_window_ms": 300000,
+      "restart_delay_ms": 5000
+    },
+    "process_identity": {
+      "generate_instance_id": true,
+      "record_hostname": true,
+      "record_process_id": true,
+      "exclusive_lock_required": true,
+      "verify_lock_ownership": true,
+      "stale_lock_recovery": "manual"
+    }
+  },
+  "paths": {
+    "root": ".medorbits-local-agent",
+    "repository_root": ".",
+    "config": "config/local_agent",
+    "config_file": "config/local_agent/agent.config.json",
+    "config_schema": "config/local_agent/agent.config.schema.json",
+    "logging_config": "config/local_agent/logging.config.json",
+    "logging_schema": "config/local_agent/logging.config.schema.json",
+    "logs": ".medorbits-local-agent/logs",
+    "log_archive": ".medorbits-local-agent/logs/archive",
+    "reports": ".medorbits-local-agent/reports",
+    "report_history": ".medorbits-local-agent/reports/history",
+    "cache": ".medorbits-local-agent/cache",
+    "state": ".medorbits-local-agent/state",
+    "backups": ".medorbits-local-agent/backups",
+    "temp": ".medorbits-local-agent/temp",
+    "runtime": ".medorbits-local-agent/runtime"
+  },
+  "logging": {
+    "enabled": true,
+    "config_file": "config/local_agent/logging.config.json",
+    "schema_file": "config/local_agent/logging.config.schema.json",
+    "format": "jsonl",
+    "encoding": "utf-8",
+    "timestamp_timezone": "UTC",
+    "minimum_level": "INFO",
+    "structured_fields": {
+      "timestamp": true,
+      "level": true,
+      "event": true,
+      "component": true,
+      "service": true,
+      "version": true,
+      "instance_id": true,
+      "pid": true
+    },
+    "console": {
+      "enabled": true,
+      "minimum_level": "INFO",
+      "colorize": false
+    },
+    "files": {
+      "startup": {
+        "enabled": true,
+        "filename": "start.log.jsonl",
+        "level": "INFO"
+      },
+      "errors": {
+        "enabled": true,
+        "filename": "error.log.jsonl",
+        "level": "ERROR"
+      },
+      "activity": {
+        "enabled": true,
+        "filename": "activity.log.jsonl",
+        "level": "INFO"
+      },
+      "audit": {
+        "enabled": true,
+        "filename": "audit.log.jsonl",
+        "level": "INFO"
+      },
+      "security": {
+        "enabled": true,
+        "filename": "security.log.jsonl",
+        "level": "INFO"
+      },
+      "runtime": {
+        "enabled": true,
+        "filename": "runtime.log.jsonl",
+        "level": "INFO"
+      }
+    },
+    "rotation": {
+      "enabled": true,
+      "max_file_size_bytes": 10485760,
+      "max_files": 10,
+      "compress_rotated_files": true,
+      "archive_directory": ".medorbits-local-agent/logs/archive",
+      "atomic_rotation": true,
+      "preserve_active_file": true,
+      "reject_archive_overwrite": true,
+      "verify_archive_integrity": true
+    },
+    "retention": {
+      "startup_days": 14,
+      "error_days": 30,
+      "activity_days": 14,
+      "audit_days": 90,
+      "security_days": 90,
+      "runtime_days": 14,
+      "archive_days": 90,
+      "automatic_cleanup": false,
+      "preserve_legal_holds": true,
+      "preserve_historical_records": true,
+      "require_verified_file_ownership": true,
+      "prevent_path_escape": true
+    },
+    "redaction": {
+      "enabled": true,
+      "redact_keys": [
+        "password",
+        "passwd",
+        "secret",
+        "api_key",
+        "apikey",
+        "access_token",
+        "refresh_token",
+        "authorization",
+        "cookie",
+        "private_key",
+        "client_secret",
+        "credential",
+        "session_token",
+        "database_url",
+        "connection_string",
+        "otp",
+        "card_number",
+        "cvv"
+      ],
+      "redact_patterns": [
+        "Bearer tokens",
+        "private key material",
+        "credential strings",
+        "connection credentials",
+        "sensitive URL query parameters"
+      ],
+      "replacement": "[REDACTED]",
+      "redact_nested_objects": true,
+      "redact_arrays": true,
+      "redact_before_serialization": true,
+      "never_log_environment_values": true,
+      "fail_on_redaction_error": true
+    },
+    "failure_handling": {
+      "on_write_error": "stderr",
+      "on_rotation_error": "continue_with_warning",
+      "prevent_recursive_logging": true,
+      "never_log_secret_values": true,
+      "preserve_original_error": true,
+      "report_fallback_activation": true
+    }
+  },
+  "reports": {
+    "enabled": true,
+    "format": "json",
+    "encoding": "utf-8",
+    "output_directory": ".medorbits-local-agent/reports",
+    "atomic_write": true,
+    "validate_before_write": true,
+    "generate_on_startup": false,
+    "generate_on_shutdown": false,
+    "report_types": {
+      "startup": true,
+      "activity": true,
+      "audit": true,
+      "diagnostics": true,
+      "errors": true,
+      "health": true
+    },
+    "history": {
+      "enabled": true,
+      "directory": ".medorbits-local-agent/reports/history",
+      "max_versions_per_report": 30
+    },
+    "redaction": {
+      "enabled": true,
+      "include_stack_traces": false,
+      "include_sensitive_metadata": false,
+      "include_environment_values": false,
+      "include_request_payloads": false
+    },
+    "integrity": {
+      "enabled": true,
+      "algorithm": "sha256",
+      "verify_after_write": true
+    },
+    "implementation_status": "partially_implemented"
+  },
+  "security": {
+    "enabled": true,
+    "strict_permissions": true,
+    "validate_configuration": true,
+    "reject_unknown_configuration": true,
+    "default_policy": "deny",
+    "require_explicit_authorization": true,
+    "fail_closed_on_unverified_ownership": true,
+    "secret_management": {
+      "source": "environment",
+      "allow_plaintext_secrets": false,
+      "allow_secrets_in_logs": false,
+      "allow_secrets_in_reports": false,
+      "allow_secrets_in_state": false,
+      "allow_secrets_in_cache": false
+    },
+    "filesystem": {
+      "restrict_to_agent_root": true,
+      "reject_path_traversal": true,
+      "reject_symbolic_link_escape": true,
+      "reject_unexpected_file_types": true,
+      "reject_symbolic_links": true,
+      "restrict_sensitive_file_access": true,
+      "verify_file_ownership": true,
+      "verify_directory_ownership": true,
+      "file_mode": "0600",
+      "directory_mode": "0700"
+    },
+    "network": {
+      "allow_insecure_http": false,
+      "verify_tls_certificates": true,
+      "allow_private_network_access": false,
+      "allow_arbitrary_outbound_hosts": false,
+      "bind_localhost_only": true
+    },
+    "audit": {
+      "enabled": true,
+      "log_authentication": true,
+      "log_authorization": true,
+      "log_configuration_changes": true,
+      "log_file_access": true,
+      "log_privileged_operations": true,
+      "log_failed_access": true,
+      "require_actor_context": true,
+      "require_event_timestamp": true,
+      "append_only": true,
+      "allow_sensitive_payloads": false,
+      "redact_sensitive_fields": true,
+      "preserve_failed_integrity_checks": true
+    },
+    "integrity": {
+      "verify_configuration_hash": false,
+      "verify_runtime_files": true,
+      "algorithm": "sha256",
+      "verify_before_cleanup": true,
+      "reject_archive_overwrite": true
+    },
+    "project_isolation": {
+      "enabled": true,
+      "prevent_python_project_access": true,
+      "prevent_python_configuration_access": true,
+      "prevent_python_runtime_access": true,
+      "prevent_python_database_access": true,
+      "prevent_cross_project_log_access": true,
+      "prevent_cross_project_state_access": true,
+      "prevent_cross_project_backup_access": true
+    }
+  },
+  "health": {
+    "enabled": true,
+    "check_interval_ms": 60000,
+    "startup_check": true,
+    "shutdown_check": false,
+    "checks": {
+      "runtime": true,
+      "memory": true,
+      "cpu": true,
+      "filesystem": true,
+      "logging": true,
+      "configuration": true,
+      "dependencies": true,
+      "network": false,
+      "services": true,
+      "lock_ownership": true,
+      "pid_consistency": true,
+      "cache": true,
+      "repository_scope": true,
+      "python_exclusion": true
+    },
+    "thresholds": {
+      "memory_warning_percent": 80,
+      "memory_critical_percent": 95,
+      "disk_warning_percent": 80,
+      "disk_critical_percent": 95,
+      "cpu_warning_percent": 80,
+      "cpu_critical_percent": 95,
+      "event_loop_warning_ms": 100,
+      "event_loop_critical_ms": 500
+    },
+    "failure_handling": {
+      "critical_check_failure": "mark_unhealthy",
+      "warning_check_failure": "record_warning",
+      "restart_on_health_failure": false
+    }
+  },
+  "diagnostics": {
+    "enabled": true,
+    "collect_runtime_information": true,
+    "collect_system_information": true,
+    "collect_dependency_information": true,
+    "collect_filesystem_information": true,
+    "collect_network_information": false,
+    "collect_process_metrics": true,
+    "collect_repository_scope_information": true,
+    "collect_python_exclusion_status": true,
+    "include_environment_values": false,
+    "include_secret_values": false,
+    "report_filename": "diagnostics-report.json",
+    "maximum_report_size_bytes": 5242880,
+    "redact_sensitive_paths": true,
+    "redact_sensitive_values": true
+  },
+  "activity": {
+    "enabled": true,
+    "track_agent_lifecycle": true,
+    "track_task_execution": true,
+    "track_file_operations": true,
+    "track_service_operations": true,
+    "track_execution_duration": true,
+    "track_configuration_changes": true,
+    "track_security_events": true,
+    "include_request_bodies": false,
+    "include_response_bodies": false,
+    "include_file_contents": false,
+    "maximum_event_size_bytes": 16384,
+    "require_actor_identity": true,
+    "require_correlation_id": true,
+    "exclude_python_project_events": true
+  },
+  "error_handling": {
+    "enabled": true,
+    "capture_stack_traces": true,
+    "redact_error_messages": true,
+    "track_retry_attempts": true,
+    "max_retry_attempts": 3,
+    "initial_retry_delay_ms": 1000,
+    "maximum_retry_delay_ms": 10000,
+    "retry_backoff_multiplier": 2,
+    "retry_only_transient_errors": true,
+    "report_filename": "error-report.json",
+    "fail_fast_on_configuration_error": true,
+    "preserve_original_error_code": true,
+    "fail_closed_on_scope_violation": true,
+    "fail_closed_on_security_error": true
+  },
+  "tasks": {
+    "enabled": true,
+    "max_concurrent_tasks": 3,
+    "default_timeout_ms": 300000,
+    "allow_background_tasks": false,
+    "persist_task_state": true,
+    "stop_on_shutdown": true,
+    "require_task_authorization": true,
+    "maximum_queue_size": 100,
+    "reject_duplicate_task_ids": true,
+    "allow_unregistered_tasks": false,
+    "allow_destructive_tasks": false,
+    "allow_python_project_tasks": false,
+    "task_retry": {
+      "enabled": false,
+      "max_attempts": 2,
+      "retry_only_transient_errors": true
+    }
+  },
+  "cache": {
+    "enabled": true,
+    "config_file": ".medorbits-local-agent/cache/cache.config.json",
+    "directory": ".medorbits-local-agent/cache",
+    "max_size_bytes": 104857600,
+    "default_ttl_seconds": 3600,
+    "cleanup_interval_ms": 3600000,
+    "fail_open": true,
+    "never_store_secrets": true,
+    "cache_failure_must_not_block_agent": true,
+    "reject_symbolic_links": true,
+    "verify_cache_ownership": true,
+    "exclude_python_project_data": true
+  },
+  "state": {
+    "enabled": true,
+    "directory": ".medorbits-local-agent/state",
+    "persist_session": true,
+    "atomic_write": true,
+    "backup_before_update": true,
+    "validate_before_read": true,
+    "validate_before_write": true,
+    "restrict_permissions": true,
+    "encrypt_sensitive_state": false,
+    "allow_secret_storage": false,
+    "reject_symbolic_links": true,
+    "verify_state_ownership": true,
+    "exclude_python_project_data": true
+  },
+  "backup": {
+    "enabled": false,
+    "directory": ".medorbits-local-agent/backups",
+    "schedule": null,
+    "max_backup_versions": 5,
+    "compress": true,
+    "include_logs": false,
+    "include_reports": false,
+    "include_cache": false,
+    "include_secrets": false,
+    "exclude_python_project": true,
+    "require_explicit_authorization": true,
+    "verify_after_creation": true,
+    "integrity_algorithm": "sha256",
+    "reject_archive_overwrite": true,
+    "preserve_legal_holds": true
+  },
+  "network": {
+    "enabled": false,
+    "bind_host": "127.0.0.1",
+    "port": 4317,
+    "connect_timeout_ms": 10000,
+    "request_timeout_ms": 30000,
+    "max_retries": 2,
+    "verify_tls": true,
+    "allowed_hosts": [],
+    "proxy": {
+      "enabled": false,
+      "url_env": "HTTPS_PROXY"
+    },
+    "cors": {
+      "enabled": false,
+      "allowed_origins": [],
+      "allow_credentials": false
+    },
+    "rate_limit": {
+      "enabled": true,
+      "window_ms": 60000,
+      "max_requests": 120
+    }
+  },
+  "integrations": {
+    "github": {
+      "enabled": false,
+      "authentication": {
+        "method": "environment",
+        "token_env": "GITHUB_TOKEN"
+      },
+      "allow_repository_writes": false,
+      "allow_direct_push_to_main": false,
+      "require_explicit_authorization": true,
+      "allow_branch_creation": false,
+      "allow_pull_request_creation": false
+    },
+    "medorbits_api": {
+      "enabled": false,
+      "base_url_env": "MEDORBITS_API_BASE_URL",
+      "api_key_env": "MEDORBITS_API_KEY",
+      "require_tls": true,
+      "allow_write_requests": false,
+      "require_explicit_authorization": true
+    }
+  },
+  "automation": {
+    "enabled": false,
+    "require_explicit_authorization": true,
+    "allow_file_creation": false,
+    "allow_file_modification": false,
+    "allow_file_deletion": false,
+    "allow_git_commit": false,
+    "allow_git_push": false,
+    "allow_deployment": false,
+    "allow_process_execution": false,
+    "allow_package_installation": false,
+    "allow_configuration_changes": false,
+    "allow_python_project_automation": false
+  },
+  "shutdown": {
+    "enabled": true,
+    "flush_logs": true,
+    "flush_reports": true,
+    "persist_state": true,
+    "close_connections": true,
+    "wait_for_active_tasks": true,
+    "timeout_ms": 30000,
+    "release_runtime_lock": true,
+    "remove_pid_file_after_ownership_check": true,
+    "cancel_background_operations": true,
+    "verify_final_flush": true,
+    "report_incomplete_shutdown": true
+  },
+  "observability": {
+    "metrics": {
+      "enabled": true,
+      "exporter": "none",
+      "interval_ms": 60000,
+      "include_sensitive_labels": false
+    },
+    "tracing": {
+      "enabled": false,
+      "sampling_rate": 0.1,
+      "capture_request_bodies": false,
+      "capture_response_bodies": false
+    },
+    "alerts": {
+      "enabled": false,
+      "destination": null
+    }
+  },
+  "feature_flags": {
+    "experimental_features": false,
+    "remote_control": false,
+    "self_update": false,
+    "automatic_deployment": false,
+    "distributed_execution": false,
+    "automatic_lock_recovery": false,
+    "automatic_backup_cleanup": false,
+    "repository_analysis": true,
+    "configuration_validation": true,
+    "schema_validation": true,
+    "file_integrity_checks": true,
+    "security_checks": true,
+    "diagnostics": true,
+    "report_generation": true,
+    "python_project_access": false,
+    "python_project_execution": false,
+    "cross_project_operations": false
+  },
+  "python_integration": {
+    "enabled": false,
+    "project_root": "python",
+    "scripts_root": "python/scripts",
+    "ownership": {
+      "independent_project": true,
+      "python_owns_configuration": true,
+      "python_owns_database": true,
+      "python_owns_dependencies": true,
+      "python_owns_runtime": true,
+      "python_owns_tests": true,
+      "python_owns_migrations": true,
+      "prevent_root_configuration_override": true,
+      "prevent_root_database_override": true
+    },
+    "discovery": {
+      "enabled": false,
+      "allowed_extensions": [
+        ".py"
+      ],
+      "follow_symbolic_links": false,
+      "reject_symlinked_scripts": true,
+      "require_regular_files": true,
+      "require_project_relative_paths": true
+    },
+    "execution": {
+      "enabled": false,
+      "interpreter": "python",
+      "working_directory": "python",
+      "shell": false,
+      "maximum_execution_time_ms": 300000,
+      "maximum_output_size_bytes": 1048576,
+      "maximum_concurrent_processes": 1,
+      "allow_background_processes": false,
+      "allow_detached_processes": false,
+      "allow_interactive_execution": false,
+      "allow_process_spawning": false
+    },
+    "authorization": {
+      "default_policy": "deny",
+      "explicit_authorization_required": true,
+      "allowlist_enabled": true,
+      "allow_unregistered_scripts": false,
+      "allow_script_modification": false,
+      "allow_script_deletion": false,
+      "allow_package_installation": false,
+      "allow_migrations": false,
+      "allow_database_administration": false,
+      "allow_configuration_modification": false
+    },
+    "process": {
+      "inherit_environment": false,
+      "allow_environment_overrides": false,
+      "allow_root_agent_credentials": false,
+      "allow_root_database_credentials": false,
+      "maximum_process_memory_mb": 512,
+      "maximum_cpu_time_seconds": 120,
+      "require_process_identity": true,
+      "require_execution_audit": true
+    },
+    "filesystem": {
+      "allow_project_file_read": false,
+      "allow_project_file_write": false,
+      "allow_project_file_delete": false,
+      "allow_configuration_access": false,
+      "allow_database_access": false,
+      "allow_test_file_access": false,
+      "allow_migration_access": false,
+      "allow_dependency_file_access": false,
+      "reject_path_traversal": true,
+      "reject_symbolic_link_escape": true
+    },
+    "database": {
+      "enabled": false,
+      "inherit_root_database_configuration": false,
+      "inherit_root_database_credentials": false,
+      "allow_database_connections": false,
+      "allow_database_administration": false
+    },
+    "result_handling": {
+      "capture_stdout": true,
+      "capture_stderr": true,
+      "redact_sensitive_output": true,
+      "maximum_result_size_bytes": 1048576,
+      "preserve_execution_metadata": true,
+      "record_exit_code": true
+    },
+    "failure_policy": {
+      "terminate_on_timeout": true,
+      "terminate_on_memory_limit": true,
+      "terminate_on_scope_violation": true,
+      "terminate_on_authorization_failure": true,
+      "preserve_failure_audit": true
+    }
+  },
+  "metadata": {
+    "owner": "MedOrbits Global",
+    "maintained_by": "MedOrbits Engineering",
+    "classification": "internal",
+    "last_reviewed": "2026-12-24",
+    "implementation_status": "proposed",
+    "approval_status": "proposed",
+    "notes": [
+      "Version 3.1.0 is a proposed configuration upgrade aligned with config/local_agent/.",
+      "Root configuration is stored under config/local_agent/.",
+      "Agent runtime data is stored under .medorbits-local-agent/.",
+      "The independent Python project is excluded from normal repository-agent operations.",
+      "Python script execution is disabled by default and requires a separately implemented authorization and isolation mechanism.",
+      "Configuration declarations do not independently enforce filesystem isolation, process restrictions, or database ownership.",
+      "Schema validation, runtime enforcement and operational verification must be tracked separately.",
+      "No database credentials or database configuration are inherited from the root agent.",
+      "Runtime directories are separate from configuration source files.",
+      "Status and main working-copy directories are not part of the canonical runtime layout."
+    ]
+  }
+}

@@ -1,0 +1,57 @@
+##MEDORBITS TEMPORARY MIGRATION DIRECTORY
+
+**Purpose:**
+Provides a controlled temporary workspace for database migration preparation, schema transformation, data conversion, migration validation, and intermediate migration execution artifacts.
+
+**Directory:**
+python/tmp/migration/
+
+**Responsibilities:**
+- Store temporary database migration scripts and generated SQL files.
+- Hold intermediate schema comparison and validation reports.
+- Store temporary data transformation and conversion outputs.
+- Support migration dry-run results and execution previews.
+- Hold temporary migration manifests and metadata.
+- Store migration diagnostics and error details.
+- Support temporary schema snapshots used for comparison.
+- Provide working space for migration preparation and verification.
+
+**Governance:**
+- Store only temporary migration-related files.
+- Keep permanent, version-controlled migration scripts in the designated migration source directory.
+- Never treat temporary migration outputs as the authoritative migration history.
+- Do not execute unreviewed migration scripts against production databases.
+- Require verified backups before destructive or irreversible migration operations.
+- Preserve migration logs and evidence according to the applicable retention policy.
+- Remove temporary artifacts after successful migration verification.
+- Do not delete files while migration operations are active.
+- Maintain separation between development, staging, and production migration artifacts.
+
+**Security:**
+- Treat extracted database data and schema snapshots as confidential.
+- Do not store database passwords, credentials, API keys, or production secrets.
+- Restrict access to authorized migration processes and personnel.
+- Mask or exclude personally identifiable information from temporary exports.
+- Validate generated SQL before execution.
+- Prevent unauthorized access to migration files and reports.
+- Protect temporary database connection information.
+- Ensure migration operations use explicitly configured database targets.
+- Never expose temporary migration artifacts through public directories.
+
+**Maintenance:**
+- Monitor temporary migration storage usage.
+- Clean up abandoned migration workspaces.
+- Record migration preparation and validation failures.
+- Verify generated migration artifacts before use.
+- Preserve active migration evidence until verification is complete.
+- Ensure cleanup does not affect permanent migration history.
+- Maintain reproducible temporary migration workflows.
+- Confirm that cleanup does not remove required rollback or recovery evidence.
+
+**Status:**
+Directory marker maintained for repository structure preservation.
+
+**Application:**
+MedOrbits
+
+**Version:** 2.0.0

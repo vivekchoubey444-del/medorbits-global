@@ -1,0 +1,88 @@
+# =============================================================================
+# MEDORBITS GLOBAL
+# Component      : Local Agent
+# Directory      : runtime/locks/
+# File           : .gitkeep
+# Version        : 3.1.0
+# Policy         : MO-LOCAL-AGENT-RUNTIME-LOCK-001
+# Classification : INTERNAL / OPERATIONAL
+# Encoding       : UTF-8
+# Line Endings   : LF
+# =============================================================================
+
+# 1. PURPOSE
+#
+# Preserve the runtime/locks/ directory in the Git repository.
+#
+# This file is a directory marker only. It does not create, acquire,
+# release, validate or manage runtime locks.
+
+# 2. LOCK STORAGE POLICY
+#
+# - Runtime lock artifacts are created by the Local Agent at runtime.
+# - Generated lock files must not be committed to Git.
+# - Only approved documentation and directory markers may be tracked.
+# - Keep lock artifacts separate from source code and configuration.
+# - Use unique and deterministic lock identifiers.
+# - Preserve lock ownership and instance identity information.
+
+# 3. LOCK OWNERSHIP
+#
+# - Verify lock ownership before any lock operation.
+# - Require valid process and runtime instance identity.
+# - Do not overwrite an existing lock without verified ownership.
+# - Do not steal or remove stale locks without an authorized recovery.
+# - Release locks only through verified ownership procedures.
+# - Preserve evidence of ownership conflicts.
+
+# 4. LOCK VALIDATION
+#
+# - Validate lock metadata before accepting ownership.
+# - Verify process identity and runtime instance information.
+# - Reject malformed, incomplete or untrusted lock records.
+# - Detect conflicting runtime instances.
+# - Fail closed when ownership cannot be verified.
+
+# 5. SECURITY
+#
+# - Restrict lock directory access to authorized Local Agent processes.
+# - Reject unauthorized symbolic links and path traversal.
+# - Prevent external and cross-project path access.
+# - Do not store credentials, tokens or secrets in lock metadata.
+# - Protect lock artifacts from unauthorized modification or deletion.
+
+# 6. LIFECYCLE POLICY
+#
+# - Create locks through authorized runtime operations.
+# - Verify ownership before updating lock metadata.
+# - Release locks only after the associated operation has completed.
+# - Preserve unresolved locks for authorized investigation.
+# - Record acquisition, renewal, conflict and release events.
+# - Do not automatically remove unverified locks.
+
+# 7. GIT POLICY
+#
+# - Keep this .gitkeep file tracked.
+# - Keep generated runtime lock artifacts untracked.
+# - Preserve the locks/ directory through this placeholder.
+# - Do not force-add active lock files or runtime state.
+
+# 8. IMPLEMENTATION RESPONSIBILITY
+#
+# Lock acquisition       : Runtime responsibility
+# Lock ownership         : Runtime responsibility
+# Lock validation        : Runtime responsibility
+# Conflict detection     : Runtime responsibility
+# Lock release           : Runtime responsibility
+# Stale lock recovery    : Authorized runtime responsibility
+# Lock integrity         : Runtime responsibility
+
+# 9. CHANGE HISTORY
+#
+# Version 1.0.0 - Initial directory-preservation placeholder.
+# Version 2.0.0 - Added runtime lock governance.
+# Version 3.1.0 - Aligned with MedOrbits Local Agent runtime policies.
+
+# =============================================================================
+# END OF FILE
+# =============================================================================

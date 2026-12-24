@@ -1,0 +1,377 @@
+# ============================================================
+# MEDORBITS PYTHON REPOSITORY - GIT IGNORE POLICY
+# ============================================================
+# Application : MedOrbits
+# Scope       : /python/
+# Version     : 3.0.0
+# Purpose     : Exclude generated, temporary, sensitive and
+#               machine-specific files from version control.
+# ============================================================
+
+
+# ------------------------------------------------------------
+# 1. PYTHON BYTECODE AND INTERPRETER CACHE
+# ------------------------------------------------------------
+
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyo
+*.pyd
+.pytype/
+.mypy_cache/
+.pyre/
+.pyright/
+.ruff_cache/
+.pytest_cache/
+.hypothesis/
+.dmypy.json
+.pyre_configuration.local
+
+
+# ------------------------------------------------------------
+# 2. VIRTUAL ENVIRONMENTS
+# ------------------------------------------------------------
+
+.venv/
+venv/
+env/
+ENV/
+.python-env/
+virtualenv/
+venv.bak/
+env.bak/
+
+# Keep interpreter version declaration tracked.
+!.python-version
+
+
+# ------------------------------------------------------------
+# 3. ENVIRONMENT VARIABLES AND SECRETS
+# ------------------------------------------------------------
+
+.env
+.env.*
+!.env.example
+!.env.sample
+!.env.template
+
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*.cer
+*.jks
+*.keystore
+
+secrets/
+private/
+credentials/
+service-account*.json
+*service-account*.json
+*credentials*.json
+*secret*.json
+
+# Never commit local secret stores or private key material.
+
+
+# ------------------------------------------------------------
+# 4. TEMPORARY WORKSPACE
+# ------------------------------------------------------------
+
+tmp/*
+!tmp/.gitkeep
+!tmp/README.md
+
+# Preserve nested directories and their markers.
+!tmp/**/
+!tmp/**/.gitkeep
+
+# Ignore generated temporary files and contents.
+tmp/**/*.tmp
+tmp/**/*.temp
+tmp/**/*.log
+tmp/**/*.bak
+tmp/**/*.part
+tmp/**/*.lock
+tmp/**/*.swp
+
+
+# ------------------------------------------------------------
+# 5. LOGS AND RUNTIME OUTPUT
+# ------------------------------------------------------------
+
+logs/*
+!logs/.gitkeep
+!logs/README.md
+
+*.log
+*.log.*
+log/
+logfiles/
+runtime-logs/
+debug-logs/
+
+
+# ------------------------------------------------------------
+# 6. GENERATED REPORTS AND DIAGNOSTICS
+# ------------------------------------------------------------
+
+reports/*
+!reports/.gitkeep
+!reports/README.md
+
+reports/**/*.json
+reports/**/*.csv
+reports/**/*.xlsx
+reports/**/*.xls
+reports/**/*.pdf
+reports/**/*.html
+reports/**/*.xml
+reports/**/*.txt
+
+diagnostic-output/
+diagnostics-output/
+test-results/
+benchmark-results/
+coverage-reports/
+
+
+# ------------------------------------------------------------
+# 7. TEST AND COVERAGE ARTIFACTS
+# ------------------------------------------------------------
+
+.coverage
+.coverage.*
+coverage.xml
+nosetests.xml
+junit.xml
+pytestdebug.log
+htmlcov/
+.tox/
+.nox/
+.cache/
+test-output/
+*.cover
+*.py,cover
+
+
+# ------------------------------------------------------------
+# 8. BUILD AND DISTRIBUTION ARTIFACTS
+# ------------------------------------------------------------
+
+build/
+dist/
+wheelhouse/
+pip-wheel-metadata/
+*.egg
+*.egg-info/
+.eggs/
+parts/
+sdist/
+var/
+wheels/
+share/python-wheels/
+
+MANIFEST
+
+
+# ------------------------------------------------------------
+# 9. PACKAGE AND TOOL GENERATED FILES
+# ------------------------------------------------------------
+
+pip-log.txt
+pip-delete-this-directory.txt
+poetry.toml
+.pdm-python
+.pdm-build/
+__pypackages__/
+.python-version.bak
+
+# Keep authoritative dependency manifests and lockfiles tracked.
+# Examples:
+# requirements.txt
+# requirements-dev.txt
+# pyproject.toml
+# poetry.lock
+# uv.lock
+# Pipfile
+# Pipfile.lock
+
+
+# ------------------------------------------------------------
+# 10. DATABASE AND LOCAL DATA ARTIFACTS
+# ------------------------------------------------------------
+
+*.sqlite
+*.sqlite3
+*.db
+*.db-journal
+*.sqlite-journal
+*.dump
+*.bak
+*.backup
+*.sql.gz
+*.sql.zip
+
+# Local database files only.
+# Authoritative schema and migration source files remain tracked.
+
+
+# ------------------------------------------------------------
+# 11. GENERATED DOCUMENTS AND EXPORTS
+# ------------------------------------------------------------
+
+*.part
+*.partial
+*.download
+*.crdownload
+*.temp
+*.tmp
+
+# Generated office and document artifacts.
+*.docx.tmp
+*.xlsx.tmp
+*.pdf.tmp
+
+# Do not ignore permanent application documents or source fixtures.
+
+
+# ------------------------------------------------------------
+# 12. NOTEBOOK AND INTERACTIVE DEVELOPMENT
+# ------------------------------------------------------------
+
+.ipynb_checkpoints/
+.profile
+.ipython/
+jupyter_runtime/
+jupyter_server_config.py
+.ipython/profile_default/
+
+
+# ------------------------------------------------------------
+# 13. IDE AND EDITOR CONFIGURATION
+# ------------------------------------------------------------
+
+.idea/
+.vscode/
+*.sublime-workspace
+*.sublime-project
+.spyderproject
+.spyproject/
+.ropeproject/
+*.code-workspace
+
+# Editor temporary files.
+*.swp
+*.swo
+*~
+*.bak
+*.orig
+*.rej
+
+
+# ------------------------------------------------------------
+# 14. OPERATING SYSTEM FILES
+# ------------------------------------------------------------
+
+.DS_Store
+.AppleDouble
+.LSOverride
+Thumbs.db
+Thumbs.db:encryptable
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+.Spotlight-V100/
+.Trashes/
+
+
+# ------------------------------------------------------------
+# 15. PROFILING AND PERFORMANCE ARTIFACTS
+# ------------------------------------------------------------
+
+*.prof
+*.lprof
+*.pstats
+profile/
+profiler/
+*.trace
+*.dump
+
+
+# ------------------------------------------------------------
+# 16. GENERATED API AND DOCUMENTATION OUTPUT
+# ------------------------------------------------------------
+
+site/
+.mkdocs_cache/
+docs/_build/
+sphinx-build/
+.openapi-cache/
+swagger-generated/
+
+
+# ------------------------------------------------------------
+# 17. AUTOMATION AND TASK RUNTIME ARTIFACTS
+# ------------------------------------------------------------
+
+.pid
+*.pid
+*.pid.lock
+*.seed
+*.stackdump
+
+scheduler-runtime/
+worker-runtime/
+task-runtime/
+automation-runtime/
+
+
+# ------------------------------------------------------------
+# 18. SECURITY SCAN AND TOOL OUTPUT
+# ------------------------------------------------------------
+
+.bandit
+.bandit-report
+.safety-cache/
+.semgrep-cache/
+trivy-cache/
+security-scan-output/
+vulnerability-reports/
+
+
+# ------------------------------------------------------------
+# 19. LOCAL CONFIGURATION OVERRIDES
+# ------------------------------------------------------------
+
+*.local
+*.local.json
+*.local.yaml
+*.local.yml
+config.local/
+settings.local/
+
+# Keep documented configuration templates tracked.
+
+
+# ------------------------------------------------------------
+# 20. PRESERVE REQUIRED REPOSITORY MARKERS
+# ------------------------------------------------------------
+
+!.gitkeep
+!**/.gitkeep
+
+# Preserve README documentation.
+!README.md
+!**/README.md
+
+# Preserve Python source and package initialization files.
+!*.py
+!**/__init__.py
+
+
+# ------------------------------------------------------------
+# END OF MEDORBITS PYTHON GIT IGNORE POLICY
+# ------------------------------------------------------------

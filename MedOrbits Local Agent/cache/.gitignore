@@ -1,0 +1,88 @@
+===============================================================================
+MEDORBITS LOCAL AGENT
+RUNTIME CACHE DIRECTORY -- GIT EXCLUSION POLICY
+===============================================================================
+
+PROJECT          : MedOrbits Global
+APPLICATION      : MedOrbits Local Agent
+PROJECT VERSION  : 3.1.0
+DIRECTORY        : .medorbits-local-agent/cache/
+FILE             : .gitignore
+POLICY ID        : MO-LOCAL-AGENT-CACHE-001
+POLICY VERSION   : 3.1.0
+CLASSIFICATION   : INTERNAL
+GIT POLICY       : EXCLUDE RUNTIME CACHE DATA
+===============================================================================
+
+# 1. Runtime cache files
+*
+!/.gitignore
+!/.gitkeep
+
+# 2. Nested cache directories and contents
+**/*
+
+# 3. Temporary and generated files
+*.tmp
+*.temp
+*.cache
+*.part
+*.partial
+*.pending
+*.incomplete
+*.bak
+*.old
+*.swp
+
+# 4. Serialized cache data
+*.json
+*.jsonl
+*.ndjson
+*.db
+*.sqlite
+*.sqlite3
+*.dat
+*.bin
+
+# 5. Archives and compressed data
+*.zip
+*.7z
+*.tar
+*.tar.gz
+*.tgz
+*.gz
+*.bz2
+
+# 6. Sensitive information
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+*.secret
+*.credentials
+*token*
+*password*
+*credential*
+
+# 7. Process and runtime artifacts
+*.pid
+*.lock
+*.sock
+*.lck
+
+# 8. Operating-system and editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+*~
+*.log
+
+# 9. Preserve approved governance markers
+!/.gitignore
+!/.gitkeep
+
+===============================================================================
+END OF GIT EXCLUSION POLICY
+===============================================================================

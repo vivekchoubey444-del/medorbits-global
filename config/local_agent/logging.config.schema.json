@@ -1,0 +1,1603 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://medorbits.in/schemas/local-agent/logging.config.schema.json",
+  "title": "MedOrbits Local Agent Logging Configuration Schema",
+  "description": "Strict validation schema for the MedOrbits repository-level local agent logging configuration. Python project logging is independently owned and excluded.",
+  "schema_version": "3.1.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "$schema",
+    "schema_version",
+    "config_version",
+    "application",
+    "repository_scope",
+    "logging",
+    "levels",
+    "outputs",
+    "record",
+    "redaction",
+    "rotation",
+    "retention",
+    "audit",
+    "performance",
+    "failure_handling",
+    "monitoring",
+    "security",
+    "shutdown",
+    "metadata"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "const": "./logging.config.schema.json"
+    },
+    "schema_version": {
+      "type": "string",
+      "const": "3.1.0"
+    },
+    "config_version": {
+      "type": "string",
+      "const": "3.1.0"
+    },
+    "application": {
+      "$ref": "#/$defs/application"
+    },
+    "repository_scope": {
+      "$ref": "#/$defs/repository_scope"
+    },
+    "logging": {
+      "$ref": "#/$defs/logging"
+    },
+    "levels": {
+      "$ref": "#/$defs/levels"
+    },
+    "outputs": {
+      "$ref": "#/$defs/outputs"
+    },
+    "record": {
+      "$ref": "#/$defs/record"
+    },
+    "redaction": {
+      "$ref": "#/$defs/redaction"
+    },
+    "rotation": {
+      "$ref": "#/$defs/rotation"
+    },
+    "retention": {
+      "$ref": "#/$defs/retention"
+    },
+    "audit": {
+      "$ref": "#/$defs/audit"
+    },
+    "performance": {
+      "$ref": "#/$defs/performance"
+    },
+    "failure_handling": {
+      "$ref": "#/$defs/failure_handling"
+    },
+    "monitoring": {
+      "$ref": "#/$defs/monitoring"
+    },
+    "security": {
+      "$ref": "#/$defs/security"
+    },
+    "shutdown": {
+      "$ref": "#/$defs/shutdown"
+    },
+    "metadata": {
+      "$ref": "#/$defs/metadata"
+    }
+  },
+  "$defs": {
+    "application": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "component",
+        "environment"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "const": "medorbits-local-agent"
+        },
+        "component": {
+          "type": "string",
+          "const": "logging-engine"
+        },
+        "environment": {
+          "type": "string",
+          "enum": [
+            "development",
+            "testing",
+            "staging",
+            "production"
+          ]
+        }
+      }
+    },
+    "repository_scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "scope",
+        "repository_root",
+        "included_paths",
+        "excluded_paths",
+        "exclude_python_project",
+        "exclude_python_logging",
+        "reject_path_traversal",
+        "reject_symbolic_link_scope_escape",
+        "enforce_project_ownership"
+      ],
+      "properties": {
+        "scope": {
+          "type": "string",
+          "const": "repository_root"
+        },
+        "repository_root": {
+          "type": "string",
+          "const": "."
+        },
+        "included_paths": {
+          "$ref": "#/$defs/string_array"
+        },
+        "excluded_paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "allOf": [
+            {
+              "contains": {
+                "const": "python"
+              }
+            },
+            {
+              "contains": {
+                "const": "python/**"
+              }
+            },
+            {
+              "contains": {
+                "const": "**/python/**"
+              }
+            }
+          ]
+        },
+        "exclude_python_project": {
+          "type": "boolean",
+          "const": true
+        },
+        "exclude_python_logging": {
+          "type": "boolean",
+          "const": true
+        },
+        "reject_path_traversal": {
+          "type": "boolean",
+          "const": true
+        },
+        "reject_symbolic_link_scope_escape": {
+          "type": "boolean",
+          "const": true
+        },
+        "enforce_project_ownership": {
+          "type": "boolean",
+          "const": true
+        }
+      }
+    },
+    "logging": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "format",
+        "encoding",
+        "timezone",
+        "timestamp_format",
+        "timestamp_precision",
+        "minimum_level",
+        "include_hostname",
+        "include_process_id",
+        "include_instance_id",
+        "include_session_id",
+        "include_correlation_id",
+        "include_stack_trace",
+        "pretty_print",
+        "flush_on_every_record",
+        "allow_multiline_records",
+        "strict_record_validation",
+        "default_component",
+        "application_identity_required",
+        "independent_process_identity",
+        "prevent_cross_project_log_routing"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "format": {
+          "type": "string",
+          "const": "jsonl"
+        },
+        "encoding": {
+          "type": "string",
+          "const": "utf-8"
+        },
+        "timezone": {
+          "type": "string",
+          "const": "UTC"
+        },
+        "timestamp_format": {
+          "type": "string",
+          "const": "iso8601"
+        },
+        "timestamp_precision": {
+          "type": "string",
+          "enum": [
+            "seconds",
+            "milliseconds",
+            "microseconds",
+            "nanoseconds"
+          ]
+        },
+        "minimum_level": {
+          "$ref": "#/$defs/log_level"
+        },
+        "include_hostname": {
+          "type": "boolean"
+        },
+        "include_process_id": {
+          "type": "boolean"
+        },
+        "include_instance_id": {
+          "type": "boolean"
+        },
+        "include_session_id": {
+          "type": "boolean"
+        },
+        "include_correlation_id": {
+          "type": "boolean"
+        },
+        "include_stack_trace": {
+          "type": "boolean"
+        },
+        "pretty_print": {
+          "type": "boolean"
+        },
+        "flush_on_every_record": {
+          "type": "boolean"
+        },
+        "allow_multiline_records": {
+          "type": "boolean",
+          "const": false
+        },
+        "strict_record_validation": {
+          "type": "boolean"
+        },
+        "default_component": {
+          "type": "string",
+          "const": "medorbits-local-agent"
+        },
+        "application_identity_required": {
+          "type": "boolean"
+        },
+        "independent_process_identity": {
+          "type": "boolean"
+        },
+        "prevent_cross_project_log_routing": {
+          "type": "boolean",
+          "const": true
+        }
+      }
+    },
+    "levels": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "TRACE",
+        "DEBUG",
+        "INFO",
+        "WARN",
+        "ERROR",
+        "FATAL"
+      ],
+      "properties": {
+        "TRACE": {
+          "type": "integer",
+          "const": 5
+        },
+        "DEBUG": {
+          "type": "integer",
+          "const": 10
+        },
+        "INFO": {
+          "type": "integer",
+          "const": 20
+        },
+        "WARN": {
+          "type": "integer",
+          "const": 30
+        },
+        "ERROR": {
+          "type": "integer",
+          "const": 40
+        },
+        "FATAL": {
+          "type": "integer",
+          "const": 50
+        }
+      }
+    },
+    "outputs": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "console",
+        "files"
+      ],
+      "properties": {
+        "console": {
+          "$ref": "#/$defs/console_output"
+        },
+        "files": {
+          "$ref": "#/$defs/file_output"
+        }
+      }
+    },
+    "console_output": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "format",
+        "minimum_level",
+        "colorize",
+        "write_to_stdout",
+        "write_errors_to_stderr",
+        "include_stack_trace"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "format": {
+          "type": "string",
+          "const": "jsonl"
+        },
+        "minimum_level": {
+          "$ref": "#/$defs/log_level"
+        },
+        "colorize": {
+          "type": "boolean"
+        },
+        "write_to_stdout": {
+          "type": "boolean"
+        },
+        "write_errors_to_stderr": {
+          "type": "boolean"
+        },
+        "include_stack_trace": {
+          "type": "boolean"
+        }
+      }
+    },
+    "file_output": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "directory",
+        "create_directory",
+        "restrict_permissions",
+        "file_mode",
+        "directory_mode",
+        "reject_symbolic_links",
+        "verify_directory_ownership",
+        "streams"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "directory": {
+          "type": "string",
+          "const": ".medorbits-local-agent/logs"
+        },
+        "create_directory": {
+          "type": "boolean"
+        },
+        "restrict_permissions": {
+          "type": "boolean"
+        },
+        "file_mode": {
+          "type": "string",
+          "pattern": "^0[0-7]{3}$"
+        },
+        "directory_mode": {
+          "type": "string",
+          "pattern": "^0[0-7]{3}$"
+        },
+        "reject_symbolic_links": {
+          "type": "boolean",
+          "const": true
+        },
+        "verify_directory_ownership": {
+          "type": "boolean"
+        },
+        "streams": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "startup",
+            "error",
+            "activity",
+            "audit",
+            "security",
+            "runtime"
+          ],
+          "properties": {
+            "startup": {
+              "$ref": "#/$defs/log_stream"
+            },
+            "error": {
+              "$ref": "#/$defs/log_stream"
+            },
+            "activity": {
+              "$ref": "#/$defs/log_stream"
+            },
+            "audit": {
+              "$ref": "#/$defs/log_stream"
+            },
+            "security": {
+              "$ref": "#/$defs/log_stream"
+            },
+            "runtime": {
+              "$ref": "#/$defs/log_stream"
+            }
+          }
+        }
+      }
+    },
+    "log_stream": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "filename",
+        "minimum_level",
+        "events",
+        "append_only",
+        "sensitive_data_allowed"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "filename": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_-]+\\.log\\.jsonl$"
+        },
+        "minimum_level": {
+          "$ref": "#/$defs/log_level"
+        },
+        "events": {
+          "$ref": "#/$defs/string_array"
+        },
+        "append_only": {
+          "type": "boolean"
+        },
+        "sensitive_data_allowed": {
+          "type": "boolean",
+          "const": false
+        }
+      }
+    },
+    "record": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "required_fields",
+        "optional_fields",
+        "include_empty_fields",
+        "max_record_size_bytes",
+        "max_message_length",
+        "allow_multiline_messages",
+        "validate_json_before_write",
+        "reject_invalid_timestamps",
+        "reject_unknown_levels",
+        "sanitize_control_characters",
+        "prevent_log_injection",
+        "require_unique_record_id",
+        "require_event_timestamp",
+        "require_component_identity"
+      ],
+      "properties": {
+        "required_fields": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string"
+          },
+          "allOf": [
+            {
+              "contains": {
+                "const": "timestamp"
+              }
+            },
+            {
+              "contains": {
+                "const": "level"
+              }
+            },
+            {
+              "contains": {
+                "const": "event"
+              }
+            },
+            {
+              "contains": {
+                "const": "agent"
+              }
+            },
+            {
+              "contains": {
+                "const": "record_id"
+              }
+            },
+            {
+              "contains": {
+                "const": "component"
+              }
+            }
+          ]
+        },
+        "optional_fields": {
+          "$ref": "#/$defs/string_array"
+        },
+        "include_empty_fields": {
+          "type": "boolean"
+        },
+        "max_record_size_bytes": {
+          "$ref": "#/$defs/positive_integer"
+        },
+        "max_message_length": {
+          "$ref": "#/$defs/positive_integer"
+        },
+        "allow_multiline_messages": {
+          "type": "boolean",
+          "const": false
+        },
+        "validate_json_before_write": {
+          "type": "boolean"
+        },
+        "reject_invalid_timestamps": {
+          "type": "boolean"
+        },
+        "reject_unknown_levels": {
+          "type": "boolean"
+        },
+        "sanitize_control_characters": {
+          "type": "boolean"
+        },
+        "prevent_log_injection": {
+          "type": "boolean"
+        },
+        "require_unique_record_id": {
+          "type": "boolean"
+        },
+        "require_event_timestamp": {
+          "type": "boolean"
+        },
+        "require_component_identity": {
+          "type": "boolean"
+        }
+      }
+    },
+    "redaction": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "replacement",
+        "case_insensitive",
+        "recursive",
+        "redact_keys",
+        "redact_headers",
+        "redact_patterns",
+        "exclude_environment_values",
+        "exclude_request_bodies",
+        "exclude_response_bodies",
+        "exclude_sensitive_query_parameters",
+        "redact_stack_trace_paths",
+        "redact_nested_objects",
+        "redact_array_values",
+        "redact_before_serialization",
+        "redact_authorization_headers",
+        "redact_database_credentials",
+        "redact_tokens",
+        "redact_personal_identifiers",
+        "fail_on_redaction_error"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "replacement": {
+          "type": "string",
+          "minLength": 1
+        },
+        "case_insensitive": {
+          "type": "boolean"
+        },
+        "recursive": {
+          "type": "boolean"
+        },
+        "redact_keys": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "redact_headers": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "redact_patterns": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "exclude_environment_values": {
+          "type": "boolean"
+        },
+        "exclude_request_bodies": {
+          "type": "boolean"
+        },
+        "exclude_response_bodies": {
+          "type": "boolean"
+        },
+        "exclude_sensitive_query_parameters": {
+          "type": "boolean"
+        },
+        "redact_stack_trace_paths": {
+          "type": "boolean"
+        },
+        "redact_nested_objects": {
+          "type": "boolean"
+        },
+        "redact_array_values": {
+          "type": "boolean"
+        },
+        "redact_before_serialization": {
+          "type": "boolean",
+          "const": true
+        },
+        "redact_authorization_headers": {
+          "type": "boolean"
+        },
+        "redact_database_credentials": {
+          "type": "boolean"
+        },
+        "redact_tokens": {
+          "type": "boolean"
+        },
+        "redact_personal_identifiers": {
+          "type": "boolean"
+        },
+        "fail_on_redaction_error": {
+          "type": "boolean"
+        }
+      }
+    },
+    "rotation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "strategy",
+        "max_file_size_bytes",
+        "max_age_days",
+        "max_files_per_stream",
+        "compress_rotated_files",
+        "compression_format",
+        "rotation_check_interval_ms",
+        "preserve_active_file",
+        "atomic_rotation",
+        "archive_directory",
+        "naming",
+        "failure_handling",
+        "reject_archive_overwrite",
+        "verify_archive_integrity"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "strategy": {
+          "type": "string",
+          "enum": [
+            "size",
+            "time",
+            "size_and_time"
+          ]
+        },
+        "max_file_size_bytes": {
+          "$ref": "#/$defs/positive_integer"
+        },
+        "max_age_days": {
+          "$ref": "#/$defs/positive_integer"
+        },
+        "max_files_per_stream": {
+          "$ref": "#/$defs/positive_integer"
+        },
+        "compress_rotated_files": {
+          "type": "boolean"
+        },
+        "compression_format": {
+          "type": "string",
+          "enum": [
+            "gzip",
+            "none"
+          ]
+        },
+        "rotation_check_interval_ms": {
+          "$ref": "#/$defs/positive_integer"
+        },
+        "preserve_active_file": {
+          "type": "boolean"
+        },
+        "atomic_rotation": {
+          "type": "boolean"
+        },
+        "archive_directory": {
+          "type": "string",
+          "const": ".medorbits-local-agent/logs/archive"
+        },
+        "naming": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "timestamp_format",
+            "sequence_enabled",
+            "include_stream_name"
+          ],
+          "properties": {
+            "timestamp_format": {
+              "type": "string",
+              "minLength": 1
+            },
+            "sequence_enabled": {
+              "type": "boolean"
+            },
+            "include_stream_name": {
+              "type": "boolean"
+            }
+          }
+        },
+        "failure_handling": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "continue_active_file_when_safe",
+            "report_rotation_failure",
+            "avoid_overwriting_archives"
+          ],
+          "properties": {
+            "continue_active_file_when_safe": {
+              "type": "boolean"
+            },
+            "report_rotation_failure": {
+              "type": "boolean"
+            },
+            "avoid_overwriting_archives": {
+              "type": "boolean"
+            }
+          }
+        },
+        "reject_archive_overwrite": {
+          "type": "boolean"
+        },
+        "verify_archive_integrity": {
+          "type": "boolean"
+        }
+      }
+    },
+    "retention": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "cleanup_interval_ms",
+        "streams",
+        "max_total_directory_size_bytes",
+        "delete_expired_files",
+        "exclude_active_files",
+        "exclude_open_file_handles",
+        "dry_run_default",
+        "audit_cleanup_operations",
+        "preserve_legal_holds",
+        "require_verified_file_ownership",
+        "prevent_path_escape",
+        "preserve_historical_records"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "cleanup_interval_ms": {
+          "$ref": "#/$defs/positive_integer"
+        },
+        "streams": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "startup",
+            "error",
+            "activity",
+            "audit",
+            "security",
+            "runtime"
+          ],
+          "properties": {
+            "startup": {
+              "$ref": "#/$defs/retention_stream"
+            },
+            "error": {
+              "$ref": "#/$defs/retention_stream"
+            },
+            "activity": {
+              "$ref": "#/$defs/retention_stream"
+            },
+            "audit": {
+              "$ref": "#/$defs/retention_stream"
+            },
+            "security": {
+              "$ref": "#/$defs/retention_stream"
+            },
+            "runtime": {
+              "$ref": "#/$defs/retention_stream"
+            }
+          }
+        },
+        "max_total_directory_size_bytes": {
+          "$ref": "#/$defs/positive_integer"
+        },
+        "delete_expired_files": {
+          "type": "boolean"
+        },
+        "exclude_active_files": {
+          "type": "boolean"
+        },
+        "exclude_open_file_handles": {
+          "type": "boolean"
+        },
+        "dry_run_default": {
+          "type": "boolean"
+        },
+        "audit_cleanup_operations": {
+          "type": "boolean"
+        },
+        "preserve_legal_holds": {
+          "type": "boolean"
+        },
+        "require_verified_file_ownership": {
+          "type": "boolean"
+        },
+        "prevent_path_escape": {
+          "type": "boolean"
+        },
+        "preserve_historical_records": {
+          "type": "boolean"
+        }
+      }
+    },
+    "retention_stream": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "retention_days",
+        "require_authorized_cleanup"
+      ],
+      "properties": {
+        "retention_days": {
+          "$ref": "#/$defs/positive_integer"
+        },
+        "require_authorized_cleanup": {
+          "type": "boolean"
+        }
+      }
+    },
+    "audit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "append_only_policy",
+        "record_authentication",
+        "record_authorization",
+        "record_file_access",
+        "record_configuration_changes",
+        "record_privileged_operations",
+        "record_failed_access",
+        "require_actor_context",
+        "require_event_timestamp",
+        "allow_sensitive_payloads",
+        "integrity",
+        "cleanup",
+        "record_configuration_version",
+        "record_process_identity",
+        "record_correlation_identity",
+        "preserve_failed_integrity_checks"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "append_only_policy": {
+          "type": "boolean"
+        },
+        "record_authentication": {
+          "type": "boolean"
+        },
+        "record_authorization": {
+          "type": "boolean"
+        },
+        "record_file_access": {
+          "type": "boolean"
+        },
+        "record_configuration_changes": {
+          "type": "boolean"
+        },
+        "record_privileged_operations": {
+          "type": "boolean"
+        },
+        "record_failed_access": {
+          "type": "boolean"
+        },
+        "require_actor_context": {
+          "type": "boolean"
+        },
+        "require_event_timestamp": {
+          "type": "boolean"
+        },
+        "allow_sensitive_payloads": {
+          "type": "boolean",
+          "const": false
+        },
+        "integrity": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "enabled",
+            "method",
+            "external_immutable_storage",
+            "verify_record_format",
+            "detect_sequence_gaps",
+            "tamper_evidence",
+            "keyed_authentication",
+            "verification_required_before_export",
+            "canonicalization",
+            "hash_chain_key_source",
+            "verify_before_cleanup"
+          ],
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "method": {
+              "type": "string",
+              "enum": [
+                "sha256",
+                "sha384",
+                "sha512"
+              ]
+            },
+            "external_immutable_storage": {
+              "type": "boolean"
+            },
+            "verify_record_format": {
+              "type": "boolean"
+            },
+            "detect_sequence_gaps": {
+              "type": "boolean"
+            },
+            "tamper_evidence": {
+              "type": "string",
+              "enum": [
+                "none",
+                "hash_chain",
+                "keyed_hash_chain",
+                "digital_signature"
+              ]
+            },
+            "keyed_authentication": {
+              "type": "boolean"
+            },
+            "verification_required_before_export": {
+              "type": "boolean"
+            },
+            "canonicalization": {
+              "type": "string",
+              "enum": [
+                "none",
+                "RFC8785_JCS"
+              ]
+            },
+            "hash_chain_key_source": {
+              "type": "string",
+              "enum": [
+                "none",
+                "environment",
+                "secret_manager",
+                "hardware_security_module"
+              ]
+            },
+            "verify_before_cleanup": {
+              "type": "boolean"
+            }
+          }
+        },
+        "cleanup": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "automatic_cleanup",
+            "require_explicit_authorization",
+            "preserve_historical_records",
+            "preserve_legal_holds",
+            "record_cleanup_actor"
+          ],
+          "properties": {
+            "automatic_cleanup": {
+              "type": "boolean"
+            },
+            "require_explicit_authorization": {
+              "type": "boolean"
+            },
+            "preserve_historical_records": {
+              "type": "boolean"
+            },
+            "preserve_legal_holds": {
+              "type": "boolean"
+            },
+            "record_cleanup_actor": {
+              "type": "boolean"
+            }
+          }
+        },
+        "record_configuration_version": {
+          "type": "boolean"
+        },
+        "record_process_identity": {
+          "type": "boolean"
+        },
+        "record_correlation_identity": {
+          "type": "boolean"
+        },
+        "preserve_failed_integrity_checks": {
+          "type": "boolean"
+        }
+      }
+    },
+    "performance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "buffering",
+        "backpressure",
+        "concurrency"
+      ],
+      "properties": {
+        "buffering": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "enabled",
+            "max_buffer_records",
+            "flush_interval_ms",
+            "flush_on_error",
+            "flush_on_shutdown",
+            "flush_on_fatal"
+          ],
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "max_buffer_records": {
+              "$ref": "#/$defs/positive_integer"
+            },
+            "flush_interval_ms": {
+              "$ref": "#/$defs/positive_integer"
+            },
+            "flush_on_error": {
+              "type": "boolean"
+            },
+            "flush_on_shutdown": {
+              "type": "boolean"
+            },
+            "flush_on_fatal": {
+              "type": "boolean"
+            }
+          }
+        },
+        "backpressure": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "enabled",
+            "max_pending_records",
+            "overflow_policy",
+            "preserve_error_records",
+            "preserve_audit_records",
+            "preserve_security_records",
+            "record_dropped_event_count"
+          ],
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "max_pending_records": {
+              "$ref": "#/$defs/positive_integer"
+            },
+            "overflow_policy": {
+              "type": "string",
+              "enum": [
+                "drop_low_priority",
+                "block",
+                "reject_new_records",
+                "fail_closed"
+              ]
+            },
+            "preserve_error_records": {
+              "type": "boolean"
+            },
+            "preserve_audit_records": {
+              "type": "boolean"
+            },
+            "preserve_security_records": {
+              "type": "boolean"
+            },
+            "record_dropped_event_count": {
+              "type": "boolean"
+            }
+          }
+        },
+        "concurrency": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "single_writer_per_file",
+            "file_locking",
+            "atomic_record_writes",
+            "cross_process_coordination_required",
+            "reject_partial_records",
+            "lock_ownership_verification",
+            "stale_lock_recovery",
+            "fail_closed_on_unverified_lock"
+          ],
+          "properties": {
+            "single_writer_per_file": {
+              "type": "boolean"
+            },
+            "file_locking": {
+              "type": "boolean"
+            },
+            "atomic_record_writes": {
+              "type": "boolean"
+            },
+            "cross_process_coordination_required": {
+              "type": "boolean"
+            },
+            "reject_partial_records": {
+              "type": "boolean"
+            },
+            "lock_ownership_verification": {
+              "type": "boolean"
+            },
+            "stale_lock_recovery": {
+              "type": "boolean"
+            },
+            "fail_closed_on_unverified_lock": {
+              "type": "boolean"
+            }
+          }
+        }
+      }
+    },
+    "failure_handling": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "fallback_to_console",
+        "retry_file_write",
+        "max_write_retries",
+        "retry_delay_ms",
+        "avoid_recursive_logging",
+        "report_disk_full",
+        "report_permission_errors",
+        "on_audit_write_failure",
+        "on_security_log_failure",
+        "on_activity_log_failure",
+        "on_error_log_failure",
+        "never_log_secrets_during_fallback",
+        "preserve_original_error",
+        "report_fallback_activation",
+        "fail_closed_on_unverifiable_audit"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "fallback_to_console": {
+          "type": "boolean"
+        },
+        "retry_file_write": {
+          "type": "boolean"
+        },
+        "max_write_retries": {
+          "$ref": "#/$defs/non_negative_integer"
+        },
+        "retry_delay_ms": {
+          "$ref": "#/$defs/non_negative_integer"
+        },
+        "avoid_recursive_logging": {
+          "type": "boolean"
+        },
+        "report_disk_full": {
+          "type": "boolean"
+        },
+        "report_permission_errors": {
+          "type": "boolean"
+        },
+        "on_audit_write_failure": {
+          "type": "string",
+          "enum": [
+            "fail_privileged_operation",
+            "fail_all_operations",
+            "fallback_to_stderr",
+            "continue_with_warning"
+          ]
+        },
+        "on_security_log_failure": {
+          "type": "string",
+          "enum": [
+            "fail_privileged_operation",
+            "fail_all_operations",
+            "fallback_to_stderr",
+            "continue_with_warning"
+          ]
+        },
+        "on_activity_log_failure": {
+          "type": "string",
+          "enum": [
+            "continue_with_warning",
+            "fail_operation",
+            "fallback_to_stderr"
+          ]
+        },
+        "on_error_log_failure": {
+          "type": "string",
+          "enum": [
+            "fallback_to_stderr",
+            "fail_operation",
+            "continue_with_warning"
+          ]
+        },
+        "never_log_secrets_during_fallback": {
+          "type": "boolean",
+          "const": true
+        },
+        "preserve_original_error": {
+          "type": "boolean"
+        },
+        "report_fallback_activation": {
+          "type": "boolean"
+        },
+        "fail_closed_on_unverifiable_audit": {
+          "type": "boolean"
+        }
+      }
+    },
+    "monitoring": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "track_written_records",
+        "track_dropped_records",
+        "track_write_failures",
+        "track_rotation_events",
+        "track_disk_usage",
+        "health_check_interval_ms",
+        "metrics",
+        "track_redaction_failures",
+        "track_integrity_failures",
+        "track_permission_failures",
+        "track_retention_operations"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "track_written_records": {
+          "type": "boolean"
+        },
+        "track_dropped_records": {
+          "type": "boolean"
+        },
+        "track_write_failures": {
+          "type": "boolean"
+        },
+        "track_rotation_events": {
+          "type": "boolean"
+        },
+        "track_disk_usage": {
+          "type": "boolean"
+        },
+        "health_check_interval_ms": {
+          "$ref": "#/$defs/positive_integer"
+        },
+        "metrics": {
+          "$ref": "#/$defs/string_array"
+        },
+        "track_redaction_failures": {
+          "type": "boolean"
+        },
+        "track_integrity_failures": {
+          "type": "boolean"
+        },
+        "track_permission_failures": {
+          "type": "boolean"
+        },
+        "track_retention_operations": {
+          "type": "boolean"
+        }
+      }
+    },
+    "security": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "restrict_log_directory",
+        "restrict_file_permissions",
+        "follow_symbolic_links",
+        "allow_external_log_paths",
+        "allow_remote_log_targets",
+        "allow_plaintext_secrets",
+        "validate_file_paths",
+        "reject_path_traversal",
+        "resolve_paths_within_log_directory",
+        "reject_unexpected_file_types",
+        "protect_audit_stream",
+        "protect_security_stream",
+        "redact_before_write",
+        "prevent_log_injection",
+        "reject_symlinked_log_directory",
+        "verify_log_directory_ownership",
+        "restrict_archive_paths",
+        "reject_hard_linked_sensitive_files",
+        "protect_active_log_files",
+        "prevent_python_log_access",
+        "prevent_cross_project_log_access"
+      ],
+      "properties": {
+        "restrict_log_directory": {
+          "type": "boolean"
+        },
+        "restrict_file_permissions": {
+          "type": "boolean"
+        },
+        "follow_symbolic_links": {
+          "type": "boolean",
+          "const": false
+        },
+        "allow_external_log_paths": {
+          "type": "boolean",
+          "const": false
+        },
+        "allow_remote_log_targets": {
+          "type": "boolean",
+          "const": false
+        },
+        "allow_plaintext_secrets": {
+          "type": "boolean",
+          "const": false
+        },
+        "validate_file_paths": {
+          "type": "boolean"
+        },
+        "reject_path_traversal": {
+          "type": "boolean",
+          "const": true
+        },
+        "resolve_paths_within_log_directory": {
+          "type": "boolean"
+        },
+        "reject_unexpected_file_types": {
+          "type": "boolean"
+        },
+        "protect_audit_stream": {
+          "type": "boolean"
+        },
+        "protect_security_stream": {
+          "type": "boolean"
+        },
+        "redact_before_write": {
+          "type": "boolean",
+          "const": true
+        },
+        "prevent_log_injection": {
+          "type": "boolean"
+        },
+        "reject_symlinked_log_directory": {
+          "type": "boolean",
+          "const": true
+        },
+        "verify_log_directory_ownership": {
+          "type": "boolean"
+        },
+        "restrict_archive_paths": {
+          "type": "boolean"
+        },
+        "reject_hard_linked_sensitive_files": {
+          "type": "boolean"
+        },
+        "protect_active_log_files": {
+          "type": "boolean"
+        },
+        "prevent_python_log_access": {
+          "type": "boolean",
+          "const": true
+        },
+        "prevent_cross_project_log_access": {
+          "type": "boolean",
+          "const": true
+        }
+      }
+    },
+    "shutdown": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "flush_all_streams",
+        "close_file_handles",
+        "wait_for_pending_writes",
+        "timeout_ms",
+        "flush_audit_stream",
+        "flush_security_stream",
+        "preserve_unwritten_critical_records",
+        "report_incomplete_flush",
+        "prevent_new_records_after_shutdown",
+        "verify_final_flush"
+      ],
+      "properties": {
+        "flush_all_streams": {
+          "type": "boolean"
+        },
+        "close_file_handles": {
+          "type": "boolean"
+        },
+        "wait_for_pending_writes": {
+          "type": "boolean"
+        },
+        "timeout_ms": {
+          "$ref": "#/$defs/positive_integer"
+        },
+        "flush_audit_stream": {
+          "type": "boolean"
+        },
+        "flush_security_stream": {
+          "type": "boolean"
+        },
+        "preserve_unwritten_critical_records": {
+          "type": "boolean"
+        },
+        "report_incomplete_flush": {
+          "type": "boolean"
+        },
+        "prevent_new_records_after_shutdown": {
+          "type": "boolean"
+        },
+        "verify_final_flush": {
+          "type": "boolean"
+        }
+      }
+    },
+    "metadata": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "owner",
+        "maintained_by",
+        "classification",
+        "last_reviewed",
+        "implementation_status",
+        "approval_status"
+      ],
+      "properties": {
+        "owner": {
+          "type": "string",
+          "minLength": 1
+        },
+        "maintained_by": {
+          "type": "string",
+          "minLength": 1
+        },
+        "classification": {
+          "type": "string",
+          "enum": [
+            "public",
+            "internal",
+            "confidential",
+            "restricted"
+          ]
+        },
+        "last_reviewed": {
+          "type": "string",
+          "format": "date"
+        },
+        "implementation_status": {
+          "type": "string",
+          "enum": [
+            "not_implemented",
+            "planned",
+            "in_progress",
+            "partially_implemented",
+            "implemented",
+            "verified",
+            "deprecated"
+          ]
+        },
+        "approval_status": {
+          "type": "string",
+          "enum": [
+            "proposed",
+            "pending_review",
+            "approved",
+            "rejected",
+            "deprecated"
+          ]
+        }
+      }
+    },
+    "log_level": {
+      "type": "string",
+      "enum": [
+        "TRACE",
+        "DEBUG",
+        "INFO",
+        "WARN",
+        "ERROR",
+        "FATAL"
+      ]
+    },
+    "positive_integer": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "non_negative_integer": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "string_array": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}

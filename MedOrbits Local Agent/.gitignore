@@ -1,0 +1,1141 @@
+# =============================================================================
+#
+# MEDORBITS GLOBAL
+# MEDORBITS LOCAL AGENT -- ROOT GIT EXCLUSION AND SOURCE PRESERVATION POLICY
+#
+# COMPONENT          : LOCAL AGENT
+# FILE               : .medorbits-local-agent/.gitignore
+# VERSION            : 9.0.0
+# PROJECT VERSION    : 4.3.0
+# AGENT VERSION      : 5.0.0
+#
+# POLICY             : MO-LOCAL-AGENT-GIT-002
+# STANDARD           : GIT IGNORE GOVERNANCE
+#
+# CLASSIFICATION     : INTERNAL
+# OWNER              : MEDORBITS GLOBAL
+# MAINTAINED BY      : MEDORBITS ENGINEERING
+# STATUS             : POLICY DEFINED / IMPLEMENTATION REVIEW REQUIRED
+#
+# ENCODING           : UTF-8
+# LINE ENDINGS       : LF
+#
+# =============================================================================
+#
+# PURPOSE
+#
+# 1. Protect credentials, secrets and private cryptographic material.
+# 2. Exclude generated runtime state, process locks and session data.
+# 3. Exclude generated logs, telemetry, caches and temporary artifacts.
+# 4. Exclude local databases and unapproved backup/recovery payloads.
+# 5. Preserve reviewed source code, tests and documentation.
+# 6. Preserve approved JSON configurations, schemas and templates.
+# 7. Preserve directory placeholders and governance documentation.
+# 8. Support AI, API, database, GitHub and automation integrations.
+# 9. Prevent accidental inclusion of sensitive release artifacts.
+# 10. Maintain separation between source governance and runtime data.
+# 11. Preserve only explicitly approved resources in managed directories.
+# 12. Avoid implying implementation or security guarantees from Git rules.
+#
+# SECURITY PRINCIPLES
+#
+# - Never commit real credentials, tokens or passwords.
+# - Never commit private keys or encryption key material.
+# - Never bypass secret protection using force-add.
+# - Review generated release and deployment packages.
+# - Review public certificates and test fixtures.
+# - Git ignore rules do not remove previously tracked files.
+# - Ignored files are not automatically encrypted or deleted.
+# - Reviewed policy files must remain version-controlled.
+# - Sensitive-file exclusions take precedence over ordinary preservation.
+#
+# SCOPE
+#
+# All patterns are relative to .medorbits-local-agent/.
+# This file does not govern files outside this directory.
+#
+# =============================================================================
+
+
+# =============================================================================
+# 01. ENVIRONMENT FILES AND SECRET PROTECTION
+# =============================================================================
+
+.env
+.env.*
+!.env.example
+!.env.template
+!.env.sample
+
+.env.local
+.env.development.local
+.env.production.local
+.env.test.local
+.env.staging.local
+
+.envrc
+.direnv/
+
+# Secret directories.
+/secrets/
+/secret/
+/credentials/
+/.private/
+/private-secrets/
+/credential-store/
+/secret-store/
+
+# Secret and credential files.
+*.secret
+*.secrets
+*.credential
+*.credentials
+*.token
+*.tokens
+*.password
+*.passwords
+
+# Private keys and keystores.
+*.key
+*.pem
+*.p12
+*.pfx
+*.keystore
+*.jks
+*.keytab
+*.asc
+
+# SSH private keys.
+id_rsa
+id_dsa
+id_ecdsa
+id_ed25519
+
+# Encrypted private-key and secret exports.
+*.gpg
+*.pgp
+
+# Common credential exports.
+credentials.json
+secrets.json
+service-account.json
+service-account-key.json
+google-credentials.json
+aws-credentials.json
+azure-credentials.json
+firebase-adminsdk*.json
+
+# Sensitive cloud and deployment files.
+.aws/
+.azure/
+.gcloud/
+.kube/
+.docker/config.json
+
+# Public SSH keys (*.pub) are not globally ignored.
+# Review all public-key fixtures and example credentials.
+
+
+# =============================================================================
+# 02. RUNTIME ROOT AND PROCESS MANAGEMENT
+# =============================================================================
+
+# Runtime-generated content is excluded by default.
+/ runtime/
+
+# Preserve runtime governance resources.
+!/runtime/
+!/runtime/.gitkeep
+!/runtime/.gitignore
+!/runtime/README.md
+
+# Runtime state.
+!/runtime/state/
+/runtime/state/*
+!/runtime/state/.gitkeep
+!/runtime/state/.gitignore
+!/runtime/state/README.md
+
+# Health and heartbeat.
+!/runtime/health/
+/runtime/health/*
+!/runtime/health/.gitkeep
+!/runtime/health/.gitignore
+!/runtime/health/README.md
+
+# Process locks and ownership governance.
+!/runtime/locks/
+/runtime/locks/*
+!/runtime/locks/.gitkeep
+!/runtime/locks/.gitignore
+!/runtime/locks/README.md
+
+# Sessions.
+!/runtime/sessions/
+/runtime/sessions/*
+!/runtime/sessions/.gitkeep
+!/runtime/sessions/.gitignore
+!/runtime/sessions/README.md
+
+# Inter-process communication.
+!/runtime/ipc/
+/runtime/ipc/*
+!/runtime/ipc/.gitkeep
+!/runtime/ipc/.gitignore
+!/runtime/ipc/README.md
+
+# Temporary runtime.
+!/runtime/tmp/
+/runtime/tmp/*
+!/runtime/tmp/.gitkeep
+!/runtime/tmp/.gitignore
+!/runtime/tmp/README.md
+
+# Recovery runtime.
+!/runtime/recovery/
+/runtime/recovery/*
+!/runtime/recovery/.gitkeep
+!/runtime/recovery/.gitignore
+!/runtime/recovery/README.md
+
+# Runtime logs directory is not used by the current canonical layout.
+# The canonical log directory is ../logs/.
+# Preserve only this marker if the directory exists for compatibility.
+!/runtime/logs/
+/runtime/logs/*
+!/runtime/logs/.gitkeep
+!/runtime/logs/.gitignore
+!/runtime/logs/README.md
+
+# Process identifiers and coordination artifacts.
+agent.pid
+agent.lock
+agent.lock.*
+
+/runtime/agent.pid
+/runtime/agent-instance.json
+/runtime/agent-lock.json
+
+*.pid
+*.pid.lock
+*.sock
+*.socket
+*.fifo
+*.pipe
+*.pid.tmp
+*.lock.tmp
+
+# Runtime state must be generated by its owning process.
+# Never commit live process identifiers or machine-specific state.
+
+
+# =============================================================================
+# 03. CANONICAL LOGGING AND ARCHIVE GOVERNANCE
+# =============================================================================
+
+# Canonical log storage.
+!/logs/
+/logs/*
+
+# Preserve root log governance.
+!/logs/.gitkeep
+!/logs/.gitignore
+!/logs/README.md
+
+# Preserve archive directory.
+!/logs/archive/
+/logs/archive/*
+
+# Preserve archive governance resources.
+!/logs/archive/.gitkeep
+!/logs/archive/.gitignore
+!/logs/archive/README.md
+
+!/logs/archive/ARCHIVE-LIFECYCLE.md
+!/logs/archive/ARCHIVE-OPERATIONS.md
+!/logs/archive/ARCHIVE-POLICY.md
+!/logs/archive/ARCHIVE-RECOVERY.md
+!/logs/archive/ARCHIVE-SECURITY.md
+
+# Preserve archive configuration files.
+!/logs/archive/archive.config.json
+!/logs/archive/archive-rules.json
+!/logs/archive/archive-exclusion-rules.json
+!/logs/archive/archive-integrity.config.json
+!/logs/archive/archive-encryption.config.json
+!/logs/archive/archive-permissions.config.json
+!/logs/archive/archive-retention.config.json
+!/logs/archive/archive-restoration.config.json
+!/logs/archive/archive-verification.config.json
+!/logs/archive/archive-error-codes.json
+
+# Preserve archive schemas.
+!/logs/archive/archive.config.schema.json
+!/logs/archive/archive-rules.schema.json
+!/logs/archive/archive-exclusion-rules.schema.json
+!/logs/archive/archive-integrity.config.schema.json
+!/logs/archive/archive-encryption.config.schema.json
+!/logs/archive/archive-permissions.config.schema.json
+!/logs/archive/archive-retention.config.schema.json
+!/logs/archive/archive-restoration.config.schema.json
+!/logs/archive/archive-verification.config.schema.json
+!/logs/archive/archive-status.schema.json
+!/logs/archive/archive-manifest.schema.json
+!/logs/archive/archive-inventory.schema.json
+!/logs/archive/archive-operation.schema.json
+!/logs/archive/archive-authorization.schema.json
+!/logs/archive/archive-audit.schema.json
+!/logs/archive/archive-verification-report.schema.json
+!/logs/archive/archive-error-codes.schema.json
+
+# Preserve archive templates.
+!/logs/archive/templates/
+/logs/archive/templates/*
+!/logs/archive/templates/.gitkeep
+!/logs/archive/templates/archive-inventory.template.json
+!/logs/archive/templates/archive-manifest.template.json
+!/logs/archive/templates/archive-verification-report.template.json
+
+# Canonical lowercase status directory.
+!/logs/archive/status/
+/logs/archive/status/*
+!/logs/archive/status/.gitkeep
+!/logs/archive/status/.gitignore
+!/logs/archive/status/README.md
+
+# Generated operational archive records remain excluded.
+!/logs/archive/archive-audit.json
+/logs/archive/archive-audit.json
+/logs/archive/archive-authorization.json
+/logs/archive/archive-manifest.json
+/logs/archive/archive-operation.json
+/logs/archive/archive-status.json
+/logs/archive/archive-verification-report.json
+
+# Root inventory template copy.
+!/logs/archive/archive-inventory.template.json
+
+# Generated log and telemetry records.
+*.log
+*.log.*
+*.log.json
+*.log.jsonl
+*.jsonl
+*.ndjson
+*.out
+*.err
+
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+debug.log
+error.log
+access.log
+audit.log
+
+*.log.gz
+*.log.zip
+*.log.bz2
+*.log.xz
+
+
+# =============================================================================
+# 04. NODE.JS DEPENDENCIES AND PACKAGE MANAGER DATA
+# =============================================================================
+
+node_modules/
+jspm_packages/
+bower_components/
+
+.npm/
+.pnpm-store/
+.yarn/cache/
+.yarn/unplugged/
+
+.npm/_logs/
+.pnpm-debug.log*
+
+# Preserve package.json and reviewed lockfiles.
+# Do not ignore package-lock.json, npm-shrinkwrap.json or yarn.lock.
+
+
+# =============================================================================
+# 05. BUILD AND COMPILATION ARTIFACTS
+# =============================================================================
+
+/dist/
+/build/
+/out/
+/release/
+
+/.artifacts/
+/artifacts/
+
+*.tsbuildinfo
+
+# Preserve source maps and build configuration unless generated
+# output directories explicitly contain them.
+
+
+# =============================================================================
+# 06. TEMPORARY FILES AND GENERAL CACHE
+# =============================================================================
+
+.cache/
+.cache-loader/
+
+.tmp/
+temp/
+tmp/
+
+*.tmp
+*.temp
+*.swp
+*.swo
+*~
+
+*.bak
+*.backup
+*.old
+*.orig
+*.rej
+
+*.partial
+*.download
+*.incomplete
+
+
+# =============================================================================
+# 07. LOCAL AGENT CACHE
+# =============================================================================
+
+!/cache/
+/cache/*
+
+!/cache/.gitkeep
+!/cache/.gitignore
+!/cache/README.md
+!/cache/cache.config.json
+!/cache/cache.config.schema.json
+
+!/cache/index/
+/cache/index/*
+!/cache/index/.gitkeep
+!/cache/index/.gitignore
+!/cache/index/README.md
+
+!/cache/application/
+/cache/application/*
+!/cache/application/.gitkeep
+!/cache/application/.gitignore
+!/cache/application/README.md
+
+!/cache/api/
+/cache/api/*
+!/cache/api/.gitkeep
+!/cache/api/.gitignore
+!/cache/api/README.md
+
+!/cache/dependencies/
+/cache/dependencies/*
+!/cache/dependencies/.gitkeep
+!/cache/dependencies/.gitignore
+!/cache/dependencies/README.md
+
+!/cache/temporary/
+/cache/temporary/*
+!/cache/temporary/.gitkeep
+!/cache/temporary/.gitignore
+!/cache/temporary/README.md
+
+!/cache/locks/
+/cache/locks/*
+!/cache/locks/.gitkeep
+!/cache/locks/.gitignore
+!/cache/locks/README.md
+
+!/cache/quarantine/
+/cache/quarantine/*
+!/cache/quarantine/.gitkeep
+!/cache/quarantine/.gitignore
+!/cache/quarantine/README.md
+
+# Generated cache files.
+*.cache
+.cache.
+*.cache.json
+*.cache.jsonl
+*.cache.bin
+*.cache.tmp
+*.cache.gz
+*.cache.br
+*.cache.zst
+
+*.staging
+*.pending
+*.corrupt
+
+
+# =============================================================================
+# 08. DATABASES AND LOCAL STORAGE
+# =============================================================================
+
+/database-data/
+/db-data/
+/local-database/
+/local-storage/
+
+/index-data/
+/local-indexes/
+
+*.db
+*.sqlite
+*.sqlite3
+*.sqlite-journal
+*.db-journal
+*.wal
+*.shm
+
+*.sql.gz
+*.dump
+*.backup.sql
+
+# Preserve reviewed SQL schemas and migrations.
+# Do not globally ignore *.sql.
+
+
+# =============================================================================
+# 09. AI AND MACHINE LEARNING RUNTIME
+# =============================================================================
+
+/model-cache/
+/model_cache/
+
+/checkpoints/
+/embeddings/
+
+/vector-cache/
+/vector_cache/
+
+/ai-cache/
+/ai_cache/
+
+/prompt-cache/
+/prompt_cache/
+
+/inference-cache/
+/inference_cache/
+
+*.gguf
+*.ggml
+*.safetensors
+*.onnx
+*.pt
+*.pth
+*.h5
+*.pkl
+
+
+# =============================================================================
+# 10. TESTING AND QUALITY ASSURANCE
+# =============================================================================
+
+/coverage/
+/.nyc_output/
+
+/test-results/
+/playwright-report/
+/blob-report/
+
+/cypress/videos/
+/cypress/screenshots/
+
+/benchmark-results/
+/performance-results/
+
+/security-reports/
+/scan-results/
+
+junit.xml
+test-results.xml
+coverage.xml
+
+*.lcov
+*.prof
+*.profraw
+
+
+# =============================================================================
+# 11. SECURITY SCANNERS AND VULNERABILITY REPORTS
+# =============================================================================
+
+.semgrep/
+.trivy-cache/
+
+/vulnerability-cache/
+/vulnerability_cache/
+
+gitleaks-report.*
+secret-scan-report.*
+dependency-audit-report.*
+
+# Keep reviewed security policy files trackable.
+# Generated scanner reports require review before release.
+
+
+# =============================================================================
+# 12. MONITORING, TELEMETRY AND DIAGNOSTICS
+# =============================================================================
+
+/monitoring-data/
+/metrics-data/
+/telemetry-data/
+
+/crash-reports/
+/crash-reports-data/
+
+*.metrics
+*.trace
+*.heapprofile
+*.heapsnapshot
+*.cpuprofile
+*.crash
+
+/core
+/core.*
+
+
+# =============================================================================
+# 13. EDITORS AND IDE CONFIGURATION
+# =============================================================================
+
+.idea/
+.vs/
+
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.example.json
+
+*.sublime-workspace
+
+.history/
+.project
+.classpath
+.settings/
+
+
+# =============================================================================
+# 14. OPERATING SYSTEM ARTIFACTS
+# =============================================================================
+
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+Thumbs.db
+Thumbs.db:encryptable
+ehthumbs.db
+Desktop.ini
+
+$RECYCLE.BIN/
+.Trashes/
+.Spotlight-V100/
+.fseventsd/
+
+
+# =============================================================================
+# 15. RELEASE AND DEPLOYMENT PACKAGES
+# =============================================================================
+
+/agent-package/
+/packaged-agent/
+/deployment-package/
+
+/release-artifacts/
+/deployment-artifacts/
+
+# Do not globally ignore ZIP, TAR, GZ or installer extensions.
+# Review approved source fixtures and release assets separately.
+
+
+# =============================================================================
+# 16. LOCAL DEVELOPMENT CONFIGURATION
+# =============================================================================
+
+config.local.js
+config.local.json
+
+config.development.local.js
+config.production.local.js
+
+settings.local.json
+preferences.local.json
+
+local.config.json
+local.settings.json
+
+*.local.config.json
+*.local.settings.json
+
+!config.example.js
+!config.example.json
+!settings.example.json
+
+
+# =============================================================================
+# 17. CERTIFICATES AND TLS
+# =============================================================================
+
+/certificates/private/
+/certs/private/
+/tls/private/
+/ssl/private/
+
+*.p12
+*.pfx
+*.keystore
+*.jks
+*.keytab
+
+# Do not globally ignore public certificate fixtures.
+# *.crt, *.cer, *.der and *.csr require individual review.
+
+
+# =============================================================================
+# 18. BACKUPS AND RECOVERY ARTIFACTS
+# =============================================================================
+
+!/backups/
+/backups/*
+
+!/backups/.gitkeep
+!/backups/.gitignore
+!/backups/README.md
+
+# Configuration backup governance.
+!/backups/configurations/
+/backups/configurations/*
+!/backups/configurations/.gitkeep
+!/backups/configurations/.gitignore
+!/backups/configurations/README.md
+
+!/backups/configurations/templates/
+/backups/configurations/templates/*
+!/backups/configurations/templates/.gitkeep
+!/backups/configurations/templates/.gitignore
+!/backups/configurations/templates/README.md
+
+!/backups/configurations/history/
+/backups/configurations/history/*
+!/backups/configurations/history/.gitkeep
+!/backups/configurations/history/.gitignore
+!/backups/configurations/history/README.md
+
+# Temporary backup governance.
+!/backups/temporary/
+/backups/temporary/*
+!/backups/temporary/.gitkeep
+!/backups/temporary/.gitignore
+!/backups/temporary/README.md
+
+!/backups/temporary/staging/
+/backups/temporary/staging/*
+!/backups/temporary/staging/.gitkeep
+!/backups/temporary/staging/.gitignore
+!/backups/temporary/staging/README.md
+
+!/backups/temporary/recovery/
+/backups/temporary/recovery/*
+!/backups/temporary/recovery/.gitkeep
+!/backups/temporary/recovery/.gitignore
+!/backups/temporary/recovery/README.md
+
+# Verified recovery governance.
+!/backups/recovery/
+/backups/recovery/*
+!/backups/recovery/.gitkeep
+!/backups/recovery/.gitignore
+!/backups/recovery/README.md
+
+!/backups/recovery/verified/
+/backups/recovery/verified/*
+!/backups/recovery/verified/.gitkeep
+
+!/backups/recovery/manifests/
+/backups/recovery/manifests/*
+!/backups/recovery/manifests/.gitkeep
+
+!/backups/recovery/history/
+/backups/recovery/history/*
+!/backups/recovery/history/.gitkeep
+
+# Project backup governance.
+!/backups/projects/
+/backups/projects/*
+!/backups/projects/.gitkeep
+!/backups/projects/.gitignore
+!/backups/projects/README.md
+
+!/backups/projects/medorbits/
+/backups/projects/medorbits/*
+!/backups/projects/medorbits/.gitkeep
+!/backups/projects/medorbits/.gitignore
+!/backups/projects/medorbits/README.md
+
+!/backups/projects/medorbits/verified/
+/backups/projects/medorbits/verified/*
+!/backups/projects/medorbits/verified/.gitkeep
+
+!/backups/projects/medorbits/manifests/
+/backups/projects/medorbits/manifests/*
+!/backups/projects/medorbits/manifests/.gitkeep
+
+!/backups/projects/medorbits/history/
+/backups/projects/medorbits/history/*
+!/backups/projects/medorbits/history/.gitkeep
+
+!/backups/projects/career-setu/
+/backups/projects/career-setu/*
+!/backups/projects/career-setu/.gitkeep
+!/backups/projects/career-setu/.gitignore
+!/backups/projects/career-setu/README.md
+
+!/backups/projects/career-setu/verified/
+/backups/projects/career-setu/verified/*
+!/backups/projects/career-setu/verified/.gitkeep
+
+!/backups/projects/career-setu/manifests/
+/backups/projects/career-setu/manifests/*
+!/backups/projects/career-setu/manifests/.gitkeep
+
+!/backups/projects/career-setu/history/
+/backups/projects/career-setu/history/*
+!/backups/projects/career-setu/history/.gitkeep
+
+!/backups/projects/shared/
+/backups/projects/shared/*
+!/backups/projects/shared/.gitkeep
+!/backups/projects/shared/.gitignore
+!/backups/projects/shared/README.md
+
+!/backups/projects/shared/verified/
+/backups/projects/shared/verified/*
+!/backups/projects/shared/verified/.gitkeep
+
+!/backups/projects/shared/manifests/
+/backups/projects/shared/manifests/*
+!/backups/projects/shared/manifests/.gitkeep
+
+# Approved manifest policies and templates.
+!/backups/manifests/
+/backups/manifests/*
+!/backups/manifests/.gitkeep
+!/backups/manifests/.gitignore
+!/backups/manifests/README.md
+
+!/backups/manifests/manifest.schema.json
+!/backups/manifests/backup-manifest.template.json
+!/backups/manifests/configuration-manifest.template.json
+!/backups/manifests/project-manifest.template.json
+!/backups/manifests/recovery-manifest.template.json
+!/backups/manifests/shared-manifest.template.json
+!/backups/manifests/manifest-validation-rules.json
+
+# Approved file backup policies.
+!/backups/files/
+/backups/files/*
+!/backups/files/.gitkeep
+!/backups/files/.gitignore
+!/backups/files/README.md
+
+!/backups/files/file-backup-rules.json
+!/backups/files/file-backup.config.json
+!/backups/files/file-exclusion-rules.json
+!/backups/files/file-integrity.config.json
+!/backups/files/file-inventory.schema.json
+!/backups/files/file-manifest.template.json
+!/backups/files/file-permissions.config.json
+!/backups/files/file-restoration.config.json
+!/backups/files/file-retention.config.json
+!/backups/files/file-verification.config.json
+
+
+# =============================================================================
+# 19. AUTOMATION, SCHEDULER AND WORKER DATA
+# =============================================================================
+
+/scheduler-data/
+/scheduler-runtime/
+
+/queue-data/
+/job-data/
+/worker-data/
+
+/automation-results/
+/execution-results/
+
+*.schedule.lock
+*.job.lock
+*.task.lock
+
+
+# =============================================================================
+# 20. NETWORK DISCOVERY AND LOCAL NETWORK DATA
+# =============================================================================
+
+.discovered-hosts
+.local-network-cache
+
+*.discovery.json
+*.network-cache
+
+
+# =============================================================================
+# 21. REPORTS AND GENERATED DOCUMENTATION
+# =============================================================================
+
+/generated-docs/
+/generated-reports/
+
+*.generated.md
+*.generated.html
+
+!/reports/
+/reports/*
+
+!/reports/.gitkeep
+!/reports/.gitignore
+!/reports/README.md
+
+# Preserve reviewed report governance JSON files.
+!/reports/report-manifest.json
+!/reports/report-index.json
+!/reports/report-registry.json
+!/reports/report-catalogue.json
+!/reports/report-generation.json
+!/reports/report-validation.json
+!/reports/report-integrity.json
+!/reports/report-verification.json
+!/reports/report-history.json
+!/reports/report-events.json
+!/reports/report-access.json
+!/reports/report-retention.json
+
+# Preserve report schemas and templates.
+!/reports/schemas/
+!/reports/schemas/*.schema.json
+!/reports/schemas/**/*.schema.json
+!/reports/*.schema.json
+!/reports/*.template.json
+
+# Preserve historical report governance.
+!/reports/history/
+/reports/history/*
+!/reports/history/.gitkeep
+!/reports/history/.gitignore
+!/reports/history/README.md
+
+
+# =============================================================================
+# 22. LOCAL SESSION DATA
+# =============================================================================
+
+/sessions/
+/session-data/
+/session-cache/
+
+*.session
+*.session.json
+
+
+# =============================================================================
+# 23. FUTURE INTEGRATION RUNTIME DATA
+# =============================================================================
+
+/github-runtime/
+/api-runtime/
+/database-runtime/
+/webhook-runtime/
+
+/integration-cache/
+/connector-cache/
+
+
+# =============================================================================
+# 24. LOCAL AGENT STATE AND AUTOMATION DATA
+# =============================================================================
+
+/agent-state/
+/agent-cache/
+/agent-temp/
+
+/local-state/
+/local-cache/
+
+*.state.tmp
+*.state.backup
+
+
+# =============================================================================
+# 25. SOURCE CODE AND POLICY PRESERVATION
+# =============================================================================
+
+# Do not globally ignore source-code extensions.
+#
+# Eligible for reviewed version control:
+#
+# JavaScript, TypeScript, Python, JSON, Markdown, MDX,
+# HTML, CSS, SCSS, YAML, shell, SQL, XML and SVG.
+#
+# Preserve:
+#
+# - Source code and tests.
+# - Package metadata and reviewed lockfiles.
+# - JSON configurations and schemas.
+# - Governance policies and documentation.
+# - Approved templates and examples.
+# - Database schemas and migrations.
+#
+# Eligibility does not mean automatic approval.
+# Review all configuration files for embedded credentials.
+
+
+# =============================================================================
+# 26. SENSITIVE MATERIAL -- FINAL DENY
+# =============================================================================
+
+# Re-apply secret protection to nested governance directories.
+# These patterns take precedence over ordinary preservation exceptions.
+
+**/secrets/**
+**/secret/**
+**/credentials/**
+**/.private/**
+**/private-secrets/**
+**/credential-store/**
+**/secret-store/**
+
+**/.env
+**/.env.*
+**/*.secret
+**/*.secrets
+**/*.credential
+**/*.credentials
+**/*.token
+**/*.tokens
+**/*.password
+**/*.passwords
+
+**/*.key
+**/*.pem
+**/*.p12
+**/*.pfx
+**/*.keystore
+**/*.jks
+**/*.keytab
+
+**/id_rsa
+**/id_dsa
+**/id_ecdsa
+**/id_ed25519
+
+**/credentials.json
+**/secrets.json
+**/service-account.json
+**/service-account-key.json
+**/google-credentials.json
+**/aws-credentials.json
+**/azure-credentials.json
+**/firebase-adminsdk*.json
+
+# Never preserve generated runtime payloads through broad exceptions.
+**/*.log
+**/*.log.*
+**/*.jsonl
+**/*.ndjson
+**/*.pid
+**/*.sock
+**/*.socket
+**/*.tmp
+**/*.partial
+**/*.staging
+
+
+# =============================================================================
+# 27. GIT TRACKING AND SECURITY VALIDATION
+# =============================================================================
+
+# Git ignore rules only affect untracked files.
+# Existing tracked files remain tracked until explicitly removed.
+#
+# Review tracked files:
+# git ls-files
+#
+# Review working-tree changes:
+# git status --short
+#
+# Review ignored files:
+# git status --short --ignored
+#
+# Identify the matching ignore rule:
+# git check-ignore -v <path>
+#
+# Review staged changes:
+# git diff --cached --name-status
+#
+# Review ignored tracked files:
+# git ls-files -ci --exclude-standard
+#
+# If a secret was previously committed:
+#
+# 1. Rotate or revoke the credential immediately.
+# 2. Remove it from the working tree.
+# 3. Clean repository history when necessary.
+# 4. Review forks, clones, CI logs and release artifacts.
+# 5. Confirm that the secret is no longer usable.
+#
+# Never rely on .gitignore as a substitute for secret scanning,
+# access controls, encryption or secure deployment procedures.
+
+
+# =============================================================================
+# 28. FINAL GOVERNANCE DECLARATION
+# =============================================================================
+
+# This policy separates reviewed source and governance files
+# from generated runtime data and sensitive local artifacts.
+#
+# Runtime state is not source code.
+# Generated reports are not automatically approved documentation.
+# Archive payloads are not policy templates.
+# Credentials are never valid repository artifacts.
+#
+# All exceptions require review and explicit approval.
+#
+# This policy does not independently implement:
+#
+# - Secret detection or credential revocation.
+# - Filesystem access control.
+# - Runtime encryption.
+# - Archive integrity verification.
+# - Backup retention or secure disposal.
+# - Authorization enforcement.
+#
+# Canonical directory alignment:
+#
+# - Runtime root : runtime/
+# - Log root     : logs/
+# - Backup root  : backups/
+# - Cache root   : cache/
+# - Report root  : reports/
+#
+# Python project files are outside this directory and are governed
+# by the Python project's own repository policy.
+#
+# =============================================================================
+# END OF MEDORBITS GLOBAL LOCAL AGENT GIT POLICY
+# =============================================================================

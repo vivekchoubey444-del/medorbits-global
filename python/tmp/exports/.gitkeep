@@ -1,0 +1,50 @@
+##MEDORBITS TEMPORARY EXPORTS DIRECTORY
+
+**Purpose:**
+Preserves the temporary exports directory structure for MedOrbits data generation, document exports and intermediate file delivery operations.
+
+**Directory:**
+python/tmp/exports/
+
+**Responsibilities:**
+- Store temporarily generated export files.
+- Support CSV, JSON, Excel and other data export operations.
+- Hold intermediate report and document exports.
+- Support temporary application data extraction.
+- Store export metadata and processing artifacts.
+- Allow temporary exports to be regenerated when required.
+
+**Governance:**
+- Do not store permanent application documents.
+- Do not store passwords, API keys or database credentials.
+- Do not store permanent backups.
+- Exclude generated export contents from Git.
+- Apply controlled export retention and cleanup policies.
+- Validate exported file formats and file sizes.
+- Prevent cleanup of files currently in use.
+- Restrict access to confidential export artifacts.
+- Remove expired exports through an authorized cleanup process.
+
+**Security:**
+- Treat exported data as potentially sensitive.
+- Protect personally identifiable and confidential information.
+- Apply appropriate filesystem permissions.
+- Prevent unauthorized access to exported files.
+- Avoid exposing temporary exports through public routes.
+- Ensure exported files do not contain unintended credentials or secrets.
+- Handle temporary download links securely.
+
+**Maintenance:**
+- Temporary exports may be regenerated.
+- Cleanup must not affect permanent application reports.
+- Failed export operations should be logged.
+- Monitor export directory storage consumption.
+- Track export generation and processing failures.
+- Ensure interrupted export operations are handled safely.
+
+**Status:**
+Directory marker maintained for repository structure preservation.
+
+**Application:**    
+MedOrbits
+**Version: 2.0.0**

@@ -1,0 +1,1820 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://medorbits.in/schemas/local-agent/integrations.config.schema.json",
+  "title": "MedOrbits Local Agent Integrations Configuration Schema",
+  "description": "Strict validation schema for repository-level MedOrbits Local Agent integrations. Enforces project isolation, default-deny integration controls, secure configuration, and independently owned Python project boundaries.",
+  "schema_version": "3.1.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "$schema",
+    "schema_version",
+    "config_version",
+    "application",
+    "integration_scope",
+    "integrations",
+    "database",
+    "python",
+    "external_services",
+    "api_integrations",
+    "authentication_integrations",
+    "storage_integrations",
+    "notification_integrations",
+    "monitoring_integrations",
+    "secrets",
+    "connection_management",
+    "data_governance",
+    "security",
+    "logging",
+    "health_checks",
+    "failure_handling",
+    "lifecycle",
+    "postgresql",
+    "metadata"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "const": "./integrations.config.schema.json"
+    },
+    "schema_version": {
+      "type": "string",
+      "const": "3.1.0"
+    },
+    "config_version": {
+      "type": "string",
+      "const": "3.1.0"
+    },
+    "application": {
+      "$ref": "#/$defs/application"
+    },
+    "integration_scope": {
+      "$ref": "#/$defs/integration_scope"
+    },
+    "integrations": {
+      "$ref": "#/$defs/integrations"
+    },
+    "database": {
+      "$ref": "#/$defs/database"
+    },
+    "python": {
+      "$ref": "#/$defs/python"
+    },
+    "external_services": {
+      "$ref": "#/$defs/external_services"
+    },
+    "api_integrations": {
+      "$ref": "#/$defs/api_integrations"
+    },
+    "authentication_integrations": {
+      "$ref": "#/$defs/authentication_integrations"
+    },
+    "storage_integrations": {
+      "$ref": "#/$defs/storage_integrations"
+    },
+    "notification_integrations": {
+      "$ref": "#/$defs/notification_integrations"
+    },
+    "monitoring_integrations": {
+      "$ref": "#/$defs/monitoring_integrations"
+    },
+    "secrets": {
+      "$ref": "#/$defs/secrets"
+    },
+    "connection_management": {
+      "$ref": "#/$defs/connection_management"
+    },
+    "data_governance": {
+      "$ref": "#/$defs/data_governance"
+    },
+    "security": {
+      "$ref": "#/$defs/security"
+    },
+    "logging": {
+      "$ref": "#/$defs/logging"
+    },
+    "health_checks": {
+      "$ref": "#/$defs/health_checks"
+    },
+    "failure_handling": {
+      "$ref": "#/$defs/failure_handling"
+    },
+    "lifecycle": {
+      "$ref": "#/$defs/lifecycle"
+    },
+    "postgresql": {
+      "$ref": "#/$defs/postgresql"
+    },
+    "metadata": {
+      "$ref": "#/$defs/metadata"
+    }
+  },
+  "$defs": {
+    "application": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "component",
+        "environment"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "const": "medorbits-local-agent"
+        },
+        "component": {
+          "type": "string",
+          "const": "integration-manager"
+        },
+        "environment": {
+          "type": "string",
+          "enum": [
+            "development",
+            "testing",
+            "staging",
+            "production"
+          ]
+        }
+      }
+    },
+    "integration_scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "scope",
+        "repository_root",
+        "configuration_directory",
+        "runtime_directory",
+        "include_repository_integrations",
+        "exclude_python_project",
+        "exclude_python_integrations",
+        "prevent_cross_project_access",
+        "enforce_project_ownership",
+        "reject_path_traversal",
+        "reject_symbolic_link_scope_escape"
+      ],
+      "properties": {
+        "scope": {
+          "type": "string",
+          "const": "repository_root"
+        },
+        "repository_root": {
+          "type": "string",
+          "const": "."
+        },
+        "configuration_directory": {
+          "type": "string",
+          "const": "config/local_agent"
+        },
+        "runtime_directory": {
+          "type": "string",
+          "const": ".medorbits-local-agent"
+        },
+        "include_repository_integrations": {
+          "type": "boolean"
+        },
+        "exclude_python_project": {
+          "type": "boolean",
+          "const": true
+        },
+        "exclude_python_integrations": {
+          "type": "boolean",
+          "const": true
+        },
+        "prevent_cross_project_access": {
+          "type": "boolean",
+          "const": true
+        },
+        "enforce_project_ownership": {
+          "type": "boolean",
+          "const": true
+        },
+        "reject_path_traversal": {
+          "type": "boolean",
+          "const": true
+        },
+        "reject_symbolic_link_scope_escape": {
+          "type": "boolean",
+          "const": true
+        }
+      }
+    },
+    "integrations": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "default_enabled",
+        "require_explicit_activation",
+        "require_approval",
+        "require_configuration_validation",
+        "require_health_verification",
+        "allow_dynamic_registration",
+        "allow_automatic_discovery",
+        "allow_automatic_connection",
+        "allow_automatic_reconnection",
+        "allow_automatic_configuration_changes",
+        "allow_unregistered_integrations",
+        "fail_on_unknown_integration"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "default_enabled": {
+          "type": "boolean",
+          "const": false
+        },
+        "require_explicit_activation": {
+          "type": "boolean"
+        },
+        "require_approval": {
+          "type": "boolean"
+        },
+        "require_configuration_validation": {
+          "type": "boolean"
+        },
+        "require_health_verification": {
+          "type": "boolean"
+        },
+        "allow_dynamic_registration": {
+          "type": "boolean",
+          "const": false
+        },
+        "allow_automatic_discovery": {
+          "type": "boolean",
+          "const": false
+        },
+        "allow_automatic_connection": {
+          "type": "boolean",
+          "const": false
+        },
+        "allow_automatic_reconnection": {
+          "type": "boolean",
+          "const": false
+        },
+        "allow_automatic_configuration_changes": {
+          "type": "boolean",
+          "const": false
+        },
+        "allow_unregistered_integrations": {
+          "type": "boolean",
+          "const": false
+        },
+        "fail_on_unknown_integration": {
+          "type": "boolean"
+        }
+      }
+    },
+    "database": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "engine",
+        "connection_source",
+        "connection_timeout_seconds",
+        "query_timeout_seconds",
+        "pooling",
+        "authentication",
+        "security",
+        "permissions",
+        "supported_engines",
+        "schema_management",
+        "health_check"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "engine": {
+          "type": "string",
+          "enum": [
+            "none",
+            "postgresql",
+            "mysql",
+            "sqlite"
+          ]
+        },
+        "connection_source": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "connection_timeout_seconds": {
+          "$ref": "#/$defs/positive_integer"
+        },
+        "query_timeout_seconds": {
+          "$ref": "#/$defs/positive_integer"
+        },
+        "pooling": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "enabled",
+            "minimum_connections",
+            "maximum_connections",
+            "idle_timeout_seconds",
+            "connection_lifetime_seconds"
+          ],
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "minimum_connections": {
+              "$ref": "#/$defs/non_negative_integer"
+            },
+            "maximum_connections": {
+              "$ref": "#/$defs/positive_integer"
+            },
+            "idle_timeout_seconds": {
+              "$ref": "#/$defs/positive_integer"
+            },
+            "connection_lifetime_seconds": {
+              "$ref": "#/$defs/positive_integer"
+            }
+          }
+        },
+        "authentication": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "required",
+            "method",
+            "allow_plaintext_credentials",
+            "allow_credentials_in_configuration",
+            "allow_credentials_in_logs"
+          ],
+          "properties": {
+            "required": {
+              "type": "boolean"
+            },
+            "method": {
+              "type": "string",
+              "enum": [
+                "none",
+                "external_secret_reference",
+                "environment_reference",
+                "managed_identity",
+                "certificate"
+              ]
+            },
+            "allow_plaintext_credentials": {
+              "type": "boolean",
+              "const": false
+            },
+            "allow_credentials_in_configuration": {
+              "type": "boolean",
+              "const": false
+            },
+            "allow_credentials_in_logs": {
+              "type": "boolean",
+              "const": false
+            }
+          }
+        },
+        "security": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "require_encrypted_transport",
+            "verify_server_certificate",
+            "allow_remote_connections",
+            "allow_public_database_hosts",
+            "allow_automatic_schema_creation",
+            "allow_automatic_migrations",
+            "require_least_privilege",
+            "reject_unverified_connections"
+          ],
+          "properties": {
+            "require_encrypted_transport": {
+              "type": "boolean"
+            },
+            "verify_server_certificate": {
+              "type": "boolean"
+            },
+            "allow_remote_connections": {
+              "type": "boolean"
+            },
+            "allow_public_database_hosts": {
+              "type": "boolean"
+            },
+            "allow_automatic_schema_creation": {
+              "type": "boolean"
+            },
+            "allow_automatic_migrations": {
+              "type": "boolean"
+            },
+            "require_least_privilege": {
+              "type": "boolean"
+            },
+            "reject_unverified_connections": {
+              "type": "boolean"
+            }
+          }
+        },
+        "permissions": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "allow_read",
+            "allow_insert",
+            "allow_update",
+            "allow_delete",
+            "allow_schema_changes",
+            "allow_administration",
+            "require_operation_authorization"
+          ],
+          "properties": {
+            "allow_read": {
+              "type": "boolean"
+            },
+            "allow_insert": {
+              "type": "boolean"
+            },
+            "allow_update": {
+              "type": "boolean"
+            },
+            "allow_delete": {
+              "type": "boolean"
+            },
+            "allow_schema_changes": {
+              "type": "boolean"
+            },
+            "allow_administration": {
+              "type": "boolean"
+            },
+            "require_operation_authorization": {
+              "type": "boolean"
+            }
+          }
+        },
+        "supported_engines": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "enum": [
+              "postgresql",
+              "mysql",
+              "sqlite"
+            ]
+          }
+        },
+        "schema_management": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "enabled",
+            "automatic_migration",
+            "require_review",
+            "require_backup_before_migration",
+            "require_rollback_plan",
+            "migration_directory"
+          ],
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "automatic_migration": {
+              "type": "boolean"
+            },
+            "require_review": {
+              "type": "boolean"
+            },
+            "require_backup_before_migration": {
+              "type": "boolean"
+            },
+            "require_rollback_plan": {
+              "type": "boolean"
+            },
+            "migration_directory": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        },
+        "health_check": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "enabled",
+            "interval_seconds",
+            "verify_connection",
+            "verify_permissions",
+            "record_failures"
+          ],
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "interval_seconds": {
+              "$ref": "#/$defs/positive_integer"
+            },
+            "verify_connection": {
+              "type": "boolean"
+            },
+            "verify_permissions": {
+              "type": "boolean"
+            },
+            "record_failures": {
+              "type": "boolean"
+            }
+          }
+        }
+      }
+    },
+    "python": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "project_root",
+        "scripts_root",
+        "project_ownership",
+        "allow_repository_access",
+        "allow_configuration_access",
+        "allow_log_access",
+        "allow_runtime_access",
+        "allow_database_access",
+        "allow_script_discovery",
+        "allow_script_execution",
+        "allow_environment_sharing",
+        "allow_process_control",
+        "require_separate_authorization",
+        "require_separate_security_boundary",
+        "require_separate_configuration",
+        "require_separate_logging",
+        "require_separate_runtime"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "const": false
+        },
+        "project_root": {
+          "type": "string",
+          "const": "python"
+        },
+        "scripts_root": {
+          "type": "string",
+          "const": "python/scripts"
+        },
+        "project_ownership": {
+          "type": "string",
+          "const": "independent"
+        },
+        "allow_repository_access": {
+          "type": "boolean",
+          "const": false
+        },
+        "allow_configuration_access": {
+          "type": "boolean",
+          "const": false
+        },
+        "allow_log_access": {
+          "type": "boolean",
+          "const": false
+        },
+        "allow_runtime_access": {
+          "type": "boolean",
+          "const": false
+        },
+        "allow_database_access": {
+          "type": "boolean",
+          "const": false
+        },
+        "allow_script_discovery": {
+          "type": "boolean",
+          "const": false
+        },
+        "allow_script_execution": {
+          "type": "boolean",
+          "const": false
+        },
+        "allow_environment_sharing": {
+          "type": "boolean",
+          "const": false
+        },
+        "allow_process_control": {
+          "type": "boolean",
+          "const": false
+        },
+        "require_separate_authorization": {
+          "type": "boolean",
+          "const": true
+        },
+        "require_separate_security_boundary": {
+          "type": "boolean",
+          "const": true
+        },
+        "require_separate_configuration": {
+          "type": "boolean",
+          "const": true
+        },
+        "require_separate_logging": {
+          "type": "boolean",
+          "const": true
+        },
+        "require_separate_runtime": {
+          "type": "boolean",
+          "const": true
+        }
+      }
+    },
+    "external_services": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "allow_network_requests",
+        "allow_remote_api_calls",
+        "allow_webhooks",
+        "allow_remote_file_access",
+        "allow_remote_logging",
+        "allow_remote_metrics",
+        "allow_external_authentication",
+        "allow_external_storage",
+        "allow_third_party_processing",
+        "require_registered_service",
+        "require_explicit_authorization",
+        "require_tls",
+        "verify_tls_certificates",
+        "connection_timeout_seconds",
+        "request_timeout_seconds",
+        "maximum_retries",
+        "retry_delay_ms",
+        "registered_services"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "allow_network_requests": {
+          "type": "boolean"
+        },
+        "allow_remote_api_calls": {
+          "type": "boolean"
+        },
+        "allow_webhooks": {
+          "type": "boolean"
+        },
+        "allow_remote_file_access": {
+          "type": "boolean"
+        },
+        "allow_remote_logging": {
+          "type": "boolean"
+        },
+        "allow_remote_metrics": {
+          "type": "boolean"
+        },
+        "allow_external_authentication": {
+          "type": "boolean"
+        },
+        "allow_external_storage": {
+          "type": "boolean"
+        },
+        "allow_third_party_processing": {
+          "type": "boolean"
+        },
+        "require_registered_service": {
+          "type": "boolean"
+        },
+        "require_explicit_authorization": {
+          "type": "boolean"
+        },
+        "require_tls": {
+          "type": "boolean"
+        },
+        "verify_tls_certificates": {
+          "type": "boolean"
+        },
+        "connection_timeout_seconds": {
+          "$ref": "#/$defs/positive_integer"
+        },
+        "request_timeout_seconds": {
+          "$ref": "#/$defs/positive_integer"
+        },
+        "maximum_retries": {
+          "$ref": "#/$defs/non_negative_integer"
+        },
+        "retry_delay_ms": {
+          "$ref": "#/$defs/non_negative_integer"
+        },
+        "registered_services": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/registered_service"
+          }
+        }
+      }
+    },
+    "registered_service": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "provider",
+        "base_url",
+        "enabled",
+        "approved",
+        "authentication_reference",
+        "allowed_operations"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "provider": {
+          "type": "string",
+          "minLength": 1
+        },
+        "base_url": {
+          "type": "string",
+          "format": "uri"
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "approved": {
+          "type": "boolean"
+        },
+        "authentication_reference": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "allowed_operations": {
+          "$ref": "#/$defs/string_array"
+        }
+      }
+    },
+    "api_integrations": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "allow_inbound_requests",
+        "allow_outbound_requests",
+        "allow_service_discovery",
+        "require_authentication",
+        "require_authorization",
+        "require_request_validation",
+        "require_response_validation",
+        "require_rate_limiting",
+        "require_request_id",
+        "require_correlation_id",
+        "allow_automatic_token_refresh",
+        "allow_credential_forwarding",
+        "maximum_request_size_bytes",
+        "maximum_response_size_bytes",
+        "allowed_methods",
+        "allowed_content_types",
+        "registered_endpoints"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "allow_inbound_requests": {
+          "type": "boolean"
+        },
+        "allow_outbound_requests": {
+          "type": "boolean"
+        },
+        "allow_service_discovery": {
+          "type": "boolean"
+        },
+        "require_authentication": {
+          "type": "boolean"
+        },
+        "require_authorization": {
+          "type": "boolean"
+        },
+        "require_request_validation": {
+          "type": "boolean"
+        },
+        "require_response_validation": {
+          "type": "boolean"
+        },
+        "require_rate_limiting": {
+          "type": "boolean"
+        },
+        "require_request_id": {
+          "type": "boolean"
+        },
+        "require_correlation_id": {
+          "type": "boolean"
+        },
+        "allow_automatic_token_refresh": {
+          "type": "boolean"
+        },
+        "allow_credential_forwarding": {
+          "type": "boolean"
+        },
+        "maximum_request_size_bytes": {
+          "$ref": "#/$defs/positive_integer"
+        },
+        "maximum_response_size_bytes": {
+          "$ref": "#/$defs/positive_integer"
+        },
+        "allowed_methods": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "enum": [
+              "GET",
+              "POST",
+              "PUT",
+              "PATCH",
+              "DELETE",
+              "OPTIONS",
+              "HEAD"
+            ]
+          }
+        },
+        "allowed_content_types": {
+          "$ref": "#/$defs/string_array"
+        },
+        "registered_endpoints": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/registered_endpoint"
+          }
+        }
+      }
+    },
+    "registered_endpoint": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "url",
+        "method",
+        "enabled",
+        "approved",
+        "authentication_required"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "url": {
+          "type": "string",
+          "format": "uri"
+        },
+        "method": {
+          "type": "string",
+          "enum": [
+            "GET",
+            "POST",
+            "PUT",
+            "PATCH",
+            "DELETE",
+            "OPTIONS",
+            "HEAD"
+          ]
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "approved": {
+          "type": "boolean"
+        },
+        "authentication_required": {
+          "type": "boolean"
+        }
+      }
+    },
+    "authentication_integrations": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "providers",
+        "allow_external_identity_providers",
+        "allow_single_sign_on",
+        "allow_automatic_account_linking",
+        "allow_automatic_user_creation",
+        "require_provider_verification",
+        "require_secure_token_storage",
+        "require_token_redaction",
+        "require_session_validation"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "providers": {
+          "$ref": "#/$defs/provider_array"
+        },
+        "allow_external_identity_providers": {
+          "type": "boolean"
+        },
+        "allow_single_sign_on": {
+          "type": "boolean"
+        },
+        "allow_automatic_account_linking": {
+          "type": "boolean"
+        },
+        "allow_automatic_user_creation": {
+          "type": "boolean"
+        },
+        "require_provider_verification": {
+          "type": "boolean"
+        },
+        "require_secure_token_storage": {
+          "type": "boolean"
+        },
+        "require_token_redaction": {
+          "type": "boolean"
+        },
+        "require_session_validation": {
+          "type": "boolean"
+        }
+      }
+    },
+    "storage_integrations": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "providers",
+        "allow_local_storage",
+        "allow_remote_storage",
+        "allow_cloud_storage",
+        "allow_automatic_upload",
+        "allow_automatic_download",
+        "allow_automatic_deletion",
+        "require_file_integrity_verification",
+        "require_access_authorization",
+        "require_path_validation",
+        "require_encryption_at_rest"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "providers": {
+          "$ref": "#/$defs/provider_array"
+        },
+        "allow_local_storage": {
+          "type": "boolean"
+        },
+        "allow_remote_storage": {
+          "type": "boolean"
+        },
+        "allow_cloud_storage": {
+          "type": "boolean"
+        },
+        "allow_automatic_upload": {
+          "type": "boolean"
+        },
+        "allow_automatic_download": {
+          "type": "boolean"
+        },
+        "allow_automatic_deletion": {
+          "type": "boolean"
+        },
+        "require_file_integrity_verification": {
+          "type": "boolean"
+        },
+        "require_access_authorization": {
+          "type": "boolean"
+        },
+        "require_path_validation": {
+          "type": "boolean"
+        },
+        "require_encryption_at_rest": {
+          "type": "boolean"
+        }
+      }
+    },
+    "notification_integrations": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "providers",
+        "allow_email",
+        "allow_sms",
+        "allow_push_notifications",
+        "allow_messaging_platforms",
+        "allow_automatic_notifications",
+        "require_recipient_validation",
+        "require_delivery_authorization",
+        "redact_sensitive_content"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "providers": {
+          "$ref": "#/$defs/provider_array"
+        },
+        "allow_email": {
+          "type": "boolean"
+        },
+        "allow_sms": {
+          "type": "boolean"
+        },
+        "allow_push_notifications": {
+          "type": "boolean"
+        },
+        "allow_messaging_platforms": {
+          "type": "boolean"
+        },
+        "allow_automatic_notifications": {
+          "type": "boolean"
+        },
+        "require_recipient_validation": {
+          "type": "boolean"
+        },
+        "require_delivery_authorization": {
+          "type": "boolean"
+        },
+        "redact_sensitive_content": {
+          "type": "boolean"
+        }
+      }
+    },
+    "monitoring_integrations": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "providers",
+        "allow_external_metrics",
+        "allow_external_tracing",
+        "allow_remote_health_reporting",
+        "allow_external_log_forwarding",
+        "allow_automatic_telemetry_upload",
+        "require_data_minimization",
+        "require_sensitive_data_redaction"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "providers": {
+          "$ref": "#/$defs/provider_array"
+        },
+        "allow_external_metrics": {
+          "type": "boolean"
+        },
+        "allow_external_tracing": {
+          "type": "boolean"
+        },
+        "allow_remote_health_reporting": {
+          "type": "boolean"
+        },
+        "allow_external_log_forwarding": {
+          "type": "boolean"
+        },
+        "allow_automatic_telemetry_upload": {
+          "type": "boolean"
+        },
+        "require_data_minimization": {
+          "type": "boolean"
+        },
+        "require_sensitive_data_redaction": {
+          "type": "boolean"
+        }
+      }
+    },
+    "provider_array": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/provider"
+      }
+    },
+    "provider": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "type",
+        "enabled",
+        "approved"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "type": {
+          "type": "string",
+          "minLength": 1
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "approved": {
+          "type": "boolean"
+        }
+      }
+    },
+    "secrets": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "storage_provider",
+        "allow_plaintext_secrets",
+        "allow_secrets_in_source_files",
+        "allow_secrets_in_configuration",
+        "allow_secrets_in_command_arguments",
+        "allow_secrets_in_logs",
+        "allow_secrets_in_reports",
+        "require_external_secret_reference",
+        "require_access_authorization",
+        "require_secret_redaction",
+        "require_secret_rotation_policy",
+        "require_access_auditing"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "storage_provider": {
+          "type": "string",
+          "enum": [
+            "none",
+            "environment",
+            "secret_manager",
+            "vault",
+            "hardware_security_module"
+          ]
+        },
+        "allow_plaintext_secrets": {
+          "type": "boolean",
+          "const": false
+        },
+        "allow_secrets_in_source_files": {
+          "type": "boolean",
+          "const": false
+        },
+        "allow_secrets_in_configuration": {
+          "type": "boolean",
+          "const": false
+        },
+        "allow_secrets_in_command_arguments": {
+          "type": "boolean",
+          "const": false
+        },
+        "allow_secrets_in_logs": {
+          "type": "boolean",
+          "const": false
+        },
+        "allow_secrets_in_reports": {
+          "type": "boolean",
+          "const": false
+        },
+        "require_external_secret_reference": {
+          "type": "boolean"
+        },
+        "require_access_authorization": {
+          "type": "boolean"
+        },
+        "require_secret_redaction": {
+          "type": "boolean"
+        },
+        "require_secret_rotation_policy": {
+          "type": "boolean"
+        },
+        "require_access_auditing": {
+          "type": "boolean"
+        }
+      }
+    },
+    "connection_management": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "maximum_concurrent_connections",
+        "connection_timeout_seconds",
+        "idle_timeout_seconds",
+        "maximum_connection_lifetime_seconds",
+        "health_check_interval_seconds",
+        "allow_automatic_reconnection",
+        "allow_connection_pool_recovery",
+        "close_connections_on_shutdown",
+        "reject_unverified_connections"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "maximum_concurrent_connections": {
+          "$ref": "#/$defs/positive_integer"
+        },
+        "connection_timeout_seconds": {
+          "$ref": "#/$defs/positive_integer"
+        },
+        "idle_timeout_seconds": {
+          "$ref": "#/$defs/positive_integer"
+        },
+        "maximum_connection_lifetime_seconds": {
+          "$ref": "#/$defs/positive_integer"
+        },
+        "health_check_interval_seconds": {
+          "$ref": "#/$defs/positive_integer"
+        },
+        "allow_automatic_reconnection": {
+          "type": "boolean"
+        },
+        "allow_connection_pool_recovery": {
+          "type": "boolean"
+        },
+        "close_connections_on_shutdown": {
+          "type": "boolean"
+        },
+        "reject_unverified_connections": {
+          "type": "boolean"
+        }
+      }
+    },
+    "data_governance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "classification_required",
+        "data_minimization_required",
+        "purpose_limitation_required",
+        "allow_personal_data_transfer",
+        "allow_sensitive_data_transfer",
+        "allow_unapproved_data_export",
+        "require_data_owner_authorization",
+        "require_transfer_audit",
+        "require_retention_policy",
+        "require_deletion_authorization",
+        "preserve_legal_holds"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "classification_required": {
+          "type": "boolean"
+        },
+        "data_minimization_required": {
+          "type": "boolean"
+        },
+        "purpose_limitation_required": {
+          "type": "boolean"
+        },
+        "allow_personal_data_transfer": {
+          "type": "boolean"
+        },
+        "allow_sensitive_data_transfer": {
+          "type": "boolean"
+        },
+        "allow_unapproved_data_export": {
+          "type": "boolean"
+        },
+        "require_data_owner_authorization": {
+          "type": "boolean"
+        },
+        "require_transfer_audit": {
+          "type": "boolean"
+        },
+        "require_retention_policy": {
+          "type": "boolean"
+        },
+        "require_deletion_authorization": {
+          "type": "boolean"
+        },
+        "preserve_legal_holds": {
+          "type": "boolean"
+        }
+      }
+    },
+    "security": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "fail_closed",
+        "default_deny",
+        "allow_untrusted_integrations",
+        "allow_unverified_plugins",
+        "allow_unrestricted_network_access",
+        "allow_remote_code_execution",
+        "allow_shell_execution",
+        "allow_privilege_escalation",
+        "allow_automatic_permission_changes",
+        "require_integration_identity",
+        "require_authentication",
+        "require_authorization",
+        "require_scope_validation",
+        "require_input_validation",
+        "require_output_validation",
+        "require_audit_logging",
+        "require_secret_redaction",
+        "require_tls_verification",
+        "reject_unauthorized_connections",
+        "reject_unregistered_integrations",
+        "reject_cross_project_access",
+        "reject_path_escape"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "fail_closed": {
+          "type": "boolean"
+        },
+        "default_deny": {
+          "type": "boolean"
+        },
+        "allow_untrusted_integrations": {
+          "type": "boolean",
+          "const": false
+        },
+        "allow_unverified_plugins": {
+          "type": "boolean",
+          "const": false
+        },
+        "allow_unrestricted_network_access": {
+          "type": "boolean",
+          "const": false
+        },
+        "allow_remote_code_execution": {
+          "type": "boolean",
+          "const": false
+        },
+        "allow_shell_execution": {
+          "type": "boolean",
+          "const": false
+        },
+        "allow_privilege_escalation": {
+          "type": "boolean",
+          "const": false
+        },
+        "allow_automatic_permission_changes": {
+          "type": "boolean",
+          "const": false
+        },
+        "require_integration_identity": {
+          "type": "boolean"
+        },
+        "require_authentication": {
+          "type": "boolean"
+        },
+        "require_authorization": {
+          "type": "boolean"
+        },
+        "require_scope_validation": {
+          "type": "boolean"
+        },
+        "require_input_validation": {
+          "type": "boolean"
+        },
+        "require_output_validation": {
+          "type": "boolean"
+        },
+        "require_audit_logging": {
+          "type": "boolean"
+        },
+        "require_secret_redaction": {
+          "type": "boolean"
+        },
+        "require_tls_verification": {
+          "type": "boolean"
+        },
+        "reject_unauthorized_connections": {
+          "type": "boolean"
+        },
+        "reject_unregistered_integrations": {
+          "type": "boolean"
+        },
+        "reject_cross_project_access": {
+          "type": "boolean",
+          "const": true
+        },
+        "reject_path_escape": {
+          "type": "boolean",
+          "const": true
+        }
+      }
+    },
+    "logging": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "use_shared_logging_configuration",
+        "configuration_file",
+        "schema_file",
+        "record_connection_attempts",
+        "record_connection_failures",
+        "record_authentication_events",
+        "record_authorization_events",
+        "record_configuration_changes",
+        "record_permission_changes",
+        "record_data_transfers",
+        "record_integration_lifecycle",
+        "record_security_violations",
+        "record_secret_values",
+        "record_sensitive_payloads",
+        "require_correlation_id"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "use_shared_logging_configuration": {
+          "type": "boolean"
+        },
+        "configuration_file": {
+          "type": "string",
+          "const": "config/local_agent/logging.config.json"
+        },
+        "schema_file": {
+          "type": "string",
+          "const": "config/local_agent/logging.config.schema.json"
+        },
+        "record_connection_attempts": {
+          "type": "boolean"
+        },
+        "record_connection_failures": {
+          "type": "boolean"
+        },
+        "record_authentication_events": {
+          "type": "boolean"
+        },
+        "record_authorization_events": {
+          "type": "boolean"
+        },
+        "record_configuration_changes": {
+          "type": "boolean"
+        },
+        "record_permission_changes": {
+          "type": "boolean"
+        },
+        "record_data_transfers": {
+          "type": "boolean"
+        },
+        "record_integration_lifecycle": {
+          "type": "boolean"
+        },
+        "record_security_violations": {
+          "type": "boolean"
+        },
+        "record_secret_values": {
+          "type": "boolean",
+          "const": false
+        },
+        "record_sensitive_payloads": {
+          "type": "boolean",
+          "const": false
+        },
+        "require_correlation_id": {
+          "type": "boolean"
+        }
+      }
+    },
+    "health_checks": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "startup_verification",
+        "periodic_verification",
+        "interval_seconds",
+        "verify_registration",
+        "verify_configuration",
+        "verify_authentication",
+        "verify_authorization",
+        "verify_connection",
+        "verify_permissions",
+        "verify_project_scope",
+        "record_failed_checks",
+        "disable_unhealthy_integrations"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "startup_verification": {
+          "type": "boolean"
+        },
+        "periodic_verification": {
+          "type": "boolean"
+        },
+        "interval_seconds": {
+          "$ref": "#/$defs/positive_integer"
+        },
+        "verify_registration": {
+          "type": "boolean"
+        },
+        "verify_configuration": {
+          "type": "boolean"
+        },
+        "verify_authentication": {
+          "type": "boolean"
+        },
+        "verify_authorization": {
+          "type": "boolean"
+        },
+        "verify_connection": {
+          "type": "boolean"
+        },
+        "verify_permissions": {
+          "type": "boolean"
+        },
+        "verify_project_scope": {
+          "type": "boolean"
+        },
+        "record_failed_checks": {
+          "type": "boolean"
+        },
+        "disable_unhealthy_integrations": {
+          "type": "boolean"
+        }
+      }
+    },
+    "failure_handling": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "fail_closed_on_authentication_failure",
+        "fail_closed_on_authorization_failure",
+        "fail_closed_on_scope_violation",
+        "fail_closed_on_configuration_error",
+        "fail_closed_on_certificate_error",
+        "fail_closed_on_secret_access_failure",
+        "fail_closed_on_unverified_connection",
+        "allow_fallback_to_unapproved_service",
+        "allow_silent_failure",
+        "allow_automatic_failover",
+        "preserve_original_error",
+        "record_failure_context",
+        "redact_failure_details"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "fail_closed_on_authentication_failure": {
+          "type": "boolean"
+        },
+        "fail_closed_on_authorization_failure": {
+          "type": "boolean"
+        },
+        "fail_closed_on_scope_violation": {
+          "type": "boolean"
+        },
+        "fail_closed_on_configuration_error": {
+          "type": "boolean"
+        },
+        "fail_closed_on_certificate_error": {
+          "type": "boolean"
+        },
+        "fail_closed_on_secret_access_failure": {
+          "type": "boolean"
+        },
+        "fail_closed_on_unverified_connection": {
+          "type": "boolean"
+        },
+        "allow_fallback_to_unapproved_service": {
+          "type": "boolean",
+          "const": false
+        },
+        "allow_silent_failure": {
+          "type": "boolean",
+          "const": false
+        },
+        "allow_automatic_failover": {
+          "type": "boolean",
+          "const": false
+        },
+        "preserve_original_error": {
+          "type": "boolean"
+        },
+        "record_failure_context": {
+          "type": "boolean"
+        },
+        "redact_failure_details": {
+          "type": "boolean"
+        }
+      }
+    },
+    "lifecycle": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "registration_requires_approval",
+        "activation_requires_approval",
+        "configuration_changes_require_review",
+        "permission_changes_require_review",
+        "deactivation_requires_audit_record",
+        "removal_requires_authorization",
+        "preserve_integration_history",
+        "preserve_security_events",
+        "require_reverification_after_change"
+      ],
+      "properties": {
+        "registration_requires_approval": {
+          "type": "boolean"
+        },
+        "activation_requires_approval": {
+          "type": "boolean"
+        },
+        "configuration_changes_require_review": {
+          "type": "boolean"
+        },
+        "permission_changes_require_review": {
+          "type": "boolean"
+        },
+        "deactivation_requires_audit_record": {
+          "type": "boolean"
+        },
+        "removal_requires_authorization": {
+          "type": "boolean"
+        },
+        "preserve_integration_history": {
+          "type": "boolean"
+        },
+        "preserve_security_events": {
+          "type": "boolean"
+        },
+        "require_reverification_after_change": {
+          "type": "boolean"
+        }
+      }
+    },
+    "postgresql": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "status",
+        "schema",
+        "tables",
+        "automatic_schema_creation",
+        "automatic_migrations",
+        "application_integration",
+        "require_separate_migration_review",
+        "require_access_control_review",
+        "require_backup_before_migration"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "const": false
+        },
+        "status": {
+          "type": "string",
+          "const": "proposed"
+        },
+        "schema": {
+          "type": "string",
+          "const": "security"
+        },
+        "tables": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "enum": [
+              "local_agent_integrations",
+              "local_agent_integration_events",
+              "local_agent_integration_health",
+              "local_agent_integration_permissions",
+              "local_agent_integration_credentials"
+            ]
+          }
+        },
+        "automatic_schema_creation": {
+          "type": "boolean",
+          "const": false
+        },
+        "automatic_migrations": {
+          "type": "boolean",
+          "const": false
+        },
+        "application_integration": {
+          "type": "boolean",
+          "const": false
+        },
+        "require_separate_migration_review": {
+          "type": "boolean"
+        },
+        "require_access_control_review": {
+          "type": "boolean"
+        },
+        "require_backup_before_migration": {
+          "type": "boolean"
+        }
+      }
+    },
+    "metadata": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "owner",
+        "maintained_by",
+        "classification",
+        "created_for",
+        "last_reviewed",
+        "implementation_status",
+        "approval_status",
+        "notes"
+      ],
+      "properties": {
+        "owner": {
+          "type": "string",
+          "minLength": 1
+        },
+        "maintained_by": {
+          "type": "string",
+          "minLength": 1
+        },
+        "classification": {
+          "type": "string",
+          "enum": [
+            "public",
+            "internal",
+            "confidential",
+            "restricted"
+          ]
+        },
+        "created_for": {
+          "type": "string",
+          "minLength": 1
+        },
+        "last_reviewed": {
+          "type": "string",
+          "format": "date"
+        },
+        "implementation_status": {
+          "type": "string",
+          "enum": [
+            "not_implemented",
+            "proposed",
+            "planned",
+            "in_progress",
+            "partially_implemented",
+            "implemented",
+            "verified",
+            "deprecated"
+          ]
+        },
+        "approval_status": {
+          "type": "string",
+          "enum": [
+            "proposed",
+            "pending_review",
+            "approved",
+            "rejected",
+            "deprecated"
+          ]
+        },
+        "notes": {
+          "$ref": "#/$defs/string_array"
+        }
+      }
+    },
+    "positive_integer": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "non_negative_integer": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "string_array": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}

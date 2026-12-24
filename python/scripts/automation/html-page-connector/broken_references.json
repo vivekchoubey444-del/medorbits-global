@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "schema_version": "1.0.0",
+  "name": "MedOrbits Broken HTML References",
+  "description": "Repository-wide report of missing, invalid, or inaccessible local HTML, CSS, JavaScript, and asset references.",
+  "generated_at": null,
+  "repository": null,
+  "summary": {
+    "total_broken_references": 0,
+    "missing_targets": 0,
+    "invalid_paths": 0,
+    "references_outside_repository": 0,
+    "affected_pages": 0,
+    "affected_resources": 0
+  },
+  "references": [],
+  "issues": [],
+  "metadata": {
+    "generator": "html_page_connector.py",
+    "generator_version": "1.0.0",
+    "report_type": "broken_references",
+    "read_only_source_analysis": true,
+    "automatically_repaired": false
+  }
+}
