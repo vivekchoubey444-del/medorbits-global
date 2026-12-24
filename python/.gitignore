@@ -375,3 +375,7 @@ settings.local/
 # ------------------------------------------------------------
 # END OF MEDORBITS PYTHON GIT IGNORE POLICY
 # ------------------------------------------------------------
+!/reports/enviroments/*
+
+!/reports/dependency-audit/current/*
+

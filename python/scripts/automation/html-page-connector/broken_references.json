@@ -1,25 +1,548 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "schema_version": "1.0.0",
-  "name": "MedOrbits Broken HTML References",
-  "description": "Repository-wide report of missing, invalid, or inaccessible local HTML, CSS, JavaScript, and asset references.",
-  "generated_at": null,
-  "repository": null,
-  "summary": {
-    "total_broken_references": 0,
-    "missing_targets": 0,
-    "invalid_paths": 0,
-    "references_outside_repository": 0,
-    "affected_pages": 0,
-    "affected_resources": 0
+  "$id": "https://medorbits.in/schemas/reports/broken-html-references.schema.json",
+  "title": "MedOrbits Broken HTML References Report",
+  "description": "Production-grade repository-wide report schema for detecting missing, invalid, inaccessible, unsafe, and out-of-repository HTML, CSS, JavaScript, and asset references.",
+  "type": "object",
+  "schema_version": "2.0.0",
+  "additionalProperties": false,
+
+  "required": [
+    "schema_version",
+    "report_id",
+    "report_type",
+    "generated_at",
+    "repository",
+    "execution",
+    "summary",
+    "references",
+    "issues",
+    "integrity",
+    "metadata"
+  ],
+
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "2.0.0"
+    },
+
+    "report_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+
+    "report_type": {
+      "type": "string",
+      "const": "broken_references"
+    },
+
+    "generated_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+
+    "repository": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "root",
+        "branch"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "root": {
+          "type": "string",
+          "minLength": 1
+        },
+        "branch": {
+          "type": ["string", "null"]
+        },
+        "commit": {
+          "type": ["string", "null"]
+        },
+        "repository_id": {
+          "type": ["string", "null"]
+        },
+        "scan_scope": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        },
+        "excluded_paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        }
+      }
+    },
+
+    "execution": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mode",
+        "status",
+        "read_only",
+        "started_at",
+        "completed_at",
+        "duration_seconds"
+      ],
+      "properties": {
+        "mode": {
+          "type": "string",
+          "enum": ["full", "incremental", "targeted", "dry_run"]
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "completed",
+            "completed_with_warnings",
+            "partial",
+            "failed"
+          ]
+        },
+        "read_only": {
+          "type": "boolean",
+          "const": true
+        },
+        "started_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "completed_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "duration_seconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "files_scanned": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "references_scanned": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "scan_errors": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "scanner_configuration": {
+          "type": "object",
+          "additionalProperties": true
+        }
+      }
+    },
+
+    "summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "total_references",
+        "total_broken_references",
+        "missing_targets",
+        "invalid_paths",
+        "references_outside_repository",
+        "inaccessible_targets",
+        "unsupported_schemes",
+        "affected_pages",
+        "affected_resources",
+        "severity_counts"
+      ],
+      "properties": {
+        "total_references": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "total_broken_references": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "missing_targets": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "invalid_paths": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "references_outside_repository": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "inaccessible_targets": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "unsupported_schemes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "affected_pages": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "affected_resources": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "severity_counts": {
+          "$ref": "#/$defs/severity_counts"
+        }
+      }
+    },
+
+    "references": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/reference"
+      }
+    },
+
+    "issues": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/issue"
+      }
+    },
+
+    "integrity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source_files_modified",
+        "automatic_repairs",
+        "source_integrity_verified"
+      ],
+      "properties": {
+        "source_files_modified": {
+          "type": "boolean",
+          "const": false
+        },
+        "automatic_repairs": {
+          "type": "boolean",
+          "const": false
+        },
+        "source_integrity_verified": {
+          "type": "boolean"
+        },
+        "repository_fingerprint": {
+          "type": ["string", "null"]
+        },
+        "manifest_checksum": {
+          "type": ["string", "null"]
+        },
+        "checksum_algorithm": {
+          "type": "string",
+          "enum": ["SHA-256", "SHA-384", "SHA-512", "none"]
+        }
+      }
+    },
+
+    "metadata": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "generator",
+        "generator_version",
+        "report_version",
+        "read_only_source_analysis",
+        "automatically_repaired",
+        "classification"
+      ],
+      "properties": {
+        "generator": {
+          "type": "string",
+          "const": "html_page_connector.py"
+        },
+        "generator_version": {
+          "type": "string"
+        },
+        "report_version": {
+          "type": "string",
+          "const": "2.0.0"
+        },
+        "report_type": {
+          "type": "string",
+          "const": "broken_references"
+        },
+        "read_only_source_analysis": {
+          "type": "boolean",
+          "const": true
+        },
+        "automatically_repaired": {
+          "type": "boolean",
+          "const": false
+        },
+        "classification": {
+          "type": "string",
+          "enum": [
+            "internal",
+            "confidential",
+            "restricted"
+          ]
+        },
+        "created_by": {
+          "type": ["string", "null"]
+        },
+        "notes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    }
   },
-  "references": [],
-  "issues": [],
-  "metadata": {
-    "generator": "html_page_connector.py",
-    "generator_version": "1.0.0",
-    "report_type": "broken_references",
-    "read_only_source_analysis": true,
-    "automatically_repaired": false
+
+  "$defs": {
+    "severity": {
+      "type": "string",
+      "enum": [
+        "critical",
+        "high",
+        "medium",
+        "low",
+        "informational"
+      ]
+    },
+
+    "severity_counts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "critical",
+        "high",
+        "medium",
+        "low",
+        "informational"
+      ],
+      "properties": {
+        "critical": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "high": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "medium": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "low": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "informational": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+
+    "reference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "reference_id",
+        "source_file",
+        "source_type",
+        "reference_type",
+        "original_value",
+        "resolved_path",
+        "status",
+        "issue_type",
+        "severity"
+      ],
+      "properties": {
+        "reference_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source_file": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source_type": {
+          "type": "string",
+          "enum": [
+            "html",
+            "css",
+            "javascript",
+            "other"
+          ]
+        },
+        "reference_type": {
+          "type": "string",
+          "enum": [
+            "href",
+            "src",
+            "srcset",
+            "poster",
+            "action",
+            "import",
+            "url",
+            "link",
+            "script",
+            "stylesheet",
+            "asset",
+            "other"
+          ]
+        },
+        "original_value": {
+          "type": "string"
+        },
+        "resolved_path": {
+          "type": ["string", "null"]
+        },
+        "line": {
+          "type": ["integer", "null"],
+          "minimum": 1
+        },
+        "column": {
+          "type": ["integer", "null"],
+          "minimum": 1
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "valid",
+            "missing",
+            "invalid",
+            "inaccessible",
+            "outside_repository",
+            "unsupported",
+            "unverified"
+          ]
+        },
+        "issue_type": {
+          "type": ["string", "null"],
+          "enum": [
+            "missing_target",
+            "invalid_path",
+            "path_traversal",
+            "outside_repository",
+            "inaccessible_target",
+            "unsupported_scheme",
+            "malformed_reference",
+            "missing_fragment",
+            "case_mismatch",
+            "symlink_escape",
+            "unverified_target",
+            null
+          ]
+        },
+        "severity": {
+          "$ref": "#/$defs/severity"
+        },
+        "target_exists": {
+          "type": ["boolean", "null"]
+        },
+        "is_external": {
+          "type": "boolean",
+          "default": false
+        },
+        "is_fragment": {
+          "type": "boolean",
+          "default": false
+        },
+        "fragment": {
+          "type": ["string", "null"]
+        },
+        "evidence": {
+          "type": ["string", "null"]
+        },
+        "recommendation": {
+          "type": ["string", "null"]
+        }
+      }
+    },
+
+    "issue": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "issue_id",
+        "issue_type",
+        "severity",
+        "message",
+        "affected_files",
+        "status"
+      ],
+      "properties": {
+        "issue_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "issue_type": {
+          "type": "string",
+          "enum": [
+            "missing_target",
+            "invalid_path",
+            "path_traversal",
+            "outside_repository",
+            "inaccessible_target",
+            "unsupported_scheme",
+            "malformed_reference",
+            "missing_fragment",
+            "case_mismatch",
+            "symlink_escape",
+            "unverified_target",
+            "scan_error"
+          ]
+        },
+        "severity": {
+          "$ref": "#/$defs/severity"
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1
+        },
+        "affected_files": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        },
+        "reference_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "open",
+            "acknowledged",
+            "resolved",
+            "false_positive",
+            "deferred"
+          ]
+        },
+        "recommendation": {
+          "type": ["string", "null"]
+        },
+        "detected_at": {
+          "type": ["string", "null"],
+          "format": "date-time"
+        }
+      }
+    }
   }
 }
