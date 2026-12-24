@@ -1,6 +1,6 @@
 // =============================================================================
 // MEDORBITS GLOBAL
-// File: /local-agent/scripts/check-javascript.js
+// File: /.medorbits-local-agent/scripts/check-javascript.js
 // Version: 1.4.0
 //
 // Purpose:

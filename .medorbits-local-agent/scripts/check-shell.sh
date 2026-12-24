@@ -2,7 +2,7 @@
 #
 # =============================================================================
 # MedOrbits Local Agent
-# File: local-agent/scripts/check-shell.sh
+# File: .medorbits-local-agent/scripts/check-shell.sh
 # Version: 1.4.0
 #
 # Purpose:

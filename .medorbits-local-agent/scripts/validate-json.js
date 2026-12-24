@@ -12,7 +12,7 @@
 //   ES Modules
 //
 // Usage:
-//   node local-agent/scripts/validate-json.js
+//   node .medorbits-local-agent/scripts/validate-json.js
 //
 // Options:
 //   --root PATH

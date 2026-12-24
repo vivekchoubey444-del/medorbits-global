@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 # =============================================================================
 # MEDORBITS GLOBAL
-# Component : Local Agent
-# File      : .medorbits-local-agent/local-agent.py
+# Component : API Agent
+# File      : .medorbits-Local-agent/local-agent.py
 # Version   : 5.0.0
 # Project   : 4.3.0
 # Runtime   : Python >= 3.12
