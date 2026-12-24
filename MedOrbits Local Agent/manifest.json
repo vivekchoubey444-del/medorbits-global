@@ -30,9 +30,10 @@
     "package_manifest": "package.json",
     "name": "medorbits-local-agent",
     "version": "5.0.0",
-    "description": "MedOrbits Global Local Agent: repository file management, local automation, archive governance, configuration management, integrity verification, access control, authorization, audit logging, backup and recovery operations.",
-    "packageManager": "npm@10.9.0",
-    "type": "commonjs"
+    "description": "MedOrbits Global Local Agent: repository file management, local automation, configuration management, archive governance, integrity verification, access control, authorization, audit logging, backup and recovery operations.",
+    "packageManager": "npm",
+    "type": "commonjs",
+    "packageManagerVersion": "10.9.0"
   },
   "governance": {
     "owner": "MedOrbits Global",
@@ -486,7 +487,7 @@
   "version": "5.0.0",
   "private": true,
   "license": "UNLICENSED",
-  "description": "MedOrbits Global Local Agent: repository file management, local automation, archive governance, configuration management, integrity verification, access control, authorization, audit logging, backup and recovery operations.",
+  "description": "MedOrbits Global Local Agent: repository file management, local automation, configuration management, archive governance, integrity verification, access control, authorization, audit logging, backup and recovery operations.",
   "engines": {
     "node": ">=22.19.0",
     "npm": ">=10.9.0"

@@ -1,0 +1,11 @@
+{
+  "package": {
+    "name": "medorbits-config",
+    "version": "1.0.0",
+    "private": true
+  },
+  "manifestVersion": "1.0.0",
+  "name": "medorbits-config",
+  "version": "1.0.0",
+  "private": true
+}
