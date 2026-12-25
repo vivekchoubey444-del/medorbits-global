@@ -1,0 +1,161 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://medorbits.in/schemas/python/migration-config.schema.json",
+  "config_name": "medorbits-python-migration-config",
+  "config_version": "2.0.0",
+  "application": {
+    "name": "medorbits-global",
+    "component": "python-migration-infrastructure",
+    "environment": "production"
+  },
+  "metadata": {
+    "description": "Central configuration for controlled MedOrbits Python data and file migrations.",
+    "owner": "MedOrbits Global",
+    "classification": "internal",
+    "encoding": "UTF-8",
+    "line_endings": "LF"
+  },
+  "runtime": {
+    "minimum_python_version": "3.10",
+    "maximum_python_version": null,
+    "dependencies": [],
+    "allow_network_access": false,
+    "allow_subprocess_execution": false,
+    "allow_automatic_discovery": false,
+    "allow_automatic_execution": false
+  },
+  "execution": {
+    "default_mode": "dry_run",
+    "require_explicit_apply": true,
+    "require_confirmation_for_overwrite": true,
+    "require_confirmation_for_rollback": true,
+    "fail_on_validation_error": true,
+    "stop_on_first_record_error": true,
+    "allow_partial_migration": false,
+    "allow_source_modification": false
+  },
+  "paths": {
+    "migration_root": "python/scripts/migrations",
+    "templates_directory": "python/scripts/migrations/templates",
+    "backup_directory": "python/scripts/migrations/backups",
+    "reports_directory": "python/scripts/migrations/reports",
+    "temporary_directory": null,
+    "allowed_source_roots": [],
+    "allowed_destination_roots": [],
+    "reject_symbolic_links": true,
+    "require_existing_destination_parent": true,
+    "prevent_source_destination_overlap": true
+  },
+  "data": {
+    "supported_formats": [
+      "json"
+    ],
+    "default_format": "json",
+    "require_utf8": true,
+    "require_json_array_root": true,
+    "require_object_records": true,
+    "reject_duplicate_keys": true,
+    "reject_nonstandard_numbers": true,
+    "allow_empty_source": true,
+    "maximum_source_size_bytes": 536870912,
+    "maximum_records": 5000000
+  },
+  "validation": {
+    "enabled": true,
+    "validate_source_before_transform": true,
+    "validate_transformed_records": true,
+    "validate_output_before_commit": true,
+    "verify_source_checksum": true,
+    "verify_output_checksum": true,
+    "checksum_algorithm": "sha256",
+    "allowed_checksum_algorithms": [
+      "sha256"
+    ]
+  },
+  "backup": {
+    "enabled": true,
+    "required_before_overwrite": true,
+    "required_before_rollback": true,
+    "format": "file_copy",
+    "checksum_verification": true,
+    "preserve_original_source": true,
+    "overwrite_existing_backup": false,
+    "retain_partial_backup_on_failure": true,
+    "backup_name_prefix": "medorbits-data-backup",
+    "timestamp_format": "%Y%m%dT%H%M%S%fZ"
+  },
+  "rollback": {
+    "enabled": true,
+    "require_explicit_authorization": true,
+    "require_interactive_confirmation": true,
+    "verify_backup_before_restore": true,
+    "verify_restored_file": true,
+    "allow_automatic_rollback": false,
+    "preserve_current_destination": false
+  },
+  "atomic_operations": {
+    "enabled": true,
+    "use_temporary_files": true,
+    "verify_temporary_checksum": true,
+    "flush_before_commit": true,
+    "sync_parent_directory": true,
+    "prevent_unapproved_overwrite": true
+  },
+  "logging": {
+    "enabled": true,
+    "default_level": "INFO",
+    "verbose_level": "DEBUG",
+    "include_timestamp": true,
+    "include_operation_status": true,
+    "include_checksums": true,
+    "include_record_statistics": true,
+    "log_sensitive_record_data": false
+  },
+  "reporting": {
+    "enabled": true,
+    "format": "console",
+    "include_source": true,
+    "include_destination": true,
+    "include_checksums": true,
+    "include_record_statistics": true,
+    "include_backup_location": true,
+    "include_execution_mode": true
+  },
+  "exit_codes": {
+    "success": 0,
+    "configuration_error": 2,
+    "migration_error": 3,
+    "interrupted": 130
+  },
+  "security": {
+    "fail_closed": true,
+    "reject_symbolic_links": true,
+    "reject_special_files": true,
+    "prevent_path_traversal": true,
+    "prevent_source_modification": true,
+    "prevent_unauthorized_overwrite": true,
+    "prevent_unauthorized_rollback": true,
+    "restrict_external_execution": true,
+    "require_trusted_filesystem": true
+  },
+  "python_project_isolation": {
+    "independent_project": true,
+    "access_to_local_agent_runtime": false,
+    "access_to_local_agent_configuration": false,
+    "access_to_local_agent_secrets": false,
+    "automatic_discovery_of_local_agent_files": false,
+    "automatic_execution_of_local_agent_code": false,
+    "automatic_modification_of_local_agent_files": false,
+    "shared_runtime_state": false
+  },
+  "policy": {
+    "source_is_immutable": true,
+    "dry_run_is_default": true,
+    "explicit_apply_is_required": true,
+    "backup_before_overwrite": true,
+    "rollback_requires_authorization": true,
+    "schema_validation_is_required": true,
+    "network_access_is_disabled": true,
+    "automatic_execution_is_disabled": true
+  }
+}

@@ -1,0 +1,971 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://medorbits.in/schemas/automation/html-page-connector/html-dependency-index.schema.json",
+  "document_type": "medorbits_html_dependency_index",
+  "document_version": "2.0.0",
+  "organization": "MedOrbits Global",
+  "application": "MedOrbits",
+  "component": "HTML Page Connector",
+  "filename": "html_dependency_index.json",
+  "classification": "INTERNAL",
+  "status": "active",
+  "encoding": "UTF-8",
+  "line_endings": "LF",
+
+  "runtime": {
+    "python": ">=3.12",
+    "html_standard": "HTML Living Standard",
+    "javascript": "ECMAScript 2022",
+    "css": "CSS3",
+    "json": "RFC 8259"
+  },
+
+  "governance": {
+    "automatic_execution": false,
+    "automatic_dependency_installation": false,
+    "automatic_external_resource_loading": false,
+    "automatic_filesystem_modification": false,
+    "automatic_database_connection": false,
+    "automatic_credential_loading": false,
+    "implicit_network_access": false,
+    "allow_unregistered_dependencies": false,
+    "allow_unverified_external_resources": false,
+    "require_dependency_registration": true,
+    "require_dependency_validation": true,
+    "require_integrity_for_external_scripts": true,
+    "require_integrity_for_external_stylesheets": true,
+    "preserve_existing_file_permissions": true,
+    "fail_on_missing_required_dependency": true,
+    "fail_on_dependency_cycle": true
+  },
+
+  "connector": {
+    "name": "MedOrbits HTML Page Connector",
+    "connector_id": "medorbits.html-page-connector",
+    "connector_version": "2.0.0",
+    "description": "Governed dependency registry and resolution configuration for MedOrbits HTML pages, frontend assets, datasets and approved external resources.",
+    "root_directory": "python/scripts/automation/html-page-connector",
+    "index_file": "html_dependency_index.json",
+    "default_mode": "read_only",
+    "supported_operations": [
+      "dependency_discovery",
+      "dependency_validation",
+      "dependency_resolution",
+      "dependency_graph_generation",
+      "missing_resource_detection",
+      "duplicate_resource_detection",
+      "integrity_metadata_validation",
+      "dependency_reporting",
+      "resource_origin_validation",
+      "resource_path_validation",
+      "environment_compatibility_validation",
+      "dependency_depth_validation",
+      "unused_resource_detection",
+      "orphaned_resource_detection",
+      "resource_version_auditing",
+      "dependency_manifest_generation",
+      "release_readiness_assessment"
+    ],
+    "unsupported_operations": [
+      "automatic_package_installation",
+      "automatic_source_rewriting",
+      "automatic_script_execution",
+      "automatic_resource_download",
+      "automatic_database_migration",
+      "automatic_credential_management",
+      "automatic_external_resource_execution",
+      "automatic_unreviewed_dependency_registration"
+    ]
+  },
+
+  "project": {
+    "name": "MedOrbits",
+    "domain": "medorbits.in",
+    "repository_root": ".",
+    "html_root": "pages",
+    "assets_root": "assets",
+    "configuration_root": "config",
+    "data_root": "data",
+    "scripts_root": "python/scripts",
+    "default_language": "en",
+    "supported_languages": [
+      "en",
+      "hi",
+      "bn",
+      "as",
+      "ne",
+      "mr",
+      "gu",
+      "pa",
+      "ur",
+      "or",
+      "ps",
+      "fa",
+      "fr",
+      "de",
+      "es",
+      "zh",
+      "ar",
+      "ru",
+      "ka",
+      "kk",
+      "uz",
+      "ky"
+    ]
+  },
+
+  "environments": {
+    "development": {
+      "enabled": true,
+      "base_url": "http://localhost",
+      "allow_local_resources": true,
+      "allow_external_resources": false,
+      "require_integrity": true
+    },
+    "staging": {
+      "enabled": true,
+      "base_url": "https://staging.medorbits.in",
+      "allow_local_resources": true,
+      "allow_external_resources": true,
+      "require_integrity": true
+    },
+    "production": {
+      "enabled": true,
+      "base_url": "https://medorbits.in",
+      "allow_local_resources": true,
+      "allow_external_resources": true,
+      "require_integrity": true
+    }
+  },
+
+  "dependency_categories": {
+    "html": {
+      "description": "HTML documents, application pages and page templates.",
+      "extensions": [
+        ".html",
+        ".htm"
+      ]
+    },
+    "stylesheets": {
+      "description": "CSS stylesheets, responsive layouts, themes and visual design resources.",
+      "extensions": [
+        ".css"
+      ]
+    },
+    "javascript": {
+      "description": "JavaScript application scripts, browser modules and frontend functionality.",
+      "extensions": [
+        ".js",
+        ".mjs"
+      ]
+    },
+    "json": {
+      "description": "Structured application datasets, frontend configuration and content registries.",
+      "extensions": [
+        ".json"
+      ]
+    },
+    "images": {
+      "description": "Image assets, icons, illustrations and visual media.",
+      "extensions": [
+        ".png",
+        ".jpg",
+        ".jpeg",
+        ".webp",
+        ".svg",
+        ".avif",
+        ".gif"
+      ]
+    },
+    "fonts": {
+      "description": "Typography, web fonts and font resources.",
+      "extensions": [
+        ".woff",
+        ".woff2",
+        ".ttf",
+        ".otf"
+      ]
+    },
+    "documents": {
+      "description": "Downloadable documents and embedded reference files.",
+      "extensions": [
+        ".pdf",
+        ".docx",
+        ".xlsx"
+      ]
+    },
+    "media": {
+      "description": "Audio, video and other browser media resources.",
+      "extensions": [
+        ".mp3",
+        ".mp4",
+        ".webm",
+        ".ogg"
+      ]
+    }
+  },
+
+  "loading_policies": {
+    "html": {
+      "default": "document_load",
+      "supported": [
+        "document_load"
+      ]
+    },
+    "stylesheets": {
+      "default": "stylesheet",
+      "supported": [
+        "stylesheet",
+        "preload"
+      ]
+    },
+    "javascript": {
+      "default": "defer",
+      "supported": [
+        "defer",
+        "async",
+        "module",
+        "preload",
+        "lazy"
+      ]
+    },
+    "json": {
+      "default": "on_demand",
+      "supported": [
+        "on_demand",
+        "preload",
+        "fetch"
+      ]
+    },
+    "images": {
+      "default": "lazy",
+      "supported": [
+        "lazy",
+        "eager",
+        "preload"
+      ]
+    },
+    "fonts": {
+      "default": "preload",
+      "supported": [
+        "preload",
+        "stylesheet"
+      ]
+    },
+    "documents": {
+      "default": "on_demand",
+      "supported": [
+        "on_demand"
+      ]
+    },
+    "media": {
+      "default": "lazy",
+      "supported": [
+        "lazy",
+        "preload"
+      ]
+    }
+  },
+
+  "integrity_policy": {
+    "algorithm": "sha384",
+    "supported_algorithms": [
+      "sha256",
+      "sha384",
+      "sha512"
+    ],
+    "local_resource_hashing": true,
+    "external_script_integrity_required": true,
+    "external_stylesheet_integrity_required": true,
+    "crossorigin": "anonymous",
+    "reject_invalid_integrity": true,
+    "reject_missing_required_integrity": true,
+    "integrity_generation": "explicit_validation_workflow"
+  },
+
+  "dependency_resolution": {
+    "case_sensitive_paths": true,
+    "resolve_relative_paths_from_repository_root": true,
+    "allow_parent_directory_traversal": false,
+    "allow_absolute_filesystem_paths": false,
+    "allow_symbolic_links": false,
+    "allow_unregistered_resources": false,
+    "detect_duplicate_dependencies": true,
+    "detect_circular_dependencies": true,
+    "detect_missing_dependencies": true,
+    "detect_unused_registered_dependencies": true,
+    "detect_case_mismatches": true,
+    "detect_extension_mismatches": true,
+    "detect_orphaned_resources": true,
+    "maximum_dependency_depth": 32
+  },
+
+  "resource_origins": {
+    "local": {
+      "enabled": true,
+      "description": "Resources located inside the approved MedOrbits repository."
+    },
+    "external": {
+      "enabled": true,
+      "description": "Explicitly registered external HTTPS resources.",
+      "allowed_protocols": [
+        "https"
+      ],
+      "require_integrity": true,
+      "allow_http": false,
+      "allow_unregistered_hosts": false
+    },
+    "inline": {
+      "enabled": true,
+      "description": "Explicitly registered inline HTML, CSS or JavaScript resources.",
+      "require_registration": true,
+      "allow_inline_event_handlers": false,
+      "allow_eval": false
+    }
+  },
+
+  "security": {
+    "content_security_policy": {
+      "enabled": true,
+      "policy_reference": "config/security/content-security-policy.json",
+      "allow_unsafe_eval": false,
+      "allow_unsafe_inline_scripts": false
+    },
+    "resource_security": {
+      "require_https_external_resources": true,
+      "require_subresource_integrity": true,
+      "allow_untrusted_script_sources": false,
+      "allow_untrusted_stylesheet_sources": false,
+      "allow_untrusted_iframes": false,
+      "allow_unregistered_origins": false
+    },
+    "path_security": {
+      "reject_path_traversal": true,
+      "reject_null_bytes": true,
+      "reject_control_characters": true,
+      "reject_encoded_path_traversal": true,
+      "reject_symbolic_links": true,
+      "enforce_repository_containment": true
+    }
+  },
+
+  "dependency_registry": {
+    "html_pages": [
+      {
+        "id": "page-home",
+        "path": "pages/index.html",
+        "type": "html",
+        "category": "html",
+        "origin": "local",
+        "status": "registered",
+        "enabled": true,
+        "required": true,
+        "description": "Main MedOrbits landing page.",
+        "dependencies": [
+          "css-global",
+          "css-theme",
+          "js-main",
+          "js-i18n",
+          "json-courses",
+          "json-services"
+        ],
+        "environments": [
+          "development",
+          "staging",
+          "production"
+        ],
+        "metadata": {
+          "route": "/",
+          "language": "en",
+          "seo_required": true,
+          "responsive_required": true,
+          "accessibility_review_required": true,
+          "performance_review_required": true
+        }
+      },
+      {
+        "id": "page-about",
+        "path": "pages/pages_about.html",
+        "type": "html",
+        "category": "html",
+        "origin": "local",
+        "status": "registered",
+        "enabled": true,
+        "required": false,
+        "description": "About MedOrbits page.",
+        "dependencies": [
+          "css-global",
+          "css-theme",
+          "js-main"
+        ],
+        "environments": [
+          "development",
+          "staging",
+          "production"
+        ],
+        "metadata": {
+          "route": "/about",
+          "seo_required": true,
+          "responsive_required": true
+        }
+      },
+      {
+        "id": "page-courses",
+        "path": "pages/courses.html",
+        "type": "html",
+        "category": "html",
+        "origin": "local",
+        "status": "registered",
+        "enabled": true,
+        "required": false,
+        "description": "Courses and admission information page.",
+        "dependencies": [
+          "css-global",
+          "css-theme",
+          "js-main",
+          "json-courses",
+          "json-colleges",
+          "json-universities"
+        ],
+        "environments": [
+          "development",
+          "staging",
+          "production"
+        ],
+        "metadata": {
+          "route": "/courses",
+          "seo_required": true,
+          "responsive_required": true,
+          "data_validation_required": true
+        }
+      },
+      {
+        "id": "page-contact",
+        "path": "pages/contact.html",
+        "type": "html",
+        "category": "html",
+        "origin": "local",
+        "status": "registered",
+        "enabled": true,
+        "required": false,
+        "description": "Contact and enquiry page.",
+        "dependencies": [
+          "css-global",
+          "js-main",
+          "js-contact"
+        ],
+        "environments": [
+          "development",
+          "staging",
+          "production"
+        ],
+        "metadata": {
+          "route": "/contact",
+          "seo_required": true,
+          "form_validation_required": true
+        }
+      },
+      {
+        "id": "page-search",
+        "path": "pages/search.html",
+        "type": "html",
+        "category": "html",
+        "origin": "local",
+        "status": "registered",
+        "enabled": true,
+        "required": false,
+        "description": "Search interface for MedOrbits content.",
+        "dependencies": [
+          "css-global",
+          "js-main",
+          "js-search",
+          "json-courses",
+          "json-colleges",
+          "json-universities"
+        ],
+        "environments": [
+          "development",
+          "staging",
+          "production"
+        ],
+        "metadata": {
+          "route": "/search",
+          "seo_required": true,
+          "search_index_required": true
+        }
+      },
+      {
+        "id": "page-guidance",
+        "path": "pages/request-guidance.html",
+        "type": "html",
+        "category": "html",
+        "origin": "local",
+        "status": "registered",
+        "enabled": true,
+        "required": false,
+        "description": "Admission guidance request page.",
+        "dependencies": [
+          "css-global",
+          "js-main",
+          "js-guidance",
+          "json-services"
+        ],
+        "environments": [
+          "development",
+          "staging",
+          "production"
+        ],
+        "metadata": {
+          "route": "/request-guidance",
+          "seo_required": true,
+          "form_validation_required": true
+        }
+      },
+      {
+        "id": "page-help",
+        "path": "pages/help-centre.html",
+        "type": "html",
+        "category": "html",
+        "origin": "local",
+        "status": "registered",
+        "enabled": true,
+        "required": false,
+        "description": "Help centre and support page.",
+        "dependencies": [
+          "css-global",
+          "js-main",
+          "json-faqs"
+        ],
+        "environments": [
+          "development",
+          "staging",
+          "production"
+        ],
+        "metadata": {
+          "route": "/help-centre",
+          "seo_required": true
+        }
+      },
+      {
+        "id": "page-sitemap",
+        "path": "pages/sitemap.html",
+        "type": "html",
+        "category": "html",
+        "origin": "local",
+        "status": "registered",
+        "enabled": true,
+        "required": false,
+        "description": "HTML sitemap page.",
+        "dependencies": [
+          "css-global",
+          "js-main"
+        ],
+        "environments": [
+          "development",
+          "staging",
+          "production"
+        ],
+        "metadata": {
+          "route": "/sitemap",
+          "seo_required": true
+        }
+      }
+    ],
+
+    "stylesheets": [
+      {
+        "id": "css-global",
+        "path": "assets/css/style.css",
+        "type": "stylesheet",
+        "category": "stylesheets",
+        "origin": "local",
+        "status": "registered",
+        "enabled": true,
+        "required": true,
+        "loading": "stylesheet",
+        "description": "Global MedOrbits stylesheet.",
+        "dependencies": [],
+        "environments": [
+          "development",
+          "staging",
+          "production"
+        ],
+        "metadata": {
+          "theme": "premium-light-tinted",
+          "responsive": true,
+          "design_system": true,
+          "accessibility_contrast_review": true
+        }
+      },
+      {
+        "id": "css-theme",
+        "path": "assets/css/theme.css",
+        "type": "stylesheet",
+        "category": "stylesheets",
+        "origin": "local",
+        "status": "registered",
+        "enabled": true,
+        "required": false,
+        "loading": "stylesheet",
+        "description": "Theme and design token stylesheet.",
+        "dependencies": [
+          "css-global"
+        ],
+        "environments": [
+          "development",
+          "staging",
+          "production"
+        ],
+        "metadata": {
+          "theme_tokens": true,
+          "supports_theme_variants": true
+        }
+      }
+    ],
+
+    "javascript": [
+      {
+        "id": "js-main",
+        "path": "assets/js/main.js",
+        "type": "javascript",
+        "category": "javascript",
+        "origin": "local",
+        "status": "registered",
+        "enabled": true,
+        "required": true,
+        "loading": "defer",
+        "description": "Main frontend application entry point.",
+        "dependencies": [],
+        "environments": [
+          "development",
+          "staging",
+          "production"
+        ],
+        "metadata": {
+          "entry_point": true,
+          "module": false,
+          "execution_policy": "deferred",
+          "error_handling_required": true
+        }
+      },
+      {
+        "id": "js-i18n",
+        "path": "assets/js/i18n.js",
+        "type": "javascript",
+        "category": "javascript",
+        "origin": "local",
+        "status": "registered",
+        "enabled": true,
+        "required": true,
+        "loading": "defer",
+        "description": "Internationalization and language management.",
+        "dependencies": [
+          "js-main"
+        ],
+        "environments": [
+          "development",
+          "staging",
+          "production"
+        ],
+        "metadata": {
+          "supported_languages": "project.supported_languages",
+          "fallback_language": "en",
+          "missing_translation_policy": "fallback"
+        }
+      },
+      {
+        "id": "js-contact",
+        "path": "assets/js/contact.js",
+        "type": "javascript",
+        "category": "javascript",
+        "origin": "local",
+        "status": "registered",
+        "enabled": true,
+        "required": false,
+        "loading": "defer",
+        "description": "Contact form frontend behavior.",
+        "dependencies": [
+          "js-main"
+        ],
+        "environments": [
+          "development",
+          "staging",
+          "production"
+        ],
+        "metadata": {
+          "form_validation": true,
+          "client_side_validation_only": false
+        }
+      },
+      {
+        "id": "js-search",
+        "path": "assets/js/search.js",
+        "type": "javascript",
+        "category": "javascript",
+        "origin": "local",
+        "status": "registered",
+        "enabled": true,
+        "required": false,
+        "loading": "defer",
+        "description": "Search interface and filtering logic.",
+        "dependencies": [
+          "js-main"
+        ],
+        "environments": [
+          "development",
+          "staging",
+          "production"
+        ],
+        "metadata": {
+          "search_index": true,
+          "input_validation": true
+        }
+      },
+      {
+        "id": "js-guidance",
+        "path": "assets/js/guidance.js",
+        "type": "javascript",
+        "category": "javascript",
+        "origin": "local",
+        "status": "registered",
+        "enabled": true,
+        "required": false,
+        "loading": "defer",
+        "description": "Admission guidance form behavior.",
+        "dependencies": [
+          "js-main"
+        ],
+        "environments": [
+          "development",
+          "staging",
+          "production"
+        ],
+        "metadata": {
+          "form_validation": true,
+          "submission_endpoint_must_be_configured": true
+        }
+      }
+    ],
+
+    "json_data": [
+      {
+        "id": "json-courses",
+        "path": "data/courses.json",
+        "type": "json",
+        "category": "json",
+        "origin": "local",
+        "status": "registered",
+        "enabled": true,
+        "required": true,
+        "loading": "on_demand",
+        "description": "Course catalogue data.",
+        "dependencies": [],
+        "environments": [
+          "development",
+          "staging",
+          "production"
+        ],
+        "metadata": {
+          "schema_validation_required": true,
+          "consumer": "course_catalogue"
+        }
+      },
+      {
+        "id": "json-colleges",
+        "path": "data/colleges.json",
+        "type": "json",
+        "category": "json",
+        "origin": "local",
+        "status": "registered",
+        "enabled": true,
+        "required": false,
+        "loading": "on_demand",
+        "description": "College information dataset.",
+        "dependencies": [],
+        "environments": [
+          "development",
+          "staging",
+          "production"
+        ],
+        "metadata": {
+          "schema_validation_required": true,
+          "consumer": "college_directory"
+        }
+      },
+      {
+        "id": "json-universities",
+        "path": "data/universities.json",
+        "type": "json",
+        "category": "json",
+        "origin": "local",
+        "status": "registered",
+        "enabled": true,
+        "required": false,
+        "loading": "on_demand",
+        "description": "University information dataset.",
+        "dependencies": [],
+        "environments": [
+          "development",
+          "staging",
+          "production"
+        ],
+        "metadata": {
+          "schema_validation_required": true,
+          "consumer": "university_directory"
+        }
+      },
+      {
+        "id": "json-services",
+        "path": "data/services.json",
+        "type": "json",
+        "category": "json",
+        "origin": "local",
+        "status": "registered",
+        "enabled": true,
+        "required": false,
+        "loading": "on_demand",
+        "description": "MedOrbits consultancy services catalogue.",
+        "dependencies": [],
+        "environments": [
+          "development",
+          "staging",
+          "production"
+        ],
+        "metadata": {
+          "schema_validation_required": true,
+          "consumer": "services_catalogue"
+        }
+      },
+      {
+        "id": "json-faqs",
+        "path": "data/faqs.json",
+        "type": "json",
+        "category": "json",
+        "origin": "local",
+        "status": "registered",
+        "enabled": true,
+        "required": false,
+        "loading": "on_demand",
+        "description": "Frequently asked questions dataset.",
+        "dependencies": [],
+        "environments": [
+          "development",
+          "staging",
+          "production"
+        ],
+        "metadata": {
+          "schema_validation_required": true,
+          "consumer": "help_centre"
+        }
+      }
+    ],
+
+    "images": [],
+    "fonts": [],
+    "documents": [],
+    "media": [],
+    "external_resources": [],
+    "inline_resources": []
+  },
+
+  "dependency_graph": {
+    "enabled": true,
+    "direction": "dependency_to_consumer",
+    "cycle_detection": true,
+    "topological_sort": true,
+    "missing_node_policy": "error",
+    "duplicate_edge_policy": "warning",
+    "self_reference_policy": "error"
+  },
+
+  "validation": {
+    "enabled": true,
+    "validation_mode": "strict",
+    "checks": [
+      "json_syntax",
+      "json_schema_validation",
+      "unique_dependency_ids",
+      "unique_resource_paths",
+      "registered_dependency_references",
+      "resource_category_consistency",
+      "resource_extension_consistency",
+      "resource_origin_consistency",
+      "repository_path_containment",
+      "required_resource_existence",
+      "dependency_cycle_detection",
+      "dependency_depth_validation",
+      "external_resource_integrity",
+      "duplicate_dependency_detection",
+      "environment_policy_validation",
+      "loading_policy_validation",
+      "resource_status_validation",
+      "resource_version_validation",
+      "unused_resource_detection",
+      "orphaned_resource_detection",
+      "symbolic_link_detection",
+      "case_sensitive_path_validation",
+      "content_security_policy_reference_validation"
+    ],
+    "severity_levels": [
+      "critical",
+      "error",
+      "warning",
+      "info"
+    ],
+    "failure_policy": {
+      "critical": "fail",
+      "error": "fail",
+      "warning": "report",
+      "info": "report"
+    }
+  },
+
+  "reporting": {
+    "enabled": true,
+    "format": [
+      "json",
+      "text"
+    ],
+    "default_directory": "reports/html-page-connector",
+    "include_dependency_graph": true,
+    "include_missing_resources": true,
+    "include_duplicate_resources": true,
+    "include_unused_resources": true,
+    "include_integrity_results": true,
+    "include_environment_results": true,
+    "include_validation_errors": true,
+    "include_validation_warnings": true
+  },
+
+  "change_management": {
+    "require_version_increment_for_schema_changes": true,
+    "require_review_for_external_resources": true,
+    "require_review_for_security_policy_changes": true,
+    "require_validation_before_release": true,
+    "preserve_previous_reports": true,
+    "automatic_registry_rewriting": false
+  },
+
+  "maintenance": {
+    "owner": "MedOrbits Engineering",
+    "responsible_component": "HTML Page Connector",
+    "review_required": true,
+    "review_frequency": "on_dependency_change",
+    "last_reviewed": null,
+    "next_review": null,
+    "notes": [
+      "Registered resource paths must be confirmed against the actual repository.",
+      "Optional resources may be absent without failing required-resource validation.",
+      "Required resources must exist before production release.",
+      "External resources require explicit registration and integrity metadata.",
+      "External resources must use approved HTTPS origins.",
+      "Dependency references must resolve to registered resource identifiers.",
+      "Dependency identifiers and paths must be globally unique across registry categories.",
+      "Circular dependency relationships must fail validation.",
+      "Resource hashes must be generated from verified file contents.",
+      "The dependency index is declarative metadata and must never execute registered resources.",
+      "Registry changes require schema validation and engineering review.",
+      "The .medorbits-local-agent directory is outside this connector's discovery and modification scope."
+    ]
+  }
+}

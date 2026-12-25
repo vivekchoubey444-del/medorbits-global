@@ -19,45 +19,47 @@ const RUNTIME_DIRECTORY = path.join(
   ".medorbits-local-agent"
 );
 
-const CONFIG_VERSION = "3.1.0";
+const CONFIG_VERSION = "4.0.0";
 const APPLICATION_NAME = "medorbits-local-agent";
 
+const MAX_CONFIG_FILE_SIZE = 1024 * 1024;
+
 const CONFIG_FILES = Object.freeze({
-  agent: {
+  agent: Object.freeze({
     file: "agent.config.json",
     schema: "agent.config.schema.json",
     required: true
-  },
-  logging: {
+  }),
+  logging: Object.freeze({
     file: "logging.config.json",
     schema: "logging.config.schema.json",
     required: true
-  },
-  security: {
+  }),
+  security: Object.freeze({
     file: "security.config.json",
     schema: "security.config.schema.json",
     required: true
-  },
-  runtime: {
+  }),
+  runtime: Object.freeze({
     file: "runtime.config.json",
     schema: "runtime.config.schema.json",
     required: true
-  },
-  paths: {
+  }),
+  paths: Object.freeze({
     file: "paths.config.json",
     schema: "paths.config.schema.json",
     required: true
-  },
-  retention: {
+  }),
+  retention: Object.freeze({
     file: "retention.config.json",
     schema: "retention.config.schema.json",
     required: true
-  },
-  integrations: {
+  }),
+  integrations: Object.freeze({
     file: "integrations.config.json",
     schema: "integrations.config.schema.json",
     required: true
-  }
+  })
 });
 
 const PYTHON_PROJECT = Object.freeze({
@@ -71,22 +73,30 @@ const PYTHON_PROJECT = Object.freeze({
   modificationAllowed: false
 });
 
+const EXPECTED_RUNTIME_ROOT = ".medorbits-local-agent";
+
 const ajv = new Ajv2020({
   allErrors: true,
   strict: true,
+  strictRequired: true,
   validateFormats: true,
   allowUnionTypes: false,
   coerceTypes: false,
   useDefaults: false,
   removeAdditional: false,
-  verbose: false
+  verbose: false,
+  messages: true
 });
 
 addFormats(ajv);
 
+const schemaCache = new Map();
+
 function createConfigError(message, details = undefined) {
   const error = new Error(message);
+
   error.name = "ConfigurationError";
+  error.code = "MEDORBITS_CONFIG_ERROR";
 
   if (details !== undefined) {
     error.details = details;
@@ -101,20 +111,27 @@ function assertSafeRelativePath(relativePath, label = "path") {
     relativePath.length === 0 ||
     relativePath.trim() !== relativePath ||
     relativePath.includes("\0") ||
-    path.isAbsolute(relativePath)
+    path.isAbsolute(relativePath) ||
+    path.win32.isAbsolute(relativePath)
   ) {
     throw createConfigError(`Invalid ${label}.`);
   }
 
-  const normalized = path.normalize(relativePath);
+  const segments = relativePath.split(/[\\/]+/);
 
   if (
-    normalized === "." ||
-    normalized === ".." ||
-    normalized.startsWith(`..${path.sep}`) ||
-    normalized.split(path.sep).includes("..")
+    segments.some((segment) => segment === "..") ||
+    segments.some((segment) => segment === "")
   ) {
-    throw createConfigError(`${label} escapes its permitted directory.`);
+    throw createConfigError(
+      `${label} contains an unsafe path segment.`
+    );
+  }
+
+  const normalized = path.normalize(relativePath);
+
+  if (normalized === "." || normalized === "..") {
+    throw createConfigError(`${label} is not permitted.`);
   }
 
   return normalized;
@@ -126,15 +143,19 @@ function assertContainedPath(baseDirectory, relativePath, label) {
     label
   );
 
-  const resolved = path.resolve(baseDirectory, safeRelativePath);
-  const relative = path.relative(baseDirectory, resolved);
+  const base = path.resolve(baseDirectory);
+  const resolved = path.resolve(base, safeRelativePath);
+  const relative = path.relative(base, resolved);
 
   if (
+    relative === "" ||
     relative === ".." ||
     relative.startsWith(`..${path.sep}`) ||
     path.isAbsolute(relative)
   ) {
-    throw createConfigError(`${label} escapes its permitted boundary.`);
+    throw createConfigError(
+      `${label} escapes its permitted directory.`
+    );
   }
 
   return resolved;
@@ -143,21 +164,35 @@ function assertContainedPath(baseDirectory, relativePath, label) {
 function assertNoSymlinkPath(targetPath, boundaryPath) {
   const absoluteTarget = path.resolve(targetPath);
   const absoluteBoundary = path.resolve(boundaryPath);
-  const relative = path.relative(absoluteBoundary, absoluteTarget);
+
+  const relative = path.relative(
+    absoluteBoundary,
+    absoluteTarget
+  );
 
   if (
     relative === ".." ||
     relative.startsWith(`..${path.sep}`) ||
     path.isAbsolute(relative)
   ) {
-    throw createConfigError("Path is outside the approved boundary.");
+    throw createConfigError(
+      "Path is outside the approved boundary."
+    );
+  }
+
+  let current = absoluteBoundary;
+
+  const boundaryStat = fs.lstatSync(current);
+
+  if (boundaryStat.isSymbolicLink() || !boundaryStat.isDirectory()) {
+    throw createConfigError(
+      "Approved boundary must be a real directory."
+    );
   }
 
   const segments = relative
     .split(path.sep)
     .filter(Boolean);
-
-  let current = absoluteBoundary;
 
   for (const segment of segments) {
     current = path.join(current, segment);
@@ -178,7 +213,7 @@ function assertNoSymlinkPath(targetPath, boundaryPath) {
 
     if (stat.isSymbolicLink()) {
       throw createConfigError(
-        `Symbolic links are not permitted: ${current}`
+        `Symbolic links are prohibited: ${current}`
       );
     }
   }
@@ -189,11 +224,26 @@ function assertNoSymlinkPath(targetPath, boundaryPath) {
 function readJsonFile(filePath, boundaryPath) {
   assertNoSymlinkPath(filePath, boundaryPath);
 
-  const stat = fs.lstatSync(filePath);
+  let stat;
+
+  try {
+    stat = fs.lstatSync(filePath);
+  } catch (error) {
+    throw createConfigError(
+      `Unable to inspect configuration file: ${filePath}`,
+      { cause: error.message }
+    );
+  }
 
   if (!stat.isFile() || stat.isSymbolicLink()) {
     throw createConfigError(
-      `Configuration source is not a regular file: ${filePath}`
+      `Configuration source must be a regular file: ${filePath}`
+    );
+  }
+
+  if (stat.size > MAX_CONFIG_FILE_SIZE) {
+    throw createConfigError(
+      `Configuration file exceeds the permitted size: ${filePath}`
     );
   }
 
@@ -205,6 +255,12 @@ function readJsonFile(filePath, boundaryPath) {
     throw createConfigError(
       `Unable to read configuration file: ${filePath}`,
       { cause: error.message }
+    );
+  }
+
+  if (rawContent.charCodeAt(0) === 0xFEFF) {
+    throw createConfigError(
+      `UTF-8 BOM is not permitted in configuration: ${filePath}`
     );
   }
 
@@ -231,7 +287,20 @@ function validateDocument(document, schema, label) {
   let validator;
 
   try {
-    validator = ajv.compile(schema);
+    const cacheKey = schema.$id;
+
+    if (
+      typeof cacheKey === "string" &&
+      schemaCache.has(cacheKey)
+    ) {
+      validator = schemaCache.get(cacheKey);
+    } else {
+      validator = ajv.compile(schema);
+
+      if (typeof cacheKey === "string") {
+        schemaCache.set(cacheKey, validator);
+      }
+    }
   } catch (error) {
     throw createConfigError(
       `Unable to compile ${label} schema: ${error.message}`
@@ -267,7 +336,7 @@ function assertConfigurationVersion(config, label) {
     config.config_version !== CONFIG_VERSION
   ) {
     throw createConfigError(
-      `${label} must use schema and configuration version ${CONFIG_VERSION}.`
+      `${label} must use schema_version and config_version ${CONFIG_VERSION}.`
     );
   }
 }
@@ -282,6 +351,10 @@ function assertPythonIsolation(config, label) {
   ].filter(Boolean);
 
   for (const settings of pythonSettings) {
+    if (typeof settings !== "object" || Array.isArray(settings)) {
+      continue;
+    }
+
     if (
       settings.project_root !== undefined &&
       settings.project_root !== PYTHON_PROJECT.root
@@ -308,52 +381,26 @@ function assertPythonIsolation(config, label) {
         `${label} attempts to enable prohibited Python access.`
       );
     }
+
+    for (const key of [
+      "access_allowed",
+      "discovery_allowed",
+      "execution_allowed",
+      "modification_allowed"
+    ]) {
+      if (settings[key] === true) {
+        throw createConfigError(
+          `${label} attempts to enable prohibited Python capability: ${key}.`
+        );
+      }
+    }
   }
 }
 
-function assertConfigPath(config, propertyPath, expectedValue, label) {
-  const actualValue = propertyPath
+function getNestedValue(config, propertyPath) {
+  return propertyPath
     .split(".")
     .reduce((value, key) => value?.[key], config);
-
-  if (actualValue !== expectedValue) {
-    throw createConfigError(
-      `${label} path mismatch. Expected "${expectedValue}".`
-    );
-  }
-}
-
-function loadConfigurationFile(key, definition) {
-  const configPath = assertContainedPath(
-    CONFIG_DIRECTORY,
-    definition.file,
-    `${key} configuration file`
-  );
-
-  const schemaPath = assertContainedPath(
-    CONFIG_DIRECTORY,
-    definition.schema,
-    `${key} schema file`
-  );
-
-  const config = readJsonFile(configPath, CONFIG_DIRECTORY);
-  const schema = readJsonFile(schemaPath, CONFIG_DIRECTORY);
-
-  validateDocument(
-    config,
-    schema,
-    `${key} configuration`
-  );
-
-  assertConfigurationVersion(config, key);
-  assertApplicationIdentity(config, key);
-  assertPythonIsolation(config, key);
-
-  return Object.freeze({
-    config,
-    configPath,
-    schemaPath
-  });
 }
 
 function assertCrossConfigurationConsistency(configurations) {
@@ -387,9 +434,7 @@ function assertCrossConfigurationConsistency(configurations) {
 
   for (const [expected, references] of Object.entries(expectedPaths)) {
     for (const [config, propertyPath] of references) {
-      const actual = propertyPath
-        .split(".")
-        .reduce((value, key) => value?.[key], config);
+      const actual = getNestedValue(config, propertyPath);
 
       if (actual !== undefined && actual !== expected) {
         throw createConfigError(
@@ -398,8 +443,6 @@ function assertCrossConfigurationConsistency(configurations) {
       }
     }
   }
-
-  const expectedRuntimeRoot = ".medorbits-local-agent";
 
   for (const [label, config] of Object.entries({
     agent,
@@ -420,12 +463,14 @@ function assertCrossConfigurationConsistency(configurations) {
     ].filter(Boolean);
 
     for (const candidate of candidatePaths) {
-      if (candidate !== expectedRuntimeRoot) {
+      if (candidate !== EXPECTED_RUNTIME_ROOT) {
         throw createConfigError(
           `${label} references an incompatible runtime root.`
         );
       }
     }
+
+    assertPythonIsolation(config, label);
   }
 
   const pythonIntegrationEnabled =
@@ -435,7 +480,7 @@ function assertCrossConfigurationConsistency(configurations) {
 
   if (pythonIntegrationEnabled) {
     throw createConfigError(
-      "Python integration is disabled by repository policy."
+      "Python integration is prohibited by repository policy."
     );
   }
 
@@ -453,7 +498,7 @@ function assertCrossConfigurationConsistency(configurations) {
     security.security.failure_mode !== "fail_closed"
   ) {
     throw createConfigError(
-      "Security configuration must use fail-closed behavior."
+      "Security configuration must enforce fail-closed behavior."
     );
   }
 }
@@ -484,27 +529,49 @@ function verifyRepositoryLayout() {
   );
 
   if (path.resolve(CONFIG_DIRECTORY) !== expectedConfigDirectory) {
-    throw createConfigError("Unexpected configuration directory.");
+    throw createConfigError(
+      "Unexpected configuration directory."
+    );
   }
 
-  const runtimeRelativePath = ".medorbits-local-agent";
+  assertNoSymlinkPath(
+    CONFIG_DIRECTORY,
+    REPOSITORY_ROOT
+  );
 
   const resolvedRuntimeDirectory = assertContainedPath(
     REPOSITORY_ROOT,
-    runtimeRelativePath,
+    EXPECTED_RUNTIME_ROOT,
     "runtime directory"
   );
 
   if (resolvedRuntimeDirectory !== RUNTIME_DIRECTORY) {
-    throw createConfigError("Unexpected runtime directory.");
+    throw createConfigError(
+      "Unexpected runtime directory."
+    );
   }
 
-  const packagePath = path.join(REPOSITORY_ROOT, "package.json");
+  if (fs.existsSync(RUNTIME_DIRECTORY)) {
+    assertNoSymlinkPath(
+      RUNTIME_DIRECTORY,
+      REPOSITORY_ROOT
+    );
+  }
+
+  const packagePath = path.join(
+    REPOSITORY_ROOT,
+    "package.json"
+  );
 
   if (fs.existsSync(packagePath)) {
-    assertNoSymlinkPath(packagePath, REPOSITORY_ROOT);
+    assertNoSymlinkPath(
+      packagePath,
+      REPOSITORY_ROOT
+    );
 
-    if (!fs.lstatSync(packagePath).isFile()) {
+    const stat = fs.lstatSync(packagePath);
+
+    if (!stat.isFile() || stat.isSymbolicLink()) {
       throw createConfigError(
         "Repository package.json must be a regular file."
       );
@@ -514,17 +581,62 @@ function verifyRepositoryLayout() {
   return true;
 }
 
+function loadConfigurationFile(key, definition) {
+  const configPath = assertContainedPath(
+    CONFIG_DIRECTORY,
+    definition.file,
+    `${key} configuration file`
+  );
+
+  const schemaPath = assertContainedPath(
+    CONFIG_DIRECTORY,
+    definition.schema,
+    `${key} schema file`
+  );
+
+  const schema = readJsonFile(
+    schemaPath,
+    CONFIG_DIRECTORY
+  );
+
+  const config = readJsonFile(
+    configPath,
+    CONFIG_DIRECTORY
+  );
+
+  validateDocument(
+    config,
+    schema,
+    `${key} configuration`
+  );
+
+  assertConfigurationVersion(config, key);
+  assertApplicationIdentity(config, key);
+  assertPythonIsolation(config, key);
+
+  return deepFreeze({
+    config,
+    configPath,
+    schemaPath
+  });
+}
+
 export function loadConfiguration() {
   verifyRepositoryLayout();
 
-  const loaded = {};
+  const loaded = Object.create(null);
 
   for (const [key, definition] of Object.entries(CONFIG_FILES)) {
     if (!definition.required) {
       continue;
     }
 
-    loaded[key] = loadConfigurationFile(key, definition).config;
+    const result = loadConfigurationFile(
+      key,
+      definition
+    );
+
+    loaded[key] = result.config;
   }
 
   assertCrossConfigurationConsistency(loaded);
@@ -550,35 +662,85 @@ export function loadConfiguration() {
 }
 
 export function getConfigurationFiles() {
-  return Object.freeze(
+  return deepFreeze(
     Object.fromEntries(
       Object.entries(CONFIG_FILES).map(([key, definition]) => [
         key,
-        Object.freeze({
-          config: path.join(CONFIG_DIRECTORY, definition.file),
-          schema: path.join(CONFIG_DIRECTORY, definition.schema),
+        {
+          config: path.join(
+            CONFIG_DIRECTORY,
+            definition.file
+          ),
+          schema: path.join(
+            CONFIG_DIRECTORY,
+            definition.schema
+          ),
           required: definition.required
-        })
+        }
       ])
     )
   );
 }
 
-export function getConfigurationStatus() {
-  const files = getConfigurationFiles();
-  const status = {};
+function inspectFile(filePath, boundaryPath) {
+  try {
+    assertNoSymlinkPath(filePath, boundaryPath);
 
-  for (const [key, definition] of Object.entries(files)) {
-    const configExists = fs.existsSync(definition.config);
-    const schemaExists = fs.existsSync(definition.schema);
+    const stat = fs.lstatSync(filePath);
 
-    status[key] = {
-      configExists,
-      schemaExists,
-      required: definition.required,
-      ready: configExists && schemaExists
+    if (!stat.isFile() || stat.isSymbolicLink()) {
+      return {
+        exists: true,
+        regularFile: false,
+        safe: false
+      };
+    }
+
+    return {
+      exists: true,
+      regularFile: true,
+      safe: true
+    };
+  } catch (error) {
+    return {
+      exists: false,
+      regularFile: false,
+      safe: false,
+      error: error.message
     };
   }
+}
+
+export function getConfigurationStatus() {
+  const files = getConfigurationFiles();
+  const status = Object.create(null);
+
+  for (const [key, definition] of Object.entries(files)) {
+    const config = inspectFile(
+      definition.config,
+      CONFIG_DIRECTORY
+    );
+
+    const schema = inspectFile(
+      definition.schema,
+      CONFIG_DIRECTORY
+    );
+
+    status[key] = {
+      configExists: config.exists,
+      schemaExists: schema.exists,
+      configSafe: config.safe,
+      schemaSafe: schema.safe,
+      required: definition.required,
+      ready:
+        config.safe &&
+        schema.safe
+    };
+  }
+
+  const ready = Object.values(status).every(
+    (item) => !item.required || item.ready
+  );
 
   return deepFreeze({
     application: APPLICATION_NAME,
@@ -586,9 +748,9 @@ export function getConfigurationStatus() {
     configDirectory: CONFIG_DIRECTORY,
     runtimeDirectory: RUNTIME_DIRECTORY,
     repositoryRoot: REPOSITORY_ROOT,
-    ready: Object.values(status).every(
-      (item) => !item.required || item.ready
-    ),
+    ready,
+    validationPerformed: false,
+    note: "Readiness indicates file presence and filesystem safety only. Full JSON Schema validation requires loadConfiguration().",
     files: status
   });
 }
@@ -598,7 +760,10 @@ export function getRepositoryPaths() {
     root: REPOSITORY_ROOT,
     config: CONFIG_DIRECTORY,
     runtime: RUNTIME_DIRECTORY,
-    python: path.join(REPOSITORY_ROOT, PYTHON_PROJECT.root),
+    python: path.join(
+      REPOSITORY_ROOT,
+      PYTHON_PROJECT.root
+    ),
     pythonScripts: path.join(
       REPOSITORY_ROOT,
       PYTHON_PROJECT.scripts

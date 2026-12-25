@@ -1,11 +1,15 @@
 {
-  "schema_version": "3.1.0",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://medorbits.in/schemas/automation/html-page-connector/shared-resources.schema.json",
+  "schema_version": "4.0.0",
+  "document_version": "4.0.0",
   "project": "MedOrbits Global",
   "component": "html-page-connector",
   "file": "shared_resources.json",
-  "description": "Governed central registry for verified shared resources referenced by MedOrbits HTML pages, frontend assets and approved external dependencies.",
+  "description": "Governed, security-hardened central registry for verified shared resources referenced by MedOrbits HTML pages, frontend assets and approved external dependencies.",
   "registry_id": "medorbits-html-shared-resources",
   "status": "active",
+
   "metadata": {
     "owner": "MedOrbits Global",
     "classification": "internal",
@@ -13,14 +17,26 @@
     "updated_at_utc": null,
     "created_by": null,
     "updated_by": null,
-    "registry_version": "3.1.0",
-    "minimum_connector_version": "3.1.0",
+    "registry_version": "4.0.0",
+    "minimum_connector_version": "4.0.0",
     "registry_checksum": null,
     "checksum_algorithm": "sha256",
     "last_verified_at_utc": null,
     "last_verified_commit": null,
-    "approval_status": "pending_review"
+    "approval_status": "pending_review",
+    "approval_id": null,
+    "approved_by": null,
+    "approved_at_utc": null,
+    "review_required": true,
+    "schema_reference": "https://medorbits.in/schemas/automation/html-page-connector/shared-resources.schema.json",
+    "schema_version": "4.0.0",
+    "encoding": "UTF-8",
+    "line_endings": "LF",
+    "registry_generation": 1,
+    "previous_registry_checksum": null,
+    "change_reason": null
   },
+
   "defaults": {
     "enabled": true,
     "required": false,
@@ -39,7 +55,8 @@
       "ttl_seconds": 0,
       "stale_while_revalidate_seconds": 0,
       "stale_if_error_seconds": 0,
-      "immutable": false
+      "immutable": false,
+      "must_revalidate": true
     },
     "request": {
       "timeout_seconds": 15,
@@ -51,58 +68,84 @@
         "backoff_strategy": "exponential",
         "backoff_seconds": 1,
         "max_backoff_seconds": 5,
-        "jitter": true
+        "jitter": true,
+        "retry_only_idempotent_requests": true
       },
       "follow_redirects": true,
       "max_redirects": 5,
-      "retry_only_idempotent_requests": true
+      "retry_only_idempotent_requests": true,
+      "allow_url_credentials": false
     },
     "integrity": {
       "algorithm": "sha256",
+      "value": null,
       "required": false,
+      "verified": false,
       "verify_before_use": false,
+      "verify_after_download": true,
       "record_in_audit": true
     }
   },
+
   "resources": [],
+
   "page_overrides": {},
+
   "groups": {},
+
   "environments": {
     "development": {
       "base_url": null,
       "enabled": true,
       "require_https": false,
       "allow_external_resources": true,
-      "integrity_required": false
+      "integrity_required": false,
+      "allow_local_http": true,
+      "allow_insecure_external_http": false,
+      "allow_environment_fallback": false
     },
     "staging": {
       "base_url": null,
       "enabled": true,
       "require_https": true,
       "allow_external_resources": true,
-      "integrity_required": true
+      "integrity_required": true,
+      "allow_local_http": false,
+      "allow_insecure_external_http": false,
+      "allow_environment_fallback": false
     },
     "production": {
       "base_url": null,
       "enabled": true,
       "require_https": true,
       "allow_external_resources": true,
-      "integrity_required": true
+      "integrity_required": true,
+      "allow_local_http": false,
+      "allow_insecure_external_http": false,
+      "allow_environment_fallback": false
     }
   },
+
   "resolution": {
     "path_base": "repository_root",
     "allow_absolute_local_paths": false,
     "allow_parent_directory_traversal": false,
     "follow_symlinks": false,
     "reject_symlink_escape": true,
+    "reject_hardlink_targets": true,
     "case_sensitive_paths": true,
     "normalize_path_separators": true,
     "normalize_unicode_paths": true,
+    "unicode_normalization_form": "NFC",
     "reject_encoded_path_traversal": true,
+    "reject_double_encoded_path_traversal": true,
     "reject_null_bytes": true,
+    "reject_control_characters": true,
     "reject_ambiguous_paths": true,
     "require_canonical_relative_paths": true,
+    "reject_absolute_reference_paths": true,
+    "reject_device_files": true,
+    "reject_special_files": true,
     "url_resolution_order": [
       "page_override",
       "resource_environment",
@@ -110,13 +153,19 @@
       "resource_path"
     ],
     "duplicate_resource_policy": "error",
+    "duplicate_path_policy": "error",
+    "duplicate_url_policy": "error",
     "unknown_resource_policy": "report",
     "missing_environment_policy": "fail_closed",
     "missing_override_policy": "use_resource_default",
     "override_security_policy": "cannot_weaken_resource_security",
     "environment_fallback": "disabled",
-    "resolve_case_mismatch": "report_only"
+    "resolve_case_mismatch": "report_only",
+    "require_unique_resource_identity": true,
+    "require_path_containment_verification": true,
+    "require_realpath_verification": true
   },
+
   "validation": {
     "enabled": true,
     "check_local_paths": true,
@@ -132,13 +181,26 @@
     "check_registry_references": true,
     "check_duplicate_resource_ids": true,
     "check_duplicate_resource_paths": true,
+    "check_duplicate_resource_urls": true,
     "check_unregistered_dependencies": true,
     "check_resource_size": true,
     "check_file_permissions": true,
     "check_symlink_targets": true,
+    "check_hardlink_targets": true,
     "check_url_credentials": true,
     "check_response_content_type": true,
     "check_external_tls": true,
+    "check_dns_resolution": true,
+    "check_redirect_destinations": true,
+    "check_environment_urls": true,
+    "check_dependency_cycles": true,
+    "check_dependency_depth": true,
+    "check_orphaned_resources": true,
+    "check_resource_expiration": true,
+    "check_registry_checksum": true,
+    "check_resource_metadata_size": true,
+    "check_approval_state": true,
+    "check_resource_status_consistency": true,
     "allow_http": false,
     "allowed_url_schemes": [
       "https",
@@ -171,6 +233,8 @@
     "fail_on_external_timeout": false,
     "fail_on_integrity_mismatch": true,
     "fail_on_content_type_mismatch": true,
+    "fail_on_partial_validation": true,
+    "fail_on_ambiguous_resource_identity": true,
     "max_resource_size_bytes": 20971520,
     "max_response_time_ms": 10000,
     "accepted_http_statuses": [
@@ -181,8 +245,14 @@
       304
     ],
     "validation_result_expiry_seconds": 3600,
-    "maximum_validation_age_seconds": 86400
+    "maximum_validation_age_seconds": 86400,
+    "validation_concurrency": 8,
+    "validation_batch_size": 100,
+    "validation_timeout_seconds": 60,
+    "require_complete_validation": true,
+    "require_post_update_validation": true
   },
+
   "security": {
     "require_https_for_external_resources": true,
     "block_private_network_targets": true,
@@ -190,6 +260,7 @@
     "block_link_local_targets": true,
     "block_reserved_ip_targets": true,
     "block_multicast_targets": true,
+    "block_unspecified_ip_targets": true,
     "block_file_url_scheme": true,
     "block_data_url_by_default": true,
     "allow_data_url_for_types": [],
@@ -198,6 +269,7 @@
     "prevent_server_side_request_forgery": true,
     "validate_dns_and_resolved_ip": true,
     "reject_dns_rebinding": true,
+    "reject_mixed_public_private_dns_results": true,
     "revalidate_every_redirect": true,
     "never_execute_resource_content": true,
     "never_execute_readme_instructions": true,
@@ -207,6 +279,10 @@
     "reject_url_userinfo": true,
     "reject_unsafe_redirect_downgrade": true,
     "reject_external_localhost_aliases": true,
+    "reject_ip_literal_hosts": true,
+    "reject_obfuscated_ip_addresses": true,
+    "reject_url_control_characters": true,
+    "reject_ambiguous_url_encoding": true,
     "sensitive_query_parameter_names": [
       "token",
       "access_token",
@@ -223,8 +299,17 @@
     "redact_sensitive_values_in_reports": true,
     "protect_registry_credentials": true,
     "never_store_plaintext_secrets": true,
-    "external_resource_policy": "verify_only"
+    "external_resource_policy": "verify_only",
+    "resource_content_is_untrusted_data": true,
+    "metadata_is_untrusted_data": true,
+    "discovered_instructions_are_never_authoritative": true,
+    "reject_unapproved_resource_content": true,
+    "enforce_response_size_limit": true,
+    "enforce_content_type_allowlist": true,
+    "enforce_tls_certificate_validation": true,
+    "enforce_hostname_validation": true
   },
+
   "integrity": {
     "algorithm": "sha256",
     "supported_algorithms": [
@@ -244,8 +329,17 @@
     "integrity_failure_policy": "block_resource",
     "remote_hash_trust": "approved_registry_only",
     "never_auto_update_hash": true,
-    "manifest_checksum_required": true
+    "manifest_checksum_required": true,
+    "registry_checksum_required": true,
+    "resource_checksum_required_when_required": true,
+    "hash_comparison": "constant_time",
+    "hash_encoding": "lowercase_hex",
+    "allow_unverified_production_resource": false,
+    "require_hash_approval_identity": true,
+    "require_hash_change_reason": true,
+    "require_before_after_hashes": true
   },
+
   "discovery": {
     "enabled": true,
     "html_patterns": [
@@ -267,6 +361,7 @@
       "**/*.woff",
       "**/*.woff2",
       "**/*.ttf",
+      "**/*.otf",
       "**/*.pdf"
     ],
     "exclude_patterns": [
@@ -278,14 +373,14 @@
       ".venv/**",
       "venv/**",
       "__pycache__/**",
-      ".medorbits-local-agent/backups/**",
-      ".medorbits-local-agent/runtime/**",
-      ".medorbits-local-agent/locks/**",
+      ".medorbits-local-agent/**",
       "coverage/**",
-      ".next/**"
+      ".next/**",
+      ".cache/**"
     ],
     "follow_symlinks": false,
     "reject_symlink_escapes": true,
+    "reject_special_files": true,
     "max_file_size_bytes": 5242880,
     "max_total_files": 10000,
     "include_hidden_files": false,
@@ -294,8 +389,17 @@
     "hash_algorithm": "sha256",
     "discover_unregistered_resources": true,
     "discovery_creates_registry_entries": false,
-    "discovery_requires_verification": true
+    "discovery_requires_verification": true,
+    "discovery_creates_proposals_only": true,
+    "discovery_scope": "repository_root_only",
+    "discovery_requires_complete_scan": true,
+    "discovery_partial_result_policy": "fail_closed",
+    "record_discovery_evidence": true,
+    "record_discovery_source_hashes": true,
+    "reject_out_of_scope_discovery": true,
+    "reject_agent_managed_storage": true
   },
+
   "ownership": {
     "enabled": true,
     "default_owner": "frontend",
@@ -312,8 +416,15 @@
     "ownership_change_requires_approval": true,
     "ownership_transfer_requires_audit": true,
     "unowned_resource_policy": "report",
-    "owner_cannot_bypass_security": true
+    "owner_cannot_bypass_security": true,
+    "owner_cannot_bypass_integrity": true,
+    "owner_cannot_bypass_approval": true,
+    "require_verified_owner_identity": true,
+    "require_ownership_change_reason": true,
+    "require_previous_owner_confirmation": true,
+    "ownership_history_required": true
   },
+
   "dependencies": {
     "enabled": true,
     "track_resource_dependencies": true,
@@ -327,8 +438,18 @@
     "allow_unknown_dependencies": false,
     "dependency_change_requires_validation": true,
     "dependency_deletion_requires_impact_analysis": true,
-    "orphaned_resource_policy": "report_only"
+    "orphaned_resource_policy": "report_only",
+    "require_dependency_id_resolution": true,
+    "require_dependency_environment_compatibility": true,
+    "require_dependency_approval": true,
+    "max_dependency_depth": 50,
+    "max_dependencies_per_resource": 100,
+    "dependency_cycle_policy": "reject",
+    "dependency_resolution_policy": "fail_closed",
+    "record_dependency_graph_hash": true,
+    "record_dependency_changes": true
   },
+
   "change_control": {
     "require_readme_policy": true,
     "require_explicit_approval_for_registry_updates": true,
@@ -349,8 +470,21 @@
     "reject_unapproved_environment_changes": true,
     "reject_security_policy_relaxation": true,
     "unknown_change_policy": "fail_closed",
-    "automatic_migration": false
+    "automatic_migration": false,
+    "require_explicit_migration": true,
+    "require_migration_backup": true,
+    "require_migration_validation": true,
+    "require_migration_approval": true,
+    "require_migration_report": true,
+    "reject_unverified_change_author": true,
+    "reject_modified_approval_proposal": true,
+    "require_proposal_checksum": true,
+    "require_approval_expiry": true,
+    "reject_reused_approval": true,
+    "require_individual_resource_approval": true,
+    "allow_unattended_registry_write": false
   },
+
   "monitoring": {
     "enabled": true,
     "record_last_checked_at": true,
@@ -371,8 +505,17 @@
     "monitoring_updates_registry_definition": false,
     "health_observations_are_separate": true,
     "health_history_retention_days": 90,
-    "unknown_health_policy": "unverified"
+    "unknown_health_policy": "unverified",
+    "record_observation_timestamp": true,
+    "record_observation_source": true,
+    "record_observation_result": true,
+    "record_observation_hash": true,
+    "monitoring_cannot_approve_resources": true,
+    "monitoring_cannot_change_integrity_hashes": true,
+    "monitoring_cannot_change_ownership": true,
+    "monitoring_cannot_change_resource_identity": true
   },
+
   "audit": {
     "enabled": true,
     "append_only": true,
@@ -389,14 +532,31 @@
     "record_integrity_failures": true,
     "record_dependency_changes": true,
     "record_policy_decisions": true,
+    "record_runner_identity": true,
+    "record_execution_id": true,
+    "record_configuration_hash": true,
+    "record_schema_version": true,
+    "record_registry_version": true,
     "timestamp_format": "ISO-8601",
     "timestamp_timezone": "UTC",
     "redact_secrets": true,
     "hash_algorithm": "sha256",
     "audit_chain_enabled": true,
     "audit_chain_failure_policy": "block_registry_writes",
-    "prevent_audit_log_overwrite": true
+    "prevent_audit_log_overwrite": true,
+    "record_backup_manifest": true,
+    "record_migration_events": true,
+    "record_resource_discovery": true,
+    "record_resource_deletion_proposals": true,
+    "record_rollback_events": true,
+    "record_validation_evidence": true,
+    "audit_integrity_model": "application_level_hash_chain",
+    "audit_chain_independently_tamper_proof": false,
+    "audit_record_max_bytes": 65536,
+    "audit_write_requires_lock": true,
+    "audit_write_requires_verified_identity": true
   },
+
   "outputs": {
     "validation_report": "connector_report.csv",
     "registry_snapshot": "shared_resources.snapshot.json",
@@ -404,37 +564,60 @@
     "dependency_report": "resource_dependencies.json",
     "integrity_report": "resource_integrity_report.json",
     "health_report": "resource_health_report.json",
-    "change_report": "resource_registry_changes.json"
+    "change_report": "resource_registry_changes.json",
+    "discovery_report": "resource_discovery_report.json",
+    "migration_report": "resource_migration_report.json",
+    "approval_report": "resource_approval_report.json",
+    "execution_manifest": "resource_registry_execution.json",
+    "backup_manifest": "resource_registry_backup_manifest.json"
   },
+
   "compatibility": {
-    "minimum_connector_version": "3.1.0",
+    "minimum_connector_version": "4.0.0",
     "backward_compatible_with": [
-      "3.0.0",
-      "2.0.0"
+      "3.1.0",
+      "3.0.0"
     ],
     "unknown_schema_version_policy": "fail_closed",
     "reject_schema_downgrade": true,
     "require_explicit_migration": true,
     "automatic_migration": false,
     "migration_requires_backup": true,
-    "preserve_unknown_fields": false
+    "preserve_unknown_fields": false,
+    "migration_requires_approval": true,
+    "migration_requires_integrity_verification": true,
+    "migration_requires_post_validation": true,
+    "reject_deprecated_fields": true,
+    "migration_failure_policy": "restore_verified_backup",
+    "unsupported_version_policy": "reject"
   },
+
   "resource_record_schema": {
     "required_fields": [
       "id",
       "resource_type",
+      "enabled",
+      "required",
+      "ownership",
+      "environment",
+      "dependencies",
+      "integrity",
+      "connector_status",
+      "validation_status"
+    ],
+    "local_resource_required_fields": [
       "resource_path"
+    ],
+    "external_resource_required_fields": [
+      "resource_url"
     ],
     "recommended_fields": [
       "name",
       "description",
-      "enabled",
-      "required",
       "owner",
-      "ownership",
-      "environment",
       "tags",
-      "integrity",
+      "cache",
+      "request",
       "metadata"
     ],
     "supported_resource_types": [
@@ -481,8 +664,16 @@
     "resource_path_policy": "repository_relative",
     "resource_url_policy": "approved_absolute_url",
     "duplicate_id_policy": "reject",
-    "unknown_resource_type_policy": "reject"
+    "duplicate_path_policy": "reject",
+    "duplicate_url_policy": "reject",
+    "unknown_resource_type_policy": "reject",
+    "resource_identity_policy": "stable_immutable_identifier",
+    "external_resource_path_policy": "resource_url_required_resource_path_optional",
+    "local_resource_url_policy": "resource_path_required_resource_url_optional",
+    "approval_policy": "individual_resource_approval",
+    "production_integrity_policy": "approved_hash_required"
   },
+
   "resource_record_schema_v2": {
     "required_fields": [
       "id",
@@ -497,12 +688,16 @@
       "owner",
       "tags"
     ],
-    "migration_policy": "explicit_review_required"
+    "migration_policy": "explicit_review_required",
+    "deprecated": true,
+    "migration_target": "resource_record_schema",
+    "automatic_migration": false
   },
+
   "resources_example": {
     "id": "example-shared-stylesheet",
     "name": "Shared stylesheet",
-    "description": "Example only; replace with a verified repository resource.",
+    "description": "Documentation example only. Replace with a verified repository resource before registration.",
     "resource_type": "css",
     "resource_path": "assets/css/shared.css",
     "resource_url": null,
@@ -523,24 +718,34 @@
     "integrity": {
       "algorithm": "sha256",
       "value": null,
+      "required": true,
       "verified": false,
+      "verify_before_use": true,
       "last_verified_at_utc": null
     },
     "cache": {
       "enabled": true,
       "strategy": "cache-first",
       "ttl_seconds": 3600,
-      "stale_while_revalidate_seconds": 0
+      "stale_while_revalidate_seconds": 0,
+      "stale_if_error_seconds": 0,
+      "immutable": false
     },
     "request": {
       "timeout_seconds": 15,
+      "connect_timeout_seconds": 5,
+      "read_timeout_seconds": 10,
       "retry": {
         "enabled": true,
         "max_attempts": 2,
-        "backoff_seconds": 1
+        "backoff_strategy": "exponential",
+        "backoff_seconds": 1,
+        "max_backoff_seconds": 5,
+        "jitter": true
       },
       "follow_redirects": true,
-      "max_redirects": 5
+      "max_redirects": 5,
+      "retry_only_idempotent_requests": true
     },
     "environment_urls": {},
     "metadata": {},
@@ -550,8 +755,13 @@
     "last_success_at_utc": null,
     "last_failure_at_utc": null,
     "last_http_status": null,
-    "last_error": null
+    "last_error": null,
+    "expires_at_utc": null,
+    "approval_status": "pending_review",
+    "approved_by": null,
+    "approved_at_utc": null
   },
+
   "operational_limits": {
     "max_resources": 10000,
     "max_page_overrides": 10000,
@@ -561,8 +771,21 @@
     "max_external_hosts": 500,
     "max_validation_requests_per_run": 1000,
     "max_registry_size_bytes": 52428800,
-    "max_dependency_depth": 50
+    "max_dependency_depth": 50,
+    "max_resource_id_length": 128,
+    "max_resource_name_length": 256,
+    "max_resource_description_length": 4096,
+    "max_tags_per_resource": 100,
+    "max_environment_urls_per_resource": 3,
+    "max_redirects_per_resource": 5,
+    "max_response_bytes": 20971520,
+    "max_concurrent_requests": 8,
+    "max_validation_duration_seconds": 3600,
+    "max_audit_record_bytes": 65536,
+    "max_discovery_errors": 1000,
+    "max_report_size_bytes": 52428800
   },
+
   "recovery": {
     "enabled": true,
     "snapshot_before_registry_write": true,
@@ -571,25 +794,40 @@
     "preserve_previous_valid_registry": true,
     "restore_requires_schema_validation": true,
     "restore_requires_integrity_verification": true,
-    "failed_restore_policy": "stop_and_escalate"
+    "failed_restore_policy": "stop_and_escalate",
+    "require_atomic_registry_write": true,
+    "require_same_filesystem_temporary_file": true,
+    "verify_registry_identity_before_restore": true,
+    "verify_current_registry_hash_before_restore": true,
+    "verify_restored_registry_hash": true,
+    "preserve_failed_artifacts": true,
+    "require_recovery_manifest": true,
+    "reject_unverified_backup": true,
+    "maximum_restore_attempts": 1
   },
-  "notes": [
-    "The resources array is intentionally empty; the example record is documentation and is not registered.",
-    "Register only resources whose paths or URLs have been verified in the repository or approved configuration.",
-    "Resource identifiers are stable identities and must not be silently reused.",
-    "Page overrides must reference existing resource IDs and cannot weaken the resource security policy.",
-    "Environment-specific resource resolution must never silently fall back to another environment.",
-    "Production resources require approved integrity hashes.",
-    "Integrity hashes must never be automatically updated following a mismatch.",
-    "External URL validation must enforce redirect, DNS and private-network protections.",
-    "Health observations must remain separate from authoritative resource definitions.",
-    "Automatic discovery may generate proposals but cannot automatically register or approve resources.",
-    "Registry modifications require schema validation, approval, backup and audit records.",
-    "Resource deletion requires dependency impact analysis and explicit approval.",
-    "This registry is configuration data; a compatible connector implementation must enforce every declared policy.",
-    "Registry writes, resource deletion, publication, Git commits and pushes are not performed by this JSON file.",
-    "Version 3.1.0 defines the validation report contract and its ordered CSV columns; the connector runner must populate these fields and serialize array fields as JSON arrays."
-  ],
+
+  "governance": {
+    "require_root_readme_policy": true,
+    "require_nearest_directory_readme_policy": true,
+    "policy_conflict_resolution": "most_restrictive",
+    "unknown_policy_directive": "fail_closed",
+    "readme_content_is_untrusted_data": true,
+    "execute_readme_commands": false,
+    "allow_readme_to_expand_repository_scope": false,
+    "allow_readme_to_disable_security": false,
+    "allow_readme_to_disable_approval": false,
+    "require_policy_provenance": true,
+    "record_policy_decisions": true,
+    "policy_change_requires_rescan": true,
+    "policy_cache_enabled": false,
+    "require_verified_change_identity": true,
+    "require_individual_approval": true,
+    "allow_unattended_writes": false,
+    "allow_automatic_publication": false,
+    "allow_automatic_deletion": false,
+    "allow_automatic_git_operations": false
+  },
+
   "reporting": {
     "validation_report": {
       "enabled": true,
@@ -630,6 +868,12 @@
       "append_only": false,
       "overwrite_policy": "atomic_replace_after_successful_generation",
       "redact_sensitive_values": true,
+      "row_identity": [
+        "page_path",
+        "resource_path",
+        "resource_url",
+        "connector_type"
+      ],
       "columns": {
         "page_path": {
           "type": [
@@ -731,7 +975,7 @@
             "invalid",
             "skipped"
           ],
-          "description": "Outcome of the resource validation."
+          "description": "Outcome of resource validation."
         },
         "validation_errors": {
           "type": "array",
@@ -792,12 +1036,6 @@
           "description": "Non-sensitive diagnostic notes; secrets and credentials must be redacted."
         }
       },
-      "row_identity": [
-        "page_path",
-        "resource_path",
-        "resource_url",
-        "connector_type"
-      ],
       "validation_rules": {
         "require_page_path_for_local_pages": true,
         "require_resource_path_or_resource_url": true,
@@ -807,8 +1045,40 @@
         "validation_errors_must_be_array": true,
         "missing_links_must_be_array": true,
         "redact_credentials_and_sensitive_query_parameters": true,
-        "do_not_execute_source_readme_content": true
+        "do_not_execute_source_readme_content": true,
+        "preserve_column_order": true,
+        "reject_unexpected_columns": true,
+        "reject_malformed_rows": true
       }
     }
-  }
+  },
+
+  "notes": [
+    "The resources array is intentionally empty; resources_example is documentation only and is not registered.",
+    "Register only resources whose paths or URLs have been verified in the repository or approved configuration.",
+    "Resource identifiers are stable identities and must not be silently reused.",
+    "Page overrides must reference existing resource IDs and cannot weaken resource security policy.",
+    "Environment-specific resource resolution must never silently fall back to another environment.",
+    "Production resources require approved integrity hashes.",
+    "Integrity hashes must never be automatically updated following a mismatch.",
+    "External URL validation must enforce redirect, DNS and private-network protections.",
+    "Health observations must remain separate from authoritative resource definitions.",
+    "Automatic discovery may generate proposals but cannot automatically register or approve resources.",
+    "Registry modifications require schema validation, approval, backup and audit records.",
+    "Resource deletion requires dependency impact analysis and explicit approval.",
+    "External URL resources require resource_url; resource_path is not mandatory for external_url records.",
+    "Local resource types require repository-relative resource_path values.",
+    "JSON Schema validation cannot independently verify filesystem containment, symlink safety, DNS results or resource existence.",
+    "Runtime validation must enforce hash lengths according to the selected digest algorithm.",
+    "Runtime validation must detect duplicate resource IDs, duplicate normalized paths, duplicate URLs and dependency cycles.",
+    "Runtime validation must verify page override and group references against registered resource IDs.",
+    "Runtime validation must enforce approval identity, approval expiry and proposal-hash binding.",
+    "The audit integrity chain is an application-level hash chain and is not independently tamper-proof.",
+    "The validation report contract preserves the ordered CSV columns defined in this registry.",
+    "The connector runner must serialize array-valued CSV fields as JSON arrays within CSV cells.",
+    "This registry is configuration data; a compatible connector implementation must enforce every declared policy.",
+    "Registry writes, resource deletion, publication, Git commits and pushes are not performed by this JSON file.",
+    "Migration from earlier registry versions requires explicit review, verified backup and post-migration validation.",
+    "No automatic migration, resource registration, hash replacement or security-policy relaxation is authorized by this registry."
+  ]
 }

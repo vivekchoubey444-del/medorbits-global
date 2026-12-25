@@ -1,0 +1,3437 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://medorbits.in/schemas/automation/html-page-connector/shared-resources.schema.json",
+  "title": "MedOrbits Global Shared Resources Registry",
+  "description": "Strict JSON Schema for the MedOrbits HTML Page Connector shared resource registry, including resource definitions, environment resolution, security, integrity, dependency governance, change control, audit and recovery.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "$schema",
+    "$id",
+    "schema_version",
+    "document_version",
+    "project",
+    "component",
+    "file",
+    "description",
+    "registry_id",
+    "status",
+    "metadata",
+    "defaults",
+    "resources",
+    "page_overrides",
+    "groups",
+    "environments",
+    "resolution",
+    "validation",
+    "security",
+    "integrity",
+    "discovery",
+    "ownership",
+    "dependencies",
+    "change_control",
+    "monitoring",
+    "audit",
+    "outputs",
+    "compatibility",
+    "resource_record_schema",
+    "resource_record_schema_v2",
+    "resources_example",
+    "operational_limits",
+    "recovery",
+    "governance",
+    "notes"
+  ],
+  "properties": {
+    "$schema": {
+      "const": "https://json-schema.org/draft/2020-12/schema"
+    },
+    "$id": {
+      "const": "https://medorbits.in/schemas/automation/html-page-connector/shared-resources.schema.json"
+    },
+    "schema_version": {
+      "const": "4.0.0"
+    },
+    "document_version": {
+      "const": "4.0.0"
+    },
+    "project": {
+      "const": "MedOrbits Global"
+    },
+    "component": {
+      "const": "html-page-connector"
+    },
+    "file": {
+      "const": "shared_resources.json"
+    },
+    "description": {
+      "$ref": "#/$defs/nonEmptyString"
+    },
+    "registry_id": {
+      "const": "medorbits-html-shared-resources"
+    },
+    "status": {
+      "enum": [
+        "active",
+        "inactive",
+        "deprecated",
+        "archived"
+      ]
+    },
+    "metadata": {
+      "$ref": "#/$defs/registryMetadata"
+    },
+    "defaults": {
+      "$ref": "#/$defs/defaults"
+    },
+    "resources": {
+      "type": "array",
+      "maxItems": 10000,
+      "items": {
+        "$ref": "#/$defs/resourceRecord"
+      }
+    },
+    "page_overrides": {
+      "$ref": "#/$defs/pageOverrides"
+    },
+    "groups": {
+      "$ref": "#/$defs/groups"
+    },
+    "environments": {
+      "$ref": "#/$defs/environments"
+    },
+    "resolution": {
+      "$ref": "#/$defs/resolution"
+    },
+    "validation": {
+      "$ref": "#/$defs/validation"
+    },
+    "security": {
+      "$ref": "#/$defs/security"
+    },
+    "integrity": {
+      "$ref": "#/$defs/integrity"
+    },
+    "discovery": {
+      "$ref": "#/$defs/discovery"
+    },
+    "ownership": {
+      "$ref": "#/$defs/ownership"
+    },
+    "dependencies": {
+      "$ref": "#/$defs/dependencies"
+    },
+    "change_control": {
+      "$ref": "#/$defs/changeControl"
+    },
+    "monitoring": {
+      "$ref": "#/$defs/monitoring"
+    },
+    "audit": {
+      "$ref": "#/$defs/audit"
+    },
+    "outputs": {
+      "$ref": "#/$defs/outputs"
+    },
+    "compatibility": {
+      "$ref": "#/$defs/compatibility"
+    },
+    "resource_record_schema": {
+      "$ref": "#/$defs/resourceRecordSchema"
+    },
+    "resource_record_schema_v2": {
+      "$ref": "#/$defs/resourceRecordSchemaV2"
+    },
+    "resources_example": {
+      "$ref": "#/$defs/resourceRecord"
+    },
+    "operational_limits": {
+      "$ref": "#/$defs/operationalLimits"
+    },
+    "recovery": {
+      "$ref": "#/$defs/recovery"
+    },
+    "governance": {
+      "$ref": "#/$defs/governance"
+    },
+    "notes": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/nonEmptyString"
+      }
+    }
+  },
+  "$defs": {
+    "nonEmptyString": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4096
+    },
+    "nullableString": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "nullableDateTime": {
+      "oneOf": [
+        {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "Z$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "nullableInteger": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "safeRelativePath": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1024,
+      "pattern": "^(?!/)(?![A-Za-z]:)(?!.*(?:^|/)\\.\\.(?:/|$))(?!.*\\\\)(?!.*//)(?!.*:)[^\\u0000-\\u001F]+$"
+    },
+    "globPattern": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512,
+      "pattern": "^(?!/)(?![A-Za-z]:)(?!.*\\\\)[^\\u0000-\\u001F]+$"
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[a-fA-F0-9]{64}$"
+    },
+    "hashValue": {
+      "type": "string",
+      "pattern": "^[a-fA-F0-9]+$"
+    },
+    "semver": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+    },
+    "environmentName": {
+      "enum": [
+        "development",
+        "staging",
+        "production"
+      ]
+    },
+    "environmentArray": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/environmentName"
+      }
+    },
+    "stringArray": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/nonEmptyString"
+      }
+    },
+    "boolean": {
+      "type": "boolean"
+    },
+    "nonNegativeInteger": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "positiveInteger": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "registryMetadata": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "owner",
+        "classification",
+        "created_at_utc",
+        "updated_at_utc",
+        "created_by",
+        "updated_by",
+        "registry_version",
+        "minimum_connector_version",
+        "registry_checksum",
+        "checksum_algorithm",
+        "last_verified_at_utc",
+        "last_verified_commit",
+        "approval_status",
+        "approval_id",
+        "approval_expires_at_utc",
+        "change_reason",
+        "last_change_id",
+        "last_change_hash",
+        "schema_reference",
+        "schema_version",
+        "registry_format",
+        "encoding",
+        "line_endings"
+      ],
+      "properties": {
+        "owner": {
+          "const": "MedOrbits Global"
+        },
+        "classification": {
+          "enum": [
+            "public",
+            "internal",
+            "confidential",
+            "restricted"
+          ]
+        },
+        "created_at_utc": {
+          "$ref": "#/$defs/nullableDateTime"
+        },
+        "updated_at_utc": {
+          "$ref": "#/$defs/nullableDateTime"
+        },
+        "created_by": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "updated_by": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "registry_version": {
+          "const": "4.0.0"
+        },
+        "minimum_connector_version": {
+          "$ref": "#/$defs/semver"
+        },
+        "registry_checksum": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/sha256"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "checksum_algorithm": {
+          "const": "sha256"
+        },
+        "last_verified_at_utc": {
+          "$ref": "#/$defs/nullableDateTime"
+        },
+        "last_verified_commit": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "approval_status": {
+          "enum": [
+            "pending_review",
+            "approved",
+            "rejected",
+            "expired",
+            "revoked"
+          ]
+        },
+        "approval_id": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "approval_expires_at_utc": {
+          "$ref": "#/$defs/nullableDateTime"
+        },
+        "change_reason": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "last_change_id": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "last_change_hash": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/sha256"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "schema_reference": {
+          "const": "shared_resources.schema.json"
+        },
+        "schema_version": {
+          "const": "4.0.0"
+        },
+        "registry_format": {
+          "const": "json"
+        },
+        "encoding": {
+          "const": "UTF-8"
+        },
+        "line_endings": {
+          "const": "LF"
+        }
+      }
+    },
+    "defaults": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "required",
+        "connector_status",
+        "validation_status",
+        "resource_type",
+        "ownership",
+        "environment",
+        "cache",
+        "request",
+        "integrity",
+        "availability"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "required": {
+          "type": "boolean"
+        },
+        "connector_status": {
+          "$ref": "#/$defs/connectorStatus"
+        },
+        "validation_status": {
+          "$ref": "#/$defs/validationStatus"
+        },
+        "resource_type": {
+          "$ref": "#/$defs/resourceType"
+        },
+        "ownership": {
+          "$ref": "#/$defs/ownershipType"
+        },
+        "environment": {
+          "$ref": "#/$defs/environmentArray"
+        },
+        "cache": {
+          "$ref": "#/$defs/cache"
+        },
+        "request": {
+          "$ref": "#/$defs/request"
+        },
+        "integrity": {
+          "$ref": "#/$defs/resourceIntegrity"
+        },
+        "availability": {
+          "$ref": "#/$defs/availability"
+        }
+      }
+    },
+    "cache": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "strategy",
+        "ttl_seconds",
+        "stale_while_revalidate_seconds",
+        "stale_if_error_seconds",
+        "immutable"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "strategy": {
+          "enum": [
+            "no-store",
+            "no-cache",
+            "cache-first",
+            "network-first",
+            "stale-while-revalidate",
+            "immutable"
+          ]
+        },
+        "ttl_seconds": {
+          "$ref": "#/$defs/nonNegativeInteger"
+        },
+        "stale_while_revalidate_seconds": {
+          "$ref": "#/$defs/nonNegativeInteger"
+        },
+        "stale_if_error_seconds": {
+          "$ref": "#/$defs/nonNegativeInteger"
+        },
+        "immutable": {
+          "type": "boolean"
+        }
+      }
+    },
+    "retry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "max_attempts",
+        "backoff_strategy",
+        "backoff_seconds",
+        "max_backoff_seconds",
+        "jitter"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "max_attempts": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10
+        },
+        "backoff_strategy": {
+          "enum": [
+            "fixed",
+            "linear",
+            "exponential"
+          ]
+        },
+        "backoff_seconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "max_backoff_seconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "jitter": {
+          "type": "boolean"
+        }
+      }
+    },
+    "request": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "timeout_seconds",
+        "connect_timeout_seconds",
+        "read_timeout_seconds",
+        "retry",
+        "follow_redirects",
+        "max_redirects",
+        "retry_only_idempotent_requests"
+      ],
+      "properties": {
+        "timeout_seconds": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "connect_timeout_seconds": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "read_timeout_seconds": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "retry": {
+          "$ref": "#/$defs/retry"
+        },
+        "follow_redirects": {
+          "type": "boolean"
+        },
+        "max_redirects": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 20
+        },
+        "retry_only_idempotent_requests": {
+          "type": "boolean"
+        }
+      }
+    },
+    "resourceIntegrity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "algorithm",
+        "required",
+        "verify_before_use",
+        "record_in_audit"
+      ],
+      "properties": {
+        "algorithm": {
+          "enum": [
+            "sha256",
+            "sha384",
+            "sha512"
+          ]
+        },
+        "required": {
+          "type": "boolean"
+        },
+        "verify_before_use": {
+          "type": "boolean"
+        },
+        "record_in_audit": {
+          "type": "boolean"
+        }
+      }
+    },
+    "availability": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "failure_policy",
+        "allow_stale_content",
+        "allow_unverified_fallback"
+      ],
+      "properties": {
+        "failure_policy": {
+          "enum": [
+            "block",
+            "mark_degraded",
+            "use_verified_stale",
+            "report_only"
+          ]
+        },
+        "allow_stale_content": {
+          "type": "boolean"
+        },
+        "allow_unverified_fallback": {
+          "const": false
+        }
+      }
+    },
+    "environmentConfig": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "base_url",
+        "enabled",
+        "require_https",
+        "allow_external_resources",
+        "integrity_required",
+        "allow_local_resources",
+        "allow_unverified_resources",
+        "allow_environment_fallback",
+        "require_approved_registry"
+      ],
+      "properties": {
+        "base_url": {
+          "oneOf": [
+            {
+              "type": "string",
+              "format": "uri",
+              "pattern": "^https://"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "require_https": {
+          "type": "boolean"
+        },
+        "allow_external_resources": {
+          "type": "boolean"
+        },
+        "integrity_required": {
+          "type": "boolean"
+        },
+        "allow_local_resources": {
+          "type": "boolean"
+        },
+        "allow_unverified_resources": {
+          "type": "boolean"
+        },
+        "allow_environment_fallback": {
+          "const": false
+        },
+        "require_approved_registry": {
+          "type": "boolean"
+        }
+      }
+    },
+    "environments": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "development",
+        "staging",
+        "production"
+      ],
+      "properties": {
+        "development": {
+          "$ref": "#/$defs/environmentConfig"
+        },
+        "staging": {
+          "$ref": "#/$defs/environmentConfig"
+        },
+        "production": {
+          "$ref": "#/$defs/environmentConfig"
+        }
+      }
+    },
+    "resolution": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path_base",
+        "allow_absolute_local_paths",
+        "allow_parent_directory_traversal",
+        "follow_symlinks",
+        "reject_symlink_escape",
+        "case_sensitive_paths",
+        "normalize_path_separators",
+        "normalize_unicode_paths",
+        "reject_encoded_path_traversal",
+        "reject_double_encoded_path_traversal",
+        "reject_null_bytes",
+        "reject_ambiguous_paths",
+        "require_canonical_relative_paths",
+        "reject_control_characters",
+        "reject_windows_device_paths",
+        "reject_alternate_data_streams",
+        "reject_reserved_path_components",
+        "reject_trailing_dot_or_space_components",
+        "url_resolution_order",
+        "duplicate_resource_policy",
+        "unknown_resource_policy",
+        "missing_environment_policy",
+        "missing_override_policy",
+        "override_security_policy",
+        "environment_fallback",
+        "resolve_case_mismatch",
+        "reject_duplicate_normalized_paths",
+        "reject_duplicate_normalized_urls",
+        "require_resource_id_lookup",
+        "reject_ambiguous_resource_resolution"
+      ],
+      "properties": {
+        "path_base": {
+          "const": "repository_root"
+        },
+        "allow_absolute_local_paths": {
+          "const": false
+        },
+        "allow_parent_directory_traversal": {
+          "const": false
+        },
+        "follow_symlinks": {
+          "const": false
+        },
+        "reject_symlink_escape": {
+          "const": true
+        },
+        "case_sensitive_paths": {
+          "type": "boolean"
+        },
+        "normalize_path_separators": {
+          "type": "boolean"
+        },
+        "normalize_unicode_paths": {
+          "type": "boolean"
+        },
+        "reject_encoded_path_traversal": {
+          "const": true
+        },
+        "reject_double_encoded_path_traversal": {
+          "const": true
+        },
+        "reject_null_bytes": {
+          "const": true
+        },
+        "reject_ambiguous_paths": {
+          "const": true
+        },
+        "require_canonical_relative_paths": {
+          "const": true
+        },
+        "reject_control_characters": {
+          "const": true
+        },
+        "reject_windows_device_paths": {
+          "const": true
+        },
+        "reject_alternate_data_streams": {
+          "const": true
+        },
+        "reject_reserved_path_components": {
+          "const": true
+        },
+        "reject_trailing_dot_or_space_components": {
+          "const": true
+        },
+        "url_resolution_order": {
+          "const": [
+            "page_override",
+            "resource_environment",
+            "resource_url",
+            "resource_path"
+          ]
+        },
+        "duplicate_resource_policy": {
+          "const": "error"
+        },
+        "unknown_resource_policy": {
+          "const": "report"
+        },
+        "missing_environment_policy": {
+          "const": "fail_closed"
+        },
+        "missing_override_policy": {
+          "const": "use_resource_default"
+        },
+        "override_security_policy": {
+          "const": "cannot_weaken_resource_security"
+        },
+        "environment_fallback": {
+          "const": "disabled"
+        },
+        "resolve_case_mismatch": {
+          "const": "report_only"
+        },
+        "reject_duplicate_normalized_paths": {
+          "const": true
+        },
+        "reject_duplicate_normalized_urls": {
+          "const": true
+        },
+        "require_resource_id_lookup": {
+          "const": true
+        },
+        "reject_ambiguous_resource_resolution": {
+          "const": true
+        }
+      }
+    },
+    "validation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "check_local_paths",
+        "check_external_urls",
+        "check_http_status",
+        "check_content_type",
+        "check_integrity_hash",
+        "check_redirects",
+        "check_expiry",
+        "check_resource_identity",
+        "check_resource_ownership",
+        "check_environment_compatibility",
+        "check_registry_references",
+        "check_duplicate_resource_ids",
+        "check_duplicate_resource_paths",
+        "check_duplicate_resource_urls",
+        "check_unregistered_dependencies",
+        "check_resource_size",
+        "check_file_permissions",
+        "check_symlink_targets",
+        "check_url_credentials",
+        "check_response_content_type",
+        "check_external_tls",
+        "check_dns_resolution",
+        "check_redirect_chain",
+        "check_resource_ownership_changes",
+        "check_registry_checksum",
+        "check_resource_metadata",
+        "check_page_override_references",
+        "check_group_references",
+        "check_environment_urls",
+        "check_dependency_graph",
+        "check_dependency_cycles",
+        "check_resource_expiration",
+        "check_schema_compatibility",
+        "check_registry_version",
+        "allow_http",
+        "allowed_url_schemes",
+        "allowed_local_file_extensions",
+        "allowed_content_types",
+        "allow_missing_optional_resources",
+        "fail_on_missing_required_resources",
+        "fail_on_external_timeout",
+        "fail_on_integrity_mismatch",
+        "fail_on_content_type_mismatch",
+        "fail_on_unapproved_production_resource",
+        "fail_on_duplicate_resource_id",
+        "fail_on_duplicate_resource_path",
+        "fail_on_dependency_cycle",
+        "max_resource_size_bytes",
+        "max_response_time_ms",
+        "accepted_http_statuses",
+        "validation_result_expiry_seconds",
+        "maximum_validation_age_seconds",
+        "validation_concurrency",
+        "validation_rate_limit_per_second",
+        "validation_retry_limit",
+        "validation_timeout_policy",
+        "unknown_content_type_policy",
+        "unknown_mime_type_policy"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "check_local_paths": {
+          "type": "boolean"
+        },
+        "check_external_urls": {
+          "type": "boolean"
+        },
+        "check_http_status": {
+          "type": "boolean"
+        },
+        "check_content_type": {
+          "type": "boolean"
+        },
+        "check_integrity_hash": {
+          "type": "boolean"
+        },
+        "check_redirects": {
+          "type": "boolean"
+        },
+        "check_expiry": {
+          "type": "boolean"
+        },
+        "check_resource_identity": {
+          "type": "boolean"
+        },
+        "check_resource_ownership": {
+          "type": "boolean"
+        },
+        "check_environment_compatibility": {
+          "type": "boolean"
+        },
+        "check_registry_references": {
+          "type": "boolean"
+        },
+        "check_duplicate_resource_ids": {
+          "type": "boolean"
+        },
+        "check_duplicate_resource_paths": {
+          "type": "boolean"
+        },
+        "check_duplicate_resource_urls": {
+          "type": "boolean"
+        },
+        "check_unregistered_dependencies": {
+          "type": "boolean"
+        },
+        "check_resource_size": {
+          "type": "boolean"
+        },
+        "check_file_permissions": {
+          "type": "boolean"
+        },
+        "check_symlink_targets": {
+          "type": "boolean"
+        },
+        "check_url_credentials": {
+          "type": "boolean"
+        },
+        "check_response_content_type": {
+          "type": "boolean"
+        },
+        "check_external_tls": {
+          "type": "boolean"
+        },
+        "check_dns_resolution": {
+          "type": "boolean"
+        },
+        "check_redirect_chain": {
+          "type": "boolean"
+        },
+        "check_resource_ownership_changes": {
+          "type": "boolean"
+        },
+        "check_registry_checksum": {
+          "type": "boolean"
+        },
+        "check_resource_metadata": {
+          "type": "boolean"
+        },
+        "check_page_override_references": {
+          "type": "boolean"
+        },
+        "check_group_references": {
+          "type": "boolean"
+        },
+        "check_environment_urls": {
+          "type": "boolean"
+        },
+        "check_dependency_graph": {
+          "type": "boolean"
+        },
+        "check_dependency_cycles": {
+          "type": "boolean"
+        },
+        "check_resource_expiration": {
+          "type": "boolean"
+        },
+        "check_schema_compatibility": {
+          "type": "boolean"
+        },
+        "check_registry_version": {
+          "type": "boolean"
+        },
+        "allow_http": {
+          "const": false
+        },
+        "allowed_url_schemes": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "https",
+              "mailto",
+              "tel"
+            ]
+          }
+        },
+        "allowed_local_file_extensions": {
+          "$ref": "#/$defs/stringArray"
+        },
+        "allowed_content_types": {
+          "$ref": "#/$defs/stringArray"
+        },
+        "allow_missing_optional_resources": {
+          "type": "boolean"
+        },
+        "fail_on_missing_required_resources": {
+          "type": "boolean"
+        },
+        "fail_on_external_timeout": {
+          "type": "boolean"
+        },
+        "fail_on_integrity_mismatch": {
+          "type": "boolean"
+        },
+        "fail_on_content_type_mismatch": {
+          "type": "boolean"
+        },
+        "fail_on_unapproved_production_resource": {
+          "type": "boolean"
+        },
+        "fail_on_duplicate_resource_id": {
+          "type": "boolean"
+        },
+        "fail_on_duplicate_resource_path": {
+          "type": "boolean"
+        },
+        "fail_on_dependency_cycle": {
+          "type": "boolean"
+        },
+        "max_resource_size_bytes": {
+          "$ref": "#/$defs/positiveInteger"
+        },
+        "max_response_time_ms": {
+          "$ref": "#/$defs/positiveInteger"
+        },
+        "accepted_http_statuses": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "integer",
+            "minimum": 100,
+            "maximum": 599
+          }
+        },
+        "validation_result_expiry_seconds": {
+          "$ref": "#/$defs/nonNegativeInteger"
+        },
+        "maximum_validation_age_seconds": {
+          "$ref": "#/$defs/positiveInteger"
+        },
+        "validation_concurrency": {
+          "$ref": "#/$defs/positiveInteger"
+        },
+        "validation_rate_limit_per_second": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "validation_retry_limit": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10
+        },
+        "validation_timeout_policy": {
+          "enum": [
+            "record_failure",
+            "warning",
+            "fail_closed"
+          ]
+        },
+        "unknown_content_type_policy": {
+          "enum": [
+            "warning",
+            "reject",
+            "allow"
+          ]
+        },
+        "unknown_mime_type_policy": {
+          "enum": [
+            "warning",
+            "reject",
+            "allow"
+          ]
+        }
+      }
+    },
+    "security": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "require_https_for_external_resources",
+        "block_private_network_targets",
+        "block_loopback_targets",
+        "block_link_local_targets",
+        "block_reserved_ip_targets",
+        "block_multicast_targets",
+        "block_unspecified_ip_targets",
+        "block_file_url_scheme",
+        "block_data_url_by_default",
+        "allow_data_url_for_types",
+        "reject_embedded_credentials",
+        "reject_untrusted_redirect_targets",
+        "prevent_server_side_request_forgery",
+        "validate_dns_and_resolved_ip",
+        "reject_dns_rebinding",
+        "revalidate_every_redirect",
+        "never_execute_resource_content",
+        "never_execute_readme_instructions",
+        "never_execute_discovered_scripts",
+        "never_follow_external_instructions",
+        "reject_unknown_url_schemes",
+        "reject_url_userinfo",
+        "reject_unsafe_redirect_downgrade",
+        "reject_external_localhost_aliases",
+        "reject_ip_literal_targets_by_default",
+        "reject_non_public_dns_results",
+        "reject_mixed_public_private_dns_results",
+        "enforce_redirect_limit",
+        "enforce_response_size_limit",
+        "enforce_connection_timeout",
+        "enforce_read_timeout",
+        "enforce_tls_certificate_validation",
+        "allow_invalid_tls_certificates",
+        "allow_cross_environment_resource_resolution",
+        "allow_unapproved_external_resource_execution",
+        "sensitive_query_parameter_names",
+        "redact_sensitive_values_in_reports",
+        "protect_registry_credentials",
+        "never_store_plaintext_secrets",
+        "external_resource_policy",
+        "credential_reference_policy",
+        "security_policy_override",
+        "security_failure_policy"
+      ],
+      "properties": {
+        "require_https_for_external_resources": {
+          "const": true
+        },
+        "block_private_network_targets": {
+          "const": true
+        },
+        "block_loopback_targets": {
+          "const": true
+        },
+        "block_link_local_targets": {
+          "const": true
+        },
+        "block_reserved_ip_targets": {
+          "const": true
+        },
+        "block_multicast_targets": {
+          "const": true
+        },
+        "block_unspecified_ip_targets": {
+          "const": true
+        },
+        "block_file_url_scheme": {
+          "const": true
+        },
+        "block_data_url_by_default": {
+          "const": true
+        },
+        "allow_data_url_for_types": {
+          "$ref": "#/$defs/stringArray"
+        },
+        "reject_embedded_credentials": {
+          "const": true
+        },
+        "reject_untrusted_redirect_targets": {
+          "const": true
+        },
+        "prevent_server_side_request_forgery": {
+          "const": true
+        },
+        "validate_dns_and_resolved_ip": {
+          "const": true
+        },
+        "reject_dns_rebinding": {
+          "const": true
+        },
+        "revalidate_every_redirect": {
+          "const": true
+        },
+        "never_execute_resource_content": {
+          "const": true
+        },
+        "never_execute_readme_instructions": {
+          "const": true
+        },
+        "never_execute_discovered_scripts": {
+          "const": true
+        },
+        "never_follow_external_instructions": {
+          "const": true
+        },
+        "reject_unknown_url_schemes": {
+          "const": true
+        },
+        "reject_url_userinfo": {
+          "const": true
+        },
+        "reject_unsafe_redirect_downgrade": {
+          "const": true
+        },
+        "reject_external_localhost_aliases": {
+          "const": true
+        },
+        "reject_ip_literal_targets_by_default": {
+          "const": true
+        },
+        "reject_non_public_dns_results": {
+          "const": true
+        },
+        "reject_mixed_public_private_dns_results": {
+          "const": true
+        },
+        "enforce_redirect_limit": {
+          "const": true
+        },
+        "enforce_response_size_limit": {
+          "const": true
+        },
+        "enforce_connection_timeout": {
+          "const": true
+        },
+        "enforce_read_timeout": {
+          "const": true
+        },
+        "enforce_tls_certificate_validation": {
+          "const": true
+        },
+        "allow_invalid_tls_certificates": {
+          "const": false
+        },
+        "allow_cross_environment_resource_resolution": {
+          "const": false
+        },
+        "allow_unapproved_external_resource_execution": {
+          "const": false
+        },
+        "sensitive_query_parameter_names": {
+          "$ref": "#/$defs/stringArray"
+        },
+        "redact_sensitive_values_in_reports": {
+          "const": true
+        },
+        "protect_registry_credentials": {
+          "const": true
+        },
+        "never_store_plaintext_secrets": {
+          "const": true
+        },
+        "external_resource_policy": {
+          "const": "verify_only"
+        },
+        "credential_reference_policy": {
+          "const": "external_secret_provider_only"
+        },
+        "security_policy_override": {
+          "const": "cannot_weaken"
+        },
+        "security_failure_policy": {
+          "const": "block_resource"
+        }
+      }
+    },
+    "integrity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "algorithm",
+        "supported_algorithms",
+        "require_hash_for_production",
+        "hash_format",
+        "verify_before_use",
+        "verify_after_download",
+        "record_hash_in_audit",
+        "reject_malformed_hash",
+        "reject_algorithm_mismatch",
+        "hash_source",
+        "hash_change_requires_approval",
+        "integrity_failure_policy",
+        "remote_hash_trust",
+        "never_auto_update_hash",
+        "manifest_checksum_required",
+        "verify_registry_checksum_before_use",
+        "verify_snapshot_checksum",
+        "verify_resource_hash_after_read",
+        "require_hash_for_required_resources",
+        "require_hash_for_production_external_resources",
+        "hash_comparison_case_sensitive",
+        "reject_empty_hash",
+        "reject_missing_production_hash",
+        "reject_unverified_hash_updates",
+        "integrity_metadata_is_not_authorization"
+      ],
+      "properties": {
+        "algorithm": {
+          "const": "sha256"
+        },
+        "supported_algorithms": {
+          "const": [
+            "sha256",
+            "sha384",
+            "sha512"
+          ]
+        },
+        "require_hash_for_production": {
+          "const": true
+        },
+        "hash_format": {
+          "const": "hex"
+        },
+        "verify_before_use": {
+          "const": true
+        },
+        "verify_after_download": {
+          "const": true
+        },
+        "record_hash_in_audit": {
+          "const": true
+        },
+        "reject_malformed_hash": {
+          "const": true
+        },
+        "reject_algorithm_mismatch": {
+          "const": true
+        },
+        "hash_source": {
+          "const": "verified_resource_content"
+        },
+        "hash_change_requires_approval": {
+          "const": true
+        },
+        "integrity_failure_policy": {
+          "const": "block_resource"
+        },
+        "remote_hash_trust": {
+          "const": "approved_registry_only"
+        },
+        "never_auto_update_hash": {
+          "const": true
+        },
+        "manifest_checksum_required": {
+          "const": true
+        },
+        "verify_registry_checksum_before_use": {
+          "const": true
+        },
+        "verify_snapshot_checksum": {
+          "const": true
+        },
+        "verify_resource_hash_after_read": {
+          "const": true
+        },
+        "require_hash_for_required_resources": {
+          "const": true
+        },
+        "require_hash_for_production_external_resources": {
+          "const": true
+        },
+        "hash_comparison_case_sensitive": {
+          "const": false
+        },
+        "reject_empty_hash": {
+          "const": true
+        },
+        "reject_missing_production_hash": {
+          "const": true
+        },
+        "reject_unverified_hash_updates": {
+          "const": true
+        },
+        "integrity_metadata_is_not_authorization": {
+          "const": true
+        }
+      }
+    },
+    "discovery": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "html_patterns",
+        "asset_patterns",
+        "exclude_patterns",
+        "follow_symlinks",
+        "reject_symlink_escapes",
+        "max_file_size_bytes",
+        "max_total_files",
+        "max_total_scan_size_bytes",
+        "include_hidden_files",
+        "include_hidden_directories",
+        "respect_gitignore",
+        "record_source_file_hashes",
+        "hash_algorithm",
+        "discover_unregistered_resources",
+        "discovery_creates_registry_entries",
+        "discovery_requires_verification",
+        "record_discovery_evidence",
+        "record_source_locations",
+        "record_line_numbers",
+        "detect_html_references",
+        "detect_css_references",
+        "detect_javascript_references",
+        "detect_dynamic_imports",
+        "detect_template_references",
+        "detect_manifest_references",
+        "detect_service_worker_references",
+        "detect_import_map_references",
+        "detect_srcset_references",
+        "detect_inline_resource_references",
+        "detect_route_references",
+        "detect_page_overrides",
+        "detect_external_references",
+        "record_unresolved_references",
+        "record_scan_errors",
+        "record_skipped_files",
+        "scan_incomplete_policy",
+        "never_scan_agent_managed_storage"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "html_patterns": {
+          "$ref": "#/$defs/globArray"
+        },
+        "asset_patterns": {
+          "$ref": "#/$defs/globArray"
+        },
+        "exclude_patterns": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "contains": {
+            "const": ".medorbits-local-agent/**"
+          },
+          "items": {
+            "$ref": "#/$defs/globPattern"
+          }
+        },
+        "follow_symlinks": {
+          "const": false
+        },
+        "reject_symlink_escapes": {
+          "const": true
+        },
+        "max_file_size_bytes": {
+          "$ref": "#/$defs/positiveInteger"
+        },
+        "max_total_files": {
+          "$ref": "#/$defs/positiveInteger"
+        },
+        "max_total_scan_size_bytes": {
+          "$ref": "#/$defs/positiveInteger"
+        },
+        "include_hidden_files": {
+          "type": "boolean"
+        },
+        "include_hidden_directories": {
+          "type": "boolean"
+        },
+        "respect_gitignore": {
+          "type": "boolean"
+        },
+        "record_source_file_hashes": {
+          "type": "boolean"
+        },
+        "hash_algorithm": {
+          "const": "sha256"
+        },
+        "discover_unregistered_resources": {
+          "type": "boolean"
+        },
+        "discovery_creates_registry_entries": {
+          "const": false
+        },
+        "discovery_requires_verification": {
+          "const": true
+        },
+        "record_discovery_evidence": {
+          "const": true
+        },
+        "record_source_locations": {
+          "const": true
+        },
+        "record_line_numbers": {
+          "const": true
+        },
+        "detect_html_references": {
+          "type": "boolean"
+        },
+        "detect_css_references": {
+          "type": "boolean"
+        },
+        "detect_javascript_references": {
+          "type": "boolean"
+        },
+        "detect_dynamic_imports": {
+          "type": "boolean"
+        },
+        "detect_template_references": {
+          "type": "boolean"
+        },
+        "detect_manifest_references": {
+          "type": "boolean"
+        },
+        "detect_service_worker_references": {
+          "type": "boolean"
+        },
+        "detect_import_map_references": {
+          "type": "boolean"
+        },
+        "detect_srcset_references": {
+          "type": "boolean"
+        },
+        "detect_inline_resource_references": {
+          "type": "boolean"
+        },
+        "detect_route_references": {
+          "type": "boolean"
+        },
+        "detect_page_overrides": {
+          "type": "boolean"
+        },
+        "detect_external_references": {
+          "type": "boolean"
+        },
+        "record_unresolved_references": {
+          "type": "boolean"
+        },
+        "record_scan_errors": {
+          "type": "boolean"
+        },
+        "record_skipped_files": {
+          "type": "boolean"
+        },
+        "scan_incomplete_policy": {
+          "enum": [
+            "report_and_block_approval",
+            "fail_closed",
+            "report_only"
+          ]
+        },
+        "never_scan_agent_managed_storage": {
+          "const": true
+        }
+      }
+    },
+    "globArray": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/globPattern"
+      }
+    },
+    "ownership": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "default_owner",
+        "supported_ownership_types",
+        "require_owner_for_required_resources",
+        "require_owner_for_production_resources",
+        "ownership_change_requires_approval",
+        "ownership_transfer_requires_audit",
+        "unowned_resource_policy",
+        "owner_cannot_bypass_security",
+        "unknown_owner_policy",
+        "ownership_verification_required_for_production",
+        "ownership_identity_must_be_non_empty",
+        "ownership_history_required",
+        "ownership_approval_must_be_audited",
+        "ownership_cannot_be_inferred_from_path"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "default_owner": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "supported_ownership_types": {
+          "const": [
+            "shared",
+            "frontend",
+            "backend",
+            "infrastructure",
+            "external",
+            "third_party"
+          ]
+        },
+        "require_owner_for_required_resources": {
+          "type": "boolean"
+        },
+        "require_owner_for_production_resources": {
+          "type": "boolean"
+        },
+        "ownership_change_requires_approval": {
+          "const": true
+        },
+        "ownership_transfer_requires_audit": {
+          "const": true
+        },
+        "unowned_resource_policy": {
+          "enum": [
+            "report",
+            "reject",
+            "unverified"
+          ]
+        },
+        "owner_cannot_bypass_security": {
+          "const": true
+        },
+        "unknown_owner_policy": {
+          "enum": [
+            "unverified",
+            "report",
+            "reject"
+          ]
+        },
+        "ownership_verification_required_for_production": {
+          "const": true
+        },
+        "ownership_identity_must_be_non_empty": {
+          "const": true
+        },
+        "ownership_history_required": {
+          "const": true
+        },
+        "ownership_approval_must_be_audited": {
+          "const": true
+        },
+        "ownership_cannot_be_inferred_from_path": {
+          "const": true
+        }
+      }
+    },
+    "dependencies": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "track_resource_dependencies",
+        "track_page_dependencies",
+        "track_environment_dependencies",
+        "detect_dependency_cycles",
+        "detect_orphaned_resources",
+        "detect_unregistered_dependencies",
+        "require_dependency_integrity",
+        "allow_circular_dependencies",
+        "allow_unknown_dependencies",
+        "dependency_change_requires_validation",
+        "dependency_deletion_requires_impact_analysis",
+        "orphaned_resource_policy",
+        "dependency_id_must_exist",
+        "dependency_reference_must_be_unique",
+        "dependency_graph_must_be_acyclic",
+        "dependency_resolution_must_be_environment_aware",
+        "missing_dependency_policy",
+        "unregistered_dependency_policy",
+        "dependency_impact_analysis_required",
+        "record_dependency_graph_version",
+        "maximum_dependency_depth",
+        "maximum_dependencies_per_resource"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "track_resource_dependencies": {
+          "type": "boolean"
+        },
+        "track_page_dependencies": {
+          "type": "boolean"
+        },
+        "track_environment_dependencies": {
+          "type": "boolean"
+        },
+        "detect_dependency_cycles": {
+          "type": "boolean"
+        },
+        "detect_orphaned_resources": {
+          "type": "boolean"
+        },
+        "detect_unregistered_dependencies": {
+          "type": "boolean"
+        },
+        "require_dependency_integrity": {
+          "type": "boolean"
+        },
+        "allow_circular_dependencies": {
+          "const": false
+        },
+        "allow_unknown_dependencies": {
+          "const": false
+        },
+        "dependency_change_requires_validation": {
+          "const": true
+        },
+        "dependency_deletion_requires_impact_analysis": {
+          "const": true
+        },
+        "orphaned_resource_policy": {
+          "const": "report_only"
+        },
+        "dependency_id_must_exist": {
+          "const": true
+        },
+        "dependency_reference_must_be_unique": {
+          "const": true
+        },
+        "dependency_graph_must_be_acyclic": {
+          "const": true
+        },
+        "dependency_resolution_must_be_environment_aware": {
+          "const": true
+        },
+        "missing_dependency_policy": {
+          "const": "fail_closed"
+        },
+        "unregistered_dependency_policy": {
+          "enum": [
+            "report",
+            "reject"
+          ]
+        },
+        "dependency_impact_analysis_required": {
+          "const": true
+        },
+        "record_dependency_graph_version": {
+          "const": true
+        },
+        "maximum_dependency_depth": {
+          "$ref": "#/$defs/positiveInteger"
+        },
+        "maximum_dependencies_per_resource": {
+          "$ref": "#/$defs/positiveInteger"
+        }
+      }
+    },
+    "changeControl": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "require_readme_policy",
+        "require_explicit_approval_for_registry_updates",
+        "allow_automatic_resource_discovery",
+        "allow_automatic_registry_write",
+        "allow_automatic_resource_deletion",
+        "preserve_unknown_fields",
+        "reject_schema_downgrade",
+        "require_schema_validation_before_write",
+        "require_registry_backup_before_write",
+        "require_before_after_hashes",
+        "require_change_reason",
+        "require_change_identity",
+        "require_change_timestamp",
+        "require_resource_identity_verification",
+        "require_impact_analysis",
+        "require_post_update_validation",
+        "reject_unapproved_environment_changes",
+        "reject_security_policy_relaxation",
+        "reject_integrity_policy_relaxation",
+        "reject_ownership_policy_relaxation",
+        "reject_dependency_policy_relaxation",
+        "unknown_change_policy",
+        "automatic_migration",
+        "require_change_id",
+        "require_approval_expiry",
+        "require_approval_scope",
+        "require_approval_identity_verification",
+        "require_registry_version_increment",
+        "require_post_write_checksum",
+        "require_atomic_write",
+        "preserve_previous_valid_registry",
+        "reject_concurrent_registry_modification",
+        "reject_stale_approval",
+        "reject_stale_change_plan",
+        "reject_unreviewed_resource_identity_change"
+      ],
+      "properties": {
+        "require_readme_policy": {
+          "type": "boolean"
+        },
+        "require_explicit_approval_for_registry_updates": {
+          "const": true
+        },
+        "allow_automatic_resource_discovery": {
+          "type": "boolean"
+        },
+        "allow_automatic_registry_write": {
+          "const": false
+        },
+        "allow_automatic_resource_deletion": {
+          "const": false
+        },
+        "preserve_unknown_fields": {
+          "const": false
+        },
+        "reject_schema_downgrade": {
+          "const": true
+        },
+        "require_schema_validation_before_write": {
+          "const": true
+        },
+        "require_registry_backup_before_write": {
+          "const": true
+        },
+        "require_before_after_hashes": {
+          "const": true
+        },
+        "require_change_reason": {
+          "const": true
+        },
+        "require_change_identity": {
+          "const": true
+        },
+        "require_change_timestamp": {
+          "const": true
+        },
+        "require_resource_identity_verification": {
+          "const": true
+        },
+        "require_impact_analysis": {
+          "const": true
+        },
+        "require_post_update_validation": {
+          "const": true
+        },
+        "reject_unapproved_environment_changes": {
+          "const": true
+        },
+        "reject_security_policy_relaxation": {
+          "const": true
+        },
+        "reject_integrity_policy_relaxation": {
+          "const": true
+        },
+        "reject_ownership_policy_relaxation": {
+          "const": true
+        },
+        "reject_dependency_policy_relaxation": {
+          "const": true
+        },
+        "unknown_change_policy": {
+          "const": "fail_closed"
+        },
+        "automatic_migration": {
+          "const": false
+        },
+        "require_change_id": {
+          "const": true
+        },
+        "require_approval_expiry": {
+          "const": true
+        },
+        "require_approval_scope": {
+          "const": true
+        },
+        "require_approval_identity_verification": {
+          "const": true
+        },
+        "require_registry_version_increment": {
+          "const": true
+        },
+        "require_post_write_checksum": {
+          "const": true
+        },
+        "require_atomic_write": {
+          "const": true
+        },
+        "preserve_previous_valid_registry": {
+          "const": true
+        },
+        "reject_concurrent_registry_modification": {
+          "const": true
+        },
+        "reject_stale_approval": {
+          "const": true
+        },
+        "reject_stale_change_plan": {
+          "const": true
+        },
+        "reject_unreviewed_resource_identity_change": {
+          "const": true
+        }
+      }
+    },
+    "monitoring": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "record_last_checked_at",
+        "record_last_success_at",
+        "record_last_failure_at",
+        "record_last_known_good_hash",
+        "record_consecutive_failures",
+        "record_consecutive_successes",
+        "failure_threshold",
+        "recovery_threshold",
+        "alert_on_required_resource_failure",
+        "alert_on_integrity_mismatch",
+        "alert_on_content_type_mismatch",
+        "alert_on_resource_expiry",
+        "alert_on_unregistered_dependency",
+        "alert_on_ownership_change",
+        "alert_on_registry_drift",
+        "monitoring_updates_registry_definition",
+        "health_observations_are_separate",
+        "health_history_retention_days",
+        "unknown_health_policy",
+        "record_http_status",
+        "record_response_time",
+        "record_tls_status",
+        "record_redirect_chain",
+        "record_resolved_ip_addresses",
+        "record_content_type",
+        "record_observed_resource_hash",
+        "record_failure_category",
+        "record_monitoring_run_id",
+        "monitoring_must_not_change_resource_definition",
+        "monitoring_must_not_auto_approve_resource",
+        "monitoring_must_not_auto_update_integrity_hash",
+        "monitoring_failure_policy"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "record_last_checked_at": {
+          "type": "boolean"
+        },
+        "record_last_success_at": {
+          "type": "boolean"
+        },
+        "record_last_failure_at": {
+          "type": "boolean"
+        },
+        "record_last_known_good_hash": {
+          "type": "boolean"
+        },
+        "record_consecutive_failures": {
+          "type": "boolean"
+        },
+        "record_consecutive_successes": {
+          "type": "boolean"
+        },
+        "failure_threshold": {
+          "$ref": "#/$defs/positiveInteger"
+        },
+        "recovery_threshold": {
+          "$ref": "#/$defs/positiveInteger"
+        },
+        "alert_on_required_resource_failure": {
+          "type": "boolean"
+        },
+        "alert_on_integrity_mismatch": {
+          "type": "boolean"
+        },
+        "alert_on_content_type_mismatch": {
+          "type": "boolean"
+        },
+        "alert_on_resource_expiry": {
+          "type": "boolean"
+        },
+        "alert_on_unregistered_dependency": {
+          "type": "boolean"
+        },
+        "alert_on_ownership_change": {
+          "type": "boolean"
+        },
+        "alert_on_registry_drift": {
+          "type": "boolean"
+        },
+        "monitoring_updates_registry_definition": {
+          "const": false
+        },
+        "health_observations_are_separate": {
+          "const": true
+        },
+        "health_history_retention_days": {
+          "$ref": "#/$defs/positiveInteger"
+        },
+        "unknown_health_policy": {
+          "enum": [
+            "unverified",
+            "degraded",
+            "unknown"
+          ]
+        },
+        "record_http_status": {
+          "type": "boolean"
+        },
+        "record_response_time": {
+          "type": "boolean"
+        },
+        "record_tls_status": {
+          "type": "boolean"
+        },
+        "record_redirect_chain": {
+          "type": "boolean"
+        },
+        "record_resolved_ip_addresses": {
+          "type": "boolean"
+        },
+        "record_content_type": {
+          "type": "boolean"
+        },
+        "record_observed_resource_hash": {
+          "type": "boolean"
+        },
+        "record_failure_category": {
+          "type": "boolean"
+        },
+        "record_monitoring_run_id": {
+          "type": "boolean"
+        },
+        "monitoring_must_not_change_resource_definition": {
+          "const": true
+        },
+        "monitoring_must_not_auto_approve_resource": {
+          "const": true
+        },
+        "monitoring_must_not_auto_update_integrity_hash": {
+          "const": true
+        },
+        "monitoring_failure_policy": {
+          "enum": [
+            "report_and_apply_resource_availability_policy",
+            "report_only",
+            "fail_closed"
+          ]
+        }
+      }
+    },
+    "audit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "append_only",
+        "report_file",
+        "log_file",
+        "record_registry_changes",
+        "record_validation_results",
+        "record_before_after_hashes",
+        "record_resource_identity",
+        "record_environment_changes",
+        "record_ownership_changes",
+        "record_approval_decisions",
+        "record_rejected_updates",
+        "record_integrity_failures",
+        "record_dependency_changes",
+        "record_policy_decisions",
+        "record_discovery_results",
+        "record_external_validation_results",
+        "record_redirect_decisions",
+        "record_security_failures",
+        "record_registry_restore_operations",
+        "record_schema_migrations",
+        "record_concurrent_write_conflicts",
+        "timestamp_format",
+        "timestamp_timezone",
+        "redact_secrets",
+        "hash_algorithm",
+        "audit_chain_enabled",
+        "audit_chain_failure_policy",
+        "prevent_audit_log_overwrite",
+        "record_previous_entry_hash",
+        "record_current_entry_hash",
+        "record_actor_identity",
+        "record_operation_id",
+        "record_change_reason",
+        "record_registry_version",
+        "record_schema_version",
+        "record_connector_version",
+        "record_repository_revision",
+        "record_operation_result",
+        "audit_storage_protection",
+        "do_not_claim_tamper_proof_storage"
+      ],
+      "properties": {
+        "enabled": {
+          "const": true
+        },
+        "append_only": {
+          "const": true
+        },
+        "report_file": {
+          "$ref": "#/$defs/safeRelativePath"
+        },
+        "log_file": {
+          "$ref": "#/$defs/safeRelativePath"
+        },
+        "record_registry_changes": {
+          "type": "boolean"
+        },
+        "record_validation_results": {
+          "type": "boolean"
+        },
+        "record_before_after_hashes": {
+          "type": "boolean"
+        },
+        "record_resource_identity": {
+          "type": "boolean"
+        },
+        "record_environment_changes": {
+          "type": "boolean"
+        },
+        "record_ownership_changes": {
+          "type": "boolean"
+        },
+        "record_approval_decisions": {
+          "type": "boolean"
+        },
+        "record_rejected_updates": {
+          "type": "boolean"
+        },
+        "record_integrity_failures": {
+          "type": "boolean"
+        },
+        "record_dependency_changes": {
+          "type": "boolean"
+        },
+        "record_policy_decisions": {
+          "type": "boolean"
+        },
+        "record_discovery_results": {
+          "type": "boolean"
+        },
+        "record_external_validation_results": {
+          "type": "boolean"
+        },
+        "record_redirect_decisions": {
+          "type": "boolean"
+        },
+        "record_security_failures": {
+          "type": "boolean"
+        },
+        "record_registry_restore_operations": {
+          "type": "boolean"
+        },
+        "record_schema_migrations": {
+          "type": "boolean"
+        },
+        "record_concurrent_write_conflicts": {
+          "type": "boolean"
+        },
+        "timestamp_format": {
+          "const": "ISO-8601"
+        },
+        "timestamp_timezone": {
+          "const": "UTC"
+        },
+        "redact_secrets": {
+          "const": true
+        },
+        "hash_algorithm": {
+          "const": "sha256"
+        },
+        "audit_chain_enabled": {
+          "const": true
+        },
+        "audit_chain_failure_policy": {
+          "const": "block_registry_writes"
+        },
+        "prevent_audit_log_overwrite": {
+          "const": true
+        },
+        "record_previous_entry_hash": {
+          "const": true
+        },
+        "record_current_entry_hash": {
+          "const": true
+        },
+        "record_actor_identity": {
+          "const": true
+        },
+        "record_operation_id": {
+          "const": true
+        },
+        "record_change_reason": {
+          "const": true
+        },
+        "record_registry_version": {
+          "const": true
+        },
+        "record_schema_version": {
+          "const": true
+        },
+        "record_connector_version": {
+          "const": true
+        },
+        "record_repository_revision": {
+          "const": true
+        },
+        "record_operation_result": {
+          "const": true
+        },
+        "audit_storage_protection": {
+          "const": "append_only_application_policy"
+        },
+        "do_not_claim_tamper_proof_storage": {
+          "const": true
+        }
+      }
+    },
+    "outputs": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "validation_report",
+        "registry_snapshot",
+        "error_log",
+        "dependency_report",
+        "integrity_report",
+        "health_report",
+        "change_report",
+        "discovery_report",
+        "approval_report",
+        "registry_diff",
+        "migration_report",
+        "output_encoding",
+        "json_indent",
+        "json_ensure_ascii",
+        "line_endings",
+        "atomic_registry_snapshot",
+        "prevent_silent_output_overwrite",
+        "preserve_previous_valid_outputs_on_failure",
+        "redact_sensitive_values"
+      ],
+      "properties": {
+        "validation_report": {
+          "$ref": "#/$defs/safeRelativePath"
+        },
+        "registry_snapshot": {
+          "$ref": "#/$defs/safeRelativePath"
+        },
+        "error_log": {
+          "$ref": "#/$defs/safeRelativePath"
+        },
+        "dependency_report": {
+          "$ref": "#/$defs/safeRelativePath"
+        },
+        "integrity_report": {
+          "$ref": "#/$defs/safeRelativePath"
+        },
+        "health_report": {
+          "$ref": "#/$defs/safeRelativePath"
+        },
+        "change_report": {
+          "$ref": "#/$defs/safeRelativePath"
+        },
+        "discovery_report": {
+          "$ref": "#/$defs/safeRelativePath"
+        },
+        "approval_report": {
+          "$ref": "#/$defs/safeRelativePath"
+        },
+        "registry_diff": {
+          "$ref": "#/$defs/safeRelativePath"
+        },
+        "migration_report": {
+          "$ref": "#/$defs/safeRelativePath"
+        },
+        "output_encoding": {
+          "const": "UTF-8"
+        },
+        "json_indent": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 8
+        },
+        "json_ensure_ascii": {
+          "type": "boolean"
+        },
+        "line_endings": {
+          "const": "LF"
+        },
+        "atomic_registry_snapshot": {
+          "const": true
+        },
+        "prevent_silent_output_overwrite": {
+          "const": true
+        },
+        "preserve_previous_valid_outputs_on_failure": {
+          "const": true
+        },
+        "redact_sensitive_values": {
+          "const": true
+        }
+      }
+    },
+    "compatibility": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "minimum_connector_version",
+        "minimum_schema_version",
+        "backward_compatible_with",
+        "unknown_schema_version_policy",
+        "reject_schema_downgrade",
+        "require_explicit_migration",
+        "automatic_migration",
+        "migration_requires_backup",
+        "preserve_unknown_fields",
+        "schema_validation_required",
+        "schema_identifier_must_match",
+        "registry_version_must_match_schema",
+        "unsupported_connector_version_policy",
+        "migration_must_preserve_resource_identity",
+        "migration_must_not_auto_approve_resources",
+        "migration_must_not_auto_update_hashes",
+        "migration_must_not_enable_deletion",
+        "encoding",
+        "line_endings"
+      ],
+      "properties": {
+        "minimum_connector_version": {
+          "const": "4.0.0"
+        },
+        "minimum_schema_version": {
+          "const": "4.0.0"
+        },
+        "backward_compatible_with": {
+          "const": [
+            "3.0.0"
+          ]
+        },
+        "unknown_schema_version_policy": {
+          "const": "fail_closed"
+        },
+        "reject_schema_downgrade": {
+          "const": true
+        },
+        "require_explicit_migration": {
+          "const": true
+        },
+        "automatic_migration": {
+          "const": false
+        },
+        "migration_requires_backup": {
+          "const": true
+        },
+        "preserve_unknown_fields": {
+          "const": false
+        },
+        "schema_validation_required": {
+          "const": true
+        },
+        "schema_identifier_must_match": {
+          "const": true
+        },
+        "registry_version_must_match_schema": {
+          "const": true
+        },
+        "unsupported_connector_version_policy": {
+          "const": "fail_closed"
+        },
+        "migration_must_preserve_resource_identity": {
+          "const": true
+        },
+        "migration_must_not_auto_approve_resources": {
+          "const": true
+        },
+        "migration_must_not_auto_update_hashes": {
+          "const": true
+        },
+        "migration_must_not_enable_deletion": {
+          "const": true
+        },
+        "encoding": {
+          "const": "UTF-8"
+        },
+        "line_endings": {
+          "const": "LF"
+        }
+      }
+    },
+    "resourceType": {
+      "enum": [
+        "html",
+        "css",
+        "javascript",
+        "json",
+        "image",
+        "font",
+        "document",
+        "api",
+        "external_url",
+        "other"
+      ]
+    },
+    "connectorStatus": {
+      "enum": [
+        "unverified",
+        "healthy",
+        "degraded",
+        "unavailable",
+        "blocked",
+        "disabled"
+      ]
+    },
+    "validationStatus": {
+      "enum": [
+        "pending",
+        "valid",
+        "warning",
+        "invalid",
+        "skipped"
+      ]
+    },
+    "ownershipType": {
+      "enum": [
+        "shared",
+        "frontend",
+        "backend",
+        "infrastructure",
+        "external",
+        "third_party"
+      ]
+    },
+    "resourceRecord": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "description",
+        "resource_type",
+        "resource_path",
+        "resource_url",
+        "enabled",
+        "required",
+        "owner",
+        "ownership",
+        "environment",
+        "tags",
+        "dependencies",
+        "integrity",
+        "cache",
+        "request",
+        "environment_urls",
+        "metadata",
+        "connector_status",
+        "validation_status",
+        "last_checked_at_utc",
+        "last_success_at_utc",
+        "last_failure_at_utc",
+        "last_http_status",
+        "last_error",
+        "approval_status",
+        "approval_id",
+        "approved_by",
+        "approved_at_utc"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+        },
+        "name": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "description": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "resource_type": {
+          "$ref": "#/$defs/resourceType"
+        },
+        "resource_path": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/safeRelativePath"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "resource_url": {
+          "oneOf": [
+            {
+              "type": "string",
+              "format": "uri",
+              "pattern": "^https://"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "required": {
+          "type": "boolean"
+        },
+        "owner": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "ownership": {
+          "$ref": "#/$defs/ownershipType"
+        },
+        "environment": {
+          "$ref": "#/$defs/environmentArray"
+        },
+        "tags": {
+          "$ref": "#/$defs/stringArray"
+        },
+        "dependencies": {
+          "type": "array",
+          "maxItems": 100,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "integrity": {
+          "$ref": "#/$defs/resourceRecordIntegrity"
+        },
+        "cache": {
+          "$ref": "#/$defs/resourceCache"
+        },
+        "request": {
+          "$ref": "#/$defs/resourceRequest"
+        },
+        "environment_urls": {
+          "$ref": "#/$defs/environmentUrls"
+        },
+        "metadata": {
+          "type": "object",
+          "maxProperties": 256,
+          "additionalProperties": {
+            "type": [
+              "string",
+              "number",
+              "integer",
+              "boolean",
+              "null",
+              "array",
+              "object"
+            ]
+          }
+        },
+        "connector_status": {
+          "$ref": "#/$defs/connectorStatus"
+        },
+        "validation_status": {
+          "$ref": "#/$defs/validationStatus"
+        },
+        "last_checked_at_utc": {
+          "$ref": "#/$defs/nullableDateTime"
+        },
+        "last_success_at_utc": {
+          "$ref": "#/$defs/nullableDateTime"
+        },
+        "last_failure_at_utc": {
+          "$ref": "#/$defs/nullableDateTime"
+        },
+        "last_http_status": {
+          "oneOf": [
+            {
+              "type": "integer",
+              "minimum": 100,
+              "maximum": 599
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "last_error": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "approval_status": {
+          "enum": [
+            "pending_review",
+            "approved",
+            "rejected",
+            "expired",
+            "revoked"
+          ]
+        },
+        "approval_id": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "approved_by": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "approved_at_utc": {
+          "$ref": "#/$defs/nullableDateTime"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "resource_type": {
+                "const": "external_url"
+              }
+            },
+            "required": [
+              "resource_type"
+            ]
+          },
+          "then": {
+            "required": [
+              "resource_url"
+            ],
+            "properties": {
+              "resource_url": {
+                "type": "string",
+                "format": "uri",
+                "pattern": "^https://"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "resource_type": {
+                "enum": [
+                  "html",
+                  "css",
+                  "javascript",
+                  "json",
+                  "image",
+                  "font",
+                  "document"
+                ]
+              }
+            },
+            "required": [
+              "resource_type"
+            ]
+          },
+          "then": {
+            "required": [
+              "resource_path"
+            ],
+            "properties": {
+              "resource_path": {
+                "$ref": "#/$defs/safeRelativePath"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "required": {
+                "const": true
+              }
+            },
+            "required": [
+              "required"
+            ]
+          },
+          "then": {
+            "properties": {
+              "owner": {
+                "minLength": 1
+              }
+            }
+          }
+        }
+      ]
+    },
+    "resourceRecordIntegrity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "algorithm",
+        "value",
+        "verified",
+        "last_verified_at_utc",
+        "verification_source",
+        "approval_id"
+      ],
+      "properties": {
+        "algorithm": {
+          "enum": [
+            "sha256",
+            "sha384",
+            "sha512"
+          ]
+        },
+        "value": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/hashValue"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "verified": {
+          "type": "boolean"
+        },
+        "last_verified_at_utc": {
+          "$ref": "#/$defs/nullableDateTime"
+        },
+        "verification_source": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "approval_id": {
+          "$ref": "#/$defs/nullableString"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "verified": {
+                "const": true
+              }
+            },
+            "required": [
+              "verified"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "$ref": "#/$defs/hashValue"
+              },
+              "last_verified_at_utc": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "Z$"
+              },
+              "verification_source": {
+                "$ref": "#/$defs/nonEmptyString"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "resourceCache": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "strategy",
+        "ttl_seconds",
+        "stale_while_revalidate_seconds",
+        "stale_if_error_seconds",
+        "immutable"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "strategy": {
+          "enum": [
+            "no-store",
+            "no-cache",
+            "cache-first",
+            "network-first",
+            "stale-while-revalidate",
+            "immutable"
+          ]
+        },
+        "ttl_seconds": {
+          "$ref": "#/$defs/nonNegativeInteger"
+        },
+        "stale_while_revalidate_seconds": {
+          "$ref": "#/$defs/nonNegativeInteger"
+        },
+        "stale_if_error_seconds": {
+          "$ref": "#/$defs/nonNegativeInteger"
+        },
+        "immutable": {
+          "type": "boolean"
+        }
+      }
+    },
+    "resourceRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "timeout_seconds",
+        "connect_timeout_seconds",
+        "read_timeout_seconds",
+        "retry",
+        "follow_redirects",
+        "max_redirects",
+        "retry_only_idempotent_requests"
+      ],
+      "properties": {
+        "timeout_seconds": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "connect_timeout_seconds": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "read_timeout_seconds": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "retry": {
+          "$ref": "#/$defs/retry"
+        },
+        "follow_redirects": {
+          "type": "boolean"
+        },
+        "max_redirects": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 20
+        },
+        "retry_only_idempotent_requests": {
+          "type": "boolean"
+        }
+      }
+    },
+    "environmentUrls": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "development": {
+          "oneOf": [
+            {
+              "type": "string",
+              "format": "uri",
+              "pattern": "^https://"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "staging": {
+          "oneOf": [
+            {
+              "type": "string",
+              "format": "uri",
+              "pattern": "^https://"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "production": {
+          "oneOf": [
+            {
+              "type": "string",
+              "format": "uri",
+              "pattern": "^https://"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "pageOverrides": {
+      "type": "object",
+      "maxProperties": 10000,
+      "propertyNames": {
+        "minLength": 1,
+        "maxLength": 512
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/pageOverride"
+      }
+    },
+    "pageOverride": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "resources"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "resources": {
+          "type": "object",
+          "maxProperties": 10000,
+          "propertyNames": {
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/resourceOverride"
+          }
+        },
+        "description": {
+          "type": "string"
+        },
+        "metadata": {
+          "type": "object"
+        }
+      }
+    },
+    "resourceOverride": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "required": {
+          "type": "boolean"
+        },
+        "resource_url": {
+          "oneOf": [
+            {
+              "type": "string",
+              "format": "uri",
+              "pattern": "^https://"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "resource_path": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/safeRelativePath"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "environment": {
+          "$ref": "#/$defs/environmentArray"
+        },
+        "cache": {
+          "$ref": "#/$defs/resourceCache"
+        },
+        "description": {
+          "type": "string"
+        }
+      },
+      "minProperties": 1
+    },
+    "groups": {
+      "type": "object",
+      "maxProperties": 1000,
+      "propertyNames": {
+        "minLength": 1,
+        "maxLength": 128,
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/resourceGroup"
+      }
+    },
+    "resourceGroup": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "description",
+        "enabled",
+        "resources",
+        "environment"
+      ],
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "description": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "resources": {
+          "type": "array",
+          "uniqueItems": true,
+          "maxItems": 10000,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "environment": {
+          "$ref": "#/$defs/environmentArray"
+        },
+        "owner": {
+          "type": "string",
+          "minLength": 1
+        },
+        "tags": {
+          "$ref": "#/$defs/stringArray"
+        },
+        "metadata": {
+          "type": "object"
+        }
+      }
+    },
+    "resourceRecordSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "record_version",
+        "required_fields",
+        "recommended_fields",
+        "supported_resource_types",
+        "supported_connector_statuses",
+        "supported_validation_statuses",
+        "supported_ownership_types",
+        "supported_environments",
+        "resource_id_policy",
+        "resource_path_policy",
+        "resource_url_policy",
+        "duplicate_id_policy",
+        "duplicate_path_policy",
+        "duplicate_url_policy",
+        "unknown_resource_type_policy",
+        "unknown_connector_status_policy",
+        "unknown_validation_status_policy",
+        "unknown_ownership_policy",
+        "required_resource_owner_policy",
+        "production_integrity_policy",
+        "resource_identity_change_policy",
+        "unknown_fields_policy"
+      ],
+      "properties": {
+        "record_version": {
+          "const": "4.0.0"
+        },
+        "required_fields": {
+          "const": [
+            "id",
+            "resource_type",
+            "resource_path"
+          ]
+        },
+        "recommended_fields": {
+          "$ref": "#/$defs/stringArray"
+        },
+        "supported_resource_types": {
+          "const": [
+            "html",
+            "css",
+            "javascript",
+            "json",
+            "image",
+            "font",
+            "document",
+            "api",
+            "external_url",
+            "other"
+          ]
+        },
+        "supported_connector_statuses": {
+          "const": [
+            "unverified",
+            "healthy",
+            "degraded",
+            "unavailable",
+            "blocked",
+            "disabled"
+          ]
+        },
+        "supported_validation_statuses": {
+          "const": [
+            "pending",
+            "valid",
+            "warning",
+            "invalid",
+            "skipped"
+          ]
+        },
+        "supported_ownership_types": {
+          "const": [
+            "shared",
+            "frontend",
+            "backend",
+            "infrastructure",
+            "external",
+            "third_party"
+          ]
+        },
+        "supported_environments": {
+          "const": [
+            "development",
+            "staging",
+            "production"
+          ]
+        },
+        "resource_id_policy": {
+          "const": "immutable_after_approval"
+        },
+        "resource_path_policy": {
+          "const": "repository_relative"
+        },
+        "resource_url_policy": {
+          "const": "approved_absolute_url"
+        },
+        "duplicate_id_policy": {
+          "const": "reject"
+        },
+        "duplicate_path_policy": {
+          "const": "reject"
+        },
+        "duplicate_url_policy": {
+          "const": "reject"
+        },
+        "unknown_resource_type_policy": {
+          "const": "reject"
+        },
+        "unknown_connector_status_policy": {
+          "const": "reject"
+        },
+        "unknown_validation_status_policy": {
+          "const": "reject"
+        },
+        "unknown_ownership_policy": {
+          "const": "reject"
+        },
+        "required_resource_owner_policy": {
+          "const": "verified_owner"
+        },
+        "production_integrity_policy": {
+          "const": "approved_hash_required"
+        },
+        "resource_identity_change_policy": {
+          "const": "explicit_approval_required"
+        },
+        "unknown_fields_policy": {
+          "const": "reject"
+        }
+      }
+    },
+    "resourceRecordSchemaV2": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "required_fields",
+        "recommended_fields",
+        "migration_policy",
+        "deprecated",
+        "replacement"
+      ],
+      "properties": {
+        "required_fields": {
+          "const": [
+            "id",
+            "resource_type",
+            "resource_path"
+          ]
+        },
+        "recommended_fields": {
+          "$ref": "#/$defs/stringArray"
+        },
+        "migration_policy": {
+          "const": "explicit_review_required"
+        },
+        "deprecated": {
+          "const": true
+        },
+        "replacement": {
+          "const": "resource_record_schema"
+        }
+      }
+    },
+    "operationalLimits": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "max_resources",
+        "max_page_overrides",
+        "max_groups",
+        "max_dependencies_per_resource",
+        "max_resource_metadata_bytes",
+        "max_external_hosts",
+        "max_validation_requests_per_run",
+        "max_registry_size_bytes",
+        "max_dependency_depth",
+        "max_redirects_per_request",
+        "max_response_size_bytes",
+        "max_concurrent_external_requests",
+        "max_validation_duration_seconds",
+        "max_audit_entry_size_bytes",
+        "max_page_override_depth"
+      ],
+      "properties": {
+        "max_resources": {
+          "$ref": "#/$defs/positiveInteger"
+        },
+        "max_page_overrides": {
+          "$ref": "#/$defs/positiveInteger"
+        },
+        "max_groups": {
+          "$ref": "#/$defs/positiveInteger"
+        },
+        "max_dependencies_per_resource": {
+          "$ref": "#/$defs/positiveInteger"
+        },
+        "max_resource_metadata_bytes": {
+          "$ref": "#/$defs/positiveInteger"
+        },
+        "max_external_hosts": {
+          "$ref": "#/$defs/positiveInteger"
+        },
+        "max_validation_requests_per_run": {
+          "$ref": "#/$defs/positiveInteger"
+        },
+        "max_registry_size_bytes": {
+          "$ref": "#/$defs/positiveInteger"
+        },
+        "max_dependency_depth": {
+          "$ref": "#/$defs/positiveInteger"
+        },
+        "max_redirects_per_request": {
+          "$ref": "#/$defs/nonNegativeInteger"
+        },
+        "max_response_size_bytes": {
+          "$ref": "#/$defs/positiveInteger"
+        },
+        "max_concurrent_external_requests": {
+          "$ref": "#/$defs/positiveInteger"
+        },
+        "max_validation_duration_seconds": {
+          "$ref": "#/$defs/positiveInteger"
+        },
+        "max_audit_entry_size_bytes": {
+          "$ref": "#/$defs/positiveInteger"
+        },
+        "max_page_override_depth": {
+          "$ref": "#/$defs/positiveInteger"
+        }
+      }
+    },
+    "recovery": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "snapshot_before_registry_write",
+        "verify_snapshot_hash",
+        "rollback_requires_approval",
+        "preserve_previous_valid_registry",
+        "restore_requires_schema_validation",
+        "restore_requires_integrity_verification",
+        "failed_restore_policy",
+        "require_verified_backup",
+        "require_before_restore_hash",
+        "require_after_restore_hash",
+        "require_restore_reason",
+        "require_restore_actor_identity",
+        "require_restore_audit_entry",
+        "prevent_unapproved_snapshot_overwrite",
+        "reject_invalid_snapshot",
+        "reject_schema_incompatible_snapshot",
+        "never_restore_unverified_resource_approval",
+        "never_restore_secrets_from_registry_snapshot"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "snapshot_before_registry_write": {
+          "const": true
+        },
+        "verify_snapshot_hash": {
+          "const": true
+        },
+        "rollback_requires_approval": {
+          "const": true
+        },
+        "preserve_previous_valid_registry": {
+          "const": true
+        },
+        "restore_requires_schema_validation": {
+          "const": true
+        },
+        "restore_requires_integrity_verification": {
+          "const": true
+        },
+        "failed_restore_policy": {
+          "const": "stop_and_escalate"
+        },
+        "require_verified_backup": {
+          "const": true
+        },
+        "require_before_restore_hash": {
+          "const": true
+        },
+        "require_after_restore_hash": {
+          "const": true
+        },
+        "require_restore_reason": {
+          "const": true
+        },
+        "require_restore_actor_identity": {
+          "const": true
+        },
+        "require_restore_audit_entry": {
+          "const": true
+        },
+        "prevent_unapproved_snapshot_overwrite": {
+          "const": true
+        },
+        "reject_invalid_snapshot": {
+          "const": true
+        },
+        "reject_schema_incompatible_snapshot": {
+          "const": true
+        },
+        "never_restore_unverified_resource_approval": {
+          "const": true
+        },
+        "never_restore_secrets_from_registry_snapshot": {
+          "const": true
+        }
+      }
+    },
+    "governance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "registry_is_authoritative",
+        "discovery_is_non_authoritative",
+        "discovery_may_create_proposals",
+        "discovery_may_approve_resources",
+        "monitoring_may_modify_resource_definitions",
+        "monitoring_may_approve_resources",
+        "automatic_registry_write",
+        "automatic_resource_deletion",
+        "automatic_hash_rotation",
+        "automatic_environment_promotion",
+        "automatic_ownership_transfer",
+        "automatic_security_relaxation",
+        "manual_approval_required_for_production",
+        "manual_approval_required_for_integrity_changes",
+        "manual_approval_required_for_resource_identity_changes",
+        "manual_approval_required_for_external_resource_changes",
+        "manual_approval_required_for_dependency_changes",
+        "manual_approval_required_for_ownership_changes",
+        "all_approvals_must_be_audited",
+        "all_registry_changes_must_be_versioned",
+        "all_registry_writes_must_be_validated",
+        "all_registry_writes_must_be_backed_up",
+        "all_registry_writes_must_be_atomic",
+        "all_security_failures_must_be_fail_closed"
+      ],
+      "properties": {
+        "registry_is_authoritative": {
+          "const": true
+        },
+        "discovery_is_non_authoritative": {
+          "const": true
+        },
+        "discovery_may_create_proposals": {
+          "const": true
+        },
+        "discovery_may_approve_resources": {
+          "const": false
+        },
+        "monitoring_may_modify_resource_definitions": {
+          "const": false
+        },
+        "monitoring_may_approve_resources": {
+          "const": false
+        },
+        "automatic_registry_write": {
+          "const": false
+        },
+        "automatic_resource_deletion": {
+          "const": false
+        },
+        "automatic_hash_rotation": {
+          "const": false
+        },
+        "automatic_environment_promotion": {
+          "const": false
+        },
+        "automatic_ownership_transfer": {
+          "const": false
+        },
+        "automatic_security_relaxation": {
+          "const": false
+        },
+        "manual_approval_required_for_production": {
+          "const": true
+        },
+        "manual_approval_required_for_integrity_changes": {
+          "const": true
+        },
+        "manual_approval_required_for_resource_identity_changes": {
+          "const": true
+        },
+        "manual_approval_required_for_external_resource_changes": {
+          "const": true
+        },
+        "manual_approval_required_for_dependency_changes": {
+          "const": true
+        },
+        "manual_approval_required_for_ownership_changes": {
+          "const": true
+        },
+        "all_approvals_must_be_audited": {
+          "const": true
+        },
+        "all_registry_changes_must_be_versioned": {
+          "const": true
+        },
+        "all_registry_writes_must_be_validated": {
+          "const": true
+        },
+        "all_registry_writes_must_be_backed_up": {
+          "const": true
+        },
+        "all_registry_writes_must_be_atomic": {
+          "const": true
+        },
+        "all_security_failures_must_be_fail_closed": {
+          "const": true
+        }
+      }
+    }
+  }
+}

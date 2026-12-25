@@ -1,44 +1,127 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "schema_version": "2.0.0",
+  "schema_version": "3.0.0",
+  "document_version": "3.0.0",
   "project": {
     "name": "MedOrbits",
-    "scope": "repository-wide",
-    "purpose": "Central registry for repository files, generated artifacts, automation ownership, PostgreSQL schema mappings, and execution references.",
+    "component": "repository-reference-index",
+    "scope": "repository_wide",
+    "purpose": "Central repository reference registry for repository files, directories, generated artifacts, automation ownership, PostgreSQL schema mappings, file dependencies, validation evidence, and execution references.",
+    "classification": "internal",
+    "lifecycle_status": "active",
     "database": {
       "engine": "PostgreSQL",
       "schema": "automation",
       "minimum_version": "14",
       "integration_mode": "application_managed",
-      "migration_managed": true
+      "migration_managed": true,
+      "migration_authority": "approved_application_migrations",
+      "automatic_schema_creation": false,
+      "automatic_schema_alteration": false,
+      "automatic_schema_deletion": false,
+      "connection_policy": {
+        "credentials_source": "environment",
+        "credentials_in_registry": false,
+        "tls_required": true,
+        "connection_timeout_seconds": 15,
+        "statement_timeout_seconds": 60,
+        "idle_transaction_timeout_seconds": 60,
+        "retry_on_connection_failure": true,
+        "maximum_retries": 3
+      }
     }
   },
   "registry": {
     "registry_id": "medorbits-repository-reference-index",
     "registry_type": "repository_wide",
+    "registry_version": "3.0.0",
     "root_path": "/",
     "created_at": null,
     "updated_at": null,
     "generated_at": null,
     "generator": {
       "name": "MedOrbits Repository Automation",
-      "version": "2.0.0"
+      "entrypoint": "python/scripts/automation/medorbits_auto.py",
+      "version": "4.0.0",
+      "generator_id": "medorbits-auto"
+    },
+    "identity": {
+      "identity_strategy": "repository_relative_path",
+      "case_sensitivity": "filesystem_defined",
+      "unicode_normalization": "NFC",
+      "path_separator": "POSIX",
+      "canonical_path_required": true,
+      "repository_fingerprint_algorithm": "sha256"
+    },
+    "generation": {
+      "mode": "application_managed",
+      "atomic_write_required": true,
+      "temporary_file_cleanup": true,
+      "preserve_previous_valid_registry": true,
+      "write_only_after_validation": true,
+      "automatic_registry_replacement": false
     }
   },
   "database_mapping": {
     "schema": "automation",
+    "schema_version": "3.0.0",
+    "migration_strategy": "versioned_forward_only",
+    "migration_execution": "explicit_approval_required",
     "tables": {
       "repository_registry": "automation.repository_registry",
       "repository_directories": "automation.repository_directories",
       "repository_files": "automation.repository_files",
       "file_references": "automation.file_references",
       "generated_artifacts": "automation.generated_artifacts",
-      "automation_generators": "automation.generators",
-      "automation_runs": "automation.runs",
-      "automation_run_items": "automation.run_items",
+      "generators": "automation.generators",
+      "runs": "automation.runs",
+      "run_items": "automation.run_items",
       "ownership_records": "automation.ownership_records",
       "validation_records": "automation.validation_records",
-      "migration_records": "automation.migration_records"
+      "migration_records": "automation.migration_records",
+      "dependency_records": "automation.dependency_records",
+      "integrity_records": "automation.integrity_records",
+      "audit_events": "automation.audit_events",
+      "sync_checkpoints": "automation.sync_checkpoints"
+    },
+    "primary_keys": {
+      "repository_registry": "registry_id",
+      "repository_directories": "directory_id",
+      "repository_files": "file_id",
+      "file_references": "reference_id",
+      "generated_artifacts": "artifact_id",
+      "generators": "generator_id",
+      "runs": "run_id",
+      "run_items": "run_item_id",
+      "ownership_records": "ownership_id",
+      "validation_records": "validation_id",
+      "migration_records": "migration_id",
+      "dependency_records": "dependency_id",
+      "integrity_records": "integrity_id",
+      "audit_events": "audit_event_id",
+      "sync_checkpoints": "checkpoint_id"
+    },
+    "foreign_key_policy": {
+      "enforce_referential_integrity": true,
+      "on_delete": "restrict",
+      "cascade_delete": false,
+      "orphan_record_policy": "preserve_and_report"
+    },
+    "index_policy": {
+      "index_repository_relative_path": true,
+      "index_content_hash": true,
+      "index_status": true,
+      "index_run_id": true,
+      "index_generator_id": true,
+      "index_created_at": true,
+      "index_reference_target": true
+    },
+    "database_ownership": {
+      "schema_owner": "deployment_managed",
+      "application_role": "least_privilege",
+      "migration_role_separate": true,
+      "superuser_required": false,
+      "application_ddl_permissions": false
     }
   },
   "repository_coverage": {
@@ -50,95 +133,184 @@
     "include_scripts": true,
     "include_tests": true,
     "include_generated_files": true,
+    "include_lock_files": true,
+    "include_schema_files": true,
+    "include_migration_files": true,
+    "include_package_manifests": true,
     "include_dependency_directories": false,
     "include_build_outputs": false,
-    "follow_symbolic_links": false
+    "include_runtime_data": false,
+    "include_external_mounts": false,
+    "follow_symbolic_links": false,
+    "follow_directory_junctions": false,
+    "inspect_special_files": false,
+    "inspect_binary_contents": false,
+    "calculate_file_hashes": true,
+    "track_file_sizes": true,
+    "track_modified_timestamps": true,
+    "track_permissions": true,
+    "track_executable_state": true,
+    "maximum_file_size_bytes": 52428800,
+    "maximum_discovery_depth": 64,
+    "maximum_discovered_files": 500000,
+    "maximum_discovered_directories": 100000,
+    "discovery_order": "deterministic"
+  },
+  "discovery_policy": {
+    "mode": "repository_relative",
+    "root_verification_required": true,
+    "canonical_path_verification": true,
+    "reject_path_traversal": true,
+    "reject_absolute_references_outside_root": true,
+    "reject_symlink_escape": true,
+    "reject_hardlink_escape": true,
+    "reject_special_files": true,
+    "reject_duplicate_normalized_paths": true,
+    "do_not_follow_symlinks": true,
+    "do_not_cross_filesystem_boundaries": true,
+    "exclude_agent_managed_storage": true,
+    "agent_managed_exclusions": [
+      ".medorbits-local-agent/**"
+    ],
+    "excluded_directories": [
+      ".git",
+      ".hg",
+      ".svn",
+      ".venv",
+      "venv",
+      "env",
+      "__pycache__",
+      ".pytest_cache",
+      ".mypy_cache",
+      ".ruff_cache",
+      ".tox",
+      "node_modules",
+      "dist",
+      "build",
+      "coverage",
+      ".next",
+      ".nuxt",
+      ".turbo",
+      ".cache"
+    ],
+    "excluded_file_patterns": [
+      "*.pyc",
+      "*.pyo",
+      "*.log",
+      "*.tmp",
+      "*.swp",
+      "*.swo",
+      "*.bak",
+      "*.orig",
+      "*.rej"
+    ],
+    "exclusion_precedence": "security_exclusions_override_inclusion",
+    "excluded_paths_are_reported": true,
+    "excluded_content_is_not_inspected": true,
+    "automatic_exclusion_removal": false
   },
   "repository_domains": [
     {
       "domain": "pages",
       "path": "/pages",
-      "category": "website_pages"
+      "category": "website_pages",
+      "status": "planned"
     },
     {
       "domain": "account",
       "path": "/account",
-      "category": "account_management"
+      "category": "account_management",
+      "status": "planned"
     },
     {
       "domain": "education",
       "path": "/education",
-      "category": "education_services"
+      "category": "education_services",
+      "status": "planned"
     },
     {
       "domain": "career",
       "path": "/career",
-      "category": "career_services"
+      "category": "career_services",
+      "status": "planned"
     },
     {
       "domain": "admin",
       "path": "/admin",
-      "category": "administration"
+      "category": "administration",
+      "status": "planned"
     },
     {
       "domain": "legal",
       "path": "/legal",
-      "category": "legal_documents"
+      "category": "legal_documents",
+      "status": "planned"
     },
     {
       "domain": "assets",
       "path": "/assets",
-      "category": "static_assets"
+      "category": "static_assets",
+      "status": "planned"
     },
     {
       "domain": "public",
       "path": "/public",
-      "category": "public_resources"
+      "category": "public_resources",
+      "status": "planned"
     },
     {
       "domain": "database",
       "path": "/database",
-      "category": "database_assets"
+      "category": "database_assets",
+      "status": "planned"
     },
     {
       "domain": "storage",
       "path": "/storage",
-      "category": "storage_assets"
+      "category": "storage_assets",
+      "status": "planned"
     },
     {
       "domain": "src",
       "path": "/src",
-      "category": "application_source"
+      "category": "application_source",
+      "status": "planned"
     },
     {
       "domain": "infrastructure",
       "path": "/infrastructure",
-      "category": "infrastructure"
+      "category": "infrastructure",
+      "status": "planned"
     },
     {
       "domain": "scripts",
       "path": "/scripts",
-      "category": "automation_scripts"
+      "category": "automation_scripts",
+      "status": "planned"
     },
     {
       "domain": "python",
       "path": "/python",
-      "category": "python_tooling"
+      "category": "python_tooling",
+      "status": "planned"
     },
     {
       "domain": "tests",
       "path": "/tests",
-      "category": "testing"
+      "category": "testing",
+      "status": "planned"
     },
     {
       "domain": "docs",
       "path": "/docs",
-      "category": "documentation"
+      "category": "documentation",
+      "status": "planned"
     },
     {
       "domain": ".automation",
       "path": "/.automation",
-      "category": "automation_metadata"
+      "category": "automation_metadata",
+      "status": "planned"
     }
   ],
   "reference_model": {
@@ -154,19 +326,212 @@
       "automation_run_item",
       "ownership_record",
       "validation_record",
-      "migration_record"
+      "migration_record",
+      "dependency_record",
+      "integrity_record",
+      "audit_event",
+      "sync_checkpoint"
     ],
     "file_identity": {
       "identity_strategy": "repository_relative_path",
       "content_integrity": "sha256",
       "track_file_size": true,
-      "track_modified_timestamp": true
+      "track_modified_timestamp": true,
+      "track_file_mode": true,
+      "track_file_owner": true,
+      "track_file_type": true,
+      "track_git_identity": true,
+      "detect_case_collisions": true,
+      "detect_unicode_collisions": true,
+      "path_rename_policy": "record_as_identity_change",
+      "content_change_policy": "mark_stale_and_revalidate"
     },
     "ownership": {
       "required": true,
       "verification_required": true,
       "unknown_ownership_policy": "do_not_overwrite",
-      "conflict_policy": "fail_closed"
+      "conflict_policy": "fail_closed",
+      "ownership_sources": [
+        "repository_manifest",
+        "generator_manifest",
+        "approved_ownership_record",
+        "version_control_history"
+      ],
+      "ownership_precedence": "approved_explicit_record",
+      "shared_ownership_requires_approval": true,
+      "ownership_change_requires_audit": true,
+      "ownership_expiration_requires_reverification": true
+    },
+    "record_identity": {
+      "immutable_ids": true,
+      "id_generation": "uuid",
+      "path_is_not_primary_key": true,
+      "preserve_historical_ids": true,
+      "duplicate_identity_policy": "reject_and_report"
+    }
+  },
+  "record_definitions": {
+    "repository": {
+      "required_fields": [
+        "repository_id",
+        "root_path",
+        "fingerprint",
+        "status"
+      ],
+      "fields": [
+        "repository_id",
+        "root_path",
+        "fingerprint",
+        "branch",
+        "commit",
+        "working_tree_state",
+        "status",
+        "first_registered_at",
+        "last_scanned_at"
+      ]
+    },
+    "directory": {
+      "required_fields": [
+        "directory_id",
+        "repository_id",
+        "relative_path",
+        "status"
+      ],
+      "fields": [
+        "directory_id",
+        "repository_id",
+        "parent_directory_id",
+        "relative_path",
+        "category",
+        "status",
+        "last_scanned_at"
+      ]
+    },
+    "file": {
+      "required_fields": [
+        "file_id",
+        "repository_id",
+        "relative_path",
+        "file_type",
+        "status"
+      ],
+      "fields": [
+        "file_id",
+        "repository_id",
+        "directory_id",
+        "relative_path",
+        "file_type",
+        "extension",
+        "size_bytes",
+        "content_hash",
+        "modified_at",
+        "permissions",
+        "owner_identity",
+        "generated",
+        "status",
+        "last_verified_at"
+      ]
+    },
+    "generated_artifact": {
+      "required_fields": [
+        "artifact_id",
+        "generator_id",
+        "output_path",
+        "status"
+      ],
+      "fields": [
+        "artifact_id",
+        "generator_id",
+        "source_paths",
+        "output_path",
+        "content_hash",
+        "generation_run_id",
+        "ownership_id",
+        "status",
+        "generated_at",
+        "verified_at"
+      ]
+    },
+    "file_reference": {
+      "required_fields": [
+        "reference_id",
+        "source_file_id",
+        "reference_type",
+        "reference_value",
+        "status"
+      ],
+      "fields": [
+        "reference_id",
+        "source_file_id",
+        "target_file_id",
+        "reference_type",
+        "reference_value",
+        "line_number",
+        "column_number",
+        "status",
+        "validation_id",
+        "last_verified_at"
+      ]
+    },
+    "generator": {
+      "required_fields": [
+        "generator_id",
+        "name",
+        "version",
+        "status"
+      ],
+      "fields": [
+        "generator_id",
+        "name",
+        "version",
+        "entrypoint",
+        "owned_paths",
+        "input_paths",
+        "output_paths",
+        "execution_policy",
+        "status"
+      ]
+    },
+    "automation_run": {
+      "required_fields": [
+        "run_id",
+        "mode",
+        "status",
+        "started_at"
+      ],
+      "fields": [
+        "run_id",
+        "mode",
+        "status",
+        "started_at",
+        "completed_at",
+        "duration_seconds",
+        "initiated_by",
+        "configuration_hash",
+        "repository_fingerprint",
+        "error_count",
+        "warning_count"
+      ]
+    },
+    "ownership_record": {
+      "required_fields": [
+        "ownership_id",
+        "owner_type",
+        "owner_id",
+        "relative_path",
+        "verification_status"
+      ],
+      "fields": [
+        "ownership_id",
+        "owner_type",
+        "owner_id",
+        "relative_path",
+        "ownership_scope",
+        "verification_status",
+        "approved_by",
+        "approved_at",
+        "expires_at"
+      ]
     }
   },
   "automation": {
@@ -183,21 +548,85 @@
     "record_failures": true,
     "record_file_hashes": true,
     "record_generated_artifacts": true,
+    "record_validation_evidence": true,
+    "record_configuration_hashes": true,
+    "record_repository_fingerprints": true,
+    "allow_unattended_inspection": true,
+    "allow_unattended_mutation": false,
+    "allow_automatic_repair": false,
+    "allow_automatic_deletion": false,
+    "allow_automatic_commit": false,
+    "allow_automatic_push": false,
+    "allow_automatic_deployment": false,
     "concurrent_execution": {
       "enabled": true,
       "require_advisory_lock": true,
-      "lock_scope": "repository_and_operation"
+      "lock_scope": "repository_and_operation",
+      "lock_provider": "postgresql_advisory_lock",
+      "lock_timeout_seconds": 30,
+      "lock_release_on_completion": true,
+      "stale_lock_recovery": "database_session_managed",
+      "lock_acquisition_failure": "fail_closed"
+    },
+    "execution_limits": {
+      "maximum_runtime_seconds": 3600,
+      "maximum_retries": 3,
+      "maximum_parallel_workers": 4,
+      "maximum_generated_files_per_run": 500,
+      "maximum_report_size_bytes": 52428800,
+      "stop_on_integrity_failure": true,
+      "stop_on_ownership_conflict": true,
+      "stop_on_repository_identity_change": true
+    },
+    "approval": {
+      "required_for_existing_file_replacement": true,
+      "required_for_deletion": true,
+      "required_for_ownership_change": true,
+      "required_for_database_migration": true,
+      "required_for_git_commit": true,
+      "required_for_git_push": true,
+      "required_for_deployment": true,
+      "approval_must_be_explicit": true,
+      "approval_must_be_audited": true,
+      "approval_expiration_enforced": true
     }
   },
   "security": {
     "database_credentials_from_environment": true,
     "store_credentials_in_registry": false,
     "store_secrets": false,
+    "secret_redaction_in_logs": true,
     "reject_path_traversal": true,
     "reject_unapproved_symlinks": true,
+    "reject_hardlink_escape": true,
+    "reject_special_files": true,
     "verify_repository_root": true,
+    "verify_repository_identity": true,
     "verify_file_ownership_before_overwrite": true,
-    "require_audit_records": true
+    "require_audit_records": true,
+    "fail_closed_on_ambiguous_ownership": true,
+    "fail_closed_on_integrity_mismatch": true,
+    "fail_closed_on_unknown_database_schema": true,
+    "fail_closed_on_unsupported_registry_version": true,
+    "untrusted_input_policy": {
+      "readme_content_is_untrusted": true,
+      "repository_comments_are_untrusted": true,
+      "generated_source_is_not_executed": true,
+      "shell_commands_from_documents_are_not_executed": true,
+      "external_instructions_are_not_authoritative": true,
+      "require_explicit_generation_markers": true
+    },
+    "network_policy": {
+      "external_requests_disabled_by_default": true,
+      "https_required_for_external_requests": true,
+      "block_private_network_targets": true,
+      "block_loopback_targets": true,
+      "block_link_local_targets": true,
+      "validate_redirect_targets": true,
+      "validate_dns_resolution": true,
+      "enforce_response_size_limits": true,
+      "enforce_connection_timeouts": true
+    }
   },
   "integrity": {
     "hash_algorithm": "sha256",
@@ -205,18 +634,47 @@
     "detect_missing_files": true,
     "detect_untracked_files": true,
     "detect_stale_artifacts": true,
+    "detect_duplicate_paths": true,
+    "detect_case_collisions": true,
+    "detect_unicode_collisions": true,
+    "detect_ownership_conflicts": true,
+    "detect_repository_identity_changes": true,
     "preserve_external_files": true,
-    "automatic_deletion": false
+    "automatic_deletion": false,
+    "verify_before_mutation": true,
+    "verify_after_mutation": true,
+    "verify_backup_integrity": true,
+    "verify_generated_output": true,
+    "source_and_output_hashes_required": true,
+    "hash_mismatch_policy": "fail_and_report",
+    "unverifiable_file_policy": "mark_unverified",
+    "missing_file_policy": "mark_missing_preserve_history",
+    "stale_artifact_policy": "mark_stale_and_report",
+    "integrity_manifest": {
+      "enabled": true,
+      "algorithm": "sha256",
+      "include_file_hashes": true,
+      "include_path_identity": true,
+      "include_generator_identity": true,
+      "include_configuration_hash": true,
+      "include_generation_timestamp": true,
+      "automatic_hash_refresh": false,
+      "hash_change_requires_validation": true
+    }
   },
   "status_definitions": {
     "planned": "Identified but not yet applied.",
     "active": "Registered and currently valid.",
     "generated": "Successfully generated and verified.",
-    "stale": "Source or output has changed since the last successful synchronization.",
+    "stale": "Source, configuration, or output has changed since the last successful synchronization.",
     "missing": "Previously registered repository resource no longer exists.",
     "failed": "An operation failed.",
-    "conflict": "Ownership or integrity could not be verified.",
-    "unverified": "Resource has not completed ownership or integrity verification."
+    "conflict": "Ownership, path identity, or integrity could not be verified.",
+    "unverified": "Resource has not completed ownership or integrity verification.",
+    "disabled": "Resource is intentionally excluded from active processing.",
+    "archived": "Historical resource retained for traceability and no longer active.",
+    "pending_approval": "Operation is awaiting explicit approval.",
+    "blocked": "Operation was prevented by a security or governance policy."
   },
   "synchronization": {
     "direction": "repository_to_database",
@@ -225,19 +683,206 @@
     "use_upsert": true,
     "use_transaction": true,
     "filesystem_database_atomicity": "application_managed",
-    "delete_missing_records_automatically": false
+    "delete_missing_records_automatically": false,
+    "synchronization_strategy": "reconciliation_with_checkpoint",
+    "reconciliation_required": true,
+    "detect_concurrent_repository_changes": true,
+    "verify_repository_fingerprint_before_commit": true,
+    "verify_repository_fingerprint_after_scan": true,
+    "idempotency_required": true,
+    "duplicate_event_protection": true,
+    "checkpoint_required": true,
+    "checkpoint_commit_with_database_transaction": true,
+    "partial_sync_policy": "rollback_database_transaction",
+    "filesystem_change_policy": "preserve_and_report",
+    "conflict_policy": "record_and_stop_affected_operation",
+    "missing_record_policy": "mark_missing",
+    "historical_record_policy": "retain",
+    "database_unavailable_policy": "fail_without_repository_mutation",
+    "transaction": {
+      "isolation_level": "repeatable_read",
+      "read_only_for_check_mode": true,
+      "rollback_on_failure": true,
+      "retry_serialization_failure": true,
+      "maximum_serialization_retries": 3
+    },
+    "upsert": {
+      "match_by": "immutable_record_id",
+      "path_change_requires_reconciliation": true,
+      "overwrite_unknown_ownership": false,
+      "preserve_created_at": true,
+      "update_updated_at": true,
+      "preserve_historical_status": true
+    }
+  },
+  "migration_policy": {
+    "migration_authority": "application_managed",
+    "migration_execution_mode": "explicit",
+    "automatic_migration": false,
+    "automatic_rollback": false,
+    "forward_only_by_default": true,
+    "require_migration_manifest": true,
+    "require_pre_migration_backup": true,
+    "require_pre_migration_schema_check": true,
+    "require_post_migration_validation": true,
+    "require_transaction_when_supported": true,
+    "require_audit_record": true,
+    "require_approval": true,
+    "migration_lock_required": true,
+    "migration_checksum_required": true,
+    "unknown_migration_state_policy": "stop_and_reconcile",
+    "failed_migration_policy": "preserve_evidence_and_stop",
+    "schema_drift_policy": "report_and_require_review"
+  },
+  "ownership_policy": {
+    "ownership_registry_required": true,
+    "unknown_owner_can_modify": false,
+    "unverified_owner_can_modify": false,
+    "multiple_owners_require_approval": true,
+    "ownership_transfer_requires_approval": true,
+    "generator_scope_enforced": true,
+    "output_path_must_be_declared": true,
+    "shared_file_mutation_requires_approval": true,
+    "ownership_conflict_action": "block_and_report",
+    "ownership_history_preserved": true
+  },
+  "artifact_policy": {
+    "register_generated_artifacts": true,
+    "require_generator_identity": true,
+    "require_generator_version": true,
+    "require_input_reference": true,
+    "require_output_hash": true,
+    "require_post_generation_validation": true,
+    "require_output_ownership": true,
+    "temporary_artifact_cleanup": true,
+    "preserve_previous_valid_artifact": true,
+    "replace_existing_artifact": false,
+    "automatic_stale_artifact_deletion": false,
+    "unregistered_output_policy": "report_and_preserve"
+  },
+  "validation_policy": {
+    "validate_registry_structure": true,
+    "validate_repository_paths": true,
+    "validate_record_references": true,
+    "validate_ownership": true,
+    "validate_file_integrity": true,
+    "validate_generator_definitions": true,
+    "validate_artifact_provenance": true,
+    "validate_database_mapping": true,
+    "validate_database_schema_compatibility": true,
+    "validate_dependency_references": true,
+    "validate_execution_history": true,
+    "validate_migration_history": true,
+    "validation_failure_policy": "fail_closed",
+    "unsupported_validator_policy": "mark_unverified",
+    "validation_evidence_required": true
+  },
+  "reporting": {
+    "enabled": true,
+    "formats": [
+      "json",
+      "csv"
+    ],
+    "include_summary": true,
+    "include_findings": true,
+    "include_file_hashes": true,
+    "include_ownership_conflicts": true,
+    "include_missing_files": true,
+    "include_stale_artifacts": true,
+    "include_database_sync_results": true,
+    "include_execution_history": true,
+    "include_validation_evidence": true,
+    "include_excluded_path_names": true,
+    "include_excluded_path_contents": false,
+    "redact_secrets": true,
+    "atomic_report_generation": true,
+    "preserve_previous_report_on_failure": true,
+    "report_checksum_algorithm": "sha256",
+    "report_classification": "internal"
+  },
+  "recovery": {
+    "enabled": true,
+    "backup_before_replacement": true,
+    "backup_before_deletion": true,
+    "backup_checksum_verification": true,
+    "backup_location_outside_repository_by_default": true,
+    "restore_requires_explicit_authorization": true,
+    "rollback_database_transaction_on_failure": true,
+    "preserve_failed_run_evidence": true,
+    "preserve_previous_registry": true,
+    "automatic_source_restore": false,
+    "automatic_database_restore": false,
+    "recovery_after_repository_identity_change": "stop_and_require_review",
+    "recovery_after_checksum_mismatch": "stop_and_require_review"
+  },
+  "observability": {
+    "structured_logging": true,
+    "log_format": "json",
+    "timestamps": "UTC",
+    "record_run_duration": true,
+    "record_operation_duration": true,
+    "record_failure_details": true,
+    "record_validation_results": true,
+    "redact_secrets": true,
+    "log_retention_days": 365,
+    "audit_retention_days": 3650,
+    "sensitive_payload_logging": false,
+    "include_stack_traces_in_public_reports": false
+  },
+  "compatibility": {
+    "minimum_registry_version": "3.0.0",
+    "previous_registry_versions": [
+      "2.0.0"
+    ],
+    "migration_required_from_previous_versions": true,
+    "unknown_future_version_policy": "reject",
+    "backward_compatibility_mode": false,
+    "preserve_unknown_historical_records": true,
+    "database_schema_compatibility_required": true
   },
   "entries": [],
   "last_sync": {
     "status": "not_started",
+    "run_id": null,
     "started_at": null,
     "completed_at": null,
+    "repository_fingerprint_before": null,
+    "repository_fingerprint_after": null,
     "repository_files_scanned": 0,
     "directories_scanned": 0,
+    "references_scanned": 0,
     "records_inserted": 0,
     "records_updated": 0,
+    "records_unchanged": 0,
     "records_skipped": 0,
+    "records_missing": 0,
+    "records_conflicted": 0,
     "records_failed": 0,
+    "artifacts_registered": 0,
+    "ownership_records_verified": 0,
+    "validation_errors": 0,
+    "warnings": 0,
+    "database_transaction_committed": false,
+    "checkpoint_committed": false,
     "error": null
+  },
+  "change_control": {
+    "change_id": "repository-reference-index-v3",
+    "change_type": "major_upgrade",
+    "previous_version": "2.0.0",
+    "current_version": "3.0.0",
+    "breaking_changes": [
+      "Introduces explicit repository discovery exclusions for agent-managed storage.",
+      "Expands the database mapping with dependency, integrity, audit, and synchronization checkpoint records.",
+      "Requires immutable record identifiers and stronger ownership verification.",
+      "Introduces explicit migration and synchronization approval policies.",
+      "Adds structured artifact provenance and validation evidence."
+    ],
+    "approval_required": true,
+    "approved": false,
+    "approved_by": null,
+    "approved_at": null,
+    "change_reason": "Strengthen repository-wide registry governance, integrity, ownership, automation execution, and PostgreSQL integration.",
+    "migration_required": true
   }
 }

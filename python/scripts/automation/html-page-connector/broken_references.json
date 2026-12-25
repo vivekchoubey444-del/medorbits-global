@@ -2,9 +2,9 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://medorbits.in/schemas/reports/broken-html-references.schema.json",
   "title": "MedOrbits Broken HTML References Report",
-  "description": "Production-grade repository-wide report schema for detecting missing, invalid, inaccessible, unsafe, and out-of-repository HTML, CSS, JavaScript, and asset references.",
+  "description": "Production-grade, repository-wide, read-only report schema for identifying missing, invalid, inaccessible, unsafe, unsupported, unverified, and out-of-repository HTML, CSS, JavaScript, and asset references.",
+  "schema_version": "3.0.0",
   "type": "object",
-  "schema_version": "2.0.0",
   "additionalProperties": false,
 
   "required": [
@@ -24,13 +24,11 @@
   "properties": {
     "schema_version": {
       "type": "string",
-      "const": "2.0.0"
+      "const": "3.0.0"
     },
 
     "report_id": {
-      "type": "string",
-      "minLength": 1,
-      "maxLength": 128
+      "$ref": "#/$defs/identifier"
     },
 
     "report_type": {
@@ -44,164 +42,15 @@
     },
 
     "repository": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "name",
-        "root",
-        "branch"
-      ],
-      "properties": {
-        "name": {
-          "type": "string",
-          "minLength": 1
-        },
-        "root": {
-          "type": "string",
-          "minLength": 1
-        },
-        "branch": {
-          "type": ["string", "null"]
-        },
-        "commit": {
-          "type": ["string", "null"]
-        },
-        "repository_id": {
-          "type": ["string", "null"]
-        },
-        "scan_scope": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "uniqueItems": true
-        },
-        "excluded_paths": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "uniqueItems": true
-        }
-      }
+      "$ref": "#/$defs/repository"
     },
 
     "execution": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "mode",
-        "status",
-        "read_only",
-        "started_at",
-        "completed_at",
-        "duration_seconds"
-      ],
-      "properties": {
-        "mode": {
-          "type": "string",
-          "enum": ["full", "incremental", "targeted", "dry_run"]
-        },
-        "status": {
-          "type": "string",
-          "enum": [
-            "completed",
-            "completed_with_warnings",
-            "partial",
-            "failed"
-          ]
-        },
-        "read_only": {
-          "type": "boolean",
-          "const": true
-        },
-        "started_at": {
-          "type": "string",
-          "format": "date-time"
-        },
-        "completed_at": {
-          "type": "string",
-          "format": "date-time"
-        },
-        "duration_seconds": {
-          "type": "number",
-          "minimum": 0
-        },
-        "files_scanned": {
-          "type": "integer",
-          "minimum": 0
-        },
-        "references_scanned": {
-          "type": "integer",
-          "minimum": 0
-        },
-        "scan_errors": {
-          "type": "integer",
-          "minimum": 0
-        },
-        "scanner_configuration": {
-          "type": "object",
-          "additionalProperties": true
-        }
-      }
+      "$ref": "#/$defs/execution"
     },
 
     "summary": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "total_references",
-        "total_broken_references",
-        "missing_targets",
-        "invalid_paths",
-        "references_outside_repository",
-        "inaccessible_targets",
-        "unsupported_schemes",
-        "affected_pages",
-        "affected_resources",
-        "severity_counts"
-      ],
-      "properties": {
-        "total_references": {
-          "type": "integer",
-          "minimum": 0
-        },
-        "total_broken_references": {
-          "type": "integer",
-          "minimum": 0
-        },
-        "missing_targets": {
-          "type": "integer",
-          "minimum": 0
-        },
-        "invalid_paths": {
-          "type": "integer",
-          "minimum": 0
-        },
-        "references_outside_repository": {
-          "type": "integer",
-          "minimum": 0
-        },
-        "inaccessible_targets": {
-          "type": "integer",
-          "minimum": 0
-        },
-        "unsupported_schemes": {
-          "type": "integer",
-          "minimum": 0
-        },
-        "affected_pages": {
-          "type": "integer",
-          "minimum": 0
-        },
-        "affected_resources": {
-          "type": "integer",
-          "minimum": 0
-        },
-        "severity_counts": {
-          "$ref": "#/$defs/severity_counts"
-        }
-      }
+      "$ref": "#/$defs/summary"
     },
 
     "references": {
@@ -219,95 +68,395 @@
     },
 
     "integrity": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "source_files_modified",
-        "automatic_repairs",
-        "source_integrity_verified"
-      ],
-      "properties": {
-        "source_files_modified": {
-          "type": "boolean",
-          "const": false
-        },
-        "automatic_repairs": {
-          "type": "boolean",
-          "const": false
-        },
-        "source_integrity_verified": {
-          "type": "boolean"
-        },
-        "repository_fingerprint": {
-          "type": ["string", "null"]
-        },
-        "manifest_checksum": {
-          "type": ["string", "null"]
-        },
-        "checksum_algorithm": {
-          "type": "string",
-          "enum": ["SHA-256", "SHA-384", "SHA-512", "none"]
-        }
-      }
+      "$ref": "#/$defs/integrity"
     },
 
     "metadata": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "generator",
-        "generator_version",
-        "report_version",
-        "read_only_source_analysis",
-        "automatically_repaired",
-        "classification"
-      ],
-      "properties": {
-        "generator": {
-          "type": "string",
-          "const": "html_page_connector.py"
-        },
-        "generator_version": {
-          "type": "string"
-        },
-        "report_version": {
-          "type": "string",
-          "const": "2.0.0"
-        },
-        "report_type": {
-          "type": "string",
-          "const": "broken_references"
-        },
-        "read_only_source_analysis": {
-          "type": "boolean",
-          "const": true
-        },
-        "automatically_repaired": {
-          "type": "boolean",
-          "const": false
-        },
-        "classification": {
-          "type": "string",
-          "enum": [
-            "internal",
-            "confidential",
-            "restricted"
-          ]
-        },
-        "created_by": {
-          "type": ["string", "null"]
-        },
-        "notes": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        }
-      }
+      "$ref": "#/$defs/metadata"
     }
   },
 
   "$defs": {
+    "identifier": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+    },
+
+    "relative_path": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4096,
+      "pattern": "^(?!/)(?![A-Za-z]:)(?!.*(?:^|/)\\.\\.(?:/|$))(?!.*\\\\)(?!.*(?:^|/)\\.medorbits-local-agent(?:/|$)).+$"
+    },
+
+    "repository": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "root",
+        "branch",
+        "scan_scope",
+        "excluded_paths"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+
+        "root": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        },
+
+        "branch": {
+          "type": ["string", "null"],
+          "maxLength": 512
+        },
+
+        "commit": {
+          "type": ["string", "null"],
+          "pattern": "^(?:[a-fA-F0-9]{7,64})?$"
+        },
+
+        "repository_id": {
+          "type": ["string", "null"],
+          "maxLength": 512
+        },
+
+        "scan_scope": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/relative_path"
+          },
+          "uniqueItems": true
+        },
+
+        "excluded_paths": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/relative_path"
+          },
+          "uniqueItems": true
+        },
+
+        "working_tree_state": {
+          "type": "string",
+          "enum": [
+            "clean",
+            "dirty",
+            "unknown",
+            "not_applicable"
+          ]
+        },
+
+        "repository_fingerprint": {
+          "type": ["string", "null"],
+          "pattern": "^(?:[a-fA-F0-9]{64})?$"
+        }
+      }
+    },
+
+    "execution": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mode",
+        "status",
+        "read_only",
+        "started_at",
+        "completed_at",
+        "duration_seconds",
+        "discovery_complete",
+        "validation_complete",
+        "files_scanned",
+        "references_scanned",
+        "scan_errors"
+      ],
+      "properties": {
+        "mode": {
+          "type": "string",
+          "enum": [
+            "full",
+            "incremental",
+            "targeted",
+            "dry_run"
+          ]
+        },
+
+        "status": {
+          "type": "string",
+          "enum": [
+            "completed",
+            "completed_with_warnings",
+            "partial",
+            "failed"
+          ]
+        },
+
+        "read_only": {
+          "type": "boolean",
+          "const": true
+        },
+
+        "started_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+
+        "completed_at": {
+          "type": ["string", "null"],
+          "format": "date-time"
+        },
+
+        "duration_seconds": {
+          "type": "number",
+          "minimum": 0
+        },
+
+        "files_scanned": {
+          "type": "integer",
+          "minimum": 0
+        },
+
+        "references_scanned": {
+          "type": "integer",
+          "minimum": 0
+        },
+
+        "scan_errors": {
+          "type": "integer",
+          "minimum": 0
+        },
+
+        "discovery_complete": {
+          "type": "boolean"
+        },
+
+        "validation_complete": {
+          "type": "boolean"
+        },
+
+        "interrupted": {
+          "type": "boolean",
+          "default": false
+        },
+
+        "interruption_reason": {
+          "type": ["string", "null"],
+          "maxLength": 4096
+        },
+
+        "scanner_configuration": {
+          "type": "object",
+          "additionalProperties": true,
+          "maxProperties": 256
+        },
+
+        "scanner_configuration_checksum": {
+          "type": ["string", "null"],
+          "pattern": "^(?:[a-fA-F0-9]{64})?$"
+        },
+
+        "scanner_version": {
+          "type": ["string", "null"],
+          "maxLength": 128
+        },
+
+        "started_by": {
+          "type": ["string", "null"],
+          "maxLength": 256
+        },
+
+        "host_platform": {
+          "type": ["string", "null"],
+          "maxLength": 256
+        },
+
+        "runtime_version": {
+          "type": ["string", "null"],
+          "maxLength": 128
+        }
+      },
+
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "completed",
+                  "completed_with_warnings"
+                ]
+              }
+            },
+            "required": ["status"]
+          },
+          "then": {
+            "properties": {
+              "completed_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "discovery_complete": {
+                "const": true
+              },
+              "validation_complete": {
+                "const": true
+              },
+              "interrupted": {
+                "const": false
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "failed"
+              }
+            },
+            "required": ["status"]
+          },
+          "then": {
+            "properties": {
+              "completed_at": {
+                "type": ["string", "null"]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "interrupted": {
+                "const": true
+              }
+            },
+            "required": ["interrupted"]
+          },
+          "then": {
+            "properties": {
+              "interruption_reason": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        }
+      ]
+    },
+
+    "summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "total_references",
+        "total_broken_references",
+        "valid_references",
+        "missing_targets",
+        "invalid_paths",
+        "references_outside_repository",
+        "inaccessible_targets",
+        "unsupported_schemes",
+        "unverified_references",
+        "affected_pages",
+        "affected_resources",
+        "severity_counts"
+      ],
+      "properties": {
+        "total_references": {
+          "type": "integer",
+          "minimum": 0
+        },
+
+        "total_broken_references": {
+          "type": "integer",
+          "minimum": 0
+        },
+
+        "valid_references": {
+          "type": "integer",
+          "minimum": 0
+        },
+
+        "missing_targets": {
+          "type": "integer",
+          "minimum": 0
+        },
+
+        "invalid_paths": {
+          "type": "integer",
+          "minimum": 0
+        },
+
+        "references_outside_repository": {
+          "type": "integer",
+          "minimum": 0
+        },
+
+        "inaccessible_targets": {
+          "type": "integer",
+          "minimum": 0
+        },
+
+        "unsupported_schemes": {
+          "type": "integer",
+          "minimum": 0
+        },
+
+        "unverified_references": {
+          "type": "integer",
+          "minimum": 0
+        },
+
+        "affected_pages": {
+          "type": "integer",
+          "minimum": 0
+        },
+
+        "affected_resources": {
+          "type": "integer",
+          "minimum": 0
+        },
+
+        "unique_issues": {
+          "type": "integer",
+          "minimum": 0
+        },
+
+        "scan_errors": {
+          "type": "integer",
+          "minimum": 0
+        },
+
+        "severity_counts": {
+          "$ref": "#/$defs/severity_counts"
+        },
+
+        "status_counts": {
+          "$ref": "#/$defs/reference_status_counts"
+        },
+
+        "issue_type_counts": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/issue_type"
+          },
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    },
+
     "severity": {
       "type": "string",
       "enum": [
@@ -353,6 +502,97 @@
       }
     },
 
+    "reference_status": {
+      "type": "string",
+      "enum": [
+        "valid",
+        "missing",
+        "invalid",
+        "inaccessible",
+        "outside_repository",
+        "unsupported",
+        "unverified",
+        "skipped"
+      ]
+    },
+
+    "reference_status_counts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "valid",
+        "missing",
+        "invalid",
+        "inaccessible",
+        "outside_repository",
+        "unsupported",
+        "unverified",
+        "skipped"
+      ],
+      "properties": {
+        "valid": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "missing": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "invalid": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "inaccessible": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "outside_repository": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "unsupported": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "unverified": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "skipped": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+
+    "issue_type": {
+      "type": "string",
+      "enum": [
+        "missing_target",
+        "invalid_path",
+        "path_traversal",
+        "outside_repository",
+        "inaccessible_target",
+        "unsupported_scheme",
+        "malformed_reference",
+        "missing_fragment",
+        "case_mismatch",
+        "symlink_escape",
+        "hardlink_target_blocked",
+        "unverified_target",
+        "dynamic_reference_uncertain",
+        "content_type_mismatch",
+        "redirect_target_blocked",
+        "network_validation_failed",
+        "permission_denied",
+        "scan_error",
+        "policy_violation",
+        "duplicate_reference",
+        "discovery_incomplete",
+        "configuration_integrity_failure"
+      ]
+    },
+
     "reference": {
       "type": "object",
       "additionalProperties": false,
@@ -362,29 +602,34 @@
         "source_type",
         "reference_type",
         "original_value",
-        "resolved_path",
         "status",
         "issue_type",
-        "severity"
+        "severity",
+        "is_external",
+        "is_fragment"
       ],
       "properties": {
         "reference_id": {
-          "type": "string",
-          "minLength": 1
+          "$ref": "#/$defs/identifier"
         },
+
         "source_file": {
-          "type": "string",
-          "minLength": 1
+          "$ref": "#/$defs/relative_path"
         },
+
         "source_type": {
           "type": "string",
           "enum": [
             "html",
             "css",
             "javascript",
+            "json",
+            "xml",
+            "markdown",
             "other"
           ]
         },
+
         "reference_type": {
           "type": "string",
           "enum": [
@@ -393,80 +638,311 @@
             "srcset",
             "poster",
             "action",
+            "formaction",
             "import",
+            "dynamic_import",
             "url",
             "link",
             "script",
             "stylesheet",
             "asset",
+            "iframe",
+            "object",
+            "embed",
+            "manifest",
+            "service_worker",
+            "source_map",
+            "anchor_fragment",
             "other"
           ]
         },
+
         "original_value": {
-          "type": "string"
+          "type": "string",
+          "maxLength": 16384
         },
+
+        "normalized_value": {
+          "type": ["string", "null"],
+          "maxLength": 16384
+        },
+
         "resolved_path": {
-          "type": ["string", "null"]
+          "type": ["string", "null"],
+          "maxLength": 4096
         },
+
+        "resolved_url": {
+          "type": ["string", "null"],
+          "maxLength": 16384
+        },
+
         "line": {
           "type": ["integer", "null"],
           "minimum": 1
         },
+
         "column": {
           "type": ["integer", "null"],
           "minimum": 1
         },
+
+        "end_line": {
+          "type": ["integer", "null"],
+          "minimum": 1
+        },
+
+        "end_column": {
+          "type": ["integer", "null"],
+          "minimum": 1
+        },
+
         "status": {
-          "type": "string",
-          "enum": [
-            "valid",
-            "missing",
-            "invalid",
-            "inaccessible",
-            "outside_repository",
-            "unsupported",
-            "unverified"
-          ]
+          "$ref": "#/$defs/reference_status"
         },
+
         "issue_type": {
-          "type": ["string", "null"],
-          "enum": [
-            "missing_target",
-            "invalid_path",
-            "path_traversal",
-            "outside_repository",
-            "inaccessible_target",
-            "unsupported_scheme",
-            "malformed_reference",
-            "missing_fragment",
-            "case_mismatch",
-            "symlink_escape",
-            "unverified_target",
-            null
+          "anyOf": [
+            {
+              "$ref": "#/$defs/issue_type"
+            },
+            {
+              "type": "null"
+            }
           ]
         },
+
         "severity": {
           "$ref": "#/$defs/severity"
         },
+
         "target_exists": {
           "type": ["boolean", "null"]
         },
+
         "is_external": {
-          "type": "boolean",
-          "default": false
+          "type": "boolean"
         },
+
         "is_fragment": {
-          "type": "boolean",
-          "default": false
+          "type": "boolean"
         },
+
         "fragment": {
-          "type": ["string", "null"]
+          "type": ["string", "null"],
+          "maxLength": 4096
         },
+
+        "scheme": {
+          "type": ["string", "null"],
+          "maxLength": 64
+        },
+
+        "http_status": {
+          "type": ["integer", "null"],
+          "minimum": 100,
+          "maximum": 599
+        },
+
+        "content_type": {
+          "type": ["string", "null"],
+          "maxLength": 512
+        },
+
+        "response_time_ms": {
+          "type": ["integer", "null"],
+          "minimum": 0
+        },
+
+        "redirect_chain": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "type": "string",
+            "maxLength": 16384
+          }
+        },
+
         "evidence": {
-          "type": ["string", "null"]
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/evidence"
+          }
         },
+
         "recommendation": {
-          "type": ["string", "null"]
+          "type": ["string", "null"],
+          "maxLength": 8192
+        },
+
+        "confidence": {
+          "type": "string",
+          "enum": [
+            "confirmed",
+            "high",
+            "medium",
+            "low",
+            "unknown"
+          ]
+        },
+
+        "validation_method": {
+          "type": "string",
+          "enum": [
+            "filesystem",
+            "static_analysis",
+            "http_head",
+            "http_get",
+            "fragment_analysis",
+            "registry_lookup",
+            "dependency_graph",
+            "manual",
+            "not_checked"
+          ]
+        },
+
+        "checked_at": {
+          "type": ["string", "null"],
+          "format": "date-time"
+        },
+
+        "notes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 4096
+          }
+        }
+      },
+
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "is_external": {
+                "const": true
+              }
+            },
+            "required": ["is_external"]
+          },
+          "then": {
+            "properties": {
+              "resolved_url": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "is_fragment": {
+                "const": true
+              }
+            },
+            "required": ["is_fragment"]
+          },
+          "then": {
+            "properties": {
+              "fragment": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "valid"
+              }
+            },
+            "required": ["status"]
+          },
+          "then": {
+            "properties": {
+              "issue_type": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "missing",
+                  "invalid",
+                  "inaccessible",
+                  "outside_repository",
+                  "unsupported"
+                ]
+              }
+            },
+            "required": ["status"]
+          },
+          "then": {
+            "properties": {
+              "issue_type": {
+                "$ref": "#/$defs/issue_type"
+              }
+            }
+          }
+        }
+      ]
+    },
+
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "evidence_type",
+        "description"
+      ],
+      "properties": {
+        "evidence_type": {
+          "type": "string",
+          "enum": [
+            "filesystem_check",
+            "http_response",
+            "parser_result",
+            "path_resolution",
+            "fragment_check",
+            "security_check",
+            "registry_check",
+            "dependency_check",
+            "scanner_error",
+            "manual_observation"
+          ]
+        },
+
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 8192
+        },
+
+        "observed_value": {
+          "type": ["string", "null"],
+          "maxLength": 16384
+        },
+
+        "expected_value": {
+          "type": ["string", "null"],
+          "maxLength": 16384
+        },
+
+        "source_location": {
+          "type": ["string", "null"],
+          "maxLength": 4096
+        },
+
+        "observed_at": {
+          "type": ["string", "null"],
+          "format": "date-time"
         }
       }
     },
@@ -480,51 +956,44 @@
         "severity",
         "message",
         "affected_files",
+        "reference_ids",
         "status"
       ],
       "properties": {
         "issue_id": {
-          "type": "string",
-          "minLength": 1
+          "$ref": "#/$defs/identifier"
         },
+
         "issue_type": {
-          "type": "string",
-          "enum": [
-            "missing_target",
-            "invalid_path",
-            "path_traversal",
-            "outside_repository",
-            "inaccessible_target",
-            "unsupported_scheme",
-            "malformed_reference",
-            "missing_fragment",
-            "case_mismatch",
-            "symlink_escape",
-            "unverified_target",
-            "scan_error"
-          ]
+          "$ref": "#/$defs/issue_type"
         },
+
         "severity": {
           "$ref": "#/$defs/severity"
         },
+
         "message": {
           "type": "string",
-          "minLength": 1
+          "minLength": 1,
+          "maxLength": 16384
         },
+
         "affected_files": {
           "type": "array",
           "items": {
-            "type": "string"
+            "$ref": "#/$defs/relative_path"
           },
           "uniqueItems": true
         },
+
         "reference_ids": {
           "type": "array",
           "items": {
-            "type": "string"
+            "$ref": "#/$defs/identifier"
           },
           "uniqueItems": true
         },
+
         "status": {
           "type": "string",
           "enum": [
@@ -535,14 +1004,333 @@
             "deferred"
           ]
         },
+
         "recommendation": {
-          "type": ["string", "null"]
+          "type": ["string", "null"],
+          "maxLength": 8192
         },
+
         "detected_at": {
           "type": ["string", "null"],
           "format": "date-time"
+        },
+
+        "last_observed_at": {
+          "type": ["string", "null"],
+          "format": "date-time"
+        },
+
+        "evidence": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/evidence"
+          }
+        },
+
+        "resolution_reference": {
+          "type": ["string", "null"],
+          "maxLength": 512
+        },
+
+        "notes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 4096
+          }
+        }
+      }
+    },
+
+    "integrity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source_files_modified",
+        "automatic_repairs",
+        "source_integrity_verified",
+        "checksum_algorithm"
+      ],
+      "properties": {
+        "source_files_modified": {
+          "type": "boolean",
+          "const": false
+        },
+
+        "automatic_repairs": {
+          "type": "boolean",
+          "const": false
+        },
+
+        "source_integrity_verified": {
+          "type": "boolean"
+        },
+
+        "repository_fingerprint": {
+          "type": ["string", "null"],
+          "pattern": "^(?:[a-fA-F0-9]{64})?$"
+        },
+
+        "manifest_checksum": {
+          "type": ["string", "null"],
+          "pattern": "^(?:[a-fA-F0-9]{64}|[a-fA-F0-9]{96}|[a-fA-F0-9]{128})?$"
+        },
+
+        "report_checksum": {
+          "type": ["string", "null"],
+          "pattern": "^(?:[a-fA-F0-9]{64}|[a-fA-F0-9]{96}|[a-fA-F0-9]{128})?$"
+        },
+
+        "checksum_algorithm": {
+          "type": "string",
+          "enum": [
+            "SHA-256",
+            "SHA-384",
+            "SHA-512",
+            "none"
+          ]
+        },
+
+        "checksum_scope": {
+          "type": "string",
+          "enum": [
+            "report_payload_excluding_checksum",
+            "report_file",
+            "repository_manifest",
+            "none"
+          ]
+        },
+
+        "verification_method": {
+          "type": "string",
+          "enum": [
+            "pre_and_post_fingerprint",
+            "version_control_diff",
+            "filesystem_manifest",
+            "not_performed"
+          ]
+        },
+
+        "verification_timestamp": {
+          "type": ["string", "null"],
+          "format": "date-time"
+        },
+
+        "integrity_warnings": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 4096
+          }
+        }
+      },
+
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "checksum_algorithm": {
+                "const": "none"
+              }
+            },
+            "required": ["checksum_algorithm"]
+          },
+          "then": {
+            "properties": {
+              "report_checksum": {
+                "type": "null"
+              },
+              "checksum_scope": {
+                "const": "none"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "source_integrity_verified": {
+                "const": true
+              }
+            },
+            "required": ["source_integrity_verified"]
+          },
+          "then": {
+            "properties": {
+              "verification_method": {
+                "not": {
+                  "const": "not_performed"
+                }
+              },
+              "verification_timestamp": {
+                "type": "string",
+                "format": "date-time"
+              }
+            }
+          }
+        }
+      ]
+    },
+
+    "metadata": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "generator",
+        "generator_version",
+        "report_version",
+        "read_only_source_analysis",
+        "automatically_repaired",
+        "classification",
+        "encoding",
+        "timestamp_standard"
+      ],
+      "properties": {
+        "generator": {
+          "type": "string",
+          "const": "html_page_connector.py"
+        },
+
+        "generator_version": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+
+        "report_version": {
+          "type": "string",
+          "const": "3.0.0"
+        },
+
+        "report_type": {
+          "type": "string",
+          "const": "broken_references"
+        },
+
+        "read_only_source_analysis": {
+          "type": "boolean",
+          "const": true
+        },
+
+        "automatically_repaired": {
+          "type": "boolean",
+          "const": false
+        },
+
+        "classification": {
+          "type": "string",
+          "enum": [
+            "internal",
+            "confidential",
+            "restricted"
+          ]
+        },
+
+        "encoding": {
+          "type": "string",
+          "const": "UTF-8"
+        },
+
+        "timestamp_standard": {
+          "type": "string",
+          "const": "UTC"
+        },
+
+        "created_by": {
+          "type": ["string", "null"],
+          "maxLength": 256
+        },
+
+        "created_at": {
+          "type": ["string", "null"],
+          "format": "date-time"
+        },
+
+        "report_location": {
+          "type": ["string", "null"],
+          "maxLength": 4096
+        },
+
+        "configuration_id": {
+          "type": ["string", "null"],
+          "maxLength": 256
+        },
+
+        "configuration_version": {
+          "type": ["string", "null"],
+          "maxLength": 128
+        },
+
+        "configuration_checksum": {
+          "type": ["string", "null"],
+          "pattern": "^(?:[a-fA-F0-9]{64})?$"
+        },
+
+        "related_reports": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "report_type",
+              "report_location"
+            ],
+            "properties": {
+              "report_type": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "report_location": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 4096
+              },
+              "report_checksum": {
+                "type": ["string", "null"],
+                "pattern": "^(?:[a-fA-F0-9]{64})?$"
+              }
+            }
+          }
+        },
+
+        "notes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 8192
+          }
         }
       }
     }
-  }
+  },
+
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "execution": {
+            "properties": {
+              "status": {
+                "const": "completed"
+              }
+            },
+            "required": ["status"]
+          }
+        },
+        "required": ["execution"]
+      },
+      "then": {
+        "properties": {
+          "execution": {
+            "properties": {
+              "scan_errors": {
+                "const": 0
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
 }

@@ -1,0 +1,2264 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://medorbits.in/schemas/automation/html-page-connector/orphaned-resources.schema.json",
+  "title": "MedOrbits Global Orphaned Resources Registry",
+  "description": "Strict structural schema for the MedOrbits HTML Page Connector orphaned resource inventory, discovery policy, evidence records, classification, audit, quarantine, and deletion governance.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "$schema",
+    "$id",
+    "schema_version",
+    "document_version",
+    "project",
+    "component",
+    "file",
+    "registry_id",
+    "description",
+    "status",
+    "created_at_utc",
+    "updated_at_utc",
+    "defaults",
+    "discovery",
+    "classification",
+    "reference_sources",
+    "protected_resources",
+    "analysis",
+    "identity",
+    "deletion_policy",
+    "quarantine_policy",
+    "safety",
+    "inputs",
+    "outputs",
+    "record_schema",
+    "summary",
+    "audit",
+    "compatibility",
+    "resources",
+    "notes"
+  ],
+  "properties": {
+    "$schema": {
+      "const": "https://json-schema.org/draft/2020-12/schema"
+    },
+    "$id": {
+      "const": "https://medorbits.in/schemas/automation/html-page-connector/orphaned-resources.schema.json"
+    },
+    "schema_version": {
+      "const": "2.0.0"
+    },
+    "document_version": {
+      "const": "2.0.0"
+    },
+    "project": {
+      "const": "MedOrbits Global"
+    },
+    "component": {
+      "const": "html-page-connector"
+    },
+    "file": {
+      "const": "orphaned_resources.json"
+    },
+    "registry_id": {
+      "const": "medorbits-orphaned-resource-registry"
+    },
+    "description": {
+      "type": "string",
+      "minLength": 20
+    },
+    "status": {
+      "enum": [
+        "active",
+        "inactive",
+        "deprecated",
+        "archived"
+      ]
+    },
+    "created_at_utc": {
+      "$ref": "#/$defs/nullableDateTime"
+    },
+    "updated_at_utc": {
+      "$ref": "#/$defs/nullableDateTime"
+    },
+    "defaults": {
+      "$ref": "#/$defs/defaults"
+    },
+    "discovery": {
+      "$ref": "#/$defs/discovery"
+    },
+    "classification": {
+      "$ref": "#/$defs/classification"
+    },
+    "reference_sources": {
+      "$ref": "#/$defs/referenceSources"
+    },
+    "protected_resources": {
+      "$ref": "#/$defs/protectedResources"
+    },
+    "analysis": {
+      "$ref": "#/$defs/analysis"
+    },
+    "identity": {
+      "$ref": "#/$defs/identity"
+    },
+    "deletion_policy": {
+      "$ref": "#/$defs/deletionPolicy"
+    },
+    "quarantine_policy": {
+      "$ref": "#/$defs/quarantinePolicy"
+    },
+    "safety": {
+      "$ref": "#/$defs/safety"
+    },
+    "inputs": {
+      "$ref": "#/$defs/inputs"
+    },
+    "outputs": {
+      "$ref": "#/$defs/outputs"
+    },
+    "record_schema": {
+      "$ref": "#/$defs/recordSchema"
+    },
+    "summary": {
+      "$ref": "#/$defs/summary"
+    },
+    "audit": {
+      "$ref": "#/$defs/audit"
+    },
+    "compatibility": {
+      "$ref": "#/$defs/compatibility"
+    },
+    "resources": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/resourceRecord"
+      }
+    },
+    "notes": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    }
+  },
+  "$defs": {
+    "nullableDateTime": {
+      "oneOf": [
+        {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "Z$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "nullableString": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "nonEmptyString": {
+      "type": "string",
+      "minLength": 1
+    },
+    "safeRelativePath": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1024,
+      "pattern": "^(?!/)(?![A-Za-z]:)(?!.*(?:^|/)\\.\\.(?:/|$))(?!.*\\\\)(?!.*//)[^\\u0000-\\u001F]+$"
+    },
+    "globPattern": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512,
+      "pattern": "^(?!/)(?![A-Za-z]:)(?!.*\\\\)[^\\u0000-\\u001F]+$"
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[a-fA-F0-9]{64}$"
+    },
+    "stringArray": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/nonEmptyString"
+      }
+    },
+    "booleanMap": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "boolean"
+      }
+    },
+    "defaults": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "classification_status",
+        "confidence",
+        "deletion_eligible",
+        "preserve_by_default",
+        "require_manual_review",
+        "unknown_reference_status",
+        "unknown_ownership_status",
+        "minimum_evidence_level"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "classification_status": {
+          "$ref": "#/$defs/classificationStatus"
+        },
+        "confidence": {
+          "$ref": "#/$defs/confidence"
+        },
+        "deletion_eligible": {
+          "const": false
+        },
+        "preserve_by_default": {
+          "const": true
+        },
+        "require_manual_review": {
+          "const": true
+        },
+        "unknown_reference_status": {
+          "enum": [
+            "uncertain",
+            "protected",
+            "pending"
+          ]
+        },
+        "unknown_ownership_status": {
+          "enum": [
+            "protected",
+            "uncertain",
+            "unverified"
+          ]
+        },
+        "minimum_evidence_level": {
+          "enum": [
+            "documented",
+            "verified",
+            "corroborated"
+          ]
+        }
+      }
+    },
+    "discovery": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "scan_html",
+        "scan_css",
+        "scan_javascript",
+        "scan_json",
+        "scan_source_maps",
+        "scan_templates",
+        "scan_dynamic_imports",
+        "scan_srcset",
+        "scan_css_url_references",
+        "scan_manifest_files",
+        "scan_service_workers",
+        "scan_sitemap",
+        "scan_routes",
+        "scan_html_comments",
+        "scan_inline_styles",
+        "scan_inline_scripts",
+        "scan_import_maps",
+        "scan_web_components",
+        "scan_worker_references",
+        "scan_font_references",
+        "scan_media_references",
+        "scan_form_actions",
+        "scan_meta_resource_references",
+        "include_globs",
+        "exclude_globs",
+        "follow_symlinks",
+        "scan_hidden_files",
+        "scan_hidden_directories",
+        "max_file_size_bytes",
+        "max_total_scan_size_bytes",
+        "max_files_per_scan",
+        "respect_gitignore",
+        "case_sensitive_path_matching",
+        "normalize_path_separators",
+        "normalize_unicode_paths",
+        "resolve_percent_encoded_paths",
+        "reject_invalid_path_encoding",
+        "record_skipped_files",
+        "record_scan_errors",
+        "skip_special_files",
+        "skip_unreadable_files",
+        "never_scan_agent_managed_storage"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "scan_html": {
+          "type": "boolean"
+        },
+        "scan_css": {
+          "type": "boolean"
+        },
+        "scan_javascript": {
+          "type": "boolean"
+        },
+        "scan_json": {
+          "type": "boolean"
+        },
+        "scan_source_maps": {
+          "type": "boolean"
+        },
+        "scan_templates": {
+          "type": "boolean"
+        },
+        "scan_dynamic_imports": {
+          "type": "boolean"
+        },
+        "scan_srcset": {
+          "type": "boolean"
+        },
+        "scan_css_url_references": {
+          "type": "boolean"
+        },
+        "scan_manifest_files": {
+          "type": "boolean"
+        },
+        "scan_service_workers": {
+          "type": "boolean"
+        },
+        "scan_sitemap": {
+          "type": "boolean"
+        },
+        "scan_routes": {
+          "type": "boolean"
+        },
+        "scan_html_comments": {
+          "type": "boolean"
+        },
+        "scan_inline_styles": {
+          "type": "boolean"
+        },
+        "scan_inline_scripts": {
+          "type": "boolean"
+        },
+        "scan_import_maps": {
+          "type": "boolean"
+        },
+        "scan_web_components": {
+          "type": "boolean"
+        },
+        "scan_worker_references": {
+          "type": "boolean"
+        },
+        "scan_font_references": {
+          "type": "boolean"
+        },
+        "scan_media_references": {
+          "type": "boolean"
+        },
+        "scan_form_actions": {
+          "type": "boolean"
+        },
+        "scan_meta_resource_references": {
+          "type": "boolean"
+        },
+        "include_globs": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/globPattern"
+          }
+        },
+        "exclude_globs": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "contains": {
+            "const": ".medorbits-local-agent/**"
+          },
+          "items": {
+            "$ref": "#/$defs/globPattern"
+          }
+        },
+        "follow_symlinks": {
+          "const": false
+        },
+        "scan_hidden_files": {
+          "type": "boolean"
+        },
+        "scan_hidden_directories": {
+          "type": "boolean"
+        },
+        "max_file_size_bytes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "max_total_scan_size_bytes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "max_files_per_scan": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "respect_gitignore": {
+          "type": "boolean"
+        },
+        "case_sensitive_path_matching": {
+          "type": "boolean"
+        },
+        "normalize_path_separators": {
+          "type": "boolean"
+        },
+        "normalize_unicode_paths": {
+          "type": "boolean"
+        },
+        "resolve_percent_encoded_paths": {
+          "type": "boolean"
+        },
+        "reject_invalid_path_encoding": {
+          "type": "boolean"
+        },
+        "record_skipped_files": {
+          "type": "boolean"
+        },
+        "record_scan_errors": {
+          "type": "boolean"
+        },
+        "skip_special_files": {
+          "type": "boolean"
+        },
+        "skip_unreadable_files": {
+          "type": "boolean"
+        },
+        "never_scan_agent_managed_storage": {
+          "const": true
+        }
+      }
+    },
+    "classificationStatus": {
+      "enum": [
+        "pending",
+        "classified",
+        "uncertain",
+        "protected",
+        "requires_review",
+        "approved",
+        "rejected",
+        "superseded"
+      ]
+    },
+    "confidence": {
+      "enum": [
+        "high",
+        "medium",
+        "low",
+        "unknown"
+      ]
+    },
+    "classification": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "categories",
+        "confidence_levels",
+        "classification_statuses",
+        "evidence_required",
+        "require_multiple_scan_passes_for_deletion_candidate",
+        "minimum_scans_for_deletion_candidate",
+        "minimum_days_between_confirmation_scans",
+        "require_complete_scan_for_orphan_classification",
+        "ignore_case_when_matching_paths",
+        "detect_hash_identical_duplicates",
+        "detect_name_similar_candidates",
+        "name_similarity_is_not_deletion_evidence",
+        "hash_similarity_is_not_deletion_evidence",
+        "require_path_and_content_identity_for_duplicate_confirmation",
+        "distinguish_missing_from_unreferenced",
+        "distinguish_unregistered_from_orphaned",
+        "uncertain_reference_prevents_deletion_eligibility",
+        "incomplete_scan_prevents_deletion_eligibility"
+      ],
+      "properties": {
+        "categories": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "orphaned_resource",
+              "unreferenced_resource",
+              "unregistered_shared_resource",
+              "missing_resource",
+              "duplicate_resource",
+              "stale_resource",
+              "dynamic_reference_uncertain",
+              "externally_referenced_resource",
+              "protected_resource",
+              "ownership_uncertain",
+              "scan_incomplete",
+              "unknown"
+            ]
+          }
+        },
+        "confidence_levels": {
+          "const": [
+            "high",
+            "medium",
+            "low",
+            "unknown"
+          ]
+        },
+        "classification_statuses": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/classificationStatus"
+          }
+        },
+        "evidence_required": {
+          "const": true
+        },
+        "require_multiple_scan_passes_for_deletion_candidate": {
+          "const": true
+        },
+        "minimum_scans_for_deletion_candidate": {
+          "type": "integer",
+          "minimum": 2
+        },
+        "minimum_days_between_confirmation_scans": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "require_complete_scan_for_orphan_classification": {
+          "const": true
+        },
+        "ignore_case_when_matching_paths": {
+          "type": "boolean"
+        },
+        "detect_hash_identical_duplicates": {
+          "type": "boolean"
+        },
+        "detect_name_similar_candidates": {
+          "type": "boolean"
+        },
+        "name_similarity_is_not_deletion_evidence": {
+          "const": true
+        },
+        "hash_similarity_is_not_deletion_evidence": {
+          "const": true
+        },
+        "require_path_and_content_identity_for_duplicate_confirmation": {
+          "type": "boolean"
+        },
+        "distinguish_missing_from_unreferenced": {
+          "const": true
+        },
+        "distinguish_unregistered_from_orphaned": {
+          "const": true
+        },
+        "uncertain_reference_prevents_deletion_eligibility": {
+          "const": true
+        },
+        "incomplete_scan_prevents_deletion_eligibility": {
+          "const": true
+        }
+      }
+    },
+    "referenceSources": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "html_attributes",
+        "css_functions",
+        "javascript_patterns",
+        "template_patterns",
+        "registries",
+        "application_sources",
+        "runtime_references_may_be_unknown",
+        "external_references_may_be_unknown",
+        "cms_references_may_be_unknown",
+        "backend_references_may_be_unknown",
+        "generated_references_may_be_unknown",
+        "record_reference_source_location",
+        "record_reference_line_number",
+        "record_reference_type",
+        "record_reference_resolution_status",
+        "unresolved_reference_policy"
+      ],
+      "properties": {
+        "html_attributes": {
+          "$ref": "#/$defs/stringArray"
+        },
+        "css_functions": {
+          "$ref": "#/$defs/stringArray"
+        },
+        "javascript_patterns": {
+          "$ref": "#/$defs/stringArray"
+        },
+        "template_patterns": {
+          "$ref": "#/$defs/stringArray"
+        },
+        "registries": {
+          "$ref": "#/$defs/stringArray"
+        },
+        "application_sources": {
+          "$ref": "#/$defs/stringArray"
+        },
+        "runtime_references_may_be_unknown": {
+          "const": true
+        },
+        "external_references_may_be_unknown": {
+          "const": true
+        },
+        "cms_references_may_be_unknown": {
+          "const": true
+        },
+        "backend_references_may_be_unknown": {
+          "const": true
+        },
+        "generated_references_may_be_unknown": {
+          "const": true
+        },
+        "record_reference_source_location": {
+          "const": true
+        },
+        "record_reference_line_number": {
+          "const": true
+        },
+        "record_reference_type": {
+          "const": true
+        },
+        "record_reference_resolution_status": {
+          "const": true
+        },
+        "unresolved_reference_policy": {
+          "const": "mark_uncertain"
+        }
+      }
+    },
+    "protectedResources": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "never_mark_deletion_eligible",
+        "patterns",
+        "protected_resource_types",
+        "allow_readme_policy_override",
+        "allow_security_resource_override",
+        "allow_legal_resource_override",
+        "allow_agent_storage_override",
+        "protected_match_overrides_conflicting_classification"
+      ],
+      "properties": {
+        "never_mark_deletion_eligible": {
+          "const": true
+        },
+        "patterns": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "contains": {
+            "const": ".medorbits-local-agent/**"
+          },
+          "items": {
+            "$ref": "#/$defs/globPattern"
+          }
+        },
+        "protected_resource_types": {
+          "$ref": "#/$defs/stringArray"
+        },
+        "allow_readme_policy_override": {
+          "const": false
+        },
+        "allow_security_resource_override": {
+          "const": false
+        },
+        "allow_legal_resource_override": {
+          "const": false
+        },
+        "allow_agent_storage_override": {
+          "const": false
+        },
+        "protected_match_overrides_conflicting_classification": {
+          "const": true
+        }
+      }
+    },
+    "analysis": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "detect_zero_reference_count",
+        "count_references_by_file",
+        "count_references_by_type",
+        "record_first_seen",
+        "record_last_seen",
+        "record_last_referenced",
+        "compare_with_previous_scan",
+        "compare_with_git_history",
+        "check_shared_resource_registry",
+        "check_page_overrides",
+        "check_route_configuration",
+        "check_external_reference_evidence",
+        "check_runtime_dynamic_reference_evidence",
+        "check_template_reference_evidence",
+        "check_service_worker_evidence",
+        "check_build_configuration_evidence",
+        "check_import_map_evidence",
+        "check_manifest_evidence",
+        "check_sitemap_evidence",
+        "check_generated_asset_evidence",
+        "check_resource_ownership",
+        "check_file_metadata",
+        "check_content_hashes",
+        "mark_uncertain_when_dynamic_usage_cannot_be_ruled_out",
+        "mark_uncertain_when_external_usage_cannot_be_ruled_out",
+        "mark_uncertain_when_scan_sources_are_incomplete",
+        "do_not_infer_deletion_safety_from_zero_references",
+        "do_not_infer_deletion_safety_from_file_age",
+        "do_not_infer_deletion_safety_from_duplicate_hash",
+        "do_not_infer_deletion_safety_from_name_similarity"
+      ],
+      "properties": {
+        "detect_zero_reference_count": {
+          "type": "boolean"
+        },
+        "count_references_by_file": {
+          "type": "boolean"
+        },
+        "count_references_by_type": {
+          "type": "boolean"
+        },
+        "record_first_seen": {
+          "type": "boolean"
+        },
+        "record_last_seen": {
+          "type": "boolean"
+        },
+        "record_last_referenced": {
+          "type": "boolean"
+        },
+        "compare_with_previous_scan": {
+          "type": "boolean"
+        },
+        "compare_with_git_history": {
+          "type": "boolean"
+        },
+        "check_shared_resource_registry": {
+          "type": "boolean"
+        },
+        "check_page_overrides": {
+          "type": "boolean"
+        },
+        "check_route_configuration": {
+          "type": "boolean"
+        },
+        "check_external_reference_evidence": {
+          "type": "boolean"
+        },
+        "check_runtime_dynamic_reference_evidence": {
+          "type": "boolean"
+        },
+        "check_template_reference_evidence": {
+          "type": "boolean"
+        },
+        "check_service_worker_evidence": {
+          "type": "boolean"
+        },
+        "check_build_configuration_evidence": {
+          "type": "boolean"
+        },
+        "check_import_map_evidence": {
+          "type": "boolean"
+        },
+        "check_manifest_evidence": {
+          "type": "boolean"
+        },
+        "check_sitemap_evidence": {
+          "type": "boolean"
+        },
+        "check_generated_asset_evidence": {
+          "type": "boolean"
+        },
+        "check_resource_ownership": {
+          "type": "boolean"
+        },
+        "check_file_metadata": {
+          "type": "boolean"
+        },
+        "check_content_hashes": {
+          "type": "boolean"
+        },
+        "mark_uncertain_when_dynamic_usage_cannot_be_ruled_out": {
+          "const": true
+        },
+        "mark_uncertain_when_external_usage_cannot_be_ruled_out": {
+          "const": true
+        },
+        "mark_uncertain_when_scan_sources_are_incomplete": {
+          "const": true
+        },
+        "do_not_infer_deletion_safety_from_zero_references": {
+          "const": true
+        },
+        "do_not_infer_deletion_safety_from_file_age": {
+          "const": true
+        },
+        "do_not_infer_deletion_safety_from_duplicate_hash": {
+          "const": true
+        },
+        "do_not_infer_deletion_safety_from_name_similarity": {
+          "const": true
+        }
+      }
+    },
+    "identity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "resource_id_algorithm",
+        "resource_id_input",
+        "path_identity_is_case_sensitive",
+        "record_sha256_for_regular_files",
+        "record_file_size",
+        "record_extension",
+        "record_mime_type_when_available",
+        "record_file_permissions_when_available",
+        "record_modification_time_when_available",
+        "record_git_tracking_status_when_available",
+        "never_follow_symlink_for_identity",
+        "never_read_special_files_for_identity"
+      ],
+      "properties": {
+        "resource_id_algorithm": {
+          "const": "sha256"
+        },
+        "resource_id_input": {
+          "const": [
+            "normalized_repository_relative_path",
+            "resource_type"
+          ]
+        },
+        "path_identity_is_case_sensitive": {
+          "type": "boolean"
+        },
+        "record_sha256_for_regular_files": {
+          "type": "boolean"
+        },
+        "record_file_size": {
+          "type": "boolean"
+        },
+        "record_extension": {
+          "type": "boolean"
+        },
+        "record_mime_type_when_available": {
+          "type": "boolean"
+        },
+        "record_file_permissions_when_available": {
+          "type": "boolean"
+        },
+        "record_modification_time_when_available": {
+          "type": "boolean"
+        },
+        "record_git_tracking_status_when_available": {
+          "type": "boolean"
+        },
+        "never_follow_symlink_for_identity": {
+          "const": true
+        },
+        "never_read_special_files_for_identity": {
+          "const": true
+        }
+      }
+    },
+    "deletionPolicy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "automatic_deletion",
+        "deletion_eligible_default",
+        "require_manual_review",
+        "require_explicit_per_resource_approval",
+        "require_clean_git_worktree",
+        "require_verified_backup",
+        "require_sha256_before_delete",
+        "require_second_scan_confirmation",
+        "require_no_static_references",
+        "require_no_registry_references",
+        "require_no_protected_match",
+        "require_no_dynamic_reference_risk",
+        "require_no_external_dependency_evidence",
+        "require_complete_scan",
+        "require_verified_resource_ownership",
+        "require_unchanged_resource_hash_since_review",
+        "require_unchanged_reference_state_since_review",
+        "require_approval_expiry_check",
+        "require_explicit_apply_operation",
+        "move_to_quarantine_before_permanent_delete",
+        "quarantine_directory",
+        "quarantine_directory_is_agent_managed",
+        "quarantine_must_not_be_scanned_by_repository_discovery",
+        "quarantine_retention_days",
+        "permanent_delete_requires_separate_approval",
+        "permanent_delete_default",
+        "never_delete_outside_repository",
+        "never_delete_symlink_targets",
+        "never_delete_hardlinked_files_without_review",
+        "never_delete_protected_resources",
+        "never_delete_on_partial_scan",
+        "never_delete_on_hash_mismatch",
+        "never_delete_on_unresolved_reference",
+        "never_delete_on_missing_approval_identity"
+      ],
+      "properties": {
+        "enabled": {
+          "const": false
+        },
+        "automatic_deletion": {
+          "const": false
+        },
+        "deletion_eligible_default": {
+          "const": false
+        },
+        "require_manual_review": {
+          "const": true
+        },
+        "require_explicit_per_resource_approval": {
+          "const": true
+        },
+        "require_clean_git_worktree": {
+          "const": true
+        },
+        "require_verified_backup": {
+          "const": true
+        },
+        "require_sha256_before_delete": {
+          "const": true
+        },
+        "require_second_scan_confirmation": {
+          "const": true
+        },
+        "require_no_static_references": {
+          "const": true
+        },
+        "require_no_registry_references": {
+          "const": true
+        },
+        "require_no_protected_match": {
+          "const": true
+        },
+        "require_no_dynamic_reference_risk": {
+          "const": true
+        },
+        "require_no_external_dependency_evidence": {
+          "const": true
+        },
+        "require_complete_scan": {
+          "const": true
+        },
+        "require_verified_resource_ownership": {
+          "const": true
+        },
+        "require_unchanged_resource_hash_since_review": {
+          "const": true
+        },
+        "require_unchanged_reference_state_since_review": {
+          "const": true
+        },
+        "require_approval_expiry_check": {
+          "const": true
+        },
+        "require_explicit_apply_operation": {
+          "const": true
+        },
+        "move_to_quarantine_before_permanent_delete": {
+          "const": true
+        },
+        "quarantine_directory": {
+          "const": ".medorbits-local-agent/quarantine/orphaned-resources"
+        },
+        "quarantine_directory_is_agent_managed": {
+          "const": true
+        },
+        "quarantine_must_not_be_scanned_by_repository_discovery": {
+          "const": true
+        },
+        "quarantine_retention_days": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "permanent_delete_requires_separate_approval": {
+          "const": true
+        },
+        "permanent_delete_default": {
+          "const": false
+        },
+        "never_delete_outside_repository": {
+          "const": true
+        },
+        "never_delete_symlink_targets": {
+          "const": true
+        },
+        "never_delete_hardlinked_files_without_review": {
+          "const": true
+        },
+        "never_delete_protected_resources": {
+          "const": true
+        },
+        "never_delete_on_partial_scan": {
+          "const": true
+        },
+        "never_delete_on_hash_mismatch": {
+          "const": true
+        },
+        "never_delete_on_unresolved_reference": {
+          "const": true
+        },
+        "never_delete_on_missing_approval_identity": {
+          "const": true
+        }
+      }
+    },
+    "quarantinePolicy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "requires_explicit_activation",
+        "requires_per_resource_approval",
+        "requires_verified_backup",
+        "requires_pre_move_sha256",
+        "requires_post_move_sha256",
+        "requires_metadata_preservation",
+        "requires_source_and_destination_verification",
+        "must_remain_within_approved_storage_boundary",
+        "must_not_overwrite_existing_quarantine_files",
+        "must_not_follow_symlinks",
+        "must_record_original_relative_path",
+        "must_record_quarantine_relative_path",
+        "must_record_move_timestamp_utc",
+        "must_record_approval_identity",
+        "must_record_before_and_after_hashes",
+        "restoration_requires_explicit_approval",
+        "restoration_requires_hash_verification",
+        "permanent_purge_requires_separate_approval",
+        "purge_after_retention_is_not_automatic"
+      ],
+      "properties": {
+        "enabled": {
+          "const": false
+        },
+        "requires_explicit_activation": {
+          "const": true
+        },
+        "requires_per_resource_approval": {
+          "const": true
+        },
+        "requires_verified_backup": {
+          "const": true
+        },
+        "requires_pre_move_sha256": {
+          "const": true
+        },
+        "requires_post_move_sha256": {
+          "const": true
+        },
+        "requires_metadata_preservation": {
+          "const": true
+        },
+        "requires_source_and_destination_verification": {
+          "const": true
+        },
+        "must_remain_within_approved_storage_boundary": {
+          "const": true
+        },
+        "must_not_overwrite_existing_quarantine_files": {
+          "const": true
+        },
+        "must_not_follow_symlinks": {
+          "const": true
+        },
+        "must_record_original_relative_path": {
+          "const": true
+        },
+        "must_record_quarantine_relative_path": {
+          "const": true
+        },
+        "must_record_move_timestamp_utc": {
+          "const": true
+        },
+        "must_record_approval_identity": {
+          "const": true
+        },
+        "must_record_before_and_after_hashes": {
+          "const": true
+        },
+        "restoration_requires_explicit_approval": {
+          "const": true
+        },
+        "restoration_requires_hash_verification": {
+          "const": true
+        },
+        "permanent_purge_requires_separate_approval": {
+          "const": true
+        },
+        "purge_after_retention_is_not_automatic": {
+          "const": true
+        }
+      }
+    },
+    "safety": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "repository_root_only",
+        "block_path_traversal",
+        "block_absolute_paths",
+        "block_drive_relative_paths",
+        "block_symlink_targets",
+        "reject_special_files",
+        "protect_hardlinks",
+        "never_execute_discovered_files",
+        "never_execute_readme_commands",
+        "never_delete_automatically",
+        "never_commit_or_push_automatically",
+        "never_publish_or_deploy_automatically",
+        "redact_secrets_in_reports",
+        "preserve_original_file_metadata",
+        "fail_closed_on_uncertain_ownership",
+        "fail_closed_on_invalid_configuration",
+        "fail_closed_on_schema_mismatch",
+        "fail_closed_on_incomplete_scan",
+        "fail_closed_on_unresolved_paths",
+        "fail_closed_on_hash_mismatch",
+        "fail_closed_on_approval_mismatch",
+        "never_modify_git_metadata",
+        "never_modify_agent_managed_storage_during_discovery",
+        "never_scan_agent_managed_storage",
+        "never_use_discovery_results_as_implicit_deletion_authorization"
+      ],
+      "properties": {
+        "repository_root_only": {
+          "const": true
+        },
+        "block_path_traversal": {
+          "const": true
+        },
+        "block_absolute_paths": {
+          "const": true
+        },
+        "block_drive_relative_paths": {
+          "const": true
+        },
+        "block_symlink_targets": {
+          "const": true
+        },
+        "reject_special_files": {
+          "const": true
+        },
+        "protect_hardlinks": {
+          "const": true
+        },
+        "never_execute_discovered_files": {
+          "const": true
+        },
+        "never_execute_readme_commands": {
+          "const": true
+        },
+        "never_delete_automatically": {
+          "const": true
+        },
+        "never_commit_or_push_automatically": {
+          "const": true
+        },
+        "never_publish_or_deploy_automatically": {
+          "const": true
+        },
+        "redact_secrets_in_reports": {
+          "const": true
+        },
+        "preserve_original_file_metadata": {
+          "const": true
+        },
+        "fail_closed_on_uncertain_ownership": {
+          "const": true
+        },
+        "fail_closed_on_invalid_configuration": {
+          "const": true
+        },
+        "fail_closed_on_schema_mismatch": {
+          "const": true
+        },
+        "fail_closed_on_incomplete_scan": {
+          "const": true
+        },
+        "fail_closed_on_unresolved_paths": {
+          "const": true
+        },
+        "fail_closed_on_hash_mismatch": {
+          "const": true
+        },
+        "fail_closed_on_approval_mismatch": {
+          "const": true
+        },
+        "never_modify_git_metadata": {
+          "const": true
+        },
+        "never_modify_agent_managed_storage_during_discovery": {
+          "const": true
+        },
+        "never_scan_agent_managed_storage": {
+          "const": true
+        },
+        "never_use_discovery_results_as_implicit_deletion_authorization": {
+          "const": true
+        }
+      }
+    },
+    "inputs": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "shared_resources_registry",
+        "connector_report",
+        "repair_plan",
+        "readme_policy_files",
+        "previous_scan",
+        "dependency_index",
+        "dependency_schema",
+        "previous_inventory_optional",
+        "missing_input_policy",
+        "invalid_input_policy"
+      ],
+      "properties": {
+        "shared_resources_registry": {
+          "$ref": "#/$defs/safeRelativePath"
+        },
+        "connector_report": {
+          "$ref": "#/$defs/safeRelativePath"
+        },
+        "repair_plan": {
+          "$ref": "#/$defs/safeRelativePath"
+        },
+        "readme_policy_files": {
+          "$ref": "#/$defs/safeRelativePath"
+        },
+        "previous_scan": {
+          "$ref": "#/$defs/safeRelativePath"
+        },
+        "dependency_index": {
+          "$ref": "#/$defs/safeRelativePath"
+        },
+        "dependency_schema": {
+          "$ref": "#/$defs/safeRelativePath"
+        },
+        "previous_inventory_optional": {
+          "type": "boolean"
+        },
+        "missing_input_policy": {
+          "const": "record_warning_and_mark_analysis_incomplete"
+        },
+        "invalid_input_policy": {
+          "const": "fail_closed"
+        }
+      }
+    },
+    "outputs": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "current_inventory",
+        "csv_report",
+        "jsonl_audit_log",
+        "review_queue",
+        "quarantine_manifest",
+        "scan_metadata",
+        "error_report",
+        "output_encoding",
+        "json_indent",
+        "json_ensure_ascii",
+        "csv_line_ending",
+        "audit_log_append_only",
+        "prevent_silent_output_overwrite",
+        "atomic_inventory_write",
+        "atomic_report_write",
+        "preserve_previous_inventory_on_failed_scan"
+      ],
+      "properties": {
+        "current_inventory": {
+          "$ref": "#/$defs/safeRelativePath"
+        },
+        "csv_report": {
+          "$ref": "#/$defs/safeRelativePath"
+        },
+        "jsonl_audit_log": {
+          "$ref": "#/$defs/safeRelativePath"
+        },
+        "review_queue": {
+          "$ref": "#/$defs/safeRelativePath"
+        },
+        "quarantine_manifest": {
+          "$ref": "#/$defs/safeRelativePath"
+        },
+        "scan_metadata": {
+          "$ref": "#/$defs/safeRelativePath"
+        },
+        "error_report": {
+          "$ref": "#/$defs/safeRelativePath"
+        },
+        "output_encoding": {
+          "const": "UTF-8"
+        },
+        "json_indent": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 8
+        },
+        "json_ensure_ascii": {
+          "type": "boolean"
+        },
+        "csv_line_ending": {
+          "enum": [
+            "LF",
+            "CRLF"
+          ]
+        },
+        "audit_log_append_only": {
+          "const": true
+        },
+        "prevent_silent_output_overwrite": {
+          "const": true
+        },
+        "atomic_inventory_write": {
+          "const": true
+        },
+        "atomic_report_write": {
+          "const": true
+        },
+        "preserve_previous_inventory_on_failed_scan": {
+          "const": true
+        }
+      }
+    },
+    "recordSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "record_version",
+        "required_fields",
+        "recommended_fields",
+        "field_constraints",
+        "evidence_record_fields",
+        "review_status_values",
+        "ownership_status_values",
+        "unknown_fields_policy"
+      ],
+      "properties": {
+        "record_version": {
+          "const": "2.0.0"
+        },
+        "required_fields": {
+          "type": "array",
+          "uniqueItems": true,
+          "allOf": [
+            {
+              "contains": {
+                "const": "resource_id"
+              }
+            },
+            {
+              "contains": {
+                "const": "resource_path"
+              }
+            },
+            {
+              "contains": {
+                "const": "resource_type"
+              }
+            },
+            {
+              "contains": {
+                "const": "classification"
+              }
+            },
+            {
+              "contains": {
+                "const": "classification_status"
+              }
+            },
+            {
+              "contains": {
+                "const": "confidence"
+              }
+            },
+            {
+              "contains": {
+                "const": "reference_count"
+              }
+            },
+            {
+              "contains": {
+                "const": "deletion_eligible"
+              }
+            },
+            {
+              "contains": {
+                "const": "evidence"
+              }
+            }
+          ],
+          "items": {
+            "$ref": "#/$defs/nonEmptyString"
+          }
+        },
+        "recommended_fields": {
+          "$ref": "#/$defs/stringArray"
+        },
+        "field_constraints": {
+          "type": "object",
+          "required": [
+            "resource_id",
+            "resource_path",
+            "reference_count",
+            "file_size_bytes",
+            "sha256",
+            "deletion_eligible",
+            "evidence"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "resource_id": {
+              "type": "object",
+              "required": [
+                "type",
+                "min_length",
+                "unique"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "type": {
+                  "const": "string"
+                },
+                "min_length": {
+                  "const": 1
+                },
+                "unique": {
+                  "const": true
+                }
+              }
+            },
+            "resource_path": {
+              "type": "object",
+              "required": [
+                "type",
+                "min_length",
+                "repository_relative",
+                "must_not_contain_parent_traversal"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "type": {
+                  "const": "string"
+                },
+                "min_length": {
+                  "const": 1
+                },
+                "repository_relative": {
+                  "const": true
+                },
+                "must_not_contain_parent_traversal": {
+                  "const": true
+                }
+              }
+            },
+            "reference_count": {
+              "type": "object",
+              "required": [
+                "type",
+                "minimum"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "type": {
+                  "const": "integer"
+                },
+                "minimum": {
+                  "const": 0
+                }
+              }
+            },
+            "file_size_bytes": {
+              "type": "object",
+              "required": [
+                "type",
+                "minimum"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "type": {
+                  "const": "integer"
+                },
+                "minimum": {
+                  "const": 0
+                }
+              }
+            },
+            "sha256": {
+              "type": "object",
+              "required": [
+                "type",
+                "pattern"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "type": {
+                  "const": "string"
+                },
+                "pattern": {
+                  "const": "^[a-fA-F0-9]{64}$"
+                }
+              }
+            },
+            "deletion_eligible": {
+              "type": "object",
+              "required": [
+                "type",
+                "default"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "type": {
+                  "const": "boolean"
+                },
+                "default": {
+                  "const": false
+                }
+              }
+            },
+            "evidence": {
+              "type": "object",
+              "required": [
+                "type",
+                "minimum_items"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "type": {
+                  "const": "array"
+                },
+                "minimum_items": {
+                  "const": 1
+                }
+              }
+            }
+          }
+        },
+        "evidence_record_fields": {
+          "const": [
+            "evidence_id",
+            "evidence_type",
+            "source_path",
+            "source_line",
+            "observed_reference",
+            "observation_status",
+            "observed_at_utc",
+            "details"
+          ]
+        },
+        "review_status_values": {
+          "const": [
+            "pending",
+            "approved",
+            "rejected",
+            "deferred",
+            "expired",
+            "revoked"
+          ]
+        },
+        "ownership_status_values": {
+          "const": [
+            "verified",
+            "unverified",
+            "uncertain",
+            "protected"
+          ]
+        },
+        "unknown_fields_policy": {
+          "const": "preserve"
+        }
+      }
+    },
+    "resourceEvidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "evidence_id",
+        "evidence_type",
+        "source_path",
+        "source_line",
+        "observed_reference",
+        "observation_status",
+        "observed_at_utc",
+        "details"
+      ],
+      "properties": {
+        "evidence_id": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "evidence_type": {
+          "enum": [
+            "static_reference",
+            "dynamic_reference",
+            "external_reference",
+            "registry_reference",
+            "route_reference",
+            "template_reference",
+            "manifest_reference",
+            "service_worker_reference",
+            "git_tracking",
+            "file_metadata",
+            "content_hash",
+            "scan_observation",
+            "ownership_record",
+            "manual_review",
+            "other"
+          ]
+        },
+        "source_path": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/safeRelativePath"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "source_line": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        },
+        "observed_reference": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "observation_status": {
+          "enum": [
+            "confirmed",
+            "not_found",
+            "unresolved",
+            "uncertain",
+            "not_applicable"
+          ]
+        },
+        "observed_at_utc": {
+          "$ref": "#/$defs/nullableDateTime"
+        },
+        "details": {
+          "type": "string"
+        }
+      }
+    },
+    "resourceRecord": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "resource_id",
+        "resource_path",
+        "resource_type",
+        "classification",
+        "classification_status",
+        "confidence",
+        "reference_count",
+        "deletion_eligible",
+        "evidence"
+      ],
+      "properties": {
+        "resource_id": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "resource_path": {
+          "$ref": "#/$defs/safeRelativePath"
+        },
+        "resource_type": {
+          "enum": [
+            "html",
+            "stylesheet",
+            "javascript",
+            "json",
+            "image",
+            "font",
+            "document",
+            "media",
+            "template",
+            "source_map",
+            "manifest",
+            "service_worker",
+            "configuration",
+            "other",
+            "unknown"
+          ]
+        },
+        "classification": {
+          "enum": [
+            "orphaned_resource",
+            "unreferenced_resource",
+            "unregistered_shared_resource",
+            "missing_resource",
+            "duplicate_resource",
+            "stale_resource",
+            "dynamic_reference_uncertain",
+            "externally_referenced_resource",
+            "protected_resource",
+            "ownership_uncertain",
+            "scan_incomplete",
+            "unknown"
+          ]
+        },
+        "classification_status": {
+          "$ref": "#/$defs/classificationStatus"
+        },
+        "confidence": {
+          "$ref": "#/$defs/confidence"
+        },
+        "reference_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "deletion_eligible": {
+          "const": false
+        },
+        "evidence": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/resourceEvidence"
+          }
+        },
+        "file_size_bytes": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "sha256": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/sha256"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "mime_type": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "extension": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "git_tracked": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "referenced_by": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/safeRelativePath"
+          }
+        },
+        "reference_types": {
+          "$ref": "#/$defs/stringArray"
+        },
+        "reference_locations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "source_path",
+              "reference_type"
+            ],
+            "properties": {
+              "source_path": {
+                "$ref": "#/$defs/safeRelativePath"
+              },
+              "line": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 1
+              },
+              "reference_type": {
+                "$ref": "#/$defs/nonEmptyString"
+              },
+              "observed_reference": {
+                "$ref": "#/$defs/nullableString"
+              },
+              "resolution_status": {
+                "enum": [
+                  "resolved",
+                  "unresolved",
+                  "uncertain",
+                  "not_applicable"
+                ]
+              }
+            }
+          }
+        },
+        "unresolved_references": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "first_seen_at_utc": {
+          "$ref": "#/$defs/nullableDateTime"
+        },
+        "last_seen_at_utc": {
+          "$ref": "#/$defs/nullableDateTime"
+        },
+        "last_referenced_at_utc": {
+          "$ref": "#/$defs/nullableDateTime"
+        },
+        "last_scan_id": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "scan_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "duplicate_candidates": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/nonEmptyString"
+          }
+        },
+        "external_reference_evidence": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/nonEmptyString"
+          }
+        },
+        "dynamic_reference_evidence": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/nonEmptyString"
+          }
+        },
+        "ownership_status": {
+          "enum": [
+            "verified",
+            "unverified",
+            "uncertain",
+            "protected"
+          ]
+        },
+        "protection_reasons": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/nonEmptyString"
+          }
+        },
+        "review_status": {
+          "enum": [
+            "pending",
+            "approved",
+            "rejected",
+            "deferred",
+            "expired",
+            "revoked"
+          ]
+        },
+        "reviewed_by": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "reviewed_at_utc": {
+          "$ref": "#/$defs/nullableDateTime"
+        },
+        "approval_id": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "approval_expires_at_utc": {
+          "$ref": "#/$defs/nullableDateTime"
+        },
+        "deletion_eligibility_reasons": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/nonEmptyString"
+          }
+        },
+        "notes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "scan_id",
+        "scan_status",
+        "scan_started_at_utc",
+        "scan_completed_at_utc",
+        "files_scanned",
+        "files_skipped",
+        "files_failed",
+        "resources_discovered",
+        "orphaned_count",
+        "unregistered_count",
+        "duplicate_count",
+        "uncertain_count",
+        "protected_count",
+        "missing_count",
+        "externally_referenced_count",
+        "dynamic_reference_uncertain_count",
+        "deletion_candidates",
+        "approved_resources",
+        "rejected_resources",
+        "quarantined_resources",
+        "errors_count",
+        "warnings_count",
+        "scan_complete",
+        "deletion_authorized"
+      ],
+      "properties": {
+        "scan_id": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "scan_status": {
+          "enum": [
+            "not_started",
+            "running",
+            "completed",
+            "completed_with_warnings",
+            "failed",
+            "cancelled"
+          ]
+        },
+        "scan_started_at_utc": {
+          "$ref": "#/$defs/nullableDateTime"
+        },
+        "scan_completed_at_utc": {
+          "$ref": "#/$defs/nullableDateTime"
+        },
+        "files_scanned": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "files_skipped": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "files_failed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "resources_discovered": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "orphaned_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "unregistered_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "duplicate_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "uncertain_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "protected_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "missing_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "externally_referenced_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "dynamic_reference_uncertain_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "deletion_candidates": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "approved_resources": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "rejected_resources": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "quarantined_resources": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "errors_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "warnings_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "scan_complete": {
+          "type": "boolean"
+        },
+        "deletion_authorized": {
+          "const": false
+        }
+      }
+    },
+    "audit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "append_only",
+        "timestamp_format",
+        "timestamp_timezone",
+        "record_scan_configuration",
+        "record_evidence",
+        "record_classification_changes",
+        "record_review_decisions",
+        "record_approval_identity",
+        "record_before_after_hashes",
+        "record_scan_start_and_completion",
+        "record_scan_errors",
+        "record_skipped_resources",
+        "record_policy_changes",
+        "record_quarantine_operations",
+        "record_restoration_operations",
+        "record_permanent_purge_operations",
+        "record_configuration_version",
+        "record_scanner_version",
+        "record_schema_version",
+        "record_previous_scan_id",
+        "record_repository_revision_when_available",
+        "record_actor_identity",
+        "record_operation_result",
+        "redact_secrets",
+        "audit_chain_integrity"
+      ],
+      "properties": {
+        "enabled": {
+          "const": true
+        },
+        "append_only": {
+          "const": true
+        },
+        "timestamp_format": {
+          "const": "ISO-8601"
+        },
+        "timestamp_timezone": {
+          "const": "UTC"
+        },
+        "record_scan_configuration": {
+          "const": true
+        },
+        "record_evidence": {
+          "const": true
+        },
+        "record_classification_changes": {
+          "const": true
+        },
+        "record_review_decisions": {
+          "const": true
+        },
+        "record_approval_identity": {
+          "const": true
+        },
+        "record_before_after_hashes": {
+          "const": true
+        },
+        "record_scan_start_and_completion": {
+          "const": true
+        },
+        "record_scan_errors": {
+          "const": true
+        },
+        "record_skipped_resources": {
+          "const": true
+        },
+        "record_policy_changes": {
+          "const": true
+        },
+        "record_quarantine_operations": {
+          "const": true
+        },
+        "record_restoration_operations": {
+          "const": true
+        },
+        "record_permanent_purge_operations": {
+          "const": true
+        },
+        "record_configuration_version": {
+          "const": true
+        },
+        "record_scanner_version": {
+          "const": true
+        },
+        "record_schema_version": {
+          "const": true
+        },
+        "record_previous_scan_id": {
+          "const": true
+        },
+        "record_repository_revision_when_available": {
+          "const": true
+        },
+        "record_actor_identity": {
+          "const": true
+        },
+        "record_operation_result": {
+          "const": true
+        },
+        "redact_secrets": {
+          "const": true
+        },
+        "audit_chain_integrity": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "enabled",
+            "algorithm",
+            "record_previous_entry_hash",
+            "record_current_entry_hash",
+            "reject_invalid_chain",
+            "do_not_claim_tamper_proof_storage"
+          ],
+          "properties": {
+            "enabled": {
+              "const": true
+            },
+            "algorithm": {
+              "const": "sha256"
+            },
+            "record_previous_entry_hash": {
+              "const": true
+            },
+            "record_current_entry_hash": {
+              "const": true
+            },
+            "reject_invalid_chain": {
+              "const": true
+            },
+            "do_not_claim_tamper_proof_storage": {
+              "const": true
+            }
+          }
+        }
+      }
+    },
+    "compatibility": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "minimum_runner_version",
+        "minimum_schema_version",
+        "unknown_schema_version_policy",
+        "preserve_unknown_fields",
+        "backward_compatibility",
+        "encoding",
+        "line_endings"
+      ],
+      "properties": {
+        "minimum_runner_version": {
+          "type": "string",
+          "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+        },
+        "minimum_schema_version": {
+          "const": "2.0.0"
+        },
+        "unknown_schema_version_policy": {
+          "const": "fail_closed"
+        },
+        "preserve_unknown_fields": {
+          "const": true
+        },
+        "backward_compatibility": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "accept_version",
+            "migration_required_for_version",
+            "preserve_original_inventory_records",
+            "do_not_infer_missing_evidence",
+            "do_not_upgrade_deletion_eligibility_automatically"
+          ],
+          "properties": {
+            "accept_version": {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+              }
+            },
+            "migration_required_for_version": {
+              "const": "2.0.0"
+            },
+            "preserve_original_inventory_records": {
+              "const": true
+            },
+            "do_not_infer_missing_evidence": {
+              "const": true
+            },
+            "do_not_upgrade_deletion_eligibility_automatically": {
+              "const": true
+            }
+          }
+        },
+        "encoding": {
+          "const": "UTF-8"
+        },
+        "line_endings": {
+          "const": "LF"
+        }
+      }
+    }
+  }
+}

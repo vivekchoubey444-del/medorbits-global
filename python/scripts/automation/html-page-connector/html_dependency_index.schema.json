@@ -1,0 +1,1786 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://medorbits.in/schemas/automation/html-page-connector/html_dependency_index.schema.json",
+  "title": "MedOrbits HTML Dependency Index",
+  "description": "Strict validation schema for the MedOrbits HTML Page Connector dependency registry, including resource registration, dependency governance, loading policies, security requirements, environment configuration and validation reporting.",
+  "type": "object",
+  "additionalProperties": false,
+
+  "required": [
+    "$schema",
+    "$id",
+    "document_type",
+    "document_version",
+    "organization",
+    "application",
+    "component",
+    "filename",
+    "classification",
+    "status",
+    "encoding",
+    "line_endings",
+    "runtime",
+    "governance",
+    "connector",
+    "project",
+    "environments",
+    "dependency_categories",
+    "loading_policies",
+    "integrity_policy",
+    "dependency_resolution",
+    "resource_origins",
+    "security",
+    "dependency_registry",
+    "dependency_graph",
+    "validation",
+    "reporting",
+    "change_management",
+    "maintenance"
+  ],
+
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "const": "https://json-schema.org/draft/2020-12/schema"
+    },
+
+    "$id": {
+      "type": "string",
+      "format": "uri",
+      "const": "https://medorbits.in/schemas/automation/html-page-connector/html_dependency_index.schema.json"
+    },
+
+    "document_type": {
+      "type": "string",
+      "const": "medorbits_html_dependency_index"
+    },
+
+    "document_version": {
+      "$ref": "#/$defs/semanticVersion"
+    },
+
+    "organization": {
+      "type": "string",
+      "const": "MedOrbits Global"
+    },
+
+    "application": {
+      "type": "string",
+      "const": "MedOrbits"
+    },
+
+    "component": {
+      "type": "string",
+      "const": "HTML Page Connector"
+    },
+
+    "filename": {
+      "type": "string",
+      "const": "html_dependency_index.json"
+    },
+
+    "classification": {
+      "type": "string",
+      "enum": [
+        "PUBLIC",
+        "INTERNAL",
+        "CONFIDENTIAL",
+        "RESTRICTED"
+      ]
+    },
+
+    "status": {
+      "type": "string",
+      "enum": [
+        "draft",
+        "active",
+        "deprecated",
+        "disabled",
+        "archived"
+      ]
+    },
+
+    "encoding": {
+      "type": "string",
+      "const": "UTF-8"
+    },
+
+    "line_endings": {
+      "type": "string",
+      "enum": [
+        "LF",
+        "CRLF"
+      ]
+    },
+
+    "runtime": {
+      "$ref": "#/$defs/runtime"
+    },
+
+    "governance": {
+      "$ref": "#/$defs/governance"
+    },
+
+    "connector": {
+      "$ref": "#/$defs/connector"
+    },
+
+    "project": {
+      "$ref": "#/$defs/project"
+    },
+
+    "environments": {
+      "$ref": "#/$defs/environments"
+    },
+
+    "dependency_categories": {
+      "$ref": "#/$defs/dependencyCategories"
+    },
+
+    "loading_policies": {
+      "$ref": "#/$defs/loadingPolicies"
+    },
+
+    "integrity_policy": {
+      "$ref": "#/$defs/integrityPolicy"
+    },
+
+    "dependency_resolution": {
+      "$ref": "#/$defs/dependencyResolution"
+    },
+
+    "resource_origins": {
+      "$ref": "#/$defs/resourceOrigins"
+    },
+
+    "security": {
+      "$ref": "#/$defs/security"
+    },
+
+    "dependency_registry": {
+      "$ref": "#/$defs/dependencyRegistry"
+    },
+
+    "dependency_graph": {
+      "$ref": "#/$defs/dependencyGraph"
+    },
+
+    "validation": {
+      "$ref": "#/$defs/validation"
+    },
+
+    "reporting": {
+      "$ref": "#/$defs/reporting"
+    },
+
+    "change_management": {
+      "$ref": "#/$defs/changeManagement"
+    },
+
+    "maintenance": {
+      "$ref": "#/$defs/maintenance"
+    }
+  },
+
+  "$defs": {
+    "semanticVersion": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?$",
+      "maxLength": 64
+    },
+
+    "identifier": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+      "minLength": 2,
+      "maxLength": 128
+    },
+
+    "safeRelativePath": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1024,
+      "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$))(?!.*\\\\)(?!.*%2e%2e)(?!.*%2f)(?!.*%5c)(?!.*[\\u0000-\\u001F])[A-Za-z0-9._@+ -]+(?:/[A-Za-z0-9._@+ -]+)*$"
+    },
+
+    "httpsUrl": {
+      "type": "string",
+      "format": "uri",
+      "pattern": "^https://",
+      "maxLength": 4096
+    },
+
+    "description": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4096
+    },
+
+    "stringList": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 512
+      },
+      "uniqueItems": true
+    },
+
+    "identifierList": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/identifier"
+      },
+      "uniqueItems": true
+    },
+
+    "booleanPolicy": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "boolean"
+      }
+    },
+
+    "runtime": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "python",
+        "html_standard",
+        "javascript",
+        "css",
+        "json"
+      ],
+      "properties": {
+        "python": {
+          "type": "string",
+          "pattern": "^>=3\\.[0-9]+$"
+        },
+        "html_standard": {
+          "type": "string",
+          "minLength": 1
+        },
+        "javascript": {
+          "type": "string",
+          "minLength": 1
+        },
+        "css": {
+          "type": "string",
+          "minLength": 1
+        },
+        "json": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+
+    "governance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "automatic_execution",
+        "automatic_dependency_installation",
+        "automatic_external_resource_loading",
+        "automatic_filesystem_modification",
+        "automatic_database_connection",
+        "automatic_credential_loading",
+        "implicit_network_access",
+        "allow_unregistered_dependencies",
+        "allow_unverified_external_resources",
+        "require_dependency_registration",
+        "require_dependency_validation",
+        "require_integrity_for_external_scripts",
+        "require_integrity_for_external_stylesheets",
+        "preserve_existing_file_permissions",
+        "fail_on_missing_required_dependency",
+        "fail_on_dependency_cycle"
+      ],
+      "properties": {
+        "automatic_execution": {
+          "const": false
+        },
+        "automatic_dependency_installation": {
+          "const": false
+        },
+        "automatic_external_resource_loading": {
+          "const": false
+        },
+        "automatic_filesystem_modification": {
+          "const": false
+        },
+        "automatic_database_connection": {
+          "const": false
+        },
+        "automatic_credential_loading": {
+          "const": false
+        },
+        "implicit_network_access": {
+          "const": false
+        },
+        "allow_unregistered_dependencies": {
+          "const": false
+        },
+        "allow_unverified_external_resources": {
+          "const": false
+        },
+        "require_dependency_registration": {
+          "const": true
+        },
+        "require_dependency_validation": {
+          "const": true
+        },
+        "require_integrity_for_external_scripts": {
+          "type": "boolean"
+        },
+        "require_integrity_for_external_stylesheets": {
+          "type": "boolean"
+        },
+        "preserve_existing_file_permissions": {
+          "const": true
+        },
+        "fail_on_missing_required_dependency": {
+          "type": "boolean"
+        },
+        "fail_on_dependency_cycle": {
+          "type": "boolean"
+        }
+      }
+    },
+
+    "connector": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "connector_id",
+        "connector_version",
+        "description",
+        "root_directory",
+        "index_file",
+        "default_mode",
+        "supported_operations",
+        "unsupported_operations"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "const": "MedOrbits HTML Page Connector"
+        },
+        "connector_id": {
+          "type": "string",
+          "const": "medorbits.html-page-connector"
+        },
+        "connector_version": {
+          "$ref": "#/$defs/semanticVersion"
+        },
+        "description": {
+          "$ref": "#/$defs/description"
+        },
+        "root_directory": {
+          "$ref": "#/$defs/safeRelativePath"
+        },
+        "index_file": {
+          "type": "string",
+          "const": "html_dependency_index.json"
+        },
+        "default_mode": {
+          "type": "string",
+          "enum": [
+            "read_only",
+            "validation_only",
+            "controlled_write"
+          ]
+        },
+        "supported_operations": {
+          "$ref": "#/$defs/stringList",
+          "minItems": 1
+        },
+        "unsupported_operations": {
+          "$ref": "#/$defs/stringList"
+        }
+      }
+    },
+
+    "project": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "domain",
+        "repository_root",
+        "html_root",
+        "assets_root",
+        "configuration_root",
+        "data_root",
+        "scripts_root",
+        "default_language",
+        "supported_languages"
+      ],
+      "properties": {
+        "name": {
+          "const": "MedOrbits"
+        },
+        "domain": {
+          "type": "string",
+          "pattern": "^[a-z0-9.-]+$"
+        },
+        "repository_root": {
+          "type": "string",
+          "minLength": 1
+        },
+        "html_root": {
+          "$ref": "#/$defs/safeRelativePath"
+        },
+        "assets_root": {
+          "$ref": "#/$defs/safeRelativePath"
+        },
+        "configuration_root": {
+          "$ref": "#/$defs/safeRelativePath"
+        },
+        "data_root": {
+          "$ref": "#/$defs/safeRelativePath"
+        },
+        "scripts_root": {
+          "$ref": "#/$defs/safeRelativePath"
+        },
+        "default_language": {
+          "type": "string",
+          "pattern": "^[a-z]{2,3}$"
+        },
+        "supported_languages": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z]{2,3}$"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        }
+      }
+    },
+
+    "environment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "base_url",
+        "allow_local_resources",
+        "allow_external_resources",
+        "require_integrity"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "base_url": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https?://"
+        },
+        "allow_local_resources": {
+          "type": "boolean"
+        },
+        "allow_external_resources": {
+          "type": "boolean"
+        },
+        "require_integrity": {
+          "type": "boolean"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "allow_external_resources": {
+                "const": true
+              }
+            },
+            "required": [
+              "allow_external_resources"
+            ]
+          },
+          "then": {
+            "properties": {
+              "require_integrity": {
+                "const": true
+              }
+            }
+          }
+        }
+      ]
+    },
+
+    "environments": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "development",
+        "staging",
+        "production"
+      ],
+      "properties": {
+        "development": {
+          "$ref": "#/$defs/environment"
+        },
+        "staging": {
+          "$ref": "#/$defs/environment"
+        },
+        "production": {
+          "$ref": "#/$defs/environment"
+        }
+      }
+    },
+
+    "categoryDefinition": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "description",
+        "extensions"
+      ],
+      "properties": {
+        "description": {
+          "$ref": "#/$defs/description"
+        },
+        "extensions": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^\\.[a-z0-9]+$"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        }
+      }
+    },
+
+    "dependencyCategories": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "html",
+        "stylesheets",
+        "javascript",
+        "json",
+        "images",
+        "fonts",
+        "documents",
+        "media"
+      ],
+      "properties": {
+        "html": {
+          "$ref": "#/$defs/categoryDefinition"
+        },
+        "stylesheets": {
+          "$ref": "#/$defs/categoryDefinition"
+        },
+        "javascript": {
+          "$ref": "#/$defs/categoryDefinition"
+        },
+        "json": {
+          "$ref": "#/$defs/categoryDefinition"
+        },
+        "images": {
+          "$ref": "#/$defs/categoryDefinition"
+        },
+        "fonts": {
+          "$ref": "#/$defs/categoryDefinition"
+        },
+        "documents": {
+          "$ref": "#/$defs/categoryDefinition"
+        },
+        "media": {
+          "$ref": "#/$defs/categoryDefinition"
+        }
+      }
+    },
+
+    "loadingPolicy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "default",
+        "supported"
+      ],
+      "properties": {
+        "default": {
+          "type": "string",
+          "minLength": 1
+        },
+        "supported": {
+          "$ref": "#/$defs/stringList",
+          "minItems": 1
+        }
+      }
+    },
+
+    "loadingPolicies": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "html",
+        "stylesheets",
+        "javascript",
+        "json",
+        "images",
+        "fonts",
+        "documents",
+        "media"
+      ],
+      "properties": {
+        "html": {
+          "$ref": "#/$defs/loadingPolicy"
+        },
+        "stylesheets": {
+          "$ref": "#/$defs/loadingPolicy"
+        },
+        "javascript": {
+          "$ref": "#/$defs/loadingPolicy"
+        },
+        "json": {
+          "$ref": "#/$defs/loadingPolicy"
+        },
+        "images": {
+          "$ref": "#/$defs/loadingPolicy"
+        },
+        "fonts": {
+          "$ref": "#/$defs/loadingPolicy"
+        },
+        "documents": {
+          "$ref": "#/$defs/loadingPolicy"
+        },
+        "media": {
+          "$ref": "#/$defs/loadingPolicy"
+        }
+      }
+    },
+
+    "integrityPolicy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "algorithm",
+        "supported_algorithms",
+        "local_resource_hashing",
+        "external_script_integrity_required",
+        "external_stylesheet_integrity_required",
+        "crossorigin",
+        "reject_invalid_integrity",
+        "reject_missing_required_integrity",
+        "integrity_generation"
+      ],
+      "properties": {
+        "algorithm": {
+          "type": "string",
+          "enum": [
+            "sha256",
+            "sha384",
+            "sha512"
+          ]
+        },
+        "supported_algorithms": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "sha256",
+              "sha384",
+              "sha512"
+            ]
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "local_resource_hashing": {
+          "type": "boolean"
+        },
+        "external_script_integrity_required": {
+          "type": "boolean"
+        },
+        "external_stylesheet_integrity_required": {
+          "type": "boolean"
+        },
+        "crossorigin": {
+          "type": "string",
+          "enum": [
+            "anonymous",
+            "use-credentials"
+          ]
+        },
+        "reject_invalid_integrity": {
+          "type": "boolean"
+        },
+        "reject_missing_required_integrity": {
+          "type": "boolean"
+        },
+        "integrity_generation": {
+          "type": "string",
+          "enum": [
+            "explicit_validation_workflow",
+            "approved_build_pipeline",
+            "manual_review"
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "properties": {
+            "algorithm": {
+              "enum": [
+                "sha256",
+                "sha384",
+                "sha512"
+              ]
+            }
+          }
+        }
+      ]
+    },
+
+    "dependencyResolution": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "case_sensitive_paths",
+        "resolve_relative_paths_from_repository_root",
+        "allow_parent_directory_traversal",
+        "allow_absolute_filesystem_paths",
+        "allow_symbolic_links",
+        "allow_unregistered_resources",
+        "detect_duplicate_dependencies",
+        "detect_circular_dependencies",
+        "detect_missing_dependencies",
+        "detect_unused_registered_dependencies",
+        "detect_case_mismatches",
+        "detect_extension_mismatches",
+        "detect_orphaned_resources",
+        "maximum_dependency_depth"
+      ],
+      "properties": {
+        "case_sensitive_paths": {
+          "type": "boolean"
+        },
+        "resolve_relative_paths_from_repository_root": {
+          "type": "boolean"
+        },
+        "allow_parent_directory_traversal": {
+          "const": false
+        },
+        "allow_absolute_filesystem_paths": {
+          "const": false
+        },
+        "allow_symbolic_links": {
+          "const": false
+        },
+        "allow_unregistered_resources": {
+          "const": false
+        },
+        "detect_duplicate_dependencies": {
+          "type": "boolean"
+        },
+        "detect_circular_dependencies": {
+          "type": "boolean"
+        },
+        "detect_missing_dependencies": {
+          "type": "boolean"
+        },
+        "detect_unused_registered_dependencies": {
+          "type": "boolean"
+        },
+        "detect_case_mismatches": {
+          "type": "boolean"
+        },
+        "detect_extension_mismatches": {
+          "type": "boolean"
+        },
+        "detect_orphaned_resources": {
+          "type": "boolean"
+        },
+        "maximum_dependency_depth": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 256
+        }
+      }
+    },
+
+    "localOrigin": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "description"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "description": {
+          "$ref": "#/$defs/description"
+        }
+      }
+    },
+
+    "externalOrigin": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "description",
+        "allowed_protocols",
+        "require_integrity",
+        "allow_http",
+        "allow_unregistered_hosts"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "description": {
+          "$ref": "#/$defs/description"
+        },
+        "allowed_protocols": {
+          "type": "array",
+          "items": {
+            "const": "https"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "require_integrity": {
+          "type": "boolean"
+        },
+        "allow_http": {
+          "const": false
+        },
+        "allow_unregistered_hosts": {
+          "const": false
+        }
+      }
+    },
+
+    "inlineOrigin": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "description",
+        "require_registration",
+        "allow_inline_event_handlers",
+        "allow_eval"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "description": {
+          "$ref": "#/$defs/description"
+        },
+        "require_registration": {
+          "type": "boolean"
+        },
+        "allow_inline_event_handlers": {
+          "const": false
+        },
+        "allow_eval": {
+          "const": false
+        }
+      }
+    },
+
+    "resourceOrigins": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "local",
+        "external",
+        "inline"
+      ],
+      "properties": {
+        "local": {
+          "$ref": "#/$defs/localOrigin"
+        },
+        "external": {
+          "$ref": "#/$defs/externalOrigin"
+        },
+        "inline": {
+          "$ref": "#/$defs/inlineOrigin"
+        }
+      }
+    },
+
+    "security": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "content_security_policy",
+        "resource_security",
+        "path_security"
+      ],
+      "properties": {
+        "content_security_policy": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "enabled",
+            "policy_reference",
+            "allow_unsafe_eval",
+            "allow_unsafe_inline_scripts"
+          ],
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "policy_reference": {
+              "$ref": "#/$defs/safeRelativePath"
+            },
+            "allow_unsafe_eval": {
+              "const": false
+            },
+            "allow_unsafe_inline_scripts": {
+              "const": false
+            }
+          }
+        },
+
+        "resource_security": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "require_https_external_resources",
+            "require_subresource_integrity",
+            "allow_untrusted_script_sources",
+            "allow_untrusted_stylesheet_sources",
+            "allow_untrusted_iframes",
+            "allow_unregistered_origins"
+          ],
+          "properties": {
+            "require_https_external_resources": {
+              "type": "boolean"
+            },
+            "require_subresource_integrity": {
+              "type": "boolean"
+            },
+            "allow_untrusted_script_sources": {
+              "const": false
+            },
+            "allow_untrusted_stylesheet_sources": {
+              "const": false
+            },
+            "allow_untrusted_iframes": {
+              "const": false
+            },
+            "allow_unregistered_origins": {
+              "const": false
+            }
+          }
+        },
+
+        "path_security": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "reject_path_traversal",
+            "reject_null_bytes",
+            "reject_control_characters",
+            "reject_encoded_path_traversal",
+            "reject_symbolic_links",
+            "enforce_repository_containment"
+          ],
+          "properties": {
+            "reject_path_traversal": {
+              "const": true
+            },
+            "reject_null_bytes": {
+              "const": true
+            },
+            "reject_control_characters": {
+              "const": true
+            },
+            "reject_encoded_path_traversal": {
+              "const": true
+            },
+            "reject_symbolic_links": {
+              "const": true
+            },
+            "enforce_repository_containment": {
+              "const": true
+            }
+          }
+        }
+      }
+    },
+
+    "resourceStatus": {
+      "type": "string",
+      "enum": [
+        "registered",
+        "active",
+        "deprecated",
+        "disabled",
+        "archived",
+        "pending_review"
+      ]
+    },
+
+    "resourceType": {
+      "type": "string",
+      "enum": [
+        "html",
+        "stylesheet",
+        "javascript",
+        "json",
+        "image",
+        "font",
+        "document",
+        "media",
+        "external",
+        "inline"
+      ]
+    },
+
+    "resourceRecord": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "path",
+        "type",
+        "category",
+        "status",
+        "required",
+        "description",
+        "dependencies"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/identifier"
+        },
+        "path": {
+          "$ref": "#/$defs/safeRelativePath"
+        },
+        "url": {
+          "$ref": "#/$defs/httpsUrl"
+        },
+        "type": {
+          "$ref": "#/$defs/resourceType"
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "html",
+            "stylesheets",
+            "javascript",
+            "json",
+            "images",
+            "fonts",
+            "documents",
+            "media"
+          ]
+        },
+        "status": {
+          "$ref": "#/$defs/resourceStatus"
+        },
+        "required": {
+          "type": "boolean"
+        },
+        "description": {
+          "$ref": "#/$defs/description"
+        },
+        "dependencies": {
+          "$ref": "#/$defs/identifierList"
+        },
+        "loading": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "origin": {
+          "type": "string",
+          "enum": [
+            "local",
+            "external",
+            "inline"
+          ]
+        },
+        "integrity": {
+          "type": "string",
+          "pattern": "^(sha256|sha384|sha512)-[A-Za-z0-9+/]+={0,2}$",
+          "maxLength": 256
+        },
+        "crossorigin": {
+          "type": "string",
+          "enum": [
+            "anonymous",
+            "use-credentials"
+          ]
+        },
+        "version": {
+          "$ref": "#/$defs/semanticVersion"
+        },
+        "metadata": {
+          "type": "object",
+          "description": "Resource-specific metadata. Consumers must validate metadata keys according to the registered resource type.",
+          "additionalProperties": true
+        },
+        "environments": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "development",
+              "staging",
+              "production"
+            ]
+          },
+          "uniqueItems": true
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "owner": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "notes": {
+          "$ref": "#/$defs/stringList"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "origin": {
+                "const": "external"
+              }
+            },
+            "required": [
+              "origin"
+            ]
+          },
+          "then": {
+            "required": [
+              "url"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "origin": {
+                "const": "local"
+              }
+            },
+            "required": [
+              "origin"
+            ]
+          },
+          "then": {
+            "required": [
+              "path"
+            ],
+            "not": {
+              "required": [
+                "url"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "enum": [
+                  "javascript",
+                  "stylesheet"
+                ]
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "loading": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        }
+      ]
+    },
+
+    "dependencyRegistry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "html_pages",
+        "stylesheets",
+        "javascript",
+        "json_data",
+        "images",
+        "fonts",
+        "documents",
+        "media",
+        "external_resources",
+        "inline_resources"
+      ],
+      "properties": {
+        "html_pages": {
+          "type": "array",
+          "items": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/resourceRecord"
+              },
+              {
+                "properties": {
+                  "type": {
+                    "const": "html"
+                  },
+                  "category": {
+                    "const": "html"
+                  }
+                },
+                "required": [
+                  "type",
+                  "category"
+                ]
+              }
+            ]
+          },
+          "uniqueItems": true
+        },
+
+        "stylesheets": {
+          "type": "array",
+          "items": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/resourceRecord"
+              },
+              {
+                "properties": {
+                  "type": {
+                    "const": "stylesheet"
+                  },
+                  "category": {
+                    "const": "stylesheets"
+                  }
+                },
+                "required": [
+                  "type",
+                  "category"
+                ]
+              }
+            ]
+          },
+          "uniqueItems": true
+        },
+
+        "javascript": {
+          "type": "array",
+          "items": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/resourceRecord"
+              },
+              {
+                "properties": {
+                  "type": {
+                    "const": "javascript"
+                  },
+                  "category": {
+                    "const": "javascript"
+                  }
+                },
+                "required": [
+                  "type",
+                  "category"
+                ]
+              }
+            ]
+          },
+          "uniqueItems": true
+        },
+
+        "json_data": {
+          "type": "array",
+          "items": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/resourceRecord"
+              },
+              {
+                "properties": {
+                  "type": {
+                    "const": "json"
+                  },
+                  "category": {
+                    "const": "json"
+                  }
+                },
+                "required": [
+                  "type",
+                  "category"
+                ]
+              }
+            ]
+          },
+          "uniqueItems": true
+        },
+
+        "images": {
+          "type": "array",
+          "items": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/resourceRecord"
+              },
+              {
+                "properties": {
+                  "type": {
+                    "const": "image"
+                  },
+                  "category": {
+                    "const": "images"
+                  }
+                },
+                "required": [
+                  "type",
+                  "category"
+                ]
+              }
+            ]
+          },
+          "uniqueItems": true
+        },
+
+        "fonts": {
+          "type": "array",
+          "items": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/resourceRecord"
+              },
+              {
+                "properties": {
+                  "type": {
+                    "const": "font"
+                  },
+                  "category": {
+                    "const": "fonts"
+                  }
+                },
+                "required": [
+                  "type",
+                  "category"
+                ]
+              }
+            ]
+          },
+          "uniqueItems": true
+        },
+
+        "documents": {
+          "type": "array",
+          "items": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/resourceRecord"
+              },
+              {
+                "properties": {
+                  "type": {
+                    "const": "document"
+                  },
+                  "category": {
+                    "const": "documents"
+                  }
+                },
+                "required": [
+                  "type",
+                  "category"
+                ]
+              }
+            ]
+          },
+          "uniqueItems": true
+        },
+
+        "media": {
+          "type": "array",
+          "items": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/resourceRecord"
+              },
+              {
+                "properties": {
+                  "type": {
+                    "const": "media"
+                  },
+                  "category": {
+                    "const": "media"
+                  }
+                },
+                "required": [
+                  "type",
+                  "category"
+                ]
+              }
+            ]
+          },
+          "uniqueItems": true
+        },
+
+        "external_resources": {
+          "type": "array",
+          "items": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/resourceRecord"
+              },
+              {
+                "properties": {
+                  "origin": {
+                    "const": "external"
+                  }
+                },
+                "required": [
+                  "origin",
+                  "url"
+                ]
+              }
+            ]
+          },
+          "uniqueItems": true
+        },
+
+        "inline_resources": {
+          "type": "array",
+          "items": {
+            "allOf": [
+              {
+                "$ref": "#/$defs/resourceRecord"
+              },
+              {
+                "properties": {
+                  "origin": {
+                    "const": "inline"
+                  }
+                },
+                "required": [
+                  "origin"
+                ]
+              }
+            ]
+          },
+          "uniqueItems": true
+        }
+      }
+    },
+
+    "dependencyGraph": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "direction",
+        "cycle_detection",
+        "topological_sort",
+        "missing_node_policy",
+        "duplicate_edge_policy",
+        "self_reference_policy"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "direction": {
+          "type": "string",
+          "enum": [
+            "dependency_to_consumer",
+            "consumer_to_dependency"
+          ]
+        },
+        "cycle_detection": {
+          "type": "boolean"
+        },
+        "topological_sort": {
+          "type": "boolean"
+        },
+        "missing_node_policy": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning",
+            "ignore"
+          ]
+        },
+        "duplicate_edge_policy": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning",
+            "ignore"
+          ]
+        },
+        "self_reference_policy": {
+          "type": "string",
+          "enum": [
+            "error",
+            "warning",
+            "ignore"
+          ]
+        }
+      }
+    },
+
+    "validation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "validation_mode",
+        "checks",
+        "severity_levels",
+        "failure_policy"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "validation_mode": {
+          "type": "string",
+          "enum": [
+            "strict",
+            "standard",
+            "permissive"
+          ]
+        },
+        "checks": {
+          "$ref": "#/$defs/stringList",
+          "minItems": 1
+        },
+        "severity_levels": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "critical",
+              "error",
+              "warning",
+              "info"
+            ]
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "failure_policy": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "critical",
+            "error",
+            "warning",
+            "info"
+          ],
+          "properties": {
+            "critical": {
+              "type": "string",
+              "enum": [
+                "fail",
+                "report",
+                "ignore"
+              ]
+            },
+            "error": {
+              "type": "string",
+              "enum": [
+                "fail",
+                "report",
+                "ignore"
+              ]
+            },
+            "warning": {
+              "type": "string",
+              "enum": [
+                "fail",
+                "report",
+                "ignore"
+              ]
+            },
+            "info": {
+              "type": "string",
+              "enum": [
+                "fail",
+                "report",
+                "ignore"
+              ]
+            }
+          }
+        }
+      }
+    },
+
+    "reporting": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "format",
+        "default_directory",
+        "include_dependency_graph",
+        "include_missing_resources",
+        "include_duplicate_resources",
+        "include_unused_resources",
+        "include_integrity_results",
+        "include_environment_results",
+        "include_validation_errors",
+        "include_validation_warnings"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "format": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "json",
+              "text",
+              "csv",
+              "html"
+            ]
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "default_directory": {
+          "$ref": "#/$defs/safeRelativePath"
+        },
+        "include_dependency_graph": {
+          "type": "boolean"
+        },
+        "include_missing_resources": {
+          "type": "boolean"
+        },
+        "include_duplicate_resources": {
+          "type": "boolean"
+        },
+        "include_unused_resources": {
+          "type": "boolean"
+        },
+        "include_integrity_results": {
+          "type": "boolean"
+        },
+        "include_environment_results": {
+          "type": "boolean"
+        },
+        "include_validation_errors": {
+          "type": "boolean"
+        },
+        "include_validation_warnings": {
+          "type": "boolean"
+        }
+      }
+    },
+
+    "changeManagement": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "require_version_increment_for_schema_changes",
+        "require_review_for_external_resources",
+        "require_review_for_security_policy_changes",
+        "require_validation_before_release",
+        "preserve_previous_reports",
+        "automatic_registry_rewriting"
+      ],
+      "properties": {
+        "require_version_increment_for_schema_changes": {
+          "type": "boolean"
+        },
+        "require_review_for_external_resources": {
+          "type": "boolean"
+        },
+        "require_review_for_security_policy_changes": {
+          "type": "boolean"
+        },
+        "require_validation_before_release": {
+          "type": "boolean"
+        },
+        "preserve_previous_reports": {
+          "type": "boolean"
+        },
+        "automatic_registry_rewriting": {
+          "const": false
+        }
+      }
+    },
+
+    "maintenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "owner",
+        "responsible_component",
+        "review_required",
+        "review_frequency",
+        "last_reviewed",
+        "next_review",
+        "notes"
+      ],
+      "properties": {
+        "owner": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "responsible_component": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "review_required": {
+          "type": "boolean"
+        },
+        "review_frequency": {
+          "type": "string",
+          "enum": [
+            "on_dependency_change",
+            "daily",
+            "weekly",
+            "monthly",
+            "quarterly",
+            "annually"
+          ]
+        },
+        "last_reviewed": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date"
+        },
+        "next_review": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date"
+        },
+        "notes": {
+          "$ref": "#/$defs/stringList"
+        }
+      }
+    }
+  }
+}
