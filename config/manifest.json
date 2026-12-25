@@ -1,9 +1,9 @@
 {
   "$schema": "https://json.schemastore.org/package.json",
   "name": "medorbits-config",
-  "version": "2.0.0",
+  "version": "1.1.0",
   "private": true,
-  "description": "Central configuration package for MedOrbits Global.",
+  "description": "Centralized configuration package for the MedOrbits Global platform, including shared project configuration and environment compatibility metadata.",
   "license": "UNLICENSED",
   "engines": {
     "node": ">=20.0.0",
@@ -20,5 +20,17 @@
   },
   "publishConfig": {
     "access": "restricted"
-  }
+  },
+  "package": {
+    "name": "medorbits-config",
+    "version": "1.1.0",
+    "private": true,
+    "license": "UNLICENSED",
+    "description": "Centralized configuration package for the MedOrbits Global platform, including shared project configuration and environment compatibility metadata.",
+    "engines": {
+      "node": ">=20.0.0",
+      "npm": ">=10.0.0"
+    }
+  },
+  "manifestVersion": "1.0.0"
 }
