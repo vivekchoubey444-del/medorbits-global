@@ -1,0 +1,199 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "manifest_version": "1.0.0",
+  "organization": "MedOrbits Global",
+  "project": "MedOrbits",
+  "component": {
+    "name": "Markdown-to-HTML Automation",
+    "id": "markdown-html",
+    "version": "1.0.0",
+    "type": "python-package",
+    "classification": "internal",
+    "status": "active"
+  },
+  "metadata": {
+    "description": "Centralized Markdown source validation and HTML conversion automation.",
+    "policy": "MO-MARKDOWN-HTML-001",
+    "encoding": "UTF-8",
+    "line_endings": "LF",
+    "license": "UNLICENSED"
+  },
+  "package": {
+    "root": ".automation/markdown-html",
+    "name": "markdown_html",
+    "language": "python",
+    "minimum_python_version": "3.10",
+    "source_directory": "src",
+    "package_directory": "src/markdown_html",
+    "test_directory": "tests",
+    "script_directory": "scripts",
+    "configuration_directory": "config"
+  },
+  "entry_points": {
+    "individual_conversion": {
+      "file": "scripts/convert_markdown.py",
+      "module": "markdown_html.converter",
+      "description": "Convert one approved Markdown document into HTML."
+    },
+    "source_validation": {
+      "file": "scripts/validate_markdown.py",
+      "module": "markdown_html.validator",
+      "description": "Validate Markdown source documents without generating HTML."
+    },
+    "batch_conversion": {
+      "file": "scripts/run_batch_conversion.py",
+      "module": "markdown_html.cli",
+      "description": "Execute configured batch Markdown conversion."
+    }
+  },
+  "configuration": {
+    "default_file": "config/markdown-html.json",
+    "format": "json",
+    "centralized": true,
+    "responsibilities": [
+      "input_extensions",
+      "maximum_file_size",
+      "input_directory",
+      "output_directory",
+      "conversion_options",
+      "sanitization_options",
+      "template_settings"
+    ]
+  },
+  "processing": {
+    "input_format": [
+      ".md",
+      ".markdown"
+    ],
+    "output_format": [
+      ".html"
+    ],
+    "operations": [
+      "source_validation",
+      "markdown_parsing",
+      "html_rendering",
+      "html_sanitization",
+      "template_rendering",
+      "output_generation",
+      "batch_processing"
+    ],
+    "source_modification": false,
+    "overwrite_default": false,
+    "path_validation": "shared_core",
+    "html_sanitization": "shared_core"
+  },
+  "core_modules": {
+    "config": {
+      "path": "src/markdown_html/config.py",
+      "responsibility": "Centralized configuration loading and validation."
+    },
+    "converter": {
+      "path": "src/markdown_html/converter.py",
+      "responsibility": "Individual Markdown-to-HTML conversion."
+    },
+    "validator": {
+      "path": "src/markdown_html/validator.py",
+      "responsibility": "Markdown source validation."
+    },
+    "paths": {
+      "path": "src/markdown_html/paths.py",
+      "responsibility": "Shared source and output path security."
+    },
+    "exceptions": {
+      "path": "src/markdown_html/exceptions.py",
+      "responsibility": "Centralized processing exceptions."
+    },
+    "cli": {
+      "path": "src/markdown_html/cli.py",
+      "responsibility": "Batch processing and command-line orchestration."
+    }
+  },
+  "scripts": {
+    "check:syntax": "python -m compileall -q src scripts",
+    "check:tests": "python -m pytest",
+    "check:lint": "python -m ruff check src scripts",
+    "check:format": "python -m ruff format --check src scripts",
+    "format": "python -m ruff format src scripts",
+    "check": "npm run check:syntax && npm run check:lint && npm run check:format && npm run check:tests"
+  },
+  "dependencies": {
+    "runtime": [
+      "Markdown",
+      "bleach",
+      "PyYAML"
+    ],
+    "development": [
+      "pytest",
+      "ruff"
+    ],
+    "management": "pyproject.toml"
+  },
+  "security": {
+    "network_access": false,
+    "source_modification": false,
+    "path_traversal_protection": true,
+    "input_root_restriction": true,
+    "output_root_restriction": true,
+    "html_sanitization": true,
+    "safe_yaml_loading": true,
+    "overwrite_protection": true,
+    "credential_storage": false,
+    "implementation_authority": "shared_core_package"
+  },
+  "exit_codes": {
+    "0": "Successful execution.",
+    "1": "Source validation or processing failure.",
+    "2": "Configuration failure.",
+    "3": "Unexpected execution failure.",
+    "130": "User interruption."
+  },
+  "directories": {
+    "config": "config/",
+    "source": "src/markdown_html/",
+    "scripts": "scripts/",
+    "tests": "tests/",
+    "schemas": "schemas/",
+    "templates": "templates/",
+    "generated": "generated/",
+    "reports": "reports/",
+    "logs": "logs/",
+    "cache": ".cache/"
+  },
+  "repository_policy": {
+    "version_control": true,
+    "generated_output_committed": false,
+    "runtime_logs_committed": false,
+    "cache_committed": false,
+    "secrets_committed": false,
+    "configuration_secrets_allowed": false
+  },
+  "integration": {
+    "github_actions": true,
+    "ci_working_directory": ".automation/markdown-html",
+    "package_manager": "pip",
+    "npm_scripts_are_wrappers": true,
+    "root_package_json_independent": true
+  },
+  "validation": {
+    "manifest_validation_required": true,
+    "syntax_validation_required": true,
+    "unit_tests_required": true,
+    "lint_required": true,
+    "format_check_required": true,
+    "security_validation_required": true
+  },
+  "governance": {
+    "single_processing_authority": "src/markdown_html/",
+    "scripts_are_entry_points": true,
+    "duplicate_security_logic_prohibited": true,
+    "duplicate_sanitization_logic_prohibited": true,
+    "configuration_centralized": true
+  },
+  "change_history": [
+    {
+      "version": "1.0.0",
+      "date": "2026-12-27",
+      "change": "Initial centralized Markdown-to-HTML automation manifest."
+    }
+  ]
+}

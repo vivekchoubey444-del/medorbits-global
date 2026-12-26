@@ -1,0 +1,19 @@
+{
+  "name": "medorbits-markdown-html",
+  "version": "1.0.0",
+  "private": true,
+  "description": "MedOrbits Global Markdown-to-HTML automation package",
+  "license": "UNLICENSED",
+  "scripts": {
+    "check:syntax": "python -m compileall -q src scripts",
+    "check:tests": "python -m pytest",
+    "check:lint": "python -m ruff check src scripts",
+    "check:format": "python -m ruff format --check src scripts",
+    "format": "python -m ruff format src scripts",
+    "check": "npm run check:syntax && npm run check:lint && npm run check:format && npm run check:tests"
+  },
+  "engines": {
+    "node": ">=20.0.0",
+    "npm": ">=10.0.0"
+  }
+}
