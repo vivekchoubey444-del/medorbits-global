@@ -1,7 +1,0 @@
-# This directory contains reusable JSON Schema definitions for MedOrbits notification APIs.
-# Schemas cover notification requests, notification records, delivery status,
-# email notifications, SMS notifications, push notifications, in-app notifications,
-# notification templates, message content, recipient preferences, user subscriptions,
-# notification channels, scheduling, delivery tracking, read receipts,
-# priority levels, event triggers, retry policies, webhook notifications,
-# bulk notifications, system announcements, and notification audit records.

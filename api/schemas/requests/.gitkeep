@@ -1,9 +1,0 @@
-# This directory contains reusable JSON Schema definitions for MedOrbits API request payloads.
-# Schemas cover HTTP GET, POST, PUT, PATCH, and DELETE request structures,
-# request parameters, path parameters, query parameters, request headers,
-# authentication credentials, pagination, sorting, filtering, search queries,
-# user registration, login, admission applications, education records,
-# career services, recruitment, document uploads, payment processing,
-# notification subscriptions, external integrations, bulk operations,
-# validation constraints, request metadata, idempotency keys,
-# file upload metadata, and standardized API input contracts.

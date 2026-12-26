@@ -1,5 +1,0 @@
-# This directory contains reusable JSON Schema definitions for MedOrbits authentication APIs.
-# Schemas cover user registration, login requests, authentication responses,
-# access tokens, refresh tokens, session management, password policies,
-# password resets, email verification, multi-factor authentication,
-# identity verification, account recovery, and authentication security workflows.

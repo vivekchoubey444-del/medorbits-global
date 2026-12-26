@@ -1,5 +1,0 @@
-# This directory contains reusable JSON Schema definitions for MedOrbits document APIs.
-# Schemas cover document uploads, downloads, metadata, file formats, file sizes,
-# document categories, applicant documents, identity proofs, academic certificates,
-# verification workflows, approval records, document permissions, access control,
-# document versioning, storage references, retention policies, and document security.

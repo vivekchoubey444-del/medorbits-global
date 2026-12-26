@@ -1,9 +1,0 @@
-# This directory contains reusable JSON Schema definitions for MedOrbits API response payloads.
-# Schemas cover successful API responses, error responses, validation errors,
-# authentication responses, user profiles, admission applications, education records,
-# career services, recruitment results, document records, payment confirmations,
-# notification delivery reports, integration responses, search results,
-# paginated collections, resource details, operation acknowledgements,
-# bulk operation results, file download metadata, status information,
-# response headers, timestamps, identifiers, correlation references,
-# structured error details, and standardized API output contracts.
