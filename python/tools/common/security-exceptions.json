@@ -1,0 +1,6 @@
+{
+  "schemaVersion": 1,
+  "policy": "READ_ONLY_AUDIT_ONLY",
+  "description": "This registry documents accepted findings; entries never suppress, disable, or bypass security gates.",
+  "exceptions": []
+}

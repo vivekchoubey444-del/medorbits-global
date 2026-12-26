@@ -1,156 +1,378 @@
-
 {
+  "version": "3.1.0",
+  "application": "MedOrbits Global",
+  "component": "Live Source Import Engine",
+  "classification": "Internal Configuration",
+  "description": "Governed external source retrieval, security validation, normalization, deduplication, change detection, quarantine, provenance, human review and controlled publication.",
+  "governance": {
+    "owner": "MedOrbits Global",
+    "configuration_path": "/python/config/live-source-import.json",
+    "policy_version": "3.1.0",
+    "security_profile": "strict",
+    "default_source_state": "disabled",
+    "fail_closed": true,
+    "require_explicit_source_approval": true,
+    "require_verified_host": true,
+    "require_verified_source_identity": true,
+    "require_verified_content": true,
+    "preserve_existing_manual_data": true,
+    "configuration_changes_require_review": true,
+    "require_schema_validation": true,
+    "require_security_validation": true,
+    "require_audit_trail": true
+  },
+  "schema_validation": {
+    "enabled": true,
+    "required": true,
+    "standard": "JSON Schema Draft 2020-12",
+    "schema_artifact": "/python/config/schemas/live-source-import.schema.json",
+    "validate_on_startup": true,
+    "validate_before_execution": true,
+    "reject_invalid_configuration": true,
+    "reject_unknown_critical_properties": true
+  },
   "allowed_hosts": [
-    "YOUR-TRUSTED-SOURCE-DOMAIN"
+    "medorbits.in"
   ],
   "sources": [
     {
+      "id": "medorbits-announcements",
       "name": "MedOrbits Announcements",
-      "url": "https://YOUR-TRUSTED-SOURCE-DOMAIN/notifications.json",
+      "url": "https://medorbits.in/announcements.json",
       "format": "json",
       "category": "announcement",
-      "enabled": false
+      "enabled": false,
+      "trust_level": "unverified",
+      "verification_status": "pending",
+      "priority": 1,
+      "authentication": "none",
+      "publication_mode": "review_required",
+      "require_host_approval": true,
+      "require_content_verification": true
     },
     {
+      "id": "medorbits-notifications",
       "name": "MedOrbits Notifications",
-      "url": "https://YOUR-TRUSTED-SOURCE-DOMAIN/announcements.json",
+      "url": "https://medorbits.in/notifications.json",
       "format": "json",
       "category": "notification",
-      "enabled": false
+      "enabled": false,
+      "trust_level": "unverified",
+      "verification_status": "pending",
+      "priority": 2,
+      "authentication": "none",
+      "publication_mode": "review_required",
+      "require_host_approval": true,
+      "require_content_verification": true
     },
     {
+      "id": "medorbits-news",
       "name": "MedOrbits News and Updates",
-      "url": "https://YOUR-TRUSTED-SOURCE-DOMAIN/news.json",
+      "url": "https://medorbits.in/news.json",
       "format": "json",
       "category": "news",
-      "enabled": false
+      "enabled": false,
+      "trust_level": "unverified",
+      "verification_status": "pending",
+      "priority": 3,
+      "authentication": "none",
+      "publication_mode": "review_required",
+      "require_host_approval": true,
+      "require_content_verification": true
     },
     {
+      "id": "medorbits-admission-updates",
       "name": "MedOrbits Admission Updates",
-      "url": "https://YOUR-TRUSTED-SOURCE-DOMAIN/admission-process.json",
+      "url": "https://medorbits.in/admission-process.json",
       "format": "json",
       "category": "admission",
-      "enabled": false
+      "enabled": false,
+      "trust_level": "unverified",
+      "verification_status": "pending",
+      "priority": 4,
+      "authentication": "none",
+      "publication_mode": "review_required",
+      "require_host_approval": true,
+      "require_content_verification": true
     },
     {
+      "id": "medorbits-colleges",
       "name": "MedOrbits College Catalogue",
-      "url": "https://YOUR-TRUSTED-SOURCE-DOMAIN/colleges.json",
+      "url": "https://medorbits.in/colleges.json",
       "format": "json",
       "category": "college",
-      "enabled": false
+      "enabled": false,
+      "trust_level": "unverified",
+      "verification_status": "pending",
+      "priority": 5,
+      "authentication": "none",
+      "publication_mode": "review_required",
+      "require_host_approval": true,
+      "require_content_verification": true
     },
     {
+      "id": "medorbits-universities",
       "name": "MedOrbits University Catalogue",
-      "url": "https://YOUR-TRUSTED-SOURCE-DOMAIN/universities.json",
+      "url": "https://medorbits.in/universities.json",
       "format": "json",
       "category": "university",
-      "enabled": false
+      "enabled": false,
+      "trust_level": "unverified",
+      "verification_status": "pending",
+      "priority": 6,
+      "authentication": "none",
+      "publication_mode": "review_required",
+      "require_host_approval": true,
+      "require_content_verification": true
     },
     {
+      "id": "medorbits-courses",
       "name": "MedOrbits Course Catalogue",
-      "url": "https://YOUR-TRUSTED-SOURCE-DOMAIN/courses.json",
+      "url": "https://medorbits.in/courses.json",
       "format": "json",
       "category": "course",
-      "enabled": false
+      "enabled": false,
+      "trust_level": "unverified",
+      "verification_status": "pending",
+      "priority": 7,
+      "authentication": "none",
+      "publication_mode": "review_required",
+      "require_host_approval": true,
+      "require_content_verification": true
     },
     {
+      "id": "medorbits-entrance-exams",
       "name": "MedOrbits Entrance Examinations",
-      "url": "https://YOUR-TRUSTED-SOURCE-DOMAIN/entrance-exams.json",
+      "url": "https://medorbits.in/entrance-exams.json",
       "format": "json",
       "category": "exam",
-      "enabled": false
+      "enabled": false,
+      "trust_level": "unverified",
+      "verification_status": "pending",
+      "priority": 8,
+      "authentication": "none",
+      "publication_mode": "review_required",
+      "require_host_approval": true,
+      "require_content_verification": true
     },
     {
+      "id": "medorbits-scholarships",
       "name": "MedOrbits Scholarships",
-      "url": "https://YOUR-TRUSTED-SOURCE-DOMAIN/scholarships.json",
+      "url": "https://medorbits.in/scholarships.json",
       "format": "json",
       "category": "scholarship",
-      "enabled": false
+      "enabled": false,
+      "trust_level": "unverified",
+      "verification_status": "pending",
+      "priority": 9,
+      "authentication": "none",
+      "publication_mode": "review_required",
+      "require_host_approval": true,
+      "require_content_verification": true
     },
     {
+      "id": "medorbits-fees",
       "name": "MedOrbits Fee Structures",
-      "url": "https://YOUR-TRUSTED-SOURCE-DOMAIN/fees.json",
+      "url": "https://medorbits.in/fees.json",
       "format": "json",
       "category": "fee",
-      "enabled": false
+      "enabled": false,
+      "trust_level": "unverified",
+      "verification_status": "pending",
+      "priority": 10,
+      "authentication": "none",
+      "publication_mode": "review_required",
+      "require_host_approval": true,
+      "require_content_verification": true
     },
     {
+      "id": "medorbits-hostels",
       "name": "MedOrbits Hostel Information",
-      "url": "https://YOUR-TRUSTED-SOURCE-DOMAIN/hostels.json",
+      "url": "https://medorbits.in/hostels.json",
       "format": "json",
       "category": "hostel",
-      "enabled": false
+      "enabled": false,
+      "trust_level": "unverified",
+      "verification_status": "pending",
+      "priority": 11,
+      "authentication": "none",
+      "publication_mode": "review_required",
+      "require_host_approval": true,
+      "require_content_verification": true
     },
     {
+      "id": "medorbits-career-options",
       "name": "MedOrbits Career Options",
-      "url": "https://YOUR-TRUSTED-SOURCE-DOMAIN/career-options.json",
+      "url": "https://medorbits.in/career-options.json",
       "format": "json",
       "category": "career",
-      "enabled": false
+      "enabled": false,
+      "trust_level": "unverified",
+      "verification_status": "pending",
+      "priority": 12,
+      "authentication": "none",
+      "publication_mode": "review_required",
+      "require_host_approval": true,
+      "require_content_verification": true
     },
     {
+      "id": "medorbits-jobs",
       "name": "MedOrbits Job Opportunities",
-      "url": "https://YOUR-TRUSTED-SOURCE-DOMAIN/jobs.json",
+      "url": "https://medorbits.in/jobs.json",
       "format": "json",
       "category": "job",
-      "enabled": false
+      "enabled": false,
+      "trust_level": "unverified",
+      "verification_status": "pending",
+      "priority": 13,
+      "authentication": "none",
+      "publication_mode": "review_required",
+      "require_host_approval": true,
+      "require_content_verification": true
     },
     {
+      "id": "medorbits-services",
       "name": "MedOrbits Services",
-      "url": "https://YOUR-TRUSTED-SOURCE-DOMAIN/services.json",
+      "url": "https://medorbits.in/services.json",
       "format": "json",
       "category": "service",
-      "enabled": false
+      "enabled": false,
+      "trust_level": "unverified",
+      "verification_status": "pending",
+      "priority": 14,
+      "authentication": "none",
+      "publication_mode": "review_required",
+      "require_host_approval": true,
+      "require_content_verification": true
     },
     {
+      "id": "medorbits-faqs",
       "name": "MedOrbits Frequently Asked Questions",
-      "url": "https://YOUR-TRUSTED-SOURCE-DOMAIN/faqs.json",
+      "url": "https://medorbits.in/faqs.json",
       "format": "json",
       "category": "faq",
-      "enabled": false
+      "enabled": false,
+      "trust_level": "unverified",
+      "verification_status": "pending",
+      "priority": 15,
+      "authentication": "none",
+      "publication_mode": "review_required",
+      "require_host_approval": true,
+      "require_content_verification": true
     },
     {
+      "id": "medorbits-testimonials",
       "name": "MedOrbits Testimonials",
-      "url": "https://YOUR-TRUSTED-SOURCE-DOMAIN/testimonials.json",
+      "url": "https://medorbits.in/testimonials.json",
       "format": "json",
       "category": "testimonial",
-      "enabled": false
+      "enabled": false,
+      "trust_level": "unverified",
+      "verification_status": "pending",
+      "priority": 16,
+      "authentication": "none",
+      "publication_mode": "review_required",
+      "require_host_approval": true,
+      "require_content_verification": true
     },
     {
+      "id": "medorbits-documents",
       "name": "MedOrbits Document Resources",
-      "url": "https://YOUR-TRUSTED-SOURCE-DOMAIN/documents.json",
+      "url": "https://medorbits.in/documents.json",
       "format": "json",
       "category": "document_resource",
-      "enabled": false
+      "enabled": false,
+      "trust_level": "unverified",
+      "verification_status": "pending",
+      "priority": 17,
+      "authentication": "none",
+      "publication_mode": "review_required",
+      "require_host_approval": true,
+      "require_content_verification": true
     },
     {
+      "id": "medorbits-countries",
       "name": "MedOrbits Country Catalogue",
-      "url": "https://YOUR-TRUSTED-SOURCE-DOMAIN/countries.json",
+      "url": "https://medorbits.in/countries.json",
       "format": "json",
       "category": "country",
-      "enabled": false
+      "enabled": false,
+      "trust_level": "unverified",
+      "verification_status": "pending",
+      "priority": 18,
+      "authentication": "none",
+      "publication_mode": "review_required",
+      "require_host_approval": true,
+      "require_content_verification": true
     }
   ],
   "settings": {
     "enabled": true,
     "environment": "production",
     "request_timeout_ms": 15000,
+    "connection_timeout_ms": 5000,
     "max_response_bytes": 5242880,
     "max_redirects": 3,
-    "max_sources_per_run": 25,
+    "max_sources_per_run": 18,
     "max_records_per_source": 500,
     "max_concurrent_sources": 3,
     "refresh_interval_minutes": 1440,
-    "user_agent": "MedOrbits-Live-Source-Importer/1.0",
+    "user_agent": "MedOrbits-Live-Source-Importer/3.1",
     "require_https": true,
     "verify_tls_certificates": true,
     "follow_redirects": true,
     "allow_unlisted_hosts": false,
     "allow_private_networks": false,
     "block_loopback_addresses": true,
+    "block_link_local_addresses": true,
+    "block_reserved_addresses": true,
     "block_cloud_metadata_endpoints": true,
+    "validate_dns_resolution": true,
     "validate_redirect_destinations": true,
-    "respect_robots_txt": true
+    "reject_ip_literal_hosts": true,
+    "respect_robots_txt": true,
+    "reject_unsupported_content_encoding": true,
+    "require_valid_content_type": true,
+    "allowed_content_types": [
+      "application/json",
+      "application/*+json"
+    ]
+  },
+  "security": {
+    "enabled": true,
+    "ssrf_protection": true,
+    "dns_rebinding_protection": true,
+    "host_allowlist_enforcement": true,
+    "redirect_allowlist_enforcement": true,
+    "tls_verification": true,
+    "certificate_validation": true,
+    "reject_embedded_credentials": true,
+    "reject_url_userinfo": true,
+    "reject_non_standard_ports": true,
+    "allowed_ports": [
+      443
+    ],
+    "reject_mixed_content": true,
+    "request_header_allowlist": [
+      "Accept",
+      "User-Agent",
+      "If-None-Match",
+      "If-Modified-Since"
+    ],
+    "sensitive_headers": [
+      "Authorization",
+      "Cookie",
+      "Set-Cookie",
+      "Proxy-Authorization"
+    ],
+    "never_execute_remote_content": true,
+    "never_follow_unvalidated_redirects": true,
+    "never_import_remote_executable_files": true,
+    "reject_path_traversal": true,
+    "validate_resolved_ip_addresses": true,
+    "revalidate_dns_before_connection": true,
+    "reject_ambiguous_hostnames": true,
+    "reject_invalid_certificate_chains": true
   },
   "validation": {
     "enabled": true,
@@ -167,8 +389,37 @@
     "validate_before_publication": true,
     "reject_duplicate_records": true,
     "quarantine_invalid_records": true,
+    "reject_unknown_fields": false,
     "maximum_title_length": 500,
-    "maximum_description_length": 20000
+    "maximum_description_length": 20000,
+    "maximum_record_depth": 20,
+    "maximum_fields_per_record": 200,
+    "maximum_string_length": 50000,
+    "require_stable_record_identifier": true,
+    "require_valid_record_structure": true,
+    "reject_malformed_dates": true,
+    "reject_invalid_urls": true,
+    "reject_unsafe_html": true,
+    "sanitize_imported_html": true,
+    "validate_date_ranges": true,
+    "reject_invalid_encoding": true,
+    "reject_duplicate_json_keys": true,
+    "reject_non_finite_numbers": true,
+    "reject_excessive_nesting": true,
+    "reject_oversized_records": true
+  },
+  "normalization": {
+    "enabled": true,
+    "trim_strings": true,
+    "normalize_unicode": true,
+    "normalize_whitespace": true,
+    "normalize_canonical_urls": true,
+    "normalize_date_formats": true,
+    "preserve_original_source_values": true,
+    "preserve_source_language": true,
+    "do_not_infer_missing_values": true,
+    "do_not_modify_source_identifiers": true,
+    "preserve_original_timestamps": true
   },
   "deduplication": {
     "enabled": true,
@@ -181,7 +432,12 @@
     "use_content_hash": true,
     "preserve_existing_record_ids": true,
     "update_changed_records": true,
-    "delete_missing_records": false
+    "delete_missing_records": false,
+    "case_sensitive_identifiers": false,
+    "ignore_whitespace_differences": true,
+    "ignore_untrusted_metadata": true,
+    "require_collision_review": true,
+    "prevent_cross_category_collisions": true
   },
   "publication": {
     "enabled": true,
@@ -191,7 +447,15 @@
     "require_verified_source": true,
     "preserve_manual_edits": true,
     "allow_imported_records_to_overwrite_manual_records": false,
-    "default_status": "pending_review"
+    "default_status": "pending_review",
+    "allow_rejected_record_republication": false,
+    "require_change_review": true,
+    "require_provenance": true,
+    "require_validation_success": true,
+    "require_audit_record": true,
+    "publish_only_after_transaction_commit": true,
+    "require_approved_source_status": true,
+    "reject_unverified_source_publication": true
   },
   "retry": {
     "enabled": true,
@@ -208,12 +472,18 @@
       502,
       503,
       504
-    ]
+    ],
+    "retry_connection_errors": true,
+    "retry_tls_errors": false,
+    "retry_invalid_json": false,
+    "retry_validation_errors": false
   },
   "rate_limit": {
     "requests_per_minute_per_host": 10,
     "minimum_delay_ms": 1000,
-    "stop_after_repeated_rate_limits": true
+    "stop_after_repeated_rate_limits": true,
+    "maximum_consecutive_rate_limits": 3,
+    "apply_per_host_concurrency_limit": true
   },
   "change_detection": {
     "enabled": true,
@@ -222,6 +492,9 @@
     "track_last_seen": true,
     "track_last_changed": true,
     "retain_change_history": true,
+    "detect_source_url_changes": true,
+    "detect_record_removals": true,
+    "detect_field_level_changes": true,
     "important_fields": [
       "title",
       "description",
@@ -232,7 +505,22 @@
       "examDate",
       "resultDate",
       "officialUrl"
-    ]
+    ],
+    "require_review_for_important_changes": true
+  },
+  "provenance": {
+    "enabled": true,
+    "record_source_name": true,
+    "record_source_id": true,
+    "record_source_url": true,
+    "record_canonical_url": true,
+    "record_import_timestamp": true,
+    "record_first_seen_timestamp": true,
+    "record_last_seen_timestamp": true,
+    "record_content_hash": true,
+    "record_verification_status": true,
+    "preserve_original_source_reference": true,
+    "require_traceable_origin": true
   },
   "storage": {
     "store_raw_responses": false,
@@ -242,7 +530,24 @@
     "store_request_headers": false,
     "store_personal_data": false,
     "retention_days": 90,
-    "quarantine_retention_days": 30
+    "quarantine_retention_days": 30,
+    "encrypt_sensitive_storage": true,
+    "transactional_import": true,
+    "prevent_partial_publication": true,
+    "preserve_existing_records": true,
+    "apply_retention_policy": true,
+    "securely_delete_expired_quarantine_data": true
+  },
+  "quarantine": {
+    "enabled": true,
+    "retain_invalid_records": true,
+    "retain_validation_errors": true,
+    "retain_source_metadata": true,
+    "require_manual_review": true,
+    "automatic_release": false,
+    "automatic_deletion_after_retention": true,
+    "prevent_quarantined_publication": true,
+    "audit_quarantine_actions": true
   },
   "logging": {
     "enabled": true,
@@ -251,9 +556,57 @@
     "log_response_bodies": false,
     "redact_authorization_headers": true,
     "redact_cookies": true,
+    "redact_sensitive_query_parameters": true,
     "audit_imports": true,
+    "audit_configuration_changes": true,
+    "audit_publication_actions": true,
     "alert_on_repeated_failures": true,
     "alert_on_validation_failures": true,
-    "alert_on_source_domain_changes": true
+    "alert_on_source_domain_changes": true,
+    "alert_on_security_violations": true,
+    "include_correlation_id": true,
+    "include_source_id": true,
+    "include_execution_duration": true
+  },
+  "monitoring": {
+    "enabled": true,
+    "track_source_availability": true,
+    "track_import_success_rate": true,
+    "track_import_failure_rate": true,
+    "track_response_size": true,
+    "track_response_duration": true,
+    "track_validation_failures": true,
+    "track_quarantine_count": true,
+    "track_publication_pending_count": true,
+    "alert_on_stale_sources": true,
+    "alert_on_unexpected_content_changes": true,
+    "alert_on_unverified_source_access": true,
+    "alert_on_integrity_failures": true
+  },
+  "execution": {
+    "enabled": true,
+    "dry_run": false,
+    "atomic_import": true,
+    "stop_on_security_violation": true,
+    "stop_on_configuration_error": true,
+    "stop_on_integrity_failure": true,
+    "continue_after_independent_source_failure": true,
+    "require_valid_configuration": true,
+    "require_unique_source_ids": true,
+    "require_unique_source_urls": false,
+    "prevent_overlapping_runs": true,
+    "require_approved_source_before_fetch": true,
+    "reject_unverified_source_execution": true
+  },
+  "compatibility": {
+    "backward_compatible_with": [
+      "1.0.0",
+      "2.0.0",
+      "3.0.0"
+    ],
+    "preserve_existing_source_categories": true,
+    "preserve_existing_publication_controls": true,
+    "require_migration_review": true,
+    "reject_unsupported_legacy_properties": false
   }
 }

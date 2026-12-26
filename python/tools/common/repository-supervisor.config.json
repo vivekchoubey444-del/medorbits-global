@@ -1,0 +1,69 @@
+{
+  "pollIntervalMs": 3000,
+  "debounceMs": 1200,
+  "maxFiles": 100000,
+  "maxFileBytes": 5242880,
+  "commandTimeoutMs": 180000,
+  "maxOutputBytes": 1048576,
+  "ignoredDirectories": [
+    ".git",
+    "node_modules",
+    ".next",
+    "dist",
+    "build",
+    "coverage",
+    ".cache",
+    ".turbo",
+    ".venv",
+    "venv",
+    ".medorbits-supervisor"
+  ],
+  "ignoredFiles": [
+    ".env",
+    ".env.local",
+    ".env.production",
+    "deployment/.env"
+  ],
+  "validationCommands": [
+    {
+      "name": "repository-validation",
+      "command": "node",
+      "args": [
+        "tools/validate-repository.js",
+        "--strict"
+      ]
+    },
+    {
+      "name": "lockfile-validation",
+      "command": "node",
+      "args": [
+        "tools/validate-lockfiles.js",
+        "--strict"
+      ]
+    }
+  ],
+  "repairs": {
+    "enabled": true,
+    "jsonCanonicalization": true,
+    "ensureFinalNewline": true,
+    "allowedExtensions": [
+      ".json",
+      ".md",
+      ".yml",
+      ".yaml",
+      ".js",
+      ".mjs",
+      ".cjs",
+      ".css",
+      ".html",
+      ".sh",
+      ".py"
+    ],
+    "maxRepairsPerCycle": 100
+  },
+  "security": {
+    "exceptionsFile": "tools/security-exceptions.json",
+    "requireExpiry": true,
+    "maxExceptionDays": 90
+  }
+}

@@ -1,20 +1,133 @@
 {
-    "version": "1.0.0",
-    "tables": {
-        "applications": {
-            "required_columns": [
-                "application_ref",
-                "user_id",
-                "course_id",
-                "status"
-            ],
-            "required_indexes": []
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "version": "2.0.0",
+  "application": "MedOrbits Global",
+  "component": "Database Schema Verification",
+  "classification": "Internal Configuration",
+  "description": "Defines mandatory database tables, columns, indexes, constraints and relational integrity requirements for schema verification.",
+  "policy": {
+    "strict_table_validation": true,
+    "strict_column_validation": true,
+    "strict_index_validation": true,
+    "require_primary_keys": true,
+    "require_foreign_keys": true,
+    "allow_additional_columns": true,
+    "allow_additional_indexes": true,
+    "fail_on_missing_required_objects": true,
+    "fail_on_invalid_relationships": true,
+    "migration_compatibility": true
+  },
+  "tables": {
+    "applications": {
+      "description": "Stores student and course admission application records.",
+      "required_columns": [
+        "application_ref",
+        "user_id",
+        "course_id",
+        "status"
+      ],
+      "columns": {
+        "application_ref": {
+          "type": "string",
+          "nullable": false,
+          "unique": true
         },
-        "users": {
-            "required_columns": [
-                "id"
-            ],
-            "required_indexes": []
+        "user_id": {
+          "type": "integer",
+          "nullable": false
+        },
+        "course_id": {
+          "type": "integer",
+          "nullable": false
+        },
+        "status": {
+          "type": "string",
+          "nullable": false
         }
+      },
+      "primary_key": [],
+      "required_indexes": [],
+      "indexes": [
+        {
+          "name": "idx_applications_user_id",
+          "columns": ["user_id"],
+          "unique": false
+        },
+        {
+          "name": "idx_applications_course_id",
+          "columns": ["course_id"],
+          "unique": false
+        },
+        {
+          "name": "idx_applications_status",
+          "columns": ["status"],
+          "unique": false
+        }
+      ],
+      "foreign_keys": [
+        {
+          "column": "user_id",
+          "referenced_table": "users",
+          "referenced_column": "id",
+          "on_delete": "RESTRICT",
+          "on_update": "CASCADE"
+        }
+      ],
+      "constraints": {
+        "application_ref_unique": true,
+        "status_not_empty": true
+      }
+    },
+    "users": {
+      "description": "Stores registered MedOrbits platform user records.",
+      "required_columns": ["id"],
+      "columns": {
+        "id": {
+          "type": "integer",
+          "nullable": false,
+          "unique": true
+        }
+      },
+      "primary_key": ["id"],
+      "required_indexes": [],
+      "indexes": [],
+      "foreign_keys": [],
+      "constraints": {
+        "id_not_null": true
+      }
     }
+  },
+  "verification": {
+    "checks": [
+      "table_exists",
+      "required_columns_exist",
+      "column_types_match",
+      "column_nullability_matches",
+      "primary_key_exists",
+      "required_indexes_exist",
+      "index_columns_match",
+      "unique_constraints_exist",
+      "foreign_keys_exist",
+      "foreign_key_targets_match",
+      "referential_integrity",
+      "migration_compatibility"
+    ],
+    "on_failure": "fail_closed",
+    "report_missing_objects": true,
+    "report_unexpected_objects": true
+  },
+  "reporting": {
+    "enabled": true,
+    "formats": ["json", "csv"],
+    "include_timestamp": true,
+    "include_schema_version": true,
+    "include_validation_errors": true,
+    "include_migration_status": true
+  },
+  "governance": {
+    "configuration_owner": "MedOrbits Global",
+    "schema_version": "2.0.0",
+    "backward_compatibility": "Existing required_columns and required_indexes properties are retained.",
+    "change_policy": "Changes to mandatory database objects require schema verification and migration review."
+  }
 }
