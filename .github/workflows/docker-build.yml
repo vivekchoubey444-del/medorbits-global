@@ -286,7 +286,7 @@ jobs:
           persist-credentials: false
 
       - name: Validate Dockerfile with Hadolint
-        uses: hadolint/hadolint-action@v3.1.0
+        uses: hadolint/hadolint-action@v3.5.0
         with:
           dockerfile: ${{ needs.initialize.outputs.dockerfile }}
           failure-threshold: warning
