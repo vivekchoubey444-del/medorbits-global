@@ -20,14 +20,22 @@
   },
   "package": {
     "root": ".automation/markdown-html",
-    "name": "markdown_html",
+    "name": "medorbits-markdown-html",
     "language": "python",
     "minimum_python_version": "3.10",
     "source_directory": "src",
     "package_directory": "src/markdown_html",
     "test_directory": "tests",
     "script_directory": "scripts",
-    "configuration_directory": "config"
+    "configuration_directory": "config",
+    "version": "1.0.0",
+    "private": true,
+    "license": "UNLICENSED",
+    "description": "MedOrbits Global Markdown-to-HTML automation package",
+    "engines": {
+      "node": ">=20.0.0",
+      "npm": ">=10.0.0"
+    }
   },
   "entry_points": {
     "individual_conversion": {
@@ -195,5 +203,15 @@
       "date": "2026-12-27",
       "change": "Initial centralized Markdown-to-HTML automation manifest."
     }
-  ]
+  ],
+  "manifestVersion": "1.0.0",
+  "name": "medorbits-markdown-html",
+  "version": "1.0.0",
+  "private": true,
+  "license": "UNLICENSED",
+  "description": "MedOrbits Global Markdown-to-HTML automation package",
+  "engines": {
+    "node": ">=20.0.0",
+    "npm": ">=10.0.0"
+  }
 }
