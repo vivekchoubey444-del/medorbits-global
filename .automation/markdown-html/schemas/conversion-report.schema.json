@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://medorbits.in/schemas/automation/conversion-report.schema.json",
+  "title": "MedOrbits Conversion Report",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "application",
+    "version",
+    "generated_at",
+    "summary",
+    "records"
+  ],
+  "properties": {
+    "application": {
+      "const": "MedOrbits Markdown-to-HTML"
+    },
+    "version": {
+      "type": "string"
+    },
+    "generated_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["total", "successful", "failed"],
+      "properties": {
+        "total": {"type": "integer", "minimum": 0},
+        "successful": {"type": "integer", "minimum": 0},
+        "failed": {"type": "integer", "minimum": 0}
+      }
+    },
+    "records": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["source", "status", "output", "error"],
+        "properties": {
+          "source": {"type": "string"},
+          "status": {
+            "enum": ["success", "failed"]
+          },
+          "output": {
+            "type": ["string", "null"]
+          },
+          "error": {
+            "type": ["string", "null"]
+          }
+        }
+      }
+    }
+  }
+}

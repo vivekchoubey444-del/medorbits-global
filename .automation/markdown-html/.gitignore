@@ -1,0 +1,46 @@
+# MedOrbits Markdown-to-HTML runtime exclusions
+
+# Generated HTML
+/generated/
+/generated-html/
+
+# Runtime reports
+/reports/*
+!/reports/.gitkeep
+
+# Execution logs
+/logs/*
+!/logs/.gitkeep
+
+# Temporary cache
+/cache/*
+!/cache/.gitkeep
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Virtual environments
+.venv/
+venv/
+
+# Local environment files
+.env
+.env.*
+!.env.example
+
+# Temporary files
+*.tmp
+*.temp
+*.swp
+*.bak
+
+# Editor and operating-system files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

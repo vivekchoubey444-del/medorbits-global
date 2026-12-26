@@ -1,0 +1,37 @@
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "medorbits-markdown-html"
+version = "1.0.0"
+description = "Controlled Markdown-to-HTML conversion automation"
+requires-python = ">=3.11"
+dependencies = [
+    "Markdown>=3.7,<4",
+    "jsonschema>=4.23,<5"
+]
+
+[project.optional-dependencies]
+test = [
+    "pytest>=8.3,<10",
+    "pytest-cov>=6,<8"
+    "bleach>=6.2,<7"
+]
+
+[project.scripts]
+medorbits-mdhtml = "markdown_html.cli:main"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+
+[tool.coverage.run]
+branch = true
+source = ["markdown_html"]

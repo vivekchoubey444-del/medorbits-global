@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="{language}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <title>{title} | MedOrbits</title>
+
+    <meta name="description" content="{description}">
+    <meta name="generator" content="MedOrbits Markdown-to-HTML">
+
+    <meta name="color-scheme" content="light">
+
+    <style>
+        :root {
+            --burgundy: #64283c;
+            --burgundy-dark: #421b2b;
+            --champagne: #d8bd91;
+            --background: #f5efe6;
+            --surface: #eee4d8;
+            --text: #332a2a;
+            --muted: #746b68;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            background: var(--background);
+            color: var(--text);
+            font-family: Inter, Arial, sans-serif;
+            line-height: 1.75;
+        }
+
+        header {
+            padding: 22px 7%;
+            background: var(--burgundy-dark);
+            color: #fff1dc;
+            border-bottom: 3px solid var(--champagne);
+        }
+
+        .brand {
+            font-size: 19px;
+            font-weight: 700;
+            letter-spacing: 1px;
+        }
+
+        main {
+            width: min(100% - 36px, 920px);
+            margin: 40px auto;
+            padding: clamp(24px, 5vw, 56px);
+            background: var(--surface);
+            border-radius: 14px;
+            overflow-wrap: anywhere;
+        }
+
+        h1, h2, h3 {
+            color: var(--burgundy);
+            line-height: 1.3;
+        }
+
+        a {
+            color: var(--burgundy);
+        }
+
+        pre {
+            padding: 18px;
+            background: #e5d9ca;
+            border-radius: 9px;
+            overflow-x: auto;
+        }
+
+        code {
+            overflow-wrap: anywhere;
+        }
+
+        img {
+            max-width: 100%;
+            height: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            display: block;
+            overflow-x: auto;
+        }
+
+        th, td {
+            border: 1px solid #c9b9a8;
+            padding: 10px;
+            text-align: left;
+        }
+
+        blockquote {
+            border-left: 4px solid var(--champagne);
+            padding-left: 18px;
+            color: var(--muted);
+        }
+
+        footer {
+            padding: 22px;
+            text-align: center;
+            color: var(--muted);
+        }
+
+        :focus-visible {
+            outline: 3px solid var(--burgundy);
+            outline-offset: 3px;
+        }
+
+        @media (max-width: 600px) {
+            main {
+                margin: 18px auto;
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <div class="brand">MEDORBITS</div>
+    </header>
+
+    <main>
+        {body}
+    </main>
+
+    <footer>
+        MedOrbits Global | Education · Admissions · Careers
+    </footer>
+</body>
+</html>

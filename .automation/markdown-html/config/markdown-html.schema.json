@@ -1,0 +1,118 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://medorbits.in/schemas/automation/markdown-html.schema.json",
+  "title": "MedOrbits Markdown HTML Configuration",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "application",
+    "input",
+    "output",
+    "markdown",
+    "html",
+    "reporting",
+    "logging"
+  ],
+  "properties": {
+    "application": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "version", "environment"],
+      "properties": {
+        "name": {"type": "string", "minLength": 1},
+        "version": {"type": "string"},
+        "environment": {
+          "enum": ["development", "testing", "production"]
+        }
+      }
+    },
+    "input": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "directory",
+        "extensions",
+        "recursive",
+        "maximum_file_size_mb",
+        "follow_symlinks"
+      ],
+      "properties": {
+        "directory": {"type": "string", "minLength": 1},
+        "extensions": {
+          "type": "array",
+          "items": {"enum": [".md", ".markdown"]},
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "recursive": {"type": "boolean"},
+        "maximum_file_size_mb": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "follow_symlinks": {"type": "boolean"}
+      }
+    },
+    "output": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["directory", "extension", "overwrite", "atomic_write"],
+      "properties": {
+        "directory": {"type": "string", "minLength": 1},
+        "extension": {"const": ".html"},
+        "overwrite": {"type": "boolean"},
+        "atomic_write": {"type": "boolean"}
+      }
+    },
+    "markdown": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["extensions", "allow_raw_html"],
+      "properties": {
+        "extensions": {
+          "type": "array",
+          "items": {"type": "string"}
+        },
+        "allow_raw_html": {"type": "boolean"}
+      }
+    },
+    "html": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "language",
+        "theme",
+        "responsive",
+        "include_metadata"
+      ],
+      "properties": {
+        "language": {"type": "string"},
+        "theme": {"type": "string"},
+        "responsive": {"type": "boolean"},
+        "include_metadata": {"type": "boolean"}
+      }
+    },
+    "reporting": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["enabled", "format", "directory", "filename"],
+      "properties": {
+        "enabled": {"type": "boolean"},
+        "format": {"const": "json"},
+        "directory": {"type": "string"},
+        "filename": {"type": "string"}
+      }
+    },
+    "logging": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["enabled", "directory", "level"],
+      "properties": {
+        "enabled": {"type": "boolean"},
+        "directory": {"type": "string"},
+        "level": {
+          "enum": ["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"]
+        }
+      }
+    }
+  }
+}

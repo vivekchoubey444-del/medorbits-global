@@ -1,0 +1,48 @@
+{
+  "application": {
+    "name": "MedOrbits Markdown-to-HTML",
+    "version": "1.0.0",
+    "environment": "development"
+  },
+  "input": {
+    "directory": "docs",
+    "extensions": [".md", ".markdown"],
+    "recursive": true,
+    "maximum_file_size_mb": 10,
+    "follow_symlinks": false
+  },
+  "output": {
+    "directory": "generated/html",
+    "extension": ".html",
+    "overwrite": false,
+    "atomic_write": true
+  },
+  "markdown": {
+    "extensions": [
+      "extra",
+      "toc",
+      "tables",
+      "fenced_code",
+      "codehilite",
+      "sane_lists"
+    ],
+    "allow_raw_html": false
+  },
+  "html": {
+    "language": "en",
+    "theme": "medorbits",
+    "responsive": true,
+    "include_metadata": true
+  },
+  "reporting": {
+    "enabled": true,
+    "format": "json",
+    "directory": "reports",
+    "filename": "conversion-report.json"
+  },
+  "logging": {
+    "enabled": true,
+    "directory": "logs",
+    "level": "INFO"
+  }
+}

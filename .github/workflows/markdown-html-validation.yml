@@ -1,0 +1,46 @@
+name: Markdown HTML Automation Validation
+
+on:
+  pull_request:
+    paths:
+      - '.automation/markdown-html/**'
+      - 'docs/**/*.md'
+  push:
+    paths:
+      - '.automation/markdown-html/**'
+      - 'docs/**/*.md'
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Validate Markdown Automation
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: .automation/markdown-html
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install Dependencies
+        run: python -m pip install -e ".[test]"
+
+      - name: Run Tests
+        run: python -m pytest tests -v
+
+      - name: Validate Configuration
+        run: |
+          python -c "
+          from markdown_html.config import load_config
+          load_config('config/markdown-html.json')
+          print('Configuration valid')
+          "
