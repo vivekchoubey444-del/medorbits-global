@@ -1,0 +1,178 @@
+name: MedOrbits Repository Maintenance
+
+on:
+  schedule:
+    - cron: "30 20 * * 0"
+
+  workflow_dispatch:
+    inputs:
+      propose_safe_fixes:
+        description: "Apply safe Python lint and formatting fixes and open a pull request"
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+concurrency:
+  group: medorbits-repository-maintenance
+  cancel-in-progress: false
+
+jobs:
+  markdown-html-maintenance:
+    name: Markdown Automation Maintenance
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    defaults:
+      run:
+        working-directory: .automation/markdown-html
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: .automation/markdown-html/pyproject.toml
+
+      - name: Install package and development dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev]"
+
+      - name: Apply explicitly requested safe fixes
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.propose_safe_fixes }}
+        run: |
+          python -m ruff check --fix src scripts
+          python -m ruff format src scripts
+
+      - name: Validate manifest JSON
+        run: |
+          python -m json.tool manifest.json > /dev/null
+
+      - name: Check Python syntax
+        run: |
+          python -m compileall -q src scripts
+
+      - name: Check Python lint
+        run: |
+          python -m ruff check src scripts
+
+      - name: Check Python formatting
+        run: |
+          python -m ruff format --check src scripts
+
+      - name: Run unit tests
+        run: |
+          python -m pytest
+
+      - name: Run package verification
+        run: |
+          npm run check
+
+      - name: Create safe maintenance pull request
+        if: ${{ success() && github.event_name == 'workflow_dispatch' && inputs.propose_safe_fixes }}
+        uses: peter-evans/create-pull-request@v7
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          branch: automation/markdown-html-safe-maintenance
+          delete-branch: true
+          commit-message: "style(markdown-html): apply safe automated corrections"
+          title: "chore(markdown-html): apply safe maintenance corrections"
+          body: |
+            ## Automated maintenance
+
+            This pull request contains explicitly requested, limited
+            Python lint and formatting corrections.
+
+            ### Scope
+            - Ruff automatic lint fixes.
+            - Ruff formatting.
+            - No arbitrary file deletion.
+            - No production configuration changes.
+
+            ### Verification
+            The maintenance workflow runs syntax, lint, formatting,
+            manifest and test checks before proposing these changes.
+
+            Please review the complete diff before merging.
+          add-paths: |
+            .automation/markdown-html/src/**
+            .automation/markdown-html/scripts/**
+
+      - name: Report maintenance failure
+        if: ${{ failure() }}
+        uses: actions/github-script@v7
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          script: |
+            const title = "Repository maintenance checks failed";
+
+            const owner = context.repo.owner;
+            const repo = context.repo.repo;
+
+            const existing = await github.rest.issues.listForRepo({
+              owner,
+              repo,
+              state: "open",
+              per_page: 100
+            });
+
+            const duplicate = existing.data.find(
+              issue =>
+                !issue.pull_request &&
+                issue.title === title
+            );
+
+            const runUrl =
+              `${context.serverUrl}/${owner}/${repo}/actions/runs/${context.runId}`;
+
+            const body = [
+              "## Maintenance workflow failure",
+              "",
+              "The scheduled or manually triggered repository maintenance checks failed.",
+              "",
+              `- Repository: ${owner}/${repo}`,
+              `- Branch: ${context.ref}`,
+              `- Commit: ${context.sha}`,
+              `- Workflow: ${context.workflow}`,
+              `- Run: ${runUrl}`,
+              "",
+              "### Required action",
+              "1. Open the failed workflow run.",
+              "2. Identify the failing validation step.",
+              "3. Correct the root cause.",
+              "4. Re-run the maintenance checks.",
+              "",
+              "This issue was generated automatically. It does not authorize",
+              "automatic production changes or destructive operations."
+            ].join("\n");
+
+            if (duplicate) {
+              await github.rest.issues.createComment({
+                owner,
+                repo,
+                issue_number: duplicate.number,
+                body
+              });
+
+              core.info(`Updated existing maintenance issue #${duplicate.number}`);
+            } else {
+              const issue = await github.rest.issues.create({
+                owner,
+                repo,
+                title,
+                body
+              });
+
+              core.info(`Created maintenance issue #${issue.data.number}`);
+            }

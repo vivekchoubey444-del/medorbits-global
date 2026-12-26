@@ -5,18 +5,22 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "medorbits-markdown-html"
 version = "1.0.0"
-description = "Controlled Markdown-to-HTML conversion automation"
+description = "Controlled Markdown-to-HTML conversion automation for MedOrbits Global"
 requires-python = ">=3.11"
+license = { text = "UNLICENSED" }
+
 dependencies = [
     "Markdown>=3.7,<4",
-    "jsonschema>=4.23,<5"
+    "bleach>=6.2,<7",
+    "jsonschema>=4.23,<5",
+    "PyYAML>=6.0,<7"
 ]
 
 [project.optional-dependencies]
-test = [
+dev = [
     "pytest>=8.3,<10",
-    "pytest-cov>=6,<8"
-    "bleach>=6.2,<7"
+    "pytest-cov>=6,<8",
+    "ruff>=0.11,<1"
 ]
 
 [project.scripts]
@@ -35,3 +39,11 @@ addopts = "-ra"
 [tool.coverage.run]
 branch = true
 source = ["markdown_html"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["src"]
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F"]

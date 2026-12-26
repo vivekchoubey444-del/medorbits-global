@@ -1,287 +1,41 @@
-# =============================================================================
-# MEDORBITS GLOBAL
-# File: .github/dependabot.yml
-# Version: 4.0.0
-# Project Version: 3.2.3
-#
-# ADVANCED DEPENDENCY GOVERNANCE ENGINE
-#
-# Policy: MO-DEPENDABOT-001
-# Schema: Dependabot configuration v2
-#
-# CAPABILITIES
-#   - Multi-directory npm dependency management
-#   - Frontend and backend dependency updates
-#   - GitHub Actions maintenance
-#   - Automated security updates
-#   - Semantic version grouping
-#   - Major-version isolation
-#   - Dependency cooldown policies
-#   - Pull request management
-#   - Automated update scheduling
-#   - Supply-chain maintenance
-#
-# SAFEGUARDS
-#   - Major updates are isolated from patch/minor updates.
-#   - Security updates are not delayed by version-update cooldowns.
-#   - No automatic dependency merging is configured.
-#   - No dependency updates are silently ignored.
-#   - No private registry credentials are embedded.
-#
-# IMPORTANT
-#   Dependabot security updates must also be enabled in GitHub settings.
-#   Every configured directory must contain a supported manifest.
-#
-# =============================================================================
-
 version: 2
 
 updates:
+  - package-ecosystem: "pip"
+    directory: "/.automation/markdown-html"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "02:00"
+      timezone: "Asia/Kolkata"
+    open-pull-requests-limit: 5
+    labels:
+      - "dependencies"
+      - "automation"
+    commit-message:
+      prefix: "deps(python)"
+    groups:
+      python-development:
+        dependency-type: "development"
+        update-types:
+          - "minor"
+          - "patch"
+      python-runtime:
+        dependency-type: "production"
+        update-types:
+          - "minor"
+          - "patch"
 
-  # ---------------------------------------------------------------------------
-  # 01. ROOT APPLICATION
-  # ---------------------------------------------------------------------------
-
-  - package-ecosystem: npm
+  - package-ecosystem: "github-actions"
     directory: "/"
-
     schedule:
-      interval: weekly
-      day: monday
-      time: "04:00"
-      timezone: Asia/Kolkata
-
-    open-pull-requests-limit: 10
-    versioning-strategy: increase
-
+      interval: "weekly"
+      day: "monday"
+      time: "02:30"
+      timezone: "Asia/Kolkata"
+    open-pull-requests-limit: 5
     labels:
-      - dependencies
-      - npm
-      - backend
-      - automated
-
+      - "dependencies"
+      - "github-actions"
     commit-message:
-      prefix: "deps(root)"
-      include: scope
-
-    cooldown:
-      default-days: 7
-      semver-major-days: 30
-      semver-minor-days: 7
-      semver-patch-days: 3
-
-    groups:
-      production-patch-minor:
-        dependency-type: production
-        update-types:
-          - patch
-          - minor
-
-      development-patch-minor:
-        dependency-type: development
-        update-types:
-          - patch
-          - minor
-
-      major-updates:
-        update-types:
-          - major
-
-  # ---------------------------------------------------------------------------
-  # 02. FRONTEND APPLICATION
-  # ---------------------------------------------------------------------------
-
-  - package-ecosystem: npm
-    directory: "/apps/web"
-
-    schedule:
-      interval: weekly
-      day: tuesday
-      time: "04:00"
-      timezone: Asia/Kolkata
-
-    open-pull-requests-limit: 8
-    versioning-strategy: increase
-
-    labels:
-      - dependencies
-      - frontend
-      - npm
-      - automated
-
-    commit-message:
-      prefix: "deps(web)"
-      include: scope
-
-    cooldown:
-      default-days: 7
-      semver-major-days: 30
-      semver-minor-days: 7
-      semver-patch-days: 3
-
-    groups:
-      frontend-patch-minor:
-        update-types:
-          - patch
-          - minor
-
-      frontend-major:
-        update-types:
-          - major
-
-  # ---------------------------------------------------------------------------
-  # 03. SOURCE APPLICATION
-  # ---------------------------------------------------------------------------
-
-  - package-ecosystem: npm
-    directory: "/src"
-
-    schedule:
-      interval: weekly
-      day: wednesday
-      time: "04:00"
-      timezone: Asia/Kolkata
-
-    open-pull-requests-limit: 8
-    versioning-strategy: increase
-
-    labels:
-      - dependencies
-      - source
-      - npm
-      - automated
-
-    commit-message:
-      prefix: "deps(src)"
-      include: scope
-
-    cooldown:
-      default-days: 7
-      semver-major-days: 30
-      semver-minor-days: 7
-      semver-patch-days: 3
-
-    groups:
-      source-patch-minor:
-        update-types:
-          - patch
-          - minor
-
-      source-major:
-        update-types:
-          - major
-
-  # ---------------------------------------------------------------------------
-  # 04. GITHUB ACTIONS
-  # ---------------------------------------------------------------------------
-
-  - package-ecosystem: github-actions
-    directory: "/"
-
-    schedule:
-      interval: weekly
-      day: thursday
-      time: "04:00"
-      timezone: Asia/Kolkata
-
-    open-pull-requests-limit: 10
-
-    labels:
-      - dependencies
-      - github-actions
-      - ci-cd
-      - security
-
-    commit-message:
-      prefix: "ci(deps)"
-      include: scope
-
-    groups:
-      github-actions-updates:
-        patterns:
-          - "*"
-
-  # ---------------------------------------------------------------------------
-  # 05. PYTHON DEPENDENCIES
-  #
-  # Enable only after confirming the actual manifest directory.
-  # Supported ecosystem: pip
-  # ---------------------------------------------------------------------------
-
-  # - package-ecosystem: pip
-  #   directory: "/python"
-  #
-  #   schedule:
-  #     interval: weekly
-  #     day: friday
-  #     time: "04:00"
-  #     timezone: Asia/Kolkata
-  #
-  #   open-pull-requests-limit: 5
-  #
-  #   labels:
-  #     - dependencies
-  #     - python
-  #     - automated
-  #
-  #   commit-message:
-  #     prefix: "deps(python)"
-  #     include: scope
-  #
-  #   cooldown:
-  #     default-days: 7
-    #     semver-major-days: 30
-  #     semver-minor-days: 7
-  #     semver-patch-days: 3
-  #
-  #   groups:
-  #     python-patch-minor:
-  #       update-types:
-  #         - patch
-  #         - minor
-  #
-  #     python-major:
-  #       update-types:
-  #         - major
-
-  # ---------------------------------------------------------------------------
-  # 06. DOCKER
-  #
-  # Enable after confirming Dockerfile locations.
-  # ---------------------------------------------------------------------------
-
-  # - package-ecosystem: docker
-  #   directory: "/"
-  #
-  #   schedule:
-  #     interval: weekly
-  #     day: friday
-  #     time: "04:00"
-  #     timezone: Asia/Kolkata
-  #
-  #   open-pull-requests-limit: 5
-  #
-  #   labels:
-  #     - dependencies
-  #     - docker
-  #     - infrastructure
-  #
-  #   commit-message:
-  #     prefix: "deps(docker)"
-  #     include: scope
-  #
-  #   groups:
-  #     docker-patch-minor:
-  #       update-types:
-  #         - patch
-  #         - minor
-  #
-  #     docker-major:
-  #       update-types:
-  #         - major
-
-# =============================================================================
-# END OF MEDORBITS DEPENDENCY GOVERNANCE
-# POLICY  : MO-DEPENDABOT-001
-# VERSION : 4.0.0
-# =============================================================================
+      prefix: "ci(actions)"
