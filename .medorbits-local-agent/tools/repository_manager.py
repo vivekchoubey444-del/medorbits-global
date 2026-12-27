@@ -1,44 +1,56 @@
 #!/usr/bin/env python3
+"""
+MedOrbits Global - Repository Manager
+======================================
 
-# =============================================================================
-# MEDORBITS GLOBAL
-# File: /local-agent/scripts/repository-manager.py
-# Version: 1.0.0
-#
-# Purpose:
-#     Safely inspect repository structure, generate file catalogs,
-#     and optionally write JSON reports inside a configured repository root.
-#
-# Runtime:
-#     Python 3.10+
-#     Standard library only
-#
-# Features:
-#     - Safe repository-root resolution.
-#     - Repository-relative path validation.
-#     - Symbolic-link rejection.
-#     - Metadata-only file cataloguing.
-#     - Sensitive filename identification.
-#     - Configurable file limits.
-#     - Atomic JSON report generation.
-#     - Automatic timestamped reports.
-#     - File-extension statistics.
-#     - Large-file summaries.
-#     - Machine-readable JSON output.
-#     - No automatic deletion or overwrite by default.
-#
-# Security:
-#     - Does not read file contents during catalog generation.
-#     - Rejects symbolic links during discovery.
-#     - Validates report destinations against the configured root.
-#     - Creates reports only when explicitly requested.
-#     - Does not automatically delete or overwrite existing files.
-# =============================================================================
+File:
+    local-agent/scripts/repository-manager.py
+
+Version:
+    1.4.0
+
+Component:
+    MedOrbits Local Agent
+
+Purpose:
+    Safely inspect repository structure, generate metadata-only file
+    catalogs, calculate catalog analytics, and optionally write JSON
+    reports inside an approved repository root.
+
+Runtime:
+    Python 3.10+
+    Standard library only.
+
+Features:
+    - Safe repository-root resolution.
+    - Repository-relative path validation.
+    - Cross-platform absolute-path rejection.
+    - Symbolic-link rejection.
+    - Metadata-only file cataloguing.
+    - Sensitive filename identification.
+    - Configurable file limits.
+    - Atomic JSON report generation.
+    - Automatic timestamped reports.
+    - File-extension statistics.
+    - Large-file summaries.
+    - Machine-readable JSON output.
+    - Explicit overwrite authorization.
+
+Security:
+    - Does not read discovered file contents.
+    - Rejects symbolic links during discovery.
+    - Validates report destinations.
+    - Rejects paths outside the repository root.
+    - Creates reports only when explicitly requested.
+    - Does not automatically delete files.
+    - Does not overwrite existing reports by default.
+"""
 
 from __future__ import annotations
 
 import argparse
 import json
+import math
 import os
 import stat
 import sys
@@ -46,19 +58,33 @@ import tempfile
 
 from collections import Counter
 from datetime import datetime, timezone
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 from typing import Any, Iterator
 
 
-VERSION = "1.3.0"
+# =============================================================================
+# 01. VERSION AND DEFAULTS
+# =============================================================================
+
+VERSION = "1.4.0"
 
 DEFAULT_MAX_FILES = 10_000
+
 MIN_MAX_FILES = 1
 MAX_MAX_FILES = 100_000
+
 MAX_REPORT_BYTES = 20 * 1024 * 1024
 
 DEFAULT_REPORT_DIR = ".local-agent/reports"
+
 DEFAULT_LARGE_FILE_BYTES = 50 * 1024 * 1024
+
+MAX_LARGE_FILE_BYTES = 1024 * 1024 * 1024 * 1024
+
+
+# =============================================================================
+# 02. DIRECTORY EXCLUSIONS
+# =============================================================================
 
 EXCLUDED_DIRS = {
     ".git",
@@ -82,6 +108,11 @@ EXCLUDED_DIRS = {
     ".mypy_cache",
 }
 
+
+# =============================================================================
+# 03. SENSITIVE FILE IDENTIFICATION
+# =============================================================================
+
 SENSITIVE_NAMES = {
     ".env",
     ".env.local",
@@ -104,11 +135,21 @@ SENSITIVE_SUFFIXES = (
 )
 
 
+# =============================================================================
+# 04. EXCEPTIONS
+# =============================================================================
+
 class RepositoryError(RuntimeError):
     """Raised when a repository operation is unsafe or invalid."""
 
 
+# =============================================================================
+# 05. INPUT VALIDATION
+# =============================================================================
+
 def _validate_max_files(max_files: int) -> None:
+    """Validate the maximum number of catalogued files."""
+
     if isinstance(max_files, bool) or not isinstance(max_files, int):
         raise RepositoryError("max_files must be an integer.")
 
@@ -120,6 +161,8 @@ def _validate_max_files(max_files: int) -> None:
 
 
 def _validate_root_path(root: Path) -> Path:
+    """Resolve an existing, non-symlink repository directory."""
+
     try:
         supplied = root.expanduser()
 
@@ -145,41 +188,82 @@ def _validate_root_path(root: Path) -> Path:
     return resolved
 
 
+# =============================================================================
+# 06. REPOSITORY ROOT RESOLUTION
+# =============================================================================
+
 def resolve_root(value: str | Path) -> Path:
     """Resolve and validate the repository root."""
+
     try:
         return _validate_root_path(Path(value))
+
     except RepositoryError:
         raise
+
     except (OSError, RuntimeError, ValueError, TypeError) as exc:
         raise RepositoryError(
             f"Invalid repository root: {value}"
         ) from exc
 
 
+# =============================================================================
+# 07. RELATIVE PATH VALIDATION
+# =============================================================================
+
 def _validate_relative_path(relative: str | Path) -> Path:
-    """Validate a repository-relative path."""
+    """
+    Validate a repository-relative path.
+
+    Rejects:
+        - Empty paths.
+        - Absolute paths.
+        - Windows absolute paths.
+        - Windows drive paths.
+        - Parent-directory traversal.
+        - Null characters.
+        - Backslash-based path ambiguity.
+    """
+
+    if not isinstance(relative, (str, Path)):
+        raise RepositoryError(
+            "Repository-relative path must be a string or Path."
+        )
+
+    raw_value = str(relative)
+
+    if not raw_value.strip():
+        raise RepositoryError(
+            "A relative path cannot be empty."
+        )
+
+    if "\x00" in raw_value:
+        raise RepositoryError(
+            "Null bytes are not accepted in paths."
+        )
+
+    if "\\" in raw_value:
+        raise RepositoryError(
+            "Backslashes are not accepted in repository-relative paths."
+        )
+
     try:
-        raw = Path(relative)
+        raw = Path(raw_value)
+        windows_path = PureWindowsPath(raw_value)
+
     except (TypeError, ValueError) as exc:
         raise RepositoryError(
             "Invalid repository-relative path."
         ) from exc
 
-    if not str(relative).strip():
-        raise RepositoryError("A relative path cannot be empty.")
-
-    if raw.is_absolute():
-        raise RepositoryError("Absolute paths are not accepted.")
-
-    if any(part == ".." for part in raw.parts):
+    if raw.is_absolute() or windows_path.is_absolute() or windows_path.drive:
         raise RepositoryError(
-            "Parent-directory traversal is not accepted."
+            "Absolute paths and drive-qualified paths are not accepted."
         )
 
-    if "\x00" in str(relative):
+    if ".." in raw.parts:
         raise RepositoryError(
-            "Null bytes are not accepted in paths."
+            "Parent-directory traversal is not accepted."
         )
 
     if not raw.parts or str(raw) in {".", ""}:
@@ -190,11 +274,16 @@ def _validate_relative_path(relative: str | Path) -> Path:
     return raw
 
 
+# =============================================================================
+# 08. SYMBOLIC-LINK VALIDATION
+# =============================================================================
+
 def _reject_symlink_components(
     root: Path,
     raw: Path,
 ) -> None:
     """Reject existing symbolic-link components."""
+
     current = root
 
     if current.is_symlink():
@@ -207,8 +296,10 @@ def _reject_symlink_components(
 
         try:
             metadata = current.lstat()
+
         except FileNotFoundError:
             continue
+
         except OSError as exc:
             raise RepositoryError(
                 f"Cannot inspect path component {current}: {exc}"
@@ -220,6 +311,10 @@ def _reject_symlink_components(
             )
 
 
+# =============================================================================
+# 09. SAFE PATH RESOLUTION
+# =============================================================================
+
 def resolve_inside_root(
     root: Path,
     relative: str | Path,
@@ -227,35 +322,46 @@ def resolve_inside_root(
     """
     Resolve a relative path inside the repository root.
 
-    Rejects absolute paths, traversal, and existing symlink components.
+    Existing symbolic-link components are rejected.
+    The resolved destination must remain within the approved root.
     """
+
     root = _validate_root_path(Path(root))
+
     raw = _validate_relative_path(relative)
 
     try:
+        _reject_symlink_components(root, raw)
+
         candidate = root / raw
+
         resolved = candidate.resolve(strict=False)
 
         resolved.relative_to(root)
-
-        _reject_symlink_components(root, raw)
 
         return resolved
 
     except RepositoryError:
         raise
+
     except ValueError as exc:
         raise RepositoryError(
             "Path escapes the repository root."
         ) from exc
+
     except (OSError, RuntimeError) as exc:
         raise RepositoryError(
             f"Cannot safely resolve repository path: {relative}"
         ) from exc
 
 
+# =============================================================================
+# 10. SENSITIVE FILE IDENTIFICATION
+# =============================================================================
+
 def is_sensitive(path: Path) -> bool:
-    """Identify filenames commonly associated with secrets or credentials."""
+    """Identify filenames commonly associated with secrets."""
+
     name = path.name.lower()
 
     return (
@@ -265,21 +371,37 @@ def is_sensitive(path: Path) -> bool:
     )
 
 
+# =============================================================================
+# 11. DIRECTORY EXCLUSION
+# =============================================================================
+
 def _is_excluded_directory(name: str) -> bool:
-    """Return whether a directory should be excluded from cataloguing."""
+    """Return whether a directory should be excluded."""
+
     return name in EXCLUDED_DIRS
 
+
+# =============================================================================
+# 12. REPOSITORY FILE DISCOVERY
+# =============================================================================
 
 def iter_files(root: Path) -> Iterator[Path]:
     """
     Yield regular repository files in deterministic order.
 
-    Excludes dependency directories, build outputs, symlinks,
-    and non-regular files.
+    Excludes:
+        - Configured dependency directories.
+        - Build output directories.
+        - Symbolic links.
+        - Non-regular filesystem entries.
 
     File contents are never opened.
+
+    Traversal errors are reported instead of silently ignored.
     """
+
     root = _validate_root_path(Path(root))
+
     traversal_errors: list[str] = []
 
     def on_walk_error(error: OSError) -> None:
@@ -303,6 +425,7 @@ def iter_files(root: Path) -> Iterator[Path]:
 
             try:
                 metadata = directory.lstat()
+
             except OSError as exc:
                 traversal_errors.append(str(exc))
                 continue
@@ -322,6 +445,7 @@ def iter_files(root: Path) -> Iterator[Path]:
 
             try:
                 metadata = path.lstat()
+
             except OSError as exc:
                 traversal_errors.append(str(exc))
                 continue
@@ -341,6 +465,10 @@ def iter_files(root: Path) -> Iterator[Path]:
         )
 
 
+# =============================================================================
+# 13. CATALOG GENERATION
+# =============================================================================
+
 def build_catalog(
     root: Path,
     max_files: int = DEFAULT_MAX_FILES,
@@ -348,16 +476,25 @@ def build_catalog(
     """
     Build a metadata-only repository catalog.
 
-    The result contains relative paths, file sizes, extensions,
-    and sensitive-name indicators. File contents are not read.
+    Collected metadata:
+        - Repository-relative file path.
+        - File size.
+        - File extension.
+        - Sensitive filename indicator.
+
+    File contents are never read.
     """
+
     _validate_max_files(max_files)
+
     root = _validate_root_path(Path(root))
 
     entries: list[dict[str, Any]] = []
+
     truncated = False
 
     for path in iter_files(root):
+
         if len(entries) >= max_files:
             truncated = True
             break
@@ -370,12 +507,14 @@ def build_catalog(
 
             relative = path.relative_to(root).as_posix()
 
-            entries.append({
-                "path": relative,
-                "size_bytes": metadata.st_size,
-                "extension": path.suffix.lower(),
-                "sensitive_name": is_sensitive(path),
-            })
+            entries.append(
+                {
+                    "path": relative,
+                    "size_bytes": metadata.st_size,
+                    "extension": path.suffix.lower(),
+                    "sensitive_name": is_sensitive(path),
+                }
+            )
 
         except OSError as exc:
             raise RepositoryError(
@@ -392,23 +531,33 @@ def build_catalog(
     }
 
 
+# =============================================================================
+# 14. CATALOG ANALYTICS
+# =============================================================================
+
 def build_catalog_analytics(
     catalog: dict[str, Any],
     *,
     large_file_bytes: int = DEFAULT_LARGE_FILE_BYTES,
 ) -> dict[str, Any]:
     """
-    Generate additional catalog analytics from file metadata.
+    Generate analytics from catalog metadata.
 
     No file contents are read.
     """
+
     if (
         isinstance(large_file_bytes, bool)
         or not isinstance(large_file_bytes, int)
-        or large_file_bytes < 0
+        or not 0 <= large_file_bytes <= MAX_LARGE_FILE_BYTES
     ):
         raise RepositoryError(
-            "large_file_bytes must be a non-negative integer."
+            "large_file_bytes must be a valid non-negative integer."
+        )
+
+    if not isinstance(catalog, dict):
+        raise RepositoryError(
+            "Catalog must be a dictionary."
         )
 
     files = catalog.get("files")
@@ -419,11 +568,15 @@ def build_catalog_analytics(
         )
 
     extensions: Counter[str] = Counter()
+
     total_bytes = 0
+
     sensitive_files: list[str] = []
+
     large_files: list[dict[str, Any]] = []
 
     for entry in files:
+
         if not isinstance(entry, dict):
             raise RepositoryError(
                 "Catalog contains an invalid file entry."
@@ -440,24 +593,37 @@ def build_catalog_analytics(
                 "Catalog contains an invalid file size."
             )
 
+        path = entry.get("path")
+
+        if not isinstance(path, str):
+            raise RepositoryError(
+                "Catalog contains an invalid file path."
+            )
+
         extension = entry.get("extension") or "[no extension]"
 
         extensions[str(extension)] += 1
+
         total_bytes += size
 
         if entry.get("sensitive_name") is True:
-            sensitive_files.append(str(entry.get("path", "")))
+            sensitive_files.append(path)
 
         if size >= large_file_bytes:
-            large_files.append({
-                "path": entry.get("path"),
-                "size_bytes": size,
-            })
+            large_files.append(
+                {
+                    "path": path,
+                    "size_bytes": size,
+                }
+            )
 
     return {
         "total_files": len(files),
         "total_size_bytes": total_bytes,
-        "total_size_mb": round(total_bytes / (1024 * 1024), 2),
+        "total_size_mb": round(
+            total_bytes / (1024 * 1024),
+            2,
+        ),
         "sensitive_filename_count": len(sensitive_files),
         "sensitive_filenames": sensitive_files,
         "large_file_threshold_bytes": large_file_bytes,
@@ -469,8 +635,13 @@ def build_catalog_analytics(
     }
 
 
+# =============================================================================
+# 15. JSON SERIALIZATION
+# =============================================================================
+
 def _serialize_report(data: dict[str, Any]) -> bytes:
     """Serialize report data as strict UTF-8 JSON."""
+
     if not isinstance(data, dict):
         raise RepositoryError(
             "Report data must be a dictionary."
@@ -508,9 +679,13 @@ def _serialize_report(data: dict[str, Any]) -> bytes:
     return encoded
 
 
+# =============================================================================
+# 16. REPORT WRITING
+# =============================================================================
+
 def write_report(
     root: Path,
-    relative: str,
+    relative: str | Path,
     data: dict[str, Any],
     *,
     overwrite: bool = False,
@@ -521,10 +696,23 @@ def write_report(
     Existing files are not overwritten unless overwrite=True.
 
     A temporary file is created in the destination directory.
-    For create-only writes, a hard link provides atomic
-    create-if-absent behaviour on filesystems that support it.
+
+    Create-only writes use a hard link to avoid replacing an
+    existing destination. The destination filesystem must support
+    hard links for this operation.
+
+    Important:
+        Filesystem race protection also depends on operating-system
+        permissions and the integrity of the repository directory.
     """
+
+    if not isinstance(overwrite, bool):
+        raise RepositoryError(
+            "overwrite must be a boolean."
+        )
+
     root = _validate_root_path(Path(root))
+
     raw = _validate_relative_path(relative)
 
     target = resolve_inside_root(root, raw)
@@ -536,9 +724,14 @@ def write_report(
 
     encoded = _serialize_report(data)
 
+    # -------------------------------------------------------------------------
+    # Create parent directories without following symbolic links.
+    # -------------------------------------------------------------------------
+
     current = root
 
     for part in raw.parts[:-1]:
+
         current = current / part
 
         try:
@@ -555,10 +748,13 @@ def write_report(
                 )
 
         except FileNotFoundError:
+
             try:
                 current.mkdir()
+
             except FileExistsError:
                 pass
+
             except OSError as exc:
                 raise RepositoryError(
                     f"Cannot create directory {current}: {exc}"
@@ -569,6 +765,11 @@ def write_report(
     temporary_name: str | None = None
 
     try:
+
+        # ---------------------------------------------------------------------
+        # Write a temporary file in the destination directory.
+        # ---------------------------------------------------------------------
+
         with tempfile.NamedTemporaryFile(
             mode="wb",
             dir=target.parent,
@@ -576,18 +777,29 @@ def write_report(
             suffix=".tmp",
             delete=False,
         ) as stream:
+
             temporary_name = stream.name
 
             if hasattr(os, "fchmod"):
-                os.fchmod(stream.fileno(), 0o600)
+                os.fchmod(
+                    stream.fileno(),
+                    0o600,
+                )
 
             stream.write(encoded)
+
             stream.flush()
+
             os.fsync(stream.fileno())
+
+        # ---------------------------------------------------------------------
+        # Revalidate destination before committing.
+        # ---------------------------------------------------------------------
 
         target = resolve_inside_root(root, raw)
 
         if target.exists():
+
             metadata = target.lstat()
 
             if stat.S_ISLNK(metadata.st_mode):
@@ -600,21 +812,39 @@ def write_report(
                     f"Destination is not a regular file: {target}"
                 )
 
-        elif target.is_symlink():
-            raise RepositoryError(
-                f"Symbolic-link destination is not permitted: {target}"
-            )
+        # ---------------------------------------------------------------------
+        # Commit atomically.
+        # ---------------------------------------------------------------------
 
         if overwrite:
-            os.replace(temporary_name, target)
+
+            os.replace(
+                temporary_name,
+                target,
+            )
+
             temporary_name = None
 
         else:
-            os.link(temporary_name, target)
+
+            # Atomic create-if-absent operation on the same filesystem.
+            # Fails if the destination already exists.
+
+            os.link(
+                temporary_name,
+                target,
+            )
+
             os.unlink(temporary_name)
+
             temporary_name = None
 
+        # ---------------------------------------------------------------------
+        # Synchronize destination directory where supported.
+        # ---------------------------------------------------------------------
+
         if hasattr(os, "O_DIRECTORY"):
+
             directory_fd: int | None = None
 
             try:
@@ -622,9 +852,12 @@ def write_report(
                     target.parent,
                     os.O_RDONLY | os.O_DIRECTORY,
                 )
+
                 os.fsync(directory_fd)
+
             except OSError:
                 pass
+
             finally:
                 if directory_fd is not None:
                     os.close(directory_fd)
@@ -633,22 +866,34 @@ def write_report(
 
     except RepositoryError:
         raise
+
     except FileExistsError as exc:
         raise RepositoryError(
-            f"Report already exists. Use explicit overwrite permission "
-            f"to replace it: {target}"
+            f"Report already exists. Explicit overwrite permission "
+            f"is required: {target}"
         ) from exc
+
     except OSError as exc:
         raise RepositoryError(
             f"Cannot write report {target}: {exc}"
         ) from exc
+
     finally:
+
         if temporary_name is not None:
+
             try:
-                Path(temporary_name).unlink(missing_ok=True)
+                Path(temporary_name).unlink(
+                    missing_ok=True
+                )
+
             except OSError:
                 pass
 
+
+# =============================================================================
+# 17. AUTOMATIC REPORT GENERATION
+# =============================================================================
 
 def generate_automatic_report(
     root: Path,
@@ -658,16 +903,26 @@ def generate_automatic_report(
     large_file_bytes: int = DEFAULT_LARGE_FILE_BYTES,
 ) -> Path:
     """
-    Automatically create a timestamped catalog report.
+    Create a timestamped repository catalog report.
 
     Existing reports are never overwritten.
     """
+
     root = _validate_root_path(Path(root))
+
     relative_dir = _validate_relative_path(report_dir)
 
     analytics = build_catalog_analytics(
         catalog,
         large_file_bytes=large_file_bytes,
+    )
+
+    timestamp = datetime.now(
+        timezone.utc
+    ).strftime("%Y%m%dT%H%M%SZ")
+
+    filename = (
+        f"repository-catalog-{timestamp}-{os.getpid()}.json"
     )
 
     report = {
@@ -686,14 +941,6 @@ def generate_automatic_report(
         },
     }
 
-    timestamp = datetime.now(timezone.utc).strftime(
-        "%Y%m%dT%H%M%SZ"
-    )
-
-    filename = (
-        f"repository-catalog-{timestamp}-{os.getpid()}.json"
-    )
-
     relative_path = relative_dir / filename
 
     return write_report(
@@ -704,10 +951,16 @@ def generate_automatic_report(
     )
 
 
+# =============================================================================
+# 18. COMMAND-LINE ARGUMENT PARSER
+# =============================================================================
+
 def build_parser() -> argparse.ArgumentParser:
     """Build the repository-manager command-line parser."""
+
     parser = argparse.ArgumentParser(
         description=__doc__,
+        formatter_class=argparse.ArgumentDefaultsHelpFormatter,
     )
 
     parser.add_argument(
@@ -725,7 +978,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     parser.add_argument(
         "--output",
-        help="Write a catalog JSON file inside the repository.",
+        help="Write a JSON report inside the repository.",
     )
 
     parser.add_argument(
@@ -744,7 +997,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--auto-report",
         action="store_true",
-        help="Generate a timestamped catalog report automatically.",
+        help="Generate a timestamped catalog report.",
     )
 
     parser.add_argument(
@@ -781,29 +1034,71 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+# =============================================================================
+# 19. COMMAND-LINE VALIDATION
+# =============================================================================
+
+def _validate_cli_arguments(
+    parser: argparse.ArgumentParser,
+    args: argparse.Namespace,
+) -> int:
+    """Validate CLI-specific options."""
+
+    _validate_max_files(args.max_files)
+
+    if args.force and not args.output:
+        parser.error(
+            "--force requires --output."
+        )
+
+    if args.output and args.auto_report:
+        parser.error(
+            "--output and --auto-report cannot be used together."
+        )
+
+    if (
+        isinstance(args.large_file_mb, bool)
+        or not isinstance(args.large_file_mb, (int, float))
+        or not math.isfinite(args.large_file_mb)
+        or args.large_file_mb < 0
+    ):
+        parser.error(
+            "--large-file-mb must be a finite non-negative number."
+        )
+
+    large_file_bytes = int(
+        args.large_file_mb * 1024 * 1024
+    )
+
+    if large_file_bytes > MAX_LARGE_FILE_BYTES:
+        parser.error(
+            "Large-file threshold exceeds the configured maximum."
+        )
+
+    if not isinstance(args.root, str) or not args.root.strip():
+        parser.error(
+            "Repository root must be a non-empty path."
+        )
+
+    return large_file_bytes
+
+
+# =============================================================================
+# 20. CLI MAIN
+# =============================================================================
+
 def main(argv: list[str] | None = None) -> int:
     """Run the repository-manager command."""
+
     parser = build_parser()
+
     args = parser.parse_args(argv)
 
     try:
-        _validate_max_files(args.max_files)
 
-        if args.force and not args.output:
-            parser.error("--force requires --output.")
-
-        if args.output and args.auto_report:
-            parser.error(
-                "--output and --auto-report cannot be used together."
-            )
-
-        if args.large_file_mb < 0:
-            parser.error(
-                "--large-file-mb must be non-negative."
-            )
-
-        large_file_bytes = int(
-            args.large_file_mb * 1024 * 1024
+        large_file_bytes = _validate_cli_arguments(
+            parser,
+            args,
         )
 
         root = resolve_root(args.root)
@@ -818,9 +1113,14 @@ def main(argv: list[str] | None = None) -> int:
             large_file_bytes=large_file_bytes,
         )
 
-        report_path = None
+        report_path: str | None = None
+
+        # ---------------------------------------------------------------------
+        # Explicit report generation.
+        # ---------------------------------------------------------------------
 
         if args.output:
+
             destination = write_report(
                 root,
                 args.output,
@@ -833,6 +1133,7 @@ def main(argv: list[str] | None = None) -> int:
             ).as_posix()
 
         elif args.auto_report:
+
             destination = generate_automatic_report(
                 root,
                 catalog,
@@ -844,7 +1145,12 @@ def main(argv: list[str] | None = None) -> int:
                 root
             ).as_posix()
 
+        # ---------------------------------------------------------------------
+        # Machine-readable output.
+        # ---------------------------------------------------------------------
+
         if args.json:
+
             output: dict[str, Any] = {
                 "version": VERSION,
                 "root": str(root),
@@ -866,7 +1172,12 @@ def main(argv: list[str] | None = None) -> int:
                 )
             )
 
+        # ---------------------------------------------------------------------
+        # Catalog-only output.
+        # ---------------------------------------------------------------------
+
         elif args.catalog:
+
             print(
                 json.dumps(
                     catalog,
@@ -876,24 +1187,47 @@ def main(argv: list[str] | None = None) -> int:
                 )
             )
 
+        # ---------------------------------------------------------------------
+        # Human-readable summary.
+        # ---------------------------------------------------------------------
+
         else:
-            print(f"MedOrbits Repository Manager {VERSION}")
-            print(f"Repository: {root}")
-            print(f"Files inspected: {catalog[‘file_count’]}")
-            print(f"Maximum files: {catalog[‘max_files’]}")
-            print(f"Truncated: {catalog[‘truncated’]}")
+
+            print(
+                f"MedOrbits Repository Manager {VERSION}"
+            )
+
+            print(
+                f"Repository: {root}"
+            )
+
+            print(
+                f"Files inspected: {catalog['file_count']}"
+            )
+
+            print(
+                f"Maximum files: {catalog['max_files']}"
+            )
+
+            print(
+                f"Truncated: {catalog['truncated']}"
+            )
 
             if args.analytics:
+
                 print("\nCatalog analytics:")
+
                 print(
-                    f"  Total size: {analytics[‘total_size_mb’]} MB"
+                    f"  Total size: {analytics['total_size_mb']} MB"
                 )
+
                 print(
                     f"  Sensitive filenames: "
-                    f"{analytics[‘sensitive_filename_count’]}"
+                    f"{analytics['sensitive_filename_count']}"
                 )
+
                 print(
-                    f"  Large files: {analytics[‘large_file_count’]}"
+                    f"  Large files: {analytics['large_file_count']}"
                 )
 
                 print("  Extension counts:")
@@ -901,25 +1235,47 @@ def main(argv: list[str] | None = None) -> int:
                 for extension, count in analytics[
                     "extension_counts"
                 ].items():
-                    print(f"    {extension}: {count}")
+
+                    print(
+                        f"    {extension}: {count}"
+                    )
 
             if report_path:
-                print(f"\nReport created: {report_path}")
 
-            if not args.output and not args.auto_report:
-                print("\nNo files were modified.")
+                print(
+                    f"\nReport created: {report_path}"
+                )
+
+            else:
+
+                print(
+                    "\nNo files were modified."
+                )
 
         return 0
 
-    except (
-        RepositoryError,
-        OSError,
-        ValueError,
-        TypeError,
-    ) as exc:
-        print(f"ERROR: {exc}", file=sys.stderr)
+    except RepositoryError as exc:
+
+        print(
+            f"REPOSITORY ERROR: {exc}",
+            file=sys.stderr,
+        )
+
         return 1
 
+    except (OSError, ValueError, TypeError) as exc:
+
+        print(
+            f"ERROR: {exc}",
+            file=sys.stderr,
+        )
+
+        return 1
+
+
+# =============================================================================
+# 21. PUBLIC API
+# =============================================================================
 
 __all__ = [
     "VERSION",
@@ -939,5 +1295,15 @@ __all__ = [
 ]
 
 
+# =============================================================================
+# 22. ENTRY POINT
+# =============================================================================
+
 if __name__ == "__main__":
     raise SystemExit(main())
+
+
+# =============================================================================
+# END OF FILE
+# MEDORBITS GLOBAL - REPOSITORY MANAGER
+# =============================================================================

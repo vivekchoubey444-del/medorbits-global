@@ -1,36 +1,47 @@
 #!/usr/bin/env python3
+"""
+MedOrbits Global - Repository File Catalog
+===========================================
 
-# =============================================================================
-# MEDORBITS LOCAL AGENT
-# File: local-agent/tools/file_catalog.py
-# Version: 1.3.0
-#
-# Repository File Catalog
-#
-# Purpose:
-#     Generate a JSON catalog of repository files without reading file contents.
-#
-# Runtime:
-#     Python 3.10+
-#     Uses repository_manager.py for repository scanning and report writing.
-#
-# FEATURES
-#     - Repository-relative file cataloguing.
-#     - Configurable maximum file count.
-#     - JSON report generation.
-#     - Repository-root path validation.
-#     - Command-line interface.
-#     - Module and standalone execution support.
-#
-# SAFETY
-#     - Does not execute discovered repository files.
-#     - Does not install packages.
-#     - Does not inspect file contents directly.
-#     - Rejects absolute output paths.
-#     - Rejects parent-directory traversal.
-#     - Rejects symbolic-link output paths.
-#     - Delegates filesystem safety to repository_manager.py.
-# =============================================================================
+File:
+    local-agent/tools/file_catalog.py
+
+Version:
+    1.4.0
+
+Component:
+    MedOrbits Local Agent
+
+Purpose:
+    Generate a JSON catalog of repository files without directly reading
+    discovered file contents.
+
+Runtime:
+    Python 3.10+
+
+Dependencies:
+    Uses repository_manager.py for repository scanning and report writing.
+
+Features:
+    - Repository-relative file cataloguing.
+    - Configurable maximum file count.
+    - JSON report generation.
+    - Repository-root path validation.
+    - Output destination validation.
+    - Symbolic-link protection.
+    - Command-line interface.
+    - Module and standalone execution support.
+
+Safety:
+    - Does not execute discovered repository files.
+    - Does not install packages.
+    - Does not directly inspect discovered file contents.
+    - Rejects absolute output paths.
+    - Rejects parent-directory traversal.
+    - Rejects symbolic-link output paths.
+    - Enforces repository-root containment.
+    - Delegates filesystem operations to repository_manager.py.
+"""
 
 from __future__ import annotations
 
@@ -42,10 +53,10 @@ from typing import Sequence
 
 
 # =============================================================================
-# VERSION AND DEFAULTS
+# 01. VERSION AND DEFAULTS
 # =============================================================================
 
-__version__ = "1.3.0"
+__version__ = "1.4.0"
 
 DEFAULT_MAX_FILES = 10_000
 
@@ -56,12 +67,20 @@ DEFAULT_OUTPUT = "repository-catalog.json"
 
 
 # =============================================================================
-# REPOSITORY MANAGER IMPORTS
+# 02. REPOSITORY MANAGER IMPORTS
 # =============================================================================
-
-# Supports:
-#   python tools/file_catalog.py
+#
+# Supported execution:
+#
+#   python local-agent/tools/file_catalog.py
+#
 #   python -m tools.file_catalog
+#
+#   python -m local-agent.tools.file_catalog
+#
+# The relative import is preferred when running as a package.
+#
+# =============================================================================
 
 try:
     from .repository_manager import (
@@ -71,7 +90,7 @@ try:
         write_report,
     )
 
-except ImportError as relative_import_error:
+except ImportError as direct_import_fallback:
     try:
         from repository_manager import (
             RepositoryError,
@@ -89,7 +108,7 @@ except ImportError as relative_import_error:
 
 
 # =============================================================================
-# ARGUMENT PARSER
+# 03. ARGUMENT PARSER
 # =============================================================================
 
 def build_parser() -> argparse.ArgumentParser:
@@ -135,11 +154,16 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 # =============================================================================
-# ARGUMENT VALIDATION
+# 04. ARGUMENT VALIDATION
 # =============================================================================
 
 def validate_arguments(args: argparse.Namespace) -> None:
-    """Validate command-line values before repository operations."""
+    """
+    Validate command-line values before repository operations.
+
+    Raises:
+        ValueError: If any supplied argument is invalid.
+    """
 
     if (
         isinstance(args.max_files, bool)
@@ -157,7 +181,14 @@ def validate_arguments(args: argparse.Namespace) -> None:
         raise ValueError("--output must be a non-empty path.")
 
     if not isinstance(args.root, str) or not args.root.strip():
-        raise ValueError("Repository root must be a non-empty path.")
+        raise ValueError(
+            "Repository root must be a non-empty path."
+        )
+
+    if "\x00" in args.output or "\x00" in args.root:
+        raise ValueError(
+            "Repository root and output path cannot contain null characters."
+        )
 
     output_path = Path(args.output)
 
@@ -186,14 +217,9 @@ def validate_arguments(args: argparse.Namespace) -> None:
             "--output must use the .json extension."
         )
 
-    if "\x00" in args.output:
-        raise ValueError(
-            "--output contains an invalid null character."
-        )
-
 
 # =============================================================================
-# OUTPUT PATH VALIDATION
+# 05. OUTPUT PATH VALIDATION
 # =============================================================================
 
 def validate_output_path(
@@ -203,13 +229,43 @@ def validate_output_path(
     """
     Validate the output destination.
 
-    The destination must remain inside the repository root.
-    Existing symbolic-link components are rejected.
+    Requirements:
+        - Repository root must exist.
+        - Repository root must be a directory.
+        - Output path must be relative.
+        - Parent-directory traversal is prohibited.
+        - Existing symbolic-link components are prohibited.
+        - Destination must remain inside the repository root.
+        - Existing destination must be a regular file.
 
-    Final filesystem operation safety is delegated to write_report().
+    Returns:
+        Resolved repository-relative output destination.
+
+    Raises:
+        ValueError: If the destination violates security requirements.
+
+    Note:
+        Final filesystem safety must also be enforced by write_report().
+        This validation alone cannot eliminate filesystem race conditions.
     """
 
-    root_path = Path(root).resolve(strict=True)
+    if not isinstance(output_path, str) or not output_path.strip():
+        raise ValueError(
+            "Output path must be a non-empty string."
+        )
+
+    if "\x00" in output_path:
+        raise ValueError(
+            "Output path contains an invalid null character."
+        )
+
+    try:
+        root_path = Path(root).resolve(strict=True)
+
+    except (OSError, RuntimeError, TypeError, ValueError) as exc:
+        raise ValueError(
+            f"Cannot resolve repository root: {root}"
+        ) from exc
 
     if not root_path.is_dir():
         raise ValueError(
@@ -218,7 +274,7 @@ def validate_output_path(
 
     supplied = Path(output_path)
 
-    if supplied.is_absolute():
+    if supplied.is_absolute() or supplied.anchor:
         raise ValueError(
             "Output path must be repository-relative."
         )
@@ -228,7 +284,15 @@ def validate_output_path(
             "Output path cannot contain parent-directory traversal."
         )
 
-    target = root_path / supplied
+    if not supplied.parts or supplied.name in {"", ".", ".."}:
+        raise ValueError(
+            "Output path must identify a valid file."
+        )
+
+    if supplied.suffix.lower() != ".json":
+        raise ValueError(
+            "Output path must use the .json extension."
+        )
 
     current = root_path
 
@@ -238,13 +302,16 @@ def validate_output_path(
         try:
             if current.is_symlink():
                 raise ValueError(
-                    f"Symbolic-link output path is not permitted: {current}"
+                    "Symbolic-link output paths are not permitted: "
+                    f"{current}"
                 )
 
         except OSError as exc:
             raise ValueError(
                 f"Cannot inspect output path: {current}"
             ) from exc
+
+    target = root_path / supplied
 
     try:
         resolved_target = target.resolve(strict=False)
@@ -256,24 +323,29 @@ def validate_output_path(
             "Output path is outside the repository root."
         ) from exc
 
-    if resolved_target.exists():
-        if not resolved_target.is_file():
-            raise ValueError(
-                f"Output destination is not a regular file: {resolved_target}"
-            )
+    if resolved_target.exists() and not resolved_target.is_file():
+        raise ValueError(
+            "Output destination is not a regular file: "
+            f"{resolved_target}"
+        )
 
     return resolved_target
 
 
 # =============================================================================
-# CATALOG VALIDATION
+# 06. CATALOG VALIDATION
 # =============================================================================
 
 def validate_catalog(
     catalog: object,
     max_files: int,
 ) -> dict:
-    """Validate the catalog structure returned by repository_manager."""
+    """
+    Validate the catalog structure returned by repository_manager.
+
+    Raises:
+        ValueError: If the catalog has an invalid structure.
+    """
 
     if not isinstance(catalog, dict):
         raise ValueError(
@@ -301,7 +373,69 @@ def validate_catalog(
 
 
 # =============================================================================
-# CATALOG EXECUTION
+# 07. REPORT OUTPUT VALIDATION
+# =============================================================================
+
+def validate_report_output(
+    root: Path,
+    requested_output: Path,
+    actual_output: str | Path,
+) -> Path:
+    """
+    Validate the output path returned by repository_manager.
+
+    The returned path must:
+        - Exist.
+        - Be a regular file.
+        - Have a JSON extension.
+        - Remain inside the repository root.
+        - Match the requested output destination.
+    """
+
+    if actual_output is None:
+        raise ValueError(
+            "Repository manager did not return an output path."
+        )
+
+    try:
+        actual = Path(actual_output).resolve(strict=True)
+
+        actual_relative = actual.relative_to(root)
+
+        expected = requested_output.resolve(strict=False)
+
+    except (OSError, RuntimeError, ValueError, TypeError) as exc:
+        raise ValueError(
+            "Report writer returned an invalid output path "
+            "or a path outside the repository root."
+        ) from exc
+
+    if not actual.is_file():
+        raise ValueError(
+            "Catalog report was not created as a regular file."
+        )
+
+    if actual.suffix.lower() != ".json":
+        raise ValueError(
+            "Report writer returned a non-JSON output file."
+        )
+
+    if actual != expected:
+        raise ValueError(
+            "Report writer returned a different output destination "
+            "than the requested path."
+        )
+
+    if ".." in actual_relative.parts:
+        raise ValueError(
+            "Report writer returned an unsafe relative path."
+        )
+
+    return actual
+
+
+# =============================================================================
+# 08. CATALOG EXECUTION
 # =============================================================================
 
 def run_catalog(
@@ -315,8 +449,19 @@ def run_catalog(
     Repository scanning and report writing are delegated to
     repository_manager.py.
 
-    This module does not directly read repository file contents.
+    This module does not directly read discovered repository file contents.
+
+    Returns:
+        0: Catalog generated successfully.
+
+    Raises:
+        RepositoryError: For repository-manager failures.
+        ValueError: For invalid repository or report results.
     """
+
+    # -------------------------------------------------------------------------
+    # Resolve repository root.
+    # -------------------------------------------------------------------------
 
     root = resolve_root(root_path)
 
@@ -325,17 +470,31 @@ def run_catalog(
             "Repository manager returned an invalid repository root."
         )
 
-    root = Path(root).resolve(strict=True)
+    try:
+        root = Path(root).resolve(strict=True)
+
+    except (OSError, RuntimeError, TypeError, ValueError) as exc:
+        raise ValueError(
+            "Cannot resolve the repository root."
+        ) from exc
 
     if not root.is_dir():
         raise ValueError(
             f"Repository root is not a directory: {root}"
         )
 
+    # -------------------------------------------------------------------------
+    # Validate output destination.
+    # -------------------------------------------------------------------------
+
     validated_output = validate_output_path(
         root,
         output_path,
     )
+
+    # -------------------------------------------------------------------------
+    # Build catalog.
+    # -------------------------------------------------------------------------
 
     catalog = build_catalog(
         root,
@@ -347,59 +506,45 @@ def run_catalog(
         max_files,
     )
 
+    # -------------------------------------------------------------------------
+    # Write report.
+    # -------------------------------------------------------------------------
+
     output = write_report(
         root,
         output_path,
         catalog,
     )
 
-    if output is None:
-        raise ValueError(
-            "Repository manager did not return an output path."
-        )
+    # -------------------------------------------------------------------------
+    # Validate generated report.
+    # -------------------------------------------------------------------------
 
-    try:
-        output_resolved = Path(output).resolve(strict=True)
+    output_resolved = validate_report_output(
+        root,
+        validated_output,
+        output,
+    )
 
-        relative_output = output_resolved.relative_to(root)
+    relative_output = output_resolved.relative_to(root)
 
-    except (OSError, RuntimeError, ValueError, TypeError) as exc:
-        raise ValueError(
-            "Report writer returned an invalid output path "
-            "or a path outside the repository root."
-        ) from exc
-
-    if not output_resolved.is_file():
-        raise ValueError(
-            "Catalog report was not created as a regular file."
-        )
-
-    if output_resolved.suffix.lower() != ".json":
-        raise ValueError(
-            "Report writer returned a non-JSON output file."
-        )
-
-    # Ensure the manager did not redirect the output to a different
-    # destination than the one requested.
-    if output_resolved != validated_output:
-        raise ValueError(
-            "Report writer returned a different output destination "
-            "than the requested path."
-        )
+    # -------------------------------------------------------------------------
+    # Display execution summary.
+    # -------------------------------------------------------------------------
 
     print(
         f"Catalog created: {relative_output.as_posix()}"
     )
 
     print(
-        f"Files catalogued: {catalog[‘file_count’]}"
+        f"Files catalogued: {catalog['file_count']}"
     )
 
     return 0
 
 
 # =============================================================================
-# MAIN
+# 09. MAIN
 # =============================================================================
 
 def main(
@@ -438,8 +583,14 @@ def main(
 
 
 # =============================================================================
-# ENTRY POINT
+# 10. ENTRY POINT
 # =============================================================================
 
 if __name__ == "__main__":
     raise SystemExit(main())
+
+
+# =============================================================================
+# END OF FILE
+# MEDORBITS LOCAL AGENT - REPOSITORY FILE CATALOG
+# =============================================================================

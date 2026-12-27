@@ -1,38 +1,42 @@
 #!/usr/bin/env python3
+"""
+===============================================================================
+MEDORBITS LOCAL AGENT
+File: local-agent/tools/compatible_share.py
+Version: 1.4.0
 
-# =============================================================================
-# MEDORBITS LOCAL AGENT
-# File: local-agent/tools/compatible_share.py
-# Version: 1.3.0
-#
-# Runtime:
-#     Python 3.10+
-#     Dependencies: Python standard library only.
-#
-# PURPOSE
-#     Reusable, security-conscious shared utilities.
-#
-# FEATURES
-#     - Repository-root-confined path validation.
-#     - Symbolic-link rejection.
-#     - Bounded UTF-8 file reads.
-#     - Strict JSON parsing.
-#     - Duplicate JSON key detection.
-#     - Atomic UTF-8 and JSON writes.
-#     - Structured operation results.
-#
-# SECURITY
-#     - Rejects paths outside an optional permitted root.
-#     - Rejects symbolic links in protected path components.
-#     - Rejects non-regular files.
-#     - Does not overwrite existing files unless explicitly requested.
-#     - Uses bounded reads and strict JSON serialization.
-#     - Does not execute commands or install packages.
-#
-# LIMITATIONS
-#     Path checks reduce common filesystem risks but cannot completely
-#     eliminate time-of-check/time-of-use races on all platforms.
-# =============================================================================
+Runtime:
+    Python 3.10+
+    Dependencies: Python standard library only.
+
+PURPOSE
+    Reusable, security-conscious shared filesystem and JSON utilities.
+
+FEATURES
+    - Repository-root-confined path validation.
+    - Symbolic-link rejection.
+    - Bounded UTF-8 file reads.
+    - Strict JSON parsing.
+    - Duplicate JSON key detection.
+    - Atomic UTF-8 and JSON writes.
+    - Create-only writes without overwriting existing files.
+    - Structured operation results.
+    - Explicit resource cleanup and error reporting.
+
+SECURITY
+    - Rejects paths outside an optional permitted root.
+    - Rejects existing symbolic-link path components.
+    - Rejects non-regular file read targets.
+    - Does not overwrite existing files unless explicitly requested.
+    - Uses bounded reads and strict JSON serialization.
+    - Does not execute commands or install packages.
+
+LIMITATIONS
+    Path checks reduce common filesystem risks but cannot completely
+    eliminate time-of-check/time-of-use races on all platforms.
+    Atomic create-only writes require filesystem hard-link support.
+===============================================================================
+"""
 
 from __future__ import annotations
 
@@ -49,7 +53,7 @@ from typing import Any
 # VERSION AND DEFAULTS
 # =============================================================================
 
-__version__ = "1.3.0"
+__version__ = "1.4.0"
 
 DEFAULT_MAX_BYTES = 5_000_000
 DEFAULT_JSON_INDENT = 2
@@ -78,6 +82,13 @@ def _validate_max_bytes(max_bytes: int) -> None:
         raise ValueError("max_bytes must be non-negative")
 
 
+def _validate_boolean(value: bool, name: str) -> None:
+    """Validate a boolean argument."""
+
+    if not isinstance(value, bool):
+        raise TypeError(f"{name} must be a boolean")
+
+
 def _validate_root(root: str | Path) -> Path:
     """Resolve and validate an existing permitted directory."""
 
@@ -100,6 +111,7 @@ def _validate_root(root: str | Path) -> Path:
 
     except CompatibilityError:
         raise
+
     except (OSError, RuntimeError, ValueError, TypeError) as exc:
         raise CompatibilityError(
             f"Cannot resolve permitted root: {root}"
@@ -113,8 +125,8 @@ def _absolute_path(
     """
     Convert a supplied path to an absolute lexical path.
 
-    This intentionally does not resolve symbolic links. Symbolic-link
-    inspection must happen before canonical path resolution.
+    Symbolic links are deliberately not resolved here. They must be
+    inspected before canonical path resolution.
     """
 
     try:
@@ -140,6 +152,7 @@ def _ensure_within_root(
 
     try:
         target.relative_to(root)
+
     except ValueError as exc:
         raise CompatibilityError(
             f"Path is outside the permitted root: {target}"
@@ -153,8 +166,11 @@ def _reject_symlink_components(
     """
     Reject existing symbolic-link components.
 
-    With a permitted root, inspect every component below that root.
-    Without a permitted root, inspect from the filesystem anchor.
+    With a permitted root, inspect components below that root.
+    Without a permitted root, inspect components from the filesystem
+    anchor.
+
+    The permitted root itself is checked separately during root validation.
     """
 
     if root is not None:
@@ -179,7 +195,7 @@ def _reject_symlink_components(
             metadata = current.lstat()
 
         except FileNotFoundError:
-            # Missing components are permitted during path validation.
+            # Missing components are allowed during validation.
             continue
 
         except OSError as exc:
@@ -200,7 +216,8 @@ def _resolve_for_operation(
     """
     Resolve a path after inspecting its original lexical components.
 
-    This avoids resolving through an existing symlink before detecting it.
+    Relative paths with a permitted root are interpreted relative to
+    that root. Absolute paths must remain inside the permitted root.
     """
 
     allowed_root = _validate_root(root) if root is not None else None
@@ -223,6 +240,7 @@ def _resolve_for_operation(
     if allowed_root is not None:
         try:
             resolved.relative_to(allowed_root)
+
         except ValueError as exc:
             raise CompatibilityError(
                 f"Resolved path is outside permitted root: {resolved}"
@@ -238,8 +256,8 @@ def validate_path(
     """
     Validate and return an absolute canonical path.
 
-    This function does not perform a file operation and cannot guarantee
-    that the filesystem remains unchanged after it returns.
+    This operation does not access file contents or guarantee that
+    the filesystem remains unchanged after validation.
     """
 
     target, allowed_root = _resolve_for_operation(path, root)
@@ -249,12 +267,38 @@ def validate_path(
     return target
 
 
+def _validate_regular_file(
+    target: Path,
+) -> os.stat_result:
+    """Inspect a path and require an existing regular file."""
+
+    try:
+        metadata = target.lstat()
+
+    except OSError as exc:
+        raise CompatibilityError(
+            f"Cannot inspect target {target}: {exc}"
+        ) from exc
+
+    if stat.S_ISLNK(metadata.st_mode):
+        raise CompatibilityError(
+            f"Symbolic-link target is not permitted: {target}"
+        )
+
+    if not stat.S_ISREG(metadata.st_mode):
+        raise CompatibilityError(
+            f"Target is not a regular file: {target}"
+        )
+
+    return metadata
+
+
 # =============================================================================
 # STRICT JSON HELPERS
 # =============================================================================
 
 def _reject_json_constant(value: str) -> None:
-    """Reject non-standard JSON constants."""
+    """Reject non-standard JSON constants such as NaN and Infinity."""
 
     raise ValueError(
         f"Non-standard JSON constant is not allowed: {value}"
@@ -292,8 +336,8 @@ def read_text(
     """
     Read a regular UTF-8 file with a strict byte limit.
 
-    Uses O_NOFOLLOW where supported to reject a final-component symlink
-    at open time.
+    Uses O_NOFOLLOW where supported to reject a final-component
+    symbolic link at open time.
     """
 
     _validate_max_bytes(max_bytes)
@@ -306,6 +350,7 @@ def read_text(
         flags |= os.O_NOFOLLOW
 
     descriptor: int | None = None
+    data = b""
 
     try:
         descriptor = os.open(target, flags)
@@ -319,7 +364,7 @@ def read_text(
 
         if metadata.st_size > max_bytes:
             raise CompatibilityError(
-                f"File exceeds the configured size limit: {target}"
+                f"File exceeds configured size limit: {target}"
             )
 
         chunks: list[bytes] = []
@@ -340,7 +385,7 @@ def read_text(
 
             if total > max_bytes:
                 raise CompatibilityError(
-                    f"File exceeds the configured size limit: {target}"
+                    f"File exceeds configured size limit: {target}"
                 )
 
             chunks.append(chunk)
@@ -357,8 +402,16 @@ def read_text(
 
     finally:
         if descriptor is not None:
-            os.close(descriptor)
+            try:
+                os.close(descriptor)
 
+            except OSError as exc:
+                if not data:
+                    raise CompatibilityError(
+                        f"Cannot close file descriptor for {target}: {exc}"
+                    ) from exc
+
+    # Recheck the lexical path after the read.
     _reject_symlink_components(target, allowed_root)
 
     try:
@@ -398,7 +451,7 @@ def read_json(
             f"column {exc.colno}: {exc.msg}"
         ) from exc
 
-    except ValueError as exc:
+    except (ValueError, RecursionError) as exc:
         raise CompatibilityError(
             f"Invalid JSON value in {path}: {exc}"
         ) from exc
@@ -407,6 +460,55 @@ def read_json(
 # =============================================================================
 # ATOMIC FILE WRITING
 # =============================================================================
+
+def _create_parent_directories(
+    target: Path,
+    allowed_root: Path | None,
+) -> None:
+    """Create missing parent directories and revalidate the path."""
+
+    parent = target.parent
+
+    if allowed_root is not None:
+        _ensure_within_root(parent, allowed_root)
+
+    _reject_symlink_components(parent, allowed_root)
+
+    try:
+        parent.mkdir(
+            parents=True,
+            exist_ok=True,
+        )
+
+    except OSError as exc:
+        raise CompatibilityError(
+            f"Cannot create parent directory {parent}: {exc}"
+        ) from exc
+
+    _reject_symlink_components(parent, allowed_root)
+
+    try:
+        resolved_parent = parent.resolve(strict=True)
+
+    except (OSError, RuntimeError, ValueError) as exc:
+        raise CompatibilityError(
+            f"Cannot resolve parent directory {parent}: {exc}"
+        ) from exc
+
+    if allowed_root is not None:
+        try:
+            resolved_parent.relative_to(allowed_root)
+
+        except ValueError as exc:
+            raise CompatibilityError(
+                f"Parent directory is outside permitted root: {parent}"
+            ) from exc
+
+    if not resolved_parent.is_dir():
+        raise CompatibilityError(
+            f"Parent path is not a directory: {parent}"
+        )
+
 
 def write_text_atomic(
     path: str | Path,
@@ -422,23 +524,22 @@ def write_text_atomic(
 
     overwrite=False:
         Create the target only if it does not already exist.
+        Uses a same-directory hard link for atomic create-only behavior.
 
     overwrite=True:
-        Atomically replace an existing regular file.
+        Atomically replace an existing regular file using os.replace().
 
-    Temporary files are created in the destination directory so the
-    final operation stays on the same filesystem.
+    Temporary files are created in the destination directory.
+
+    Note:
+        Create-only writes require filesystem hard-link support.
     """
 
     if not isinstance(content, str):
         raise TypeError("content must be a string")
 
-    if not isinstance(overwrite, bool):
-        raise TypeError("overwrite must be a boolean")
-
-    if not isinstance(create_directories, bool):
-        raise TypeError("create_directories must be a boolean")
-
+    _validate_boolean(overwrite, "overwrite")
+    _validate_boolean(create_directories, "create_directories")
     _validate_max_bytes(max_bytes)
 
     try:
@@ -461,33 +562,34 @@ def write_text_atomic(
             "Filesystem root cannot be used as a file target"
         )
 
-    if target.exists() and target.is_dir():
-        raise CompatibilityError(
-            f"Target is a directory: {target}"
-        )
-
     if not target.parent.exists():
         if not create_directories:
             raise CompatibilityError(
                 f"Parent directory does not exist: {target.parent}"
             )
 
-        try:
-            target.parent.mkdir(
-                parents=True,
-                exist_ok=True,
+        _create_parent_directories(
+            target,
+            allowed_root,
+        )
+
+    else:
+        _reject_symlink_components(
+            target.parent,
+            allowed_root,
+        )
+
+    if target.exists():
+        _validate_regular_file(target)
+
+        if not overwrite:
+            raise CompatibilityError(
+                f"Target already exists; explicit overwrite required: {target}"
             )
 
-        except OSError as exc:
-            raise CompatibilityError(
-                f"Cannot create parent directory {target.parent}: {exc}"
-            ) from exc
-
-    _reject_symlink_components(target, allowed_root)
-
-    if not target.parent.is_dir():
+    elif target.is_symlink():
         raise CompatibilityError(
-            f"Parent path is not a directory: {target.parent}"
+            f"Symbolic-link target is not permitted: {target}"
         )
 
     temporary_name: str | None = None
@@ -500,32 +602,20 @@ def write_text_atomic(
             suffix=".tmp",
             delete=False,
         ) as stream:
-
             temporary_name = stream.name
 
             stream.write(encoded)
             stream.flush()
             os.fsync(stream.fileno())
 
-        _reject_symlink_components(target, allowed_root)
+        # Recheck path components immediately before final operation.
+        _reject_symlink_components(
+            target.parent,
+            allowed_root,
+        )
 
         if target.exists():
-            metadata = target.lstat()
-
-            if stat.S_ISLNK(metadata.st_mode):
-                raise CompatibilityError(
-                    f"Symbolic-link target is not permitted: {target}"
-                )
-
-            if not stat.S_ISREG(metadata.st_mode):
-                raise CompatibilityError(
-                    f"Target is not a regular file: {target}"
-                )
-
-            if not overwrite:
-                raise CompatibilityError(
-                    f"Target already exists; explicit overwrite required: {target}"
-                )
+            _validate_regular_file(target)
 
         elif target.is_symlink():
             raise CompatibilityError(
@@ -533,6 +623,7 @@ def write_text_atomic(
             )
 
         if overwrite:
+            # Atomic replacement on the same filesystem.
             os.replace(
                 temporary_name,
                 target,
@@ -542,14 +633,37 @@ def write_text_atomic(
 
         else:
             # Atomic create-if-absent.
-            # A concurrent existing target causes the operation to fail.
-            os.link(
-                temporary_name,
-                target,
-            )
+            # os.link() fails if the target already exists.
+            try:
+                os.link(
+                    temporary_name,
+                    target,
+                )
 
-            os.unlink(temporary_name)
-            temporary_name = None
+            except FileExistsError as exc:
+                raise CompatibilityError(
+                    f"Target already exists: {target}"
+                ) from exc
+
+            except OSError as exc:
+                raise CompatibilityError(
+                    "Atomic create-only write failed. "
+                    "The filesystem may not support hard links: "
+                    f"{exc}"
+                ) from exc
+
+            # The destination now refers to the completed temporary file.
+            # Failure to remove the extra temporary name does not invalidate
+            # the completed destination.
+            try:
+                os.unlink(temporary_name)
+                temporary_name = None
+
+            except OSError as exc:
+                raise CompatibilityError(
+                    f"File was created at {target}, but temporary cleanup "
+                    f"failed: {exc}"
+                ) from exc
 
         return target
 
@@ -565,7 +679,9 @@ def write_text_atomic(
         if temporary_name is not None:
             try:
                 Path(temporary_name).unlink(missing_ok=True)
+
             except OSError:
+                # Preserve the original operation error.
                 pass
 
 
@@ -647,6 +763,7 @@ def main() -> int:
     print("Path validation: Available")
     print("Bounded UTF-8 reads: Available")
     print("Strict JSON parsing: Available")
+    print("Duplicate JSON key detection: Available")
     print("Atomic UTF-8 writes: Available")
     print("Atomic JSON writes: Available")
     print("Structured operation results: Available")

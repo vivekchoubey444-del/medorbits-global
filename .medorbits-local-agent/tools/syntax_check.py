@@ -1,38 +1,46 @@
 #!/usr/bin/env python3
+"""
+===============================================================================
+MEDORBITS GLOBAL
+File: local-agent/scripts/validate-syntax-json.py
+Version: 1.4.0
 
-# =============================================================================
-# MEDORBITS GLOBAL
-# File: /local-agent/scripts/validate-syntax-json.py
-# Version: 1.0.0
-#
-# Purpose:
-#     Check Python syntax and JSON files without executing project code.
-#
-# Runtime:
-#     Python 3.10+
-#     Standard library only
-#
-# FEATURES
-#     - Python AST syntax validation.
-#     - Strict JSON parsing.
-#     - Duplicate JSON key detection.
-#     - UTF-8 validation.
-#     - Bounded individual file reads.
-#     - Bounded cumulative read size.
-#     - Repository-root-aware scanning.
-#     - Structured JSON reporting.
-#     - File-extension and error analytics.
-#     - Explicit incomplete-scan reporting.
-#     - Optional timestamped JSON reports.
-#
-# SAFETY
-#     - Does not execute Python source code.
-#     - Does not execute JavaScript or shell commands.
-#     - Does not execute any other project source code.
-#     - Enforces individual and cumulative read limits.
-#     - Does not modify project source files.
-#     - Generates reports only when explicitly requested.
-# =============================================================================
+PURPOSE
+    Validate Python syntax and JSON files without executing project code.
+
+RUNTIME
+    Python 3.10+
+    Standard library only.
+
+FEATURES
+    - Python AST syntax validation.
+    - Strict JSON parsing.
+    - Duplicate JSON key detection.
+    - UTF-8 validation.
+    - Bounded individual file reads.
+    - Bounded cumulative read size.
+    - Repository-root-aware scanning.
+    - Symbolic-link rejection.
+    - Structured JSON reporting.
+    - File-extension and error analytics.
+    - Explicit incomplete-scan reporting.
+    - Optional timestamped JSON reports.
+
+SAFETY
+    - Does not execute Python source code.
+    - Does not execute JavaScript or shell commands.
+    - Does not execute other project source code.
+    - Enforces individual and cumulative read limits.
+    - Does not modify project source files.
+    - Generates reports only when explicitly requested.
+    - Does not overwrite existing reports.
+
+LIMITATIONS
+    - AST parsing checks syntax, not runtime correctness.
+    - JSON validation does not validate application-specific schemas.
+    - Filesystem checks cannot eliminate all concurrent filesystem races.
+===============================================================================
+"""
 
 from __future__ import annotations
 
@@ -42,6 +50,7 @@ import json
 import os
 import stat
 import sys
+import tempfile
 
 from collections import Counter
 from datetime import datetime, timezone
@@ -49,7 +58,11 @@ from pathlib import Path
 from typing import Any, Sequence
 
 
-VERSION = "1.3.0"
+# =============================================================================
+# VERSION AND DEFAULTS
+# =============================================================================
+
+VERSION = "1.4.0"
 
 DEFAULT_MAX_FILES = 10_000
 DEFAULT_MAX_FILE_BYTES = 2_000_000
@@ -63,40 +76,38 @@ MAX_ERRORS_LIMIT = 10_000
 
 DEFAULT_REPORT_DIR = ".local-agent/reports"
 
+READ_CHUNK_SIZE = 65_536
+
 SUPPORTED_EXTENSIONS = {
     ".py",
     ".json",
 }
 
+IGNORED_DIRECTORIES = {
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".pytest_cache",
+    ".mypy_cache",
+    ".ruff_cache",
+    ".venv",
+    "venv",
+    "node_modules",
+}
+
+
+# =============================================================================
+# EXCEPTIONS
+# =============================================================================
 
 class SyntaxCheckError(RuntimeError):
     """Raised when a syntax-check operation cannot safely continue."""
 
 
-# Support both:
-#   python tools/syntax_check.py
-#   python -m tools.syntax_check
-try:
-    from .repository_manager import (
-        RepositoryError,
-        iter_files,
-        resolve_root,
-        write_report,
-    )
-except ImportError:
-    try:
-        from repository_manager import (
-            RepositoryError,
-            iter_files,
-            resolve_root,
-            write_report,
-        )
-    except ImportError as exc:
-        raise ImportError(
-            "Cannot import repository_manager.py. "
-            "Ensure it exists in the tools directory."
-        ) from exc
-
+# =============================================================================
+# VALIDATION HELPERS
+# =============================================================================
 
 def validate_limit(
     name: str,
@@ -105,6 +116,7 @@ def validate_limit(
     maximum: int,
 ) -> None:
     """Validate a numeric configuration limit."""
+
     if isinstance(value, bool) or not isinstance(value, int):
         raise ValueError(f"{name} must be an integer")
 
@@ -114,8 +126,87 @@ def validate_limit(
         )
 
 
+def resolve_root(root_path: str | Path) -> Path:
+    """Resolve and validate an existing repository directory."""
+
+    try:
+        supplied = Path(root_path).expanduser()
+
+        if supplied.is_symlink():
+            raise SyntaxCheckError(
+                "Symbolic-link repository roots are not permitted."
+            )
+
+        root = supplied.resolve(strict=True)
+
+        if not root.is_dir():
+            raise SyntaxCheckError(
+                "Repository root must be an existing directory."
+            )
+
+        return root
+
+    except SyntaxCheckError:
+        raise
+
+    except (OSError, RuntimeError, ValueError, TypeError) as exc:
+        raise SyntaxCheckError(
+            f"Cannot resolve repository root: {exc}"
+        ) from exc
+
+
+def ensure_inside_root(
+    target: Path,
+    root: Path,
+) -> None:
+    """Reject paths outside the repository root."""
+
+    try:
+        target.relative_to(root)
+
+    except ValueError as exc:
+        raise SyntaxCheckError(
+            "Path is outside the repository root."
+        ) from exc
+
+
+def reject_symlink_components(
+    target: Path,
+    root: Path,
+) -> None:
+    """Reject existing symbolic-link components below the repository root."""
+
+    ensure_inside_root(target, root)
+
+    current = root
+
+    for component in target.relative_to(root).parts:
+        current = current / component
+
+        try:
+            metadata = current.lstat()
+
+        except FileNotFoundError:
+            continue
+
+        except OSError as exc:
+            raise SyntaxCheckError(
+                f"Cannot inspect filesystem path: {exc}"
+            ) from exc
+
+        if stat.S_ISLNK(metadata.st_mode):
+            raise SyntaxCheckError(
+                f"Symbolic-link paths are not permitted: {current}"
+            )
+
+
+# =============================================================================
+# STRICT JSON HELPERS
+# =============================================================================
+
 def reject_json_constant(value: str) -> None:
     """Reject non-standard JSON constants such as NaN and Infinity."""
+
     raise ValueError(
         f"Non-standard JSON constant is not permitted: {value}"
     )
@@ -125,18 +216,75 @@ def reject_duplicate_json_keys(
     pairs: list[tuple[str, Any]],
 ) -> dict[str, Any]:
     """Reject duplicate keys in JSON objects."""
+
     result: dict[str, Any] = {}
 
     for key, value in pairs:
         if key in result:
             raise ValueError(
-                f"Duplicate JSON object key: {key}"
+                f"Duplicate JSON object key: {key!r}"
             )
 
         result[key] = value
 
     return result
 
+
+# =============================================================================
+# REPOSITORY DISCOVERY
+# =============================================================================
+
+def iter_repository_files(root: Path):
+    """
+    Yield regular repository files in deterministic order.
+
+    Symbolic-link directories and files are not followed.
+    Ignored generated directories are excluded.
+    """
+
+    def handle_walk_error(error: OSError) -> None:
+        raise SyntaxCheckError(
+            f"Repository traversal failed: {error}"
+        )
+
+    for current, directories, filenames in os.walk(
+        root,
+        topdown=True,
+        followlinks=False,
+        onerror=handle_walk_error,
+    ):
+        current_path = Path(current)
+
+        directories[:] = sorted(
+            directory
+            for directory in directories
+            if directory not in IGNORED_DIRECTORIES
+            and not (current_path / directory).is_symlink()
+        )
+
+        for filename in sorted(filenames):
+            path = current_path / filename
+
+            try:
+                metadata = path.lstat()
+
+            except OSError as exc:
+                raise SyntaxCheckError(
+                    f"Cannot inspect repository file: {exc}"
+                ) from exc
+
+            if stat.S_ISLNK(metadata.st_mode):
+                continue
+
+            if not stat.S_ISREG(metadata.st_mode):
+                continue
+
+            yield path
+
+
+# =============================================================================
+# BOUNDED FILE READING
+# =============================================================================
 
 def read_bounded_file(
     path: Path,
@@ -145,12 +293,14 @@ def read_bounded_file(
     """
     Read a regular file using a bounded file descriptor.
 
-    Rejects final-component symlinks where O_NOFOLLOW is available.
+    Uses O_NOFOLLOW where supported to reject a final-component
+    symbolic link at open time.
     """
+
     validate_limit(
         "max_bytes",
         max_bytes,
-        0,
+        1,
         MAX_FILE_BYTES_LIMIT,
     )
 
@@ -160,6 +310,8 @@ def read_bounded_file(
         flags |= os.O_NOFOLLOW
 
     descriptor: int | None = None
+    data = b""
+    read_error: BaseException | None = None
 
     try:
         descriptor = os.open(path, flags)
@@ -184,7 +336,7 @@ def read_bounded_file(
 
             chunk = os.read(
                 descriptor,
-                min(65_536, remaining + 1),
+                min(READ_CHUNK_SIZE, remaining + 1),
             )
 
             if not chunk:
@@ -199,24 +351,43 @@ def read_bounded_file(
 
             chunks.append(chunk)
 
-        return b"".join(chunks)
+        data = b"".join(chunks)
 
-    except SyntaxCheckError:
-        raise
+    except SyntaxCheckError as exc:
+        read_error = exc
+
     except OSError as exc:
-        raise SyntaxCheckError(
+        read_error = SyntaxCheckError(
             f"Cannot safely read file: {exc}"
-        ) from exc
+        )
+
     finally:
         if descriptor is not None:
-            os.close(descriptor)
+            try:
+                os.close(descriptor)
 
+            except OSError as exc:
+                if read_error is None:
+                    read_error = SyntaxCheckError(
+                        f"Cannot close file descriptor: {exc}"
+                    )
+
+    if read_error is not None:
+        raise read_error
+
+    return data
+
+
+# =============================================================================
+# SOURCE VALIDATION
+# =============================================================================
 
 def check_python(
     source: str,
     filename: str,
 ) -> None:
     """Parse Python source without executing it."""
+
     try:
         ast.parse(
             source,
@@ -224,6 +395,7 @@ def check_python(
             mode="exec",
             type_comments=True,
         )
+
     except SyntaxError as exc:
         location = (
             f"line {exc.lineno}, column {exc.offset}"
@@ -234,12 +406,8 @@ def check_python(
         raise SyntaxCheckError(
             f"Python syntax error at {location}: {exc.msg}"
         ) from exc
-    except (
-        ValueError,
-        TypeError,
-        RecursionError,
-        MemoryError,
-    ) as exc:
+
+    except (ValueError, TypeError, RecursionError, MemoryError) as exc:
         raise SyntaxCheckError(
             f"Python source could not be parsed: {exc}"
         ) from exc
@@ -250,22 +418,21 @@ def check_json(
     filename: str,
 ) -> None:
     """Parse strict JSON and reject duplicate object keys."""
+
     try:
         json.loads(
             source,
             parse_constant=reject_json_constant,
             object_pairs_hook=reject_duplicate_json_keys,
         )
+
     except json.JSONDecodeError as exc:
         raise SyntaxCheckError(
             f"JSON syntax error at line {exc.lineno}, "
             f"column {exc.colno}: {exc.msg}"
         ) from exc
-    except (
-        ValueError,
-        RecursionError,
-        MemoryError,
-    ) as exc:
+
+    except (ValueError, RecursionError, MemoryError) as exc:
         raise SyntaxCheckError(
             f"JSON parsing failed: {exc}"
         ) from exc
@@ -280,11 +447,22 @@ def validate_source(
     Read and validate one supported file.
 
     Returns the number of bytes read.
+
+    Parsing failures occur after reading, so callers must still account
+    for the returned byte count when reading and parsing are separated.
     """
-    raw = read_bounded_file(path, max_bytes)
+
+    raw = read_bounded_file(
+        path,
+        max_bytes,
+    )
 
     try:
-        source = raw.decode("utf-8", errors="strict")
+        source = raw.decode(
+            "utf-8",
+            errors="strict",
+        )
+
     except UnicodeDecodeError as exc:
         raise SyntaxCheckError(
             f"Invalid UTF-8 encoding at byte position {exc.start}."
@@ -306,6 +484,59 @@ def validate_source(
     return len(raw)
 
 
+def read_and_validate_source(
+    path: Path,
+    relative_path: str,
+    max_bytes: int,
+) -> tuple[int, str | None]:
+    """
+    Read a file and return its byte count and optional validation error.
+
+    The byte count is retained even when decoding or parsing fails.
+    """
+
+    raw = read_bounded_file(
+        path,
+        max_bytes,
+    )
+
+    try:
+        source = raw.decode(
+            "utf-8",
+            errors="strict",
+        )
+
+    except UnicodeDecodeError as exc:
+        return (
+            len(raw),
+            f"Invalid UTF-8 encoding at byte position {exc.start}.",
+        )
+
+    try:
+        suffix = path.suffix.lower()
+
+        if suffix == ".py":
+            check_python(source, relative_path)
+
+        elif suffix == ".json":
+            check_json(source, relative_path)
+
+        else:
+            return (
+                len(raw),
+                f"Unsupported file extension: {suffix}",
+            )
+
+    except SyntaxCheckError as exc:
+        return len(raw), str(exc)
+
+    return len(raw), None
+
+
+# =============================================================================
+# ERROR ANALYTICS
+# =============================================================================
+
 def build_check_analytics(
     errors: list[dict[str, str]],
     files_checked: int,
@@ -315,6 +546,7 @@ def build_check_analytics(
     total_bytes_read: int,
 ) -> dict[str, Any]:
     """Build validation statistics without reading files again."""
+
     error_types: Counter[str] = Counter()
 
     for item in errors:
@@ -322,14 +554,22 @@ def build_check_analytics(
 
         if "Python syntax error" in message:
             category = "python_syntax"
+
         elif "Duplicate JSON object key" in message:
             category = "json_duplicate_key"
+
         elif "JSON syntax error" in message:
             category = "json_syntax"
+
         elif "Invalid UTF-8" in message:
             category = "encoding"
+
         elif "exceeds the" in message:
             category = "file_size"
+
+        elif "Non-standard JSON constant" in message:
+            category = "json_nonstandard_constant"
+
         else:
             category = "other"
 
@@ -351,6 +591,10 @@ def build_check_analytics(
     }
 
 
+# =============================================================================
+# AUDIT ENGINE
+# =============================================================================
+
 def run_checks(
     root_path: str | Path,
     *,
@@ -362,9 +606,10 @@ def run_checks(
     """
     Validate Python and JSON files in a repository.
 
-    max_files limits all regular files encountered by the repository
-    iterator, not just Python and JSON files.
+    max_files counts all regular files encountered, not only supported
+    Python and JSON files.
     """
+
     validate_limit(
         "max_files",
         max_files,
@@ -407,21 +652,32 @@ def run_checks(
     files_truncated = False
     bytes_truncated = False
     errors_truncated = False
+    traversal_errors: list[str] = []
 
-    iterator = iter(iter_files(root))
+    iterator = iter_repository_files(root)
 
     while True:
         if files_seen >= max_files:
             try:
                 next(iterator)
                 files_truncated = True
+
             except StopIteration:
                 pass
+
+            except SyntaxCheckError as exc:
+                traversal_errors.append(str(exc))
+
             break
 
         try:
             path = next(iterator)
+
         except StopIteration:
+            break
+
+        except SyntaxCheckError as exc:
+            traversal_errors.append(str(exc))
             break
 
         files_seen += 1
@@ -445,7 +701,24 @@ def run_checks(
         )
 
         try:
-            bytes_read = validate_source(
+            metadata = path.lstat()
+
+            if not stat.S_ISREG(metadata.st_mode):
+                files_skipped += 1
+                continue
+
+            if metadata.st_size > max_file_bytes:
+                files_skipped += 1
+                continue
+
+            if metadata.st_size > effective_file_limit:
+                files_skipped += 1
+                bytes_truncated = True
+                break
+
+            reject_symlink_components(path, root)
+
+            bytes_read, validation_error = read_and_validate_source(
                 path,
                 relative_path,
                 effective_file_limit,
@@ -456,34 +729,56 @@ def run_checks(
 
             if suffix == ".py":
                 python_files_checked += 1
+
             elif suffix == ".json":
                 json_files_checked += 1
+
+            if validation_error is not None:
+                if len(errors) < max_errors:
+                    errors.append({
+                        "path": relative_path,
+                        "message": validation_error,
+                    })
+
+                else:
+                    errors_truncated = True
+                    break
 
         except SyntaxCheckError as exc:
             message = str(exc)
 
-            if "exceeds the" in message and "byte limit" in message:
+            if "byte limit" in message:
                 files_skipped += 1
 
                 if effective_file_limit < max_file_bytes:
                     bytes_truncated = True
+                    break
 
             else:
-                files_checked += 1
-
-                if suffix == ".py":
-                    python_files_checked += 1
-                elif suffix == ".json":
-                    json_files_checked += 1
+                files_skipped += 1
 
                 if len(errors) < max_errors:
                     errors.append({
                         "path": relative_path,
                         "message": message,
                     })
+
                 else:
                     errors_truncated = True
                     break
+
+        except OSError as exc:
+            files_skipped += 1
+
+            if len(errors) < max_errors:
+                errors.append({
+                    "path": relative_path,
+                    "message": f"Filesystem access error: {exc}",
+                })
+
+            else:
+                errors_truncated = True
+                break
 
         if total_bytes_read >= max_total_bytes:
             bytes_truncated = True
@@ -494,6 +789,7 @@ def run_checks(
         or bytes_truncated
         or errors_truncated
         or files_skipped > 0
+        or traversal_errors
     )
 
     analytics = build_check_analytics(
@@ -530,6 +826,7 @@ def run_checks(
             "bytes": bytes_truncated,
             "errors": errors_truncated,
         },
+        "traversal_errors": traversal_errors,
         "error_count": len(errors),
         "analytics": analytics,
         "errors": errors,
@@ -546,29 +843,186 @@ def run_checks(
     }
 
 
+# =============================================================================
+# ATOMIC REPORT WRITING
+# =============================================================================
+
+def validate_report_directory(
+    report_dir: str | Path,
+) -> Path:
+    """Validate a repository-relative report directory."""
+
+    try:
+        relative = Path(report_dir)
+
+        if relative.is_absolute() or not relative.parts:
+            raise SyntaxCheckError(
+                "Report directory must be a non-empty relative path."
+            )
+
+        if any(part in {".", ".."} for part in relative.parts):
+            raise SyntaxCheckError(
+                "Report directory cannot contain traversal components."
+            )
+
+        return relative
+
+    except SyntaxCheckError:
+        raise
+
+    except (OSError, RuntimeError, ValueError, TypeError) as exc:
+        raise SyntaxCheckError(
+            f"Invalid report directory: {exc}"
+        ) from exc
+
+
+def write_report_atomic(
+    root: Path,
+    relative_path: str | Path,
+    data: dict[str, Any],
+) -> Path:
+    """Create a JSON report without overwriting an existing file."""
+
+    root = resolve_root(root)
+
+    relative = Path(relative_path)
+
+    if relative.is_absolute() or not relative.parts:
+        raise SyntaxCheckError(
+            "Report path must be a non-empty relative path."
+        )
+
+    if any(part in {".", ".."} for part in relative.parts):
+        raise SyntaxCheckError(
+            "Report path contains invalid traversal components."
+        )
+
+    target = root / relative
+
+    ensure_inside_root(target, root)
+    reject_symlink_components(target, root)
+
+    try:
+        target.parent.mkdir(
+            parents=True,
+            exist_ok=True,
+        )
+
+    except OSError as exc:
+        raise SyntaxCheckError(
+            f"Cannot create report directory: {exc}"
+        ) from exc
+
+    reject_symlink_components(target, root)
+
+    try:
+        resolved_parent = target.parent.resolve(strict=True)
+        resolved_parent.relative_to(root)
+
+    except (OSError, RuntimeError, ValueError) as exc:
+        raise SyntaxCheckError(
+            "Report directory is outside the repository root."
+        ) from exc
+
+    if not resolved_parent.is_dir():
+        raise SyntaxCheckError(
+            "Report parent is not a directory."
+        )
+
+    if target.exists() or target.is_symlink():
+        raise SyntaxCheckError(
+            "Report already exists; overwriting is prohibited."
+        )
+
+    try:
+        content = json.dumps(
+            data,
+            ensure_ascii=False,
+            indent=2,
+            allow_nan=False,
+        ) + "\n"
+
+        encoded = content.encode("utf-8")
+
+    except (TypeError, ValueError, RecursionError) as exc:
+        raise SyntaxCheckError(
+            f"Cannot serialize validation report: {exc}"
+        ) from exc
+
+    temporary_name: str | None = None
+
+    try:
+        with tempfile.NamedTemporaryFile(
+            mode="wb",
+            dir=resolved_parent,
+            prefix=".syntax-validation.",
+            suffix=".tmp",
+            delete=False,
+        ) as stream:
+            temporary_name = stream.name
+
+            stream.write(encoded)
+            stream.flush()
+            os.fsync(stream.fileno())
+
+        reject_symlink_components(target, root)
+
+        try:
+            os.link(
+                temporary_name,
+                target,
+            )
+
+        except FileExistsError as exc:
+            raise SyntaxCheckError(
+                "Report already exists; it was not overwritten."
+            ) from exc
+
+        except OSError as exc:
+            raise SyntaxCheckError(
+                "Cannot publish report atomically. "
+                "The filesystem may not support hard links: "
+                f"{exc}"
+            ) from exc
+
+        try:
+            os.unlink(temporary_name)
+            temporary_name = None
+
+        except OSError as exc:
+            raise SyntaxCheckError(
+                f"Report was created, but temporary cleanup failed: {exc}"
+            ) from exc
+
+        return target
+
+    except SyntaxCheckError:
+        raise
+
+    except OSError as exc:
+        raise SyntaxCheckError(
+            f"Cannot write validation report: {exc}"
+        ) from exc
+
+    finally:
+        if temporary_name is not None:
+            try:
+                Path(temporary_name).unlink(missing_ok=True)
+
+            except OSError:
+                pass
+
+
 def generate_validation_report(
     root: Path,
     result: dict[str, Any],
     *,
     report_dir: str = DEFAULT_REPORT_DIR,
 ) -> Path:
-    """
-    Generate a timestamped JSON syntax-validation report.
+    """Generate a timestamped JSON syntax-validation report."""
 
-    Existing reports are never overwritten.
-    """
     root = resolve_root(root)
-
-    relative_dir = Path(report_dir)
-
-    if (
-        relative_dir.is_absolute()
-        or ".." in relative_dir.parts
-        or not relative_dir.parts
-    ):
-        raise SyntaxCheckError(
-            "Report directory must be a safe relative repository path."
-        )
+    relative_dir = validate_report_directory(report_dir)
 
     timestamp = datetime.now(timezone.utc).strftime(
         "%Y%m%dT%H%M%SZ"
@@ -594,44 +1048,44 @@ def generate_validation_report(
         },
     }
 
-    try:
-        return write_report(
-            root,
-            relative_dir / filename,
-            report,
-            overwrite=False,
-        )
-    except RepositoryError as exc:
-        raise SyntaxCheckError(
-            f"Cannot generate validation report: {exc}"
-        ) from exc
+    return write_report_atomic(
+        root,
+        relative_dir / filename,
+        report,
+    )
 
 
-def format_text_report(result: dict[str, Any]) -> str:
+# =============================================================================
+# TERMINAL REPORT
+# =============================================================================
+
+def format_text_report(
+    result: dict[str, Any],
+) -> str:
     """Format syntax-check results for terminal output."""
+
     analytics = result["analytics"]
 
     lines = [
-        f"MedOrbits Syntax Check {result[‘version’]}",
-        f"Repository: {result[‘root’]}",
-        f"Complete: {‘YES’ if result[‘complete’] else ‘NO’}",
-        f"Valid: {‘YES’ if result[‘valid’] else ‘NO’}",
-        f"Files encountered: {result[‘files_seen’]}",
-        f"Files checked: {result[‘files_checked’]}",
-        f"Python files checked: {result[‘python_files_checked’]}",
-        f"JSON files checked: {result[‘json_files_checked’]}",
-        f"Files skipped: {result[‘files_skipped’]}",
-        f"Bytes read: {result[‘total_bytes_read’]}",
-        f"Errors: {result[‘error_count’]}",
+        f"MedOrbits Syntax Check {result['version']}",
+        f"Repository: {result['root']}",
+        f"Complete: {'YES' if result['complete'] else 'NO'}",
+        f"Valid: {'YES' if result['valid'] else 'NO'}",
+        f"Files encountered: {result['files_seen']}",
+        f"Files checked: {result['files_checked']}",
+        f"Python files checked: {result['python_files_checked']}",
+        f"JSON files checked: {result['json_files_checked']}",
+        f"Files skipped: {result['files_skipped']}",
+        f"Bytes read: {result['total_bytes_read']}",
+        f"Errors: {result['error_count']}",
         "",
         "Error analytics:",
     ]
 
     if analytics["error_categories"]:
-        for category, count in analytics[
-            "error_categories"
-        ].items():
+        for category, count in analytics["error_categories"].items():
             lines.append(f"  {category}: {count}")
+
     else:
         lines.append("  No errors recorded.")
 
@@ -643,16 +1097,27 @@ def format_text_report(result: dict[str, Any]) -> str:
     if result["errors"]:
         for item in result["errors"]:
             lines.append(
-                f"ERROR: {item[‘path’]}: {item[‘message’]}"
+                f"ERROR: {item['path']}: {item['message']}"
             )
+
     elif result["complete"]:
         lines.append(
             "No Python syntax or JSON parsing errors detected."
         )
+
     else:
         lines.append(
             "No parsing errors were recorded, but the scan was incomplete."
         )
+
+    if result["traversal_errors"]:
+        lines.extend([
+            "",
+            "Traversal errors:",
+        ])
+
+        for error in result["traversal_errors"]:
+            lines.append(f"  {error}")
 
     if not result["complete"]:
         lines.extend([
@@ -669,8 +1134,13 @@ def format_text_report(result: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
+# =============================================================================
+# ARGUMENT PARSER
+# =============================================================================
+
 def build_parser() -> argparse.ArgumentParser:
     """Build the command-line argument parser."""
+
     parser = argparse.ArgumentParser(
         description=__doc__,
         formatter_class=argparse.ArgumentDefaultsHelpFormatter,
@@ -738,8 +1208,15 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def main(argv: Sequence[str] | None = None) -> int:
+# =============================================================================
+# APPLICATION ENTRY POINT
+# =============================================================================
+
+def main(
+    argv: Sequence[str] | None = None,
+) -> int:
     """Run the repository syntax checker."""
+
     parser = build_parser()
     args = parser.parse_args(argv)
 
@@ -752,7 +1229,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             max_errors=args.max_errors,
         )
 
-        report_path = None
+        report_path: Path | None = None
 
         if args.auto_report:
             report_path = generate_validation_report(
@@ -779,13 +1256,17 @@ def main(argv: Sequence[str] | None = None) -> int:
                     allow_nan=False,
                 )
             )
+
         else:
             print(format_text_report(result))
 
             if report_path is not None:
+                relative_report = report_path.relative_to(
+                    Path(result["root"])
+                ).as_posix()
+
                 print(
-                    "\nValidation report created: "
-                    f"{report_path.relative_to(Path(result[‘root’])).as_posix()}"
+                    f"\nValidation report created: {relative_report}"
                 )
 
         if result["error_count"] > 0:
@@ -797,29 +1278,43 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 0
 
     except (
-        RepositoryError,
         SyntaxCheckError,
         OSError,
         ValueError,
         TypeError,
     ) as exc:
-        print(f"ERROR: {exc}", file=sys.stderr)
+        print(
+            f"ERROR: {exc}",
+            file=sys.stderr,
+        )
+
         return 2
 
+
+# =============================================================================
+# PUBLIC API
+# =============================================================================
 
 __all__ = [
     "VERSION",
     "SUPPORTED_EXTENSIONS",
     "SyntaxCheckError",
     "validate_limit",
+    "resolve_root",
+    "ensure_inside_root",
+    "reject_symlink_components",
     "reject_json_constant",
     "reject_duplicate_json_keys",
+    "iter_repository_files",
     "read_bounded_file",
     "check_python",
     "check_json",
     "validate_source",
+    "read_and_validate_source",
     "build_check_analytics",
     "run_checks",
+    "validate_report_directory",
+    "write_report_atomic",
     "generate_validation_report",
     "format_text_report",
     "build_parser",
