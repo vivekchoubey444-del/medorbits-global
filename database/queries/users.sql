@@ -1,182 +1,57 @@
--- =============================================================================
--- MEDORBITS GLOBAL
--- File: database/queries/users.sql
--- Version: 1.0.0
--- Database: MySQL 8.0+
--- Purpose: User account management and reporting queries
--- Access: Read-only
--- =============================================================================
+-- MEDORBITS GLOBAL | database/queries/users.sql
+-- PostgreSQL 14+ | Schema: public | BIGINT internal IDs, UUID public IDs
+-- Bind parameters using the pg driver. Never concatenate request values.
 
-USE medorbits_dev;
+-- 1. User by internal ID
+SELECT id, public_id, name, email, phone, role, status, created_at, updated_at
+FROM public.users
+WHERE id = $1 AND deleted_at IS NULL;
 
--- 1. Get user by ID
-SELECT
-    id,
-    email,
-    created_at,
-    updated_at
-FROM users
-WHERE id = ?;
+-- 2. User by public UUID
+SELECT id, public_id, name, email, phone, role, status, created_at
+FROM public.users
+WHERE public_id = $1::UUID AND deleted_at IS NULL;
 
+-- 3. User by email
+SELECT id, public_id, name, email, phone, role, status, created_at
+FROM public.users
+WHERE LOWER(email) = LOWER($1) AND deleted_at IS NULL;
 
--- 2. Get user by email
-SELECT
-    id,
-    email,
-    created_at,
-    updated_at
-FROM users
-WHERE email = ?
-LIMIT 1;
+-- 4. Recent users
+SELECT id, public_id, name, email, role, status, created_at
+FROM public.users
+WHERE deleted_at IS NULL
+ORDER BY created_at DESC, id DESC
+LIMIT LEAST(GREATEST($1::INTEGER, 1), 100);
 
+-- 5. Users by status
+SELECT id, public_id, name, email, role, status, created_at
+FROM public.users
+WHERE status = $1 AND deleted_at IS NULL
+ORDER BY created_at DESC, id DESC
+LIMIT LEAST(GREATEST($2::INTEGER, 1), 100);
 
--- 3. Recent user registrations
-SELECT
-    id,
-    email,
-    created_at
-FROM users
-ORDER BY created_at DESC
-LIMIT 100;
-
-
--- 4. Search users by email
-SELECT
-    id,
-    email,
-    created_at
-FROM users
-WHERE email LIKE ?
-ORDER BY created_at DESC
-LIMIT 100;
-
-
--- 5. User registration totals by day
-SELECT
-    DATE(created_at) AS registration_date,
-    COUNT(*) AS user_count
-FROM users
-GROUP BY DATE(created_at)
-ORDER BY registration_date DESC
-LIMIT 90;
-
-
--- 6. User registration totals by month
-SELECT
-    DATE_FORMAT(created_at, '%Y-%m') AS registration_month,
-    COUNT(*) AS user_count
-FROM users
-GROUP BY DATE_FORMAT(created_at, '%Y-%m')
-ORDER BY registration_month DESC;
-
-
--- 7. User role assignments
-SELECT
-    ur.user_id,
-    r.name AS role_name,
-    r.display_name,
-    r.is_active
-FROM user_roles ur
-JOIN roles r ON r.id = ur.role_id
-WHERE ur.user_id = ?
+-- 6. User-role assignments
+SELECT u.id AS user_id, u.email, r.id AS role_id, r.name AS role_name,
+       ur.assigned_at, ur.assigned_by
+FROM public.user_roles AS ur
+JOIN public.users AS u ON u.id = ur.user_id
+JOIN public.roles AS r ON r.id = ur.role_id
+WHERE u.id = $1 AND u.deleted_at IS NULL
 ORDER BY r.name;
 
+-- 7. Registration totals by day
+SELECT DATE_TRUNC('day', created_at)::DATE AS registration_day,
+       COUNT(*) AS registration_count
+FROM public.users
+WHERE created_at >= $1 AND created_at < $2
+  AND deleted_at IS NULL
+GROUP BY DATE_TRUNC('day', created_at)::DATE
+ORDER BY registration_day;
 
--- 8. Users assigned to a role
-SELECT
-    u.id,
-    u.email,
-    r.name AS role_name,
-    ur.role_id
-FROM user_roles ur
-JOIN users u ON u.id = ur.user_id
-JOIN roles r ON r.id = ur.role_id
-WHERE r.name = ?
-ORDER BY u.created_at DESC
-LIMIT 100;
-
-
--- 9. User application totals
-SELECT
-    u.id AS user_id,
-    u.email,
-    COUNT(a.id) AS application_count
-FROM users u
-LEFT JOIN applications a ON a.user_id = u.id
-WHERE u.id = ?
-GROUP BY u.id, u.email;
-
-
--- 10. Users without role assignments
-SELECT
-    u.id,
-    u.email,
-    u.created_at
-FROM users u
-LEFT JOIN user_roles ur ON ur.user_id = u.id
-WHERE ur.user_id IS NULL
-ORDER BY u.created_at DESC
-LIMIT 100;
-
-
--- 11. Users with multiple role assignments
-SELECT
-    u.id,
-    u.email,
-    COUNT(ur.role_id) AS role_count
-FROM users u
-JOIN user_roles ur ON ur.user_id = u.id
-GROUP BY u.id, u.email
-HAVING COUNT(ur.role_id) > 1
-ORDER BY role_count DESC;
-
-
--- 12. Duplicate email addresses
-SELECT
-    email,
-    COUNT(*) AS duplicate_count
-FROM users
-GROUP BY email
-HAVING COUNT(*) > 1;
-
-
--- 13. User activity from audit logs
-SELECT
-    u.id AS user_id,
-    u.email,
-    COUNT(al.id) AS event_count,
-    MAX(al.created_at) AS last_activity
-FROM users u
-LEFT JOIN audit_logs al ON al.user_id = u.id
-WHERE u.id = ?
-GROUP BY u.id, u.email;
-
-
--- 14. User account creation date range
-SELECT
-    id,
-    email,
-    created_at
-FROM users
-WHERE created_at >= ?
-  AND created_at < ?
-ORDER BY created_at DESC;
-
-
--- 15. Total registered users
-SELECT
-    COUNT(*) AS total_users
-FROM users;
-
-
--- =============================================================================
--- SECURITY NOTES
--- =============================================================================
--- 1. Use prepared statements for every ? parameter.
--- 2. Never expose password hashes, tokens, or authentication secrets.
--- 3. Derive authorization identity from trusted server-side authentication.
--- 4. Restrict user and role administration queries to authorized staff.
--- 5. Avoid exposing email addresses in public analytics.
--- 6. Confirm actual users and user_roles columns against migrations.
--- 7. These queries do not create, update, or delete user records.
--- =============================================================================
+-- 8. Users without role assignments
+SELECT u.id, u.public_id, u.name, u.email, u.created_at
+FROM public.users AS u
+WHERE u.deleted_at IS NULL
+  AND NOT EXISTS (SELECT 1 FROM public.user_roles AS ur WHERE ur.user_id = u.id)
+ORDER BY u.created_at DESC, u.id DESC;

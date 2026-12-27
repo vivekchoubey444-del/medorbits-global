@@ -3,157 +3,101 @@
 /**
  * MEDORBITS GLOBAL
  * File: database/migrations/001_initial.js
- * Version: 1.1.0
- * Database: MongoDB / Mongoose
+ * Version: 2.1.0
+ * Database: PostgreSQL 14+
+ * Driver: pg
+ *
+ * Canonical schema contract:
+ *   - Internal primary keys: BIGINT identity
+ *   - Public identifiers: UUID where defined
+ *   - Relations: public schema
+ *
+ * Runner contract:
+ *   await migration.up(client)
+ *   await migration.down(client)
+ *
+ * The migration runner owns transaction handling and passes a connected
+ * pg.Client. Core tables are created by the reviewed SQL schema migrations.
  */
 
-const mongoose = require('mongoose');
-const logger = require('../../config/logger');
+const REQUIRED_COLUMNS = {
+  users: ['id', 'public_id', 'name', 'email', 'status', 'created_at'],
+  applications: [
+    'id', 'public_id', 'application_number', 'user_id', 'course_id',
+    'college_id', 'status', 'reviewed_by', 'created_at',
+  ],
+  documents: ['id', 'user_id', 'application_id', 'status', 'created_at'],
+  employers: ['id', 'user_id', 'company_name', 'verification_status', 'is_active'],
+  jobs: [
+    'id', 'public_id', 'employer_id', 'title', 'employment_type',
+    'workplace_type', 'status', 'application_deadline', 'published_at',
+  ],
+  payments: ['id', 'user_id', 'amount_minor', 'status', 'created_at'],
+  subscriptions: ['id', 'user_id', 'amount_minor', 'status', 'created_at'],
+  audit_logs: [
+    'id', 'actor_user_id', 'action', 'resource_type',
+    'resource_id', 'outcome', 'created_at',
+  ],
+};
 
-const migration = {
-  name: '001_initial_migration',
-  version: '1.1.0',
-  description: 'Create initial database collection indexes',
+const INDEXES = [
+  {
+    name: 'mo_m001_payments_user_status_created_idx',
+    sql: `CREATE INDEX IF NOT EXISTS mo_m001_payments_user_status_created_idx
+          ON public.payments (user_id, status, created_at DESC)`,
+  },
+];
 
-  indexes: {
-    users: [
-      [{ email: 1 }, { unique: true, name: 'uq_users_email' }],
-      [{ phone: 1 }, { name: 'idx_users_phone' }],
-      [{ createdAt: -1 }, { name: 'idx_users_created_at' }],
-      [{ status: 1 }, { name: 'idx_users_status' }],
-    ],
-    applications: [
-      [{ userId: 1 }, { name: 'idx_applications_user_id' }],
-      [{ status: 1 }, { name: 'idx_applications_status' }],
-    ],
-    payments: [
-      [{ userId: 1 }, { name: 'idx_payments_user_id' }],
-      [{ status: 1 }, { name: 'idx_payments_status' }],
-    ],
-    subscriptions: [
-      [{ userId: 1 }, { name: 'idx_subscriptions_user_id' }],
-      [{ status: 1 }, { name: 'idx_subscriptions_status' }],
-    ],
+async function validateSchema(client) {
+  if (!client || typeof client.query !== 'function') {
+    throw new TypeError('Migration requires a connected pg.Client.');
+  }
+
+  for (const [table, columns] of Object.entries(REQUIRED_COLUMNS)) {
+    const relation = await client.query(
+      'SELECT to_regclass($1) AS relation',
+      [`public.${table}`],
+    );
+
+    if (!relation.rows[0]?.relation) {
+      throw new Error(`Required relation public.${table} does not exist.`);
+    }
+
+    const result = await client.query(
+      `SELECT column_name
+         FROM information_schema.columns
+        WHERE table_schema = 'public'
+          AND table_name = $1`,
+      [table],
+    );
+
+    const available = new Set(result.rows.map(row => row.column_name));
+    const missing = columns.filter(column => !available.has(column));
+
+    if (missing.length) {
+      throw new Error(
+        `Schema mismatch in public.${table}; missing columns: ${missing.join(', ')}`,
+      );
+    }
+  }
+}
+
+module.exports = {
+  name: '001_initial_postgresql_reporting_indexes',
+  version: '2.1.0',
+  description: 'Validate the canonical BIGINT PostgreSQL schema and add a reporting index',
+
+  async up(client) {
+    await validateSchema(client);
+    for (const index of INDEXES) await client.query(index.sql);
   },
 
-  async up() {
-    const db = mongoose.connection.db;
-
-    if (!db) {
-      throw new Error('MongoDB connection is not initialized.');
+  async down(client) {
+    if (!client || typeof client.query !== 'function') {
+      throw new TypeError('Migration requires a connected pg.Client.');
     }
-
-    try {
-      const User = require('../../modules/auth/models');
-
-      if (!User?.collection) {
-        throw new Error('User model collection is unavailable.');
-      }
-
-      const collections = {
-        users: User.collection,
-      };
-
-      const existing = await db
-        .listCollections({}, { nameOnly: true })
-        .toArray();
-
-      const names = new Set(existing.map(item => item.name));
-
-      for (const name of Object.keys(this.indexes)) {
-        if (name !== 'users' && names.has(name)) {
-          collections[name] = db.collection(name);
-        }
-      }
-
-      for (const [name, indexes] of Object.entries(this.indexes)) {
-        const collection = collections[name];
-
-        if (!collection) {
-          logger.info('Skipping missing collection', { collection: name });
-          continue;
-        }
-
-        for (const [key, options] of indexes) {
-          await collection.createIndex(key, options);
-        }
-
-        logger.info('Indexes created', { collection: name });
-      }
-
-      logger.info('Initial migration completed', {
-        migration: this.name,
-        version: this.version,
-      });
-    } catch (error) {
-      logger.error('Initial migration failed', {
-        migration: this.name,
-        error: error.message,
-      });
-
-      throw error;
-    }
-  },
-
-  async down() {
-    const db = mongoose.connection.db;
-
-    if (!db) {
-      throw new Error('MongoDB connection is not initialized.');
-    }
-
-    try {
-      const User = require('../../modules/auth/models');
-
-      if (!User?.collection) {
-        throw new Error('User model collection is unavailable.');
-      }
-
-      const collections = {
-        users: User.collection,
-      };
-
-      const existing = await db
-        .listCollections({}, { nameOnly: true })
-        .toArray();
-
-      const names = new Set(existing.map(item => item.name));
-
-      for (const name of Object.keys(this.indexes)) {
-        if (name !== 'users' && names.has(name)) {
-          collections[name] = db.collection(name);
-        }
-      }
-
-      for (const [name, indexes] of Object.entries(this.indexes)) {
-        const collection = collections[name];
-
-        if (!collection) continue;
-
-        const existingIndexes = await collection.indexes();
-        const indexNames = new Set(existingIndexes.map(index => index.name));
-
-        for (const [, options] of indexes) {
-          if (indexNames.has(options.name)) {
-            await collection.dropIndex(options.name);
-          }
-        }
-
-        logger.info('Migration indexes removed', { collection: name });
-      }
-
-      logger.info('Initial migration rolled back', {
-        migration: this.name,
-      });
-    } catch (error) {
-      logger.error('Initial migration rollback failed', {
-        migration: this.name,
-        error: error.message,
-      });
-
-      throw error;
+    for (const index of [...INDEXES].reverse()) {
+      await client.query(`DROP INDEX IF EXISTS public.${index.name}`);
     }
   },
 };
-
-module.exports = migration;

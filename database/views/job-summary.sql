@@ -1,118 +1,64 @@
--- ============================================================
--- MedOrbits Application Summary View
--- File: database/views/application-summary.sql
+-- =============================================================================
+-- MEDORBITS GLOBAL
+-- File: database/views/job-summary.sql
+-- Version: 2.1.0
 -- Database: PostgreSQL 14+
+-- Schema: public
+-- Access: LISTING REPORTING
 --
--- Purpose:
---   Define the installation boundary for the application
---   summary reporting view.
---
--- DEPENDENCIES:
---   Requires medorbits.applications.
+-- Dependencies:
+--   public.jobs
+--   public.employers
 --
 -- IMPORTANT:
---   The actual core schema and related table definitions must
---   be confirmed before implementing this view.
--- ============================================================
+--   The selected canonical schema does not define job_applications.
+--   No application counts or recruitment statistics are fabricated here.
+-- =============================================================================
 
 BEGIN;
 
--- ============================================================
--- DEPENDENCY VALIDATION
--- ============================================================
+CREATE OR REPLACE VIEW public.job_summary AS
+SELECT
+    j.id AS job_id,
+    j.public_id AS job_public_id,
+    j.employer_id,
+    e.public_id AS employer_public_id,
+    e.company_name,
+    e.verification_status AS employer_verification_status,
+    e.is_active AS employer_is_active,
 
-DO $$
-BEGIN
-    IF to_regclass('medorbits.applications') IS NULL THEN
-        RAISE EXCEPTION
-            'Required table medorbits.applications does not exist. Create or migrate the applications table before installing application-summary.sql.';
-    END IF;
-END;
-$$;
+    j.title AS job_title,
+    j.slug AS job_slug,
+    j.description,
+    j.employment_type,
+    j.workplace_type,
+    j.location_city,
+    j.location_state,
+    j.location_country,
+    j.salary_min,
+    j.salary_max,
+    j.currency,
+    j.experience_min_years,
+    j.experience_max_years,
 
--- ============================================================
--- SCHEMA-DEPENDENT IMPLEMENTATION
--- ============================================================
+    j.status AS job_status,
+    j.application_deadline,
+    j.published_at,
+    j.created_at,
+    j.updated_at,
 
--- This file intentionally does not create a speculative view.
---
--- A correct implementation must match the actual database
--- schema, column names, foreign keys, and relationship rules.
---
--- After confirming the schema, define:
---
--- CREATE OR REPLACE VIEW medorbits.application_summary AS
--- SELECT ...
--- FROM medorbits.applications AS a
--- LEFT JOIN ...;
---
--- ============================================================
--- SUGGESTED SUMMARY FIELDS
--- ============================================================
---
--- APPLICATION
---   Application ID and public application number
---   Application status and priority
---   Submission, review, and update timestamps
---
--- APPLICANT
---   Applicant user ID
---   Applicant display name, if permitted
---
--- COURSE
---   Course ID and course name
---
--- INSTITUTION
---   College ID and institution name
---
--- ASSIGNMENT
---   Assigned staff ID and permitted display name
---
--- DOCUMENTS
---   Total document count
---   Pending verification count
---   Verified document count
---   Rejected document count
---
--- PAYMENTS
---   Payment count
---   Successful payment count
---   Failed payment count
---   Total captured amount
---   Total refunded amount
---
--- ============================================================
--- IMPLEMENTATION REQUIREMENTS
--- ============================================================
---
--- 1. Do not assume users, courses, colleges, documents,
---    or payments tables exist until verified.
---
--- 2. Confirm all foreign-key relationships before joining.
---
--- 3. Aggregate one-to-many relationships independently
---    to prevent duplicate application rows.
---
--- 4. Use PostgreSQL numeric or integer types for monetary
---    calculations, according to the actual payment schema.
---
--- 5. Do not expose document storage locations, identity
---    numbers, payment credentials, or private applicant data.
---
--- 6. Apply access restrictions through the database and
---    application authorization architecture.
---
--- 7. Confirm whether the view is intended for public,
---    applicant, staff, or administrative reporting.
---
--- ============================================================
--- INSTALLATION STATUS
--- ============================================================
---
--- Dependency validation only.
--- No speculative view is created.
---
--- Replace this transaction with COMMIT after the actual
--- implementation is added and validated.
---
-ROLLBACK;
+    CASE
+        WHEN j.status <> 'published' THEN 'unavailable'
+        WHEN j.application_deadline IS NOT NULL
+             AND j.application_deadline < CURRENT_DATE THEN 'closed'
+        ELSE 'open'
+    END AS listing_availability
+
+FROM public.jobs AS j
+JOIN public.employers AS e
+  ON e.id = j.employer_id;
+
+COMMENT ON VIEW public.job_summary IS
+'Job listing summary. Employer and publication visibility must be authorized by the application service.';
+
+COMMIT;

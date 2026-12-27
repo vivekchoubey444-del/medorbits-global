@@ -1,115 +1,71 @@
-# MedOrbits Global — Database Queries
+# MedOrbits Database Queries
 
-**Version:** 1.0.0  
-**Database:** MySQL 8.0+  
-**Purpose:** Read-only SQL queries for application operations, reporting and administration.
+**Directory:** `database/queries/`  
+**Version:** 2.1.0  
+**Database:** PostgreSQL 14+  
+**Schema:** `public`  
+**Identifier contract:** BIGINT internal IDs; UUID public IDs  
+**Access:** Read-only parameterized SQL templates
 
-## 1. Directory Structure
+## 1. Structure
 
 ```text
-database/
-└── queries/
-    ├── README.md
-    ├── admissions.sql
-    ├── applications.sql
-    ├── audit-log.sql
-    ├── jobs.sql
-    └── users.sql
+database/queries/
+├── README.md
+├── admissions.sql
+├── applications.sql
+├── audit-log.sql
+├── jobs.sql
+├── permissions.sql
+├── roles.sql
+└── users.sql
 ```
 
-## 2. Query Files
+## 2. Compatibility
 
-| File | Purpose |
-|—|—|
-| `admissions.sql` | Admission reporting and application statistics |
-| `applications.sql` | Application lookup, history and document summaries |
-| `audit-log.sql` | Audit event inspection and activity reporting |
-| `jobs.sql` | Job listings and recruitment queries |
-| `users.sql` | User lookup, roles and registration reporting |
+All queries target the consolidated PostgreSQL schema `medorbits-schema.sql`.
+They use PostgreSQL syntax and `$1`, `$2`, ... positional parameters.
 
-## 3. Requirements
+Each file contains independent query templates. Do not execute the entire file
+as one query batch without selecting the intended statement.
 
-- MySQL 8.0 or later.
-- Access to the MedOrbits development database.
-- Required tables created by the corresponding migrations.
-- Appropriate database permissions.
-- Parameterized query execution through the backend.
+## 3. Canonical schema facts
 
-## 4. Execution
+- Internal primary keys use `BIGINT GENERATED ... AS IDENTITY`.
+- Public identifiers use UUID where the source table defines `public_id`.
+- Users use `name`, not `full_name`.
+- Applications use `user_id`, `reviewed_by`, and status values
+  `draft`, `submitted`, `under_review`, `approved`, `rejected`, `withdrawn`.
+- Documents use `status` values including `uploaded`, `pending_review`,
+  `verified`, `rejected`, and `deleted`.
+- Jobs use `workplace_type`, `location_city`, `location_state`,
+  `location_country`, and `application_deadline`.
+- Employers use `verification_status` and `is_active`.
+- Permissions use `permissions.name`, `resource`, and `action`.
+- Audit actors use `audit_logs.actor_user_id`.
 
-Select the development database:
+## 4. Unavailable relationships
 
-```sql
-USE medorbits_dev;
-```
+The selected consolidated schema does not define:
+- `application_files`
+- `application_status_history`
+- `job_applications`
 
-Run a query file using the MySQL command-line client:
+Do not query these relations or claim their statistics are available until
+versioned migrations create and verify them.
 
-```bash
-mysql -u YOUR_DB_USER -p medorbits_dev \
-  < database/queries/applications.sql
-```
+## 5. Parameter and authorization rules
 
-**Important:** Files containing `?` placeholders are prepared-statement templates. They must be executed through application code with parameter values supplied separately. They cannot be executed directly as ordinary SQL scripts without replacing or binding those placeholders.
+- Bind all values using the `pg` driver.
+- Never concatenate request values into SQL.
+- Obtain applicant and employer identity from trusted authentication context.
+- Apply ownership checks and role authorization in the service layer.
+- Audit-log and permissions queries are restricted administrative operations.
 
-## 5. Security Requirements
+## 6. Validation
 
-1. Use prepared statements for all user-supplied values.
-2. Enforce authentication and authorization in backend services.
-3. Derive applicant and employer ownership from trusted server-side identity.
-4. Restrict audit logs and administrative reports to authorized roles.
-5. Never expose passwords, password hashes, tokens or private credentials.
-6. Apply pagination limits to listing queries.
-7. Avoid returning personally identifiable information in public endpoints.
-8. Do not grant application users unrestricted database access.
+Execute each query against a development database built from the exact schema
+version. Compare counts with source rows and inspect representative query plans
+using `EXPLAIN (ANALYZE, BUFFERS)`.
 
-## 6. Schema Compatibility
-
-These queries are based on proposed MedOrbits schema conventions.
-
-Before production use, verify:
-
-- Table and column names against actual migrations.
-- Primary and foreign key relationships.
-- Application status values and enum definitions.
-- Job and job-application relationships.
-- Audit-log event conventions.
-- Document scan-status values.
-- Role and permission mappings.
-
-Queries referencing unconfirmed tables or columns must remain disabled until their migrations are implemented.
-
-## 7. Performance Guidelines
-
-- Index frequently filtered columns.
-- Index foreign keys used in joins.
-- Use `EXPLAIN` to inspect expensive queries.
-- Avoid unnecessary `SELECT *` in production services.
-- Use bounded pagination.
-- Review query execution plans before adding indexes.
-- Avoid applying functions to indexed date columns in high-volume filters where range conditions can be used.
-
-## 8. Production Policy
-
-- Never run reporting queries with unrestricted access to sensitive records.
-- Use a read-only database account for reporting workloads.
-- Do not place destructive SQL statements in this directory.
-- Keep schema changes in `database/migrations/`.
-- Keep development seed data in `database/seeds/`.
-- Review SQL changes before deployment.
-
-## 9. Maintenance
-
-When adding a query:
-
-1. Use a descriptive filename.
-2. Document its purpose and expected parameters.
-3. Verify compatibility with the current schema.
-4. Review access-control requirements.
-5. Check query performance.
-6. Update this README.
-
-—
-
-**MedOrbits Global**  
-*Medical Education · Admissions · Student Services · Career Guidance*
+The templates are source-aligned but have not been run against a live database.
