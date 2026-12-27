@@ -41,8 +41,7 @@
     "description": "MedOrbits Global Markdown-to-HTML automation package",
     "engines": {
       "node": ">=20.0.0",
-      "npm": ">=10.0.0",
-      "purpose": "Optional Node.js and npm command wrappers"
+      "npm": ">=10.0.0"
     },
     "python_package_manager": "pip",
     "dependency_management": "pyproject.toml"
@@ -253,5 +252,15 @@
       "date": "2026-12-27",
       "change": "Aligned package metadata and scripts with package.json 1.1.0; corrected schema declaration; strengthened validation, security, dependency, and repository governance metadata."
     }
-  ]
+  ],
+  "manifestVersion": "1.0.0",
+  "name": "medorbits-markdown-html",
+  "version": "1.1.0",
+  "private": true,
+  "license": "UNLICENSED",
+  "description": "MedOrbits Global Markdown-to-HTML automation package",
+  "engines": {
+    "node": ">=20.0.0",
+    "npm": ">=10.0.0"
+  }
 }
