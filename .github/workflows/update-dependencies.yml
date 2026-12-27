@@ -1,0 +1,25 @@
+name: Update Dependencies
+
+on:
+  schedule:
+    - cron: '0 2 * * 1'  # Runs every Monday at 2:00 AM IST
+    - job: update-dependencies
+
+jobs:
+  update_dependencies:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v3
+      - name: Set up Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.11' # Or your preferred Python version
+      - name: Install pip
+        run: pip install --upgrade pip
+      - name: Update Python Dependencies
+        run: |
+          pip install --upgrade $(pip freeze | grep -v '^' | awk '{print $1}')
+      - name: Update GitHub Actions Dependencies
+        run: |
+          npm install --package-lock-only @actions/core
+          npm install

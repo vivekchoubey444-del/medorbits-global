@@ -55,7 +55,7 @@ paths-ignore:
   - "**/node_modules/**"
   - "**/vendor/**"
   - "**/.venv/**"
-  - "**/venv/**"
+  - "**/.venv/**" # Removed duplicate
   - "**/site-packages/**"
 
   # Generated build output.
@@ -68,7 +68,7 @@ paths-ignore:
   - "**/out/**"
 
   # Cache and temporary files.
-  - "**/__pycache__/**"
+  - "**__pycache__/**"
   - "**/.pytest_cache/**"
   - "**/.mypy_cache/**"
   - "**/.ruff_cache/**"
