@@ -1,21 +1,27 @@
 {
   "name": "medorbits-markdown-html",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "description": "MedOrbits Global Markdown-to-HTML automation package",
   "license": "UNLICENSED",
+  "engines": {
+    "node": ">=20.0.0",
+    "npm": ">=10.0.0"
+  },
   "scripts": {
+    "check:environment": "node --version && npm --version && python --version",
     "check:manifest": "python -m json.tool manifest.json",
     "check:syntax": "python -m compileall -q src scripts",
     "check:lint": "python -m ruff check src scripts",
     "check:format": "python -m ruff format --check src scripts",
-    "check:tests": "python -m pytest",
+    "check:tests": "python -m pytest -ra",
+    "check:coverage": "python -m pytest --cov=src --cov-report=term-missing",
+    "check:dependencies": "python -m pip check",
     "format": "python -m ruff format src scripts",
     "fix:lint": "python -m ruff check --fix src scripts",
-    "check": "npm run check:manifest && npm run check:syntax && npm run check:lint && npm run check:format && npm run check:tests"
-  },
-  "engines": {
-    "node": ">=20.0.0",
-    "npm": ">=10.0.0"
+    "test": "python -m pytest -ra",
+    "verify": "npm run check:environment && npm run check:manifest && npm run check:dependencies && npm run check:syntax && npm run check:lint && npm run check:format && npm run check:tests",
+    "check": "npm run verify",
+    "ci": "npm run verify"
   }
 }

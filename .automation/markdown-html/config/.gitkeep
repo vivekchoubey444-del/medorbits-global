@@ -1,0 +1,42 @@
+# ============================================================================
+# Organization : MedOrbits Global
+# Component    : Markdown-to-HTML Automation
+# Directory    : /.automation/markdown-html/config/
+# Filename     : .gitkeep
+# Version      : 1.0.0
+# Policy       : Configuration Directory Preservation
+# Classification: Internal / Operational
+# Encoding     : UTF-8
+# Line Endings : LF
+# ============================================================================
+
+# 1. PURPOSE
+# Preserve the configuration directory in Git.
+# This directory contains configuration files controlling Markdown-to-HTML
+# conversion, processing behavior, validation, and output generation.
+
+# 2. DIRECTORY POLICY
+# - Store automation configuration files in this directory.
+# - Keep configuration separate from executable scripts.
+# - Use documented and validated configuration formats.
+# - Avoid storing temporary files, generated HTML, or cache data here.
+# - Keep environment-specific settings outside version-controlled files.
+
+# 3. GIT POLICY
+# - Keep this .gitkeep file tracked.
+# - Commit approved, non-sensitive configuration files.
+# - Never commit API keys, passwords, access tokens, or private credentials.
+# - Preserve consistent configuration naming and file organization.
+
+# 4. IMPLEMENTATION RESPONSIBILITY
+# Markdown-to-HTML automation modules are responsible for loading,
+# validating, and applying configuration files from this directory.
+# Configuration changes must remain compatible with the automation
+# architecture and its validation requirements.
+
+# 5. CHANGE HISTORY
+# Version 1.0.0 - Initial configuration directory preservation policy.
+
+# ============================================================================
+# END OF FILE
+# ============================================================================

@@ -1,0 +1,45 @@
+# ============================================================================
+# Organization : MedOrbits Global
+# Component    : Markdown-to-HTML Automation
+# Directory    : /.automation/markdown-html/src/
+# Filename     : .gitkeep
+# Version      : 1.0.0
+# Policy       : Source Code Directory Preservation
+# Classification: Internal / Operational
+# Encoding     : UTF-8
+# Line Endings : LF
+# ============================================================================
+
+# 1. PURPOSE
+# Preserve the source directory in Git.
+# This directory contains the core implementation modules for the
+# Markdown-to-HTML automation system.
+
+# 2. DIRECTORY POLICY
+# - Store reusable source code and internal processing modules here.
+# - Separate business logic from configuration and executable scripts.
+# - Organize modules by functional responsibility.
+# - Keep Markdown parsing and HTML generation logic modular.
+# - Implement input validation and safe output handling.
+# - Maintain consistent interfaces between source modules.
+# - Avoid storing generated HTML, reports, and cache files here.
+
+# 3. GIT POLICY
+# - Keep this .gitkeep file tracked.
+# - Commit reviewed, tested, and documented source code.
+# - Exclude compiled files, temporary artifacts, and runtime outputs.
+# - Never commit credentials, API keys, or private configuration.
+# - Preserve compatibility with the automation's supported environments.
+
+# 4. IMPLEMENTATION RESPONSIBILITY
+# Markdown-to-HTML automation maintainers are responsible for developing,
+# testing, documenting, and maintaining source modules in this directory.
+# Source modules must follow repository-wide coding, security, logging,
+# error-handling, and testing standards.
+
+# 5. CHANGE HISTORY
+# Version 1.0.0 - Initial source directory preservation policy.
+
+# ============================================================================
+# END OF FILE
+# ============================================================================

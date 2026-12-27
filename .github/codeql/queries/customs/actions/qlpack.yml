@@ -1,34 +1,44 @@
 # =============================================================================
 # MEDORBITS GLOBAL | GITHUB ACTIONS SECURITY QUERY PACK
-# File: .github/codeql/queries/customs/actions/qlpack.yml
-# Version: 1.0.0
-#
-# Policy: MO-CODEQL-ACTIONS-001
+# =============================================================================
+# Organization    : MedOrbits Global
+# Component       : GitHub Actions Security Analysis
+# Directory       : .github/codeql/queries/customs/actions/
+# Filename        : qlpack.yml
+# Version         : 1.1.0
+# Project Version : 3.2.3
+# Policy          : MO-CODEQL-ACTIONS-001
+# Classification  : Internal / Security Engineering
+# Encoding        : UTF-8
+# Line Endings    : LF
 #
 # PURPOSE
-#   Custom CodeQL security queries for JavaScript-based GitHub Actions.
+#   Custom CodeQL security queries for GitHub Actions workflows and
+#   action metadata files.
 #
 # ANALYSIS SCOPE
-#   - JavaScript action implementations
-#   - TypeScript action implementations
-#   - Unsafe command execution
-#   - Untrusted input handling
-#   - Environment variable injection
-#   - Insecure filesystem operations
-#   - Unsafe dynamic code execution
-#   - Sensitive information exposure
-#   - Insecure HTTP request handling
-#   - Unsafe process execution
+#   - GitHub Actions workflow YAML files.
+#   - Action metadata YAML files.
+#   - Untrusted input handling.
+#   - Expression injection.
+#   - Unsafe script interpolation.
+#   - Excessive GITHUB_TOKEN permissions.
+#   - Insecure workflow triggers.
+#   - Untrusted pull request execution.
+#   - Unsafe artifact and cache handling.
+#   - Third-party action reference security.
+#   - Insecure workflow environment configuration.
 #
 # LANGUAGE
-#   JavaScript / TypeScript
-#
-# IMPORTANT
-#   GitHub Actions workflow YAML files are not directly analyzed
-#   by the JavaScript CodeQL extractor.
+#   GitHub Actions (CodeQL language identifier: actions).
 #
 # STATUS
 #   NOT_VERIFIED
+#
+# IMPORTANT
+#   JavaScript and TypeScript action implementation source code is
+#   analyzed separately through the JavaScript CodeQL extractor.
+#
 # =============================================================================
 
 # -----------------------------------------------------------------------------
@@ -37,19 +47,19 @@
 
 name: medorbits/custom-actions-security
 
-version: 1.0.0
+version: 1.1.0
 
 description: >
-  MedOrbits Global custom security query pack for JavaScript and
-  TypeScript-based GitHub Actions implementations. Provides
-  application-specific security analysis using CodeQL JavaScript
-  libraries and custom query implementations.
+  MedOrbits Global custom CodeQL security query pack for GitHub Actions
+  workflow and action metadata analysis. Detects insecure workflow
+  configurations, unsafe expression handling, excessive permissions,
+  untrusted execution paths, and other workflow security weaknesses.
 
 # -----------------------------------------------------------------------------
 # 2. PACK TYPE
 # -----------------------------------------------------------------------------
 
-# Executable query pack containing custom security queries.
+# Executable query pack.
 library: false
 
 # -----------------------------------------------------------------------------
@@ -57,8 +67,12 @@ library: false
 # -----------------------------------------------------------------------------
 
 dependencies:
-  # JavaScript and TypeScript CodeQL libraries.
-  codeql/javascript-all: "^2.6.0"
+
+  # GitHub Actions CodeQL language libraries.
+  #
+  # The wildcard permits dependency resolution against the compatible
+  # published pack version. The generated lockfile pins the resolved version.
+  codeql/actions-all: "*"
 
 # -----------------------------------------------------------------------------
 # 4. QUERY ORGANIZATION
@@ -68,58 +82,123 @@ dependencies:
 #
 #   queries/
 #
-# Query files must use valid JavaScript CodeQL syntax and metadata.
+# Recommended organization:
 #
+#   queries/
+#   ├── injection/
+#   ├── permissions/
+#   ├── triggers/
+#   ├── dependencies/
+#   ├── artifacts/
+#   ├── expressions/
+#   └── configuration/
+#
+# Query files must use valid CodeQL Actions syntax and appropriate metadata.
+
 # -----------------------------------------------------------------------------
 # 5. QUERY GOVERNANCE
 # -----------------------------------------------------------------------------
 
-# Requirements:
+# Every production query should:
 #
-# - Use accurate query metadata.
-# - Define appropriate security severity.
-# - Document sources and sinks.
-# - Avoid duplicate findings.
-# - Include regression tests.
+# - Define accurate query metadata.
+# - Include appropriate security severity.
+# - Identify relevant sources and sinks.
+# - Document detection logic.
 # - Document false-positive considerations.
-# - Preserve query ownership.
-# - Do not suppress genuine security findings.
-#
+# - Avoid duplicating GitHub-maintained queries unnecessarily.
+# - Include regression tests.
+# - Use supported CodeQL Actions libraries.
+# - Avoid suppressing genuine security findings.
+# - Maintain stable query identifiers.
+
 # -----------------------------------------------------------------------------
-# 6. WORKFLOW YAML ANALYSIS LIMITATION
+# 6. LANGUAGE SEPARATION POLICY
 # -----------------------------------------------------------------------------
 
-# This pack does not directly analyze:
+# THIS PACK:
 #
-#   .github/workflows/*.yml
-#   .github/workflows/*.yaml
+#   GitHub Actions workflow and metadata YAML analysis.
 #
-# Workflow configuration security must be validated through
-# dedicated YAML-aware workflow security tooling.
+# SEPARATE JAVASCRIPT PACK:
 #
-# JavaScript CodeQL analysis applies to executable JavaScript
-# and TypeScript action implementations.
+#   JavaScript and TypeScript action implementation analysis.
 #
+# Expected JavaScript dependency:
+#
+#   codeql/javascript-all
+#
+# Do not mix JavaScript-specific query imports into this Actions pack.
+
 # -----------------------------------------------------------------------------
-# 7. DEPENDENCY MANAGEMENT
+# 7. WORKFLOW INTEGRATION
 # -----------------------------------------------------------------------------
 
-# Install dependencies:
+# The repository CodeQL workflow must include:
 #
-#   codeql pack install .github/codeql/queries/customs/actions
+#   languages:
+#     - actions
 #
-# Validate the pack:
+# The central CodeQL configuration must reference this pack:
 #
-#   codeql pack check .github/codeql/queries/customs/actions
+#   - uses: ./.github/codeql/queries/customs/actions
 #
-# Compile custom queries:
+# The CodeQL workflow must use the same configuration file.
+#
+# -----------------------------------------------------------------------------
+# 8. DEPENDENCY MANAGEMENT
+# -----------------------------------------------------------------------------
+
+# Install and resolve dependencies:
+#
+#   codeql pack install \
+#     .github/codeql/queries/customs/actions
+#
+# Validate pack metadata:
+#
+#   codeql pack check \
+#     .github/codeql/queries/customs/actions
+#
+# Compile individual queries:
 #
 #   codeql query compile \
-#     .github/codeql/queries/customs/actions/queries/
+#     .github/codeql/queries/customs/actions/queries/example.ql
 #
-# Generate and commit the resulting lockfile.
-# Do not manually fabricate lockfile contents.
+# Run custom query tests using a dedicated test pack.
 #
+# Generate and commit:
+#
+#   codeql-pack.lock.yml
+#
+# Never manually fabricate dependency lockfile contents.
+
+# -----------------------------------------------------------------------------
+# 9. SECURITY MAINTENANCE
+# -----------------------------------------------------------------------------
+
+# - Review custom queries during security policy changes.
+# - Update compatible CodeQL dependencies through CLI resolution.
+# - Validate query compilation before integration.
+# - Run regression tests before release.
+# - Review findings for precision and severity.
+# - Preserve compatibility with the central CodeQL configuration.
+# - Record validation results before changing NOT_VERIFIED status.
+
+# -----------------------------------------------------------------------------
+# 10. CHANGE HISTORY
+# -----------------------------------------------------------------------------
+
+# Version 1.1.0
+# - Corrected the language dependency to codeql/actions-all.
+# - Defined GitHub Actions YAML analysis responsibilities.
+# - Separated JavaScript action implementation analysis.
+# - Added query organization conventions.
+# - Expanded workflow security coverage requirements.
+# - Documented validation and dependency management.
+#
+# Version 1.0.0
+# - Initial JavaScript-oriented Actions security pack definition.
+
 # =============================================================================
 # END OF GITHUB ACTIONS SECURITY QUERY PACK
 # =============================================================================

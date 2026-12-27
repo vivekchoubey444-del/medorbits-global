@@ -1,111 +1,182 @@
 # =============================================================================
 # MEDORBITS GLOBAL | CODEQL ANALYSIS CONFIGURATION
 # =============================================================================
-# File: .github/codeql/codeql-config.yml
-# Version: 2.1.0
-# Project version: 3.2.3
-# Policy: MO-CODEQL-CONFIG-001
+# Organization    : MedOrbits Global
+# Component       : Repository Security Analysis
+# Directory       : .github/codeql/
+# Filename         : codeql-config.yml
+# Version          : 2.2.0
+# Project Version  : 3.2.3
+# Policy           : MO-CODEQL-CONFIG-001
+# Encoding         : UTF-8
+# Line Endings     : LF
 #
 # PURPOSE
-#   Centralized CodeQL analysis configuration for MedOrbits Global.
+#   Centralized CodeQL configuration for repository-wide security analysis.
 #
-# LANGUAGES
+# ANALYSIS SCOPE
 #   - JavaScript
-#   - TypeScript (analyzed through the JavaScript CodeQL extractor)
+#   - TypeScript (JavaScript CodeQL extractor)
 #   - Python
-#   - GitHub Actions
+#   - GitHub Actions workflows (where supported by the configured
+#     CodeQL workflow and query packs)
 #
 # QUERY SOURCES
-#   - GitHub-maintained security-extended query suite.
+#   - GitHub security-extended query suite.
 #   - MedOrbits custom JavaScript security query pack.
 #   - MedOrbits custom Python security query pack.
 #   - MedOrbits custom GitHub Actions security query pack.
+#
+# SECURITY POLICY
+#   Analyze first-party application source code.
+#   Exclude generated artifacts and third-party dependencies.
+#   Do not hide application source through unnecessarily broad exclusions.
 #
 # =============================================================================
 
 name: MedOrbits CodeQL Configuration
 
 # -----------------------------------------------------------------------------
-# QUERY PACKS
+# 1. QUERY CONFIGURATION
 # -----------------------------------------------------------------------------
 
+disable-default-queries: false
+
 queries:
-  # GitHub-maintained extended security queries.
+
+  # GitHub-maintained extended security analysis.
   - uses: security-extended
 
-  # MedOrbits custom JavaScript and TypeScript security queries.
+  # MedOrbits JavaScript and TypeScript security queries.
   - uses: ./.github/codeql/queries/customs/javascript
 
-  # MedOrbits custom Python security queries.
+  # MedOrbits Python security queries.
   - uses: ./.github/codeql/queries/customs/python
 
-  # MedOrbits custom GitHub Actions workflow security queries.
+  # MedOrbits GitHub Actions workflow security queries.
   - uses: ./.github/codeql/queries/customs/actions
 
 # -----------------------------------------------------------------------------
-# EXCLUDED PATHS
+# 2. EXCLUDED PATHS
 #
-# Exclude generated output, third-party dependencies, caches and temporary
-# artifacts. Review exclusions before release to avoid hiding security-
-# sensitive application source code.
+# Exclude generated files, dependency directories, runtime artifacts,
+# caches, and temporary build outputs.
+#
+# IMPORTANT:
+# Do not exclude application source, controllers, services, middleware,
+# configuration, database code, or security-sensitive scripts.
 # -----------------------------------------------------------------------------
 
 paths-ignore:
-  # Dependencies and third-party packages.
+
+  # Third-party dependencies.
   - "**/node_modules/**"
   - "**/vendor/**"
   - "**/.venv/**"
-  - "**/.venv/**" # Removed duplicate
+  - "**/venv/**"
   - "**/site-packages/**"
 
-  # Generated build output.
+  # Generated build artifacts.
   - "**/dist/**"
   - "**/build/**"
-  - "**/coverage/**"
   - "**/.next/**"
   - "**/.nuxt/**"
   - "**/.output/**"
-  - "**/out/**"
+  - "**/coverage/**"
+  - "**/htmlcov/**"
 
-  # Cache and temporary files.
-  - "**__pycache__/**"
+  # Python runtime artifacts.
+  - "**/__pycache__/**"
   - "**/.pytest_cache/**"
   - "**/.mypy_cache/**"
   - "**/.ruff_cache/**"
+  - "**/*.pyc"
+  - "**/*.pyo"
+
+  # General temporary and runtime directories.
   - "**/.cache/**"
   - "**/tmp/**"
   - "**/temp/**"
 
-  # Generated test reports.
-  - "**/htmlcov/**"
+  # Generated testing artifacts.
   - "**/playwright-report/**"
   - "**/test-results/**"
+  - "**/.nyc_output/**"
 
-  # Generated and minified assets.
+  # Generated Markdown-to-HTML artifacts.
+  - ".automation/markdown-html/generated/**"
+  - ".automation/markdown-html/generated-html/**"
+  - ".automation/markdown-html/cache/**"
+  - ".automation/markdown-html/logs/**"
+  - ".automation/markdown-html/reports/**"
+
+  # Generated minified assets.
   - "**/*.min.js"
   - "**/*.min.css"
-  - "**/*.map"
-  - "**/*.pyc"
-  - "**/*.pyo"
 
 # -----------------------------------------------------------------------------
-# SOURCE INCLUSION POLICY
+# 3. SOURCE INCLUSION POLICY
 #
-# No restrictive paths allowlist is configured.
+# No restrictive source allowlist is configured.
 #
-# CodeQL analyzes supported source files across the repository while applying
-# paths-ignore exclusions above.
+# CodeQL can analyze supported source files throughout the repository,
+# subject to the exclusions above.
 #
-# This preserves coverage for:
-#   - Root server.js and other root-level source files.
-#   - apps/web React and TypeScript source.
+# Expected first-party coverage:
+#
+#   - Root-level application source.
 #   - Backend controllers, services, routes and middleware.
-#   - Configuration and database code.
-#   - Python application scripts.
-#   - GitHub Actions workflow files.
+#   - Frontend JavaScript, React and TypeScript.
+#   - Database access and application configuration.
+#   - Authentication and authorization modules.
+#   - API integrations and validation modules.
+#   - Python applications and automation scripts.
+#   - Security-related repository tooling.
+#   - GitHub Actions workflows, where supported.
+#
+# Do not add broad exclusions for:
+#   - src/
+#   - apps/
+#   - controllers/
+#   - services/
+#   - routes/
+#   - middleware/
+#   - config/
+#   - database/
+#   - python/
+#   - .github/workflows/
 #
 # -----------------------------------------------------------------------------
 
+# -----------------------------------------------------------------------------
+# 4. SECURITY MAINTENANCE POLICY
+# -----------------------------------------------------------------------------
+#
+# - Review custom query packs whenever security rules change.
+# - Keep custom query packs compatible with the CodeQL CLI version.
+# - Validate all query-pack metadata.
+# - Review exclusions before every major release.
+# - Investigate unexpected reductions in analyzed source files.
+# - Maintain query coverage for authentication and authorization code.
+# - Keep security findings visible in GitHub code scanning.
+#
+# -----------------------------------------------------------------------------
+# 5. CONFIGURATION CHANGE HISTORY
+# -----------------------------------------------------------------------------
+#
+# Version 2.2.0
+# - Removed duplicate virtual environment exclusion.
+# - Corrected Python cache exclusion patterns.
+# - Removed blanket source-map exclusion.
+# - Added MedOrbits Markdown-to-HTML runtime exclusions.
+# - Improved generated artifact handling.
+# - Preserved first-party source analysis.
+# - Documented GitHub Actions analysis requirements.
+#
+# Version 2.1.0
+# - Introduced centralized repository-wide CodeQL configuration.
+# - Added custom JavaScript, Python and Actions query packs.
+#
 # =============================================================================
 # END OF CODEQL ANALYSIS CONFIGURATION
 # =============================================================================

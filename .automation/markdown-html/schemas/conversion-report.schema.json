@@ -1,56 +1,331 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://medorbits.in/schemas/automation/conversion-report.schema.json",
-  "title": "MedOrbits Conversion Report",
+  "title": "MedOrbits Global Markdown-to-HTML Conversion Report",
+  "description": "Validates conversion execution summaries and per-file processing results.",
+  "schema_version": "1.1.0",
   "type": "object",
   "additionalProperties": false,
   "required": [
     "application",
     "version",
+    "execution_id",
     "generated_at",
+    "environment",
+    "status",
+    "duration_seconds",
     "summary",
     "records"
   ],
   "properties": {
     "application": {
+      "type": "string",
       "const": "MedOrbits Markdown-to-HTML"
     },
     "version": {
-      "type": "string"
+      "type": "string",
+      "const": "1.1.0"
+    },
+    "execution_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
     },
     "generated_at": {
       "type": "string",
       "format": "date-time"
     },
+    "environment": {
+      "type": "string",
+      "enum": [
+        "development",
+        "testing",
+        "production"
+      ]
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "success",
+        "partial",
+        "failed",
+        "dry_run"
+      ]
+    },
+    "duration_seconds": {
+      "type": "number",
+      "minimum": 0
+    },
     "summary": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["total", "successful", "failed"],
+      "required": [
+        "total",
+        "successful",
+        "failed",
+        "skipped",
+        "validation_errors"
+      ],
       "properties": {
-        "total": {"type": "integer", "minimum": 0},
-        "successful": {"type": "integer", "minimum": 0},
-        "failed": {"type": "integer", "minimum": 0}
+        "total": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "successful": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "failed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "skipped": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "validation_errors": {
+          "type": "integer",
+          "minimum": 0
+        }
       }
     },
     "records": {
       "type": "array",
       "items": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": ["source", "status", "output", "error"],
-        "properties": {
-          "source": {"type": "string"},
-          "status": {
-            "enum": ["success", "failed"]
-          },
-          "output": {
-            "type": ["string", "null"]
-          },
-          "error": {
-            "type": ["string", "null"]
+        "$ref": "#/$defs/conversionRecord"
+      }
+    },
+    "validation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "configuration_valid",
+        "schema_valid",
+        "security_checks_passed"
+      ],
+      "properties": {
+        "configuration_valid": {
+          "type": "boolean"
+        },
+        "schema_valid": {
+          "type": "boolean"
+        },
+        "security_checks_passed": {
+          "type": "boolean"
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 2000
           }
         }
       }
+    }
+  },
+  "allOf": [
+    {
+      "properties": {
+        "summary": {
+          "properties": {
+            "total": {
+              "maximum": 1000000
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "success"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "then": {
+        "properties": {
+          "summary": {
+            "properties": {
+              "failed": {
+                "const": 0
+              },
+              "validation_errors": {
+                "const": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "dry_run"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "then": {
+        "properties": {
+          "records": {
+            "items": {
+              "properties": {
+                "output": {
+                  "type": "null"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "conversionRecord": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source",
+        "status",
+        "output",
+        "error"
+      ],
+      "properties": {
+        "source": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1024
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "success",
+            "failed",
+            "skipped"
+          ]
+        },
+        "output": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 1024
+        },
+        "error": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 2000
+        },
+        "source_sha256": {
+          "type": "string",
+          "pattern": "^[a-fA-F0-9]{64}$"
+        },
+        "output_sha256": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[a-fA-F0-9]{64}$"
+        },
+        "size_bytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "duration_seconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "validation_errors": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 2000
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "success"
+              }
+            },
+            "required": [
+              "status"
+            ]
+          },
+          "then": {
+            "properties": {
+              "output": {
+                "type": "string",
+                "minLength": 1
+              },
+              "error": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "failed"
+              }
+            },
+            "required": [
+              "status"
+            ]
+          },
+          "then": {
+            "properties": {
+              "error": {
+                "type": "string",
+                "minLength": 1
+              },
+              "output": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "skipped"
+              }
+            },
+            "required": [
+              "status"
+            ]
+          },
+          "then": {
+            "properties": {
+              "error": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "output": {
+                "type": "null"
+              }
+            }
+          }
+        }
+      ]
     }
   }
 }

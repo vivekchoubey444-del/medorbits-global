@@ -1,48 +1,149 @@
 {
+  "$comment": "MedOrbits Global Markdown-to-HTML automation runtime configuration.",
+  "config_version": "1.1.0",
   "application": {
     "name": "MedOrbits Markdown-to-HTML",
-    "version": "1.0.0",
-    "environment": "development"
+    "id": "markdown-html",
+    "version": "1.1.0",
+    "project_version": "3.2.3",
+    "environment": "development",
+    "encoding": "UTF-8",
+    "timezone": "UTC"
   },
   "input": {
     "directory": "docs",
-    "extensions": [".md", ".markdown"],
+    "extensions": [
+      ".md",
+      ".markdown"
+    ],
     "recursive": true,
     "maximum_file_size_mb": 10,
-    "follow_symlinks": false
+    "follow_symlinks": false,
+    "include_hidden_files": false,
+    "ignore_patterns": [
+      ".git",
+      ".github",
+      ".venv",
+      "__pycache__",
+      "node_modules",
+      "generated",
+      "dist",
+      "build"
+    ],
+    "reject_empty_files": false,
+    "validate_encoding": true,
+    "required_encoding": "UTF-8"
   },
   "output": {
     "directory": "generated/html",
     "extension": ".html",
     "overwrite": false,
-    "atomic_write": true
+    "atomic_write": true,
+    "create_directories": true,
+    "preserve_relative_structure": true,
+    "preserve_source_files": true,
+    "reject_output_path_collisions": true
   },
   "markdown": {
     "extensions": [
       "extra",
       "toc",
-      "tables",
-      "fenced_code",
       "codehilite",
       "sane_lists"
     ],
-    "allow_raw_html": false
+    "extension_configs": {
+      "toc": {
+        "permalink": true,
+        "title": "Table of Contents"
+      },
+      "codehilite": {
+        "guess_lang": false,
+        "noclasses": false,
+        "use_pygments": true
+      }
+    },
+    "allow_raw_html": false,
+    "tab_length": 4,
+    "output_format": "html5"
   },
   "html": {
     "language": "en",
     "theme": "medorbits",
     "responsive": true,
-    "include_metadata": true
+    "include_metadata": true,
+    "include_stylesheet": true,
+    "include_javascript": false,
+    "default_charset": "UTF-8",
+    "viewport": true,
+    "sanitize_output": true,
+    "allow_inline_scripts": false,
+    "allow_event_handlers": false,
+    "allow_unsafe_url_schemes": false,
+    "allow_embedded_objects": false
+  },
+  "security": {
+    "enabled": true,
+    "path_validation": "shared_core",
+    "html_sanitization": "shared_core",
+    "reject_path_traversal": true,
+    "restrict_input_to_configured_root": true,
+    "restrict_output_to_configured_root": true,
+    "reject_symbolic_link_escape": true,
+    "prevent_overwrite_without_authorization": true,
+    "sanitize_before_writing": true,
+    "fail_on_sanitization_error": true,
+    "network_access": false,
+    "store_credentials": false
   },
   "reporting": {
     "enabled": true,
     "format": "json",
     "directory": "reports",
-    "filename": "conversion-report.json"
+    "filename": "conversion-report.json",
+    "include_summary": true,
+    "include_file_status": true,
+    "include_processing_duration": true,
+    "include_validation_errors": true,
+    "include_output_paths": true,
+    "include_file_hashes": true,
+    "include_sensitive_content": false,
+    "overwrite": true,
+    "atomic_write": true
   },
   "logging": {
     "enabled": true,
     "directory": "logs",
-    "level": "INFO"
+    "filename": "markdown-html.log",
+    "level": "INFO",
+    "format": "structured",
+    "encoding": "UTF-8",
+    "include_timestamp": true,
+    "include_execution_id": true,
+    "include_stack_trace": true,
+    "redact_secrets": true,
+    "maximum_file_size_mb": 10,
+    "backup_count": 5,
+    "console_output": true
+  },
+  "processing": {
+    "mode": "dry_run",
+    "continue_on_error": true,
+    "parallel_processing": false,
+    "maximum_workers": 1,
+    "deterministic_output": true,
+    "validate_before_conversion": true,
+    "sanitize_before_output": true,
+    "generate_report_after_completion": true
+  },
+  "validation": {
+    "validate_configuration": true,
+    "validate_input_paths": true,
+    "validate_file_extensions": true,
+    "validate_file_size": true,
+    "validate_markdown": true,
+    "validate_output_paths": true,
+    "validate_html": true,
+    "fail_on_configuration_error": true,
+    "fail_on_security_error": true
   }
 }

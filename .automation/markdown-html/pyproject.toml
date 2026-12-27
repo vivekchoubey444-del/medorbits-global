@@ -1,13 +1,35 @@
+# =============================================================================
+# MEDORBITS GLOBAL | MARKDOWN-TO-HTML AUTOMATION
+# =============================================================================
+# File: .automation/markdown-html/pyproject.toml
+# Version: 1.1.0
+# Project version: 3.2.3
+# Package: medorbits-markdown-html
+# Policy: MO-MARKDOWN-HTML-001
+# Classification: Internal
+# Python: >=3.11
+# Encoding: UTF-8
+# Line endings: LF
+# =============================================================================
+
 [build-system]
-requires = ["setuptools>=75"]
+requires = [
+    "setuptools>=75"
+]
 build-backend = "setuptools.build_meta"
+
+
+# =============================================================================
+# 1. PROJECT METADATA
+# =============================================================================
 
 [project]
 name = "medorbits-markdown-html"
-version = "1.0.0"
+version = "1.1.0"
 description = "Controlled Markdown-to-HTML conversion automation for MedOrbits Global"
 requires-python = ">=3.11"
 license = { text = "UNLICENSED" }
+dynamic = []
 
 dependencies = [
     "Markdown>=3.7,<4",
@@ -16,34 +38,174 @@ dependencies = [
     "PyYAML>=6.0,<7"
 ]
 
+keywords = [
+    "medorbits",
+    "markdown",
+    "html",
+    "automation",
+    "validation",
+    "security"
+]
+
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "License :: Other/Proprietary License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Documentation",
+    "Topic :: Software Development :: Libraries :: Python Modules"
+]
+
+
+# =============================================================================
+# 2. OPTIONAL DEPENDENCIES
+# =============================================================================
+
 [project.optional-dependencies]
+
 dev = [
     "pytest>=8.3,<10",
     "pytest-cov>=6,<8",
-    "ruff>=0.11,<1"
+    "ruff>=0.11,<1",
+    "build>=1.2,<2"
 ]
 
+
+# =============================================================================
+# 3. COMMAND-LINE ENTRY POINTS
+# =============================================================================
+
 [project.scripts]
+
 medorbits-mdhtml = "markdown_html.cli:main"
 
+
+# =============================================================================
+# 4. PACKAGE DISCOVERY
+# =============================================================================
+
 [tool.setuptools]
-package-dir = {"" = "src"}
+
+package-dir = { "" = "src" }
+include-package-data = true
+
 
 [tool.setuptools.packages.find]
+
 where = ["src"]
+include = ["markdown_html", "markdown_html.*"]
+namespaces = false
+
+
+# =============================================================================
+# 5. PYTEST CONFIGURATION
+# =============================================================================
 
 [tool.pytest.ini_options]
+
 testpaths = ["tests"]
-addopts = "-ra"
+pythonpath = ["src"]
+
+addopts = [
+    "-ra",
+    "--strict-config",
+    "--strict-markers"
+]
+
+xfail_strict = true
+filterwarnings = [
+    "error"
+]
+
+
+# =============================================================================
+# 6. COVERAGE CONFIGURATION
+# =============================================================================
 
 [tool.coverage.run]
+
 branch = true
 source = ["markdown_html"]
+relative_files = true
+omit = [
+    "*/tests/*",
+    "*/__pycache__/*"
+]
+
+
+[tool.coverage.report]
+
+show_missing = true
+skip_covered = false
+skip_empty = true
+precision = 2
+
+
+# =============================================================================
+# 7. RUFF GENERAL CONFIGURATION
+# =============================================================================
 
 [tool.ruff]
+
 line-length = 100
 target-version = "py311"
-src = ["src"]
+src = ["src", "scripts", "tests"]
+
+respect-gitignore = true
+force-exclude = true
+
+
+# =============================================================================
+# 8. RUFF LINT RULES
+# =============================================================================
 
 [tool.ruff.lint]
-select = ["E4", "E7", "E9", "F"]
+
+select = [
+    "E4",
+    "E7",
+    "E9",
+    "F",
+    "B",
+    "I",
+    "UP",
+    "SIM"
+]
+
+ignore = []
+
+fixable = ["ALL"]
+unfixable = []
+
+
+# =============================================================================
+# 9. RUFF IMPORT SORTING
+# =============================================================================
+
+[tool.ruff.lint.isort]
+
+known-first-party = ["markdown_html"]
+force-sort-within-sections = true
+
+
+# =============================================================================
+# 10. RUFF FORMAT
+# =============================================================================
+
+[tool.ruff.format]
+
+quote-style = "double"
+indent-style = "space"
+line-ending = "lf"
+skip-magic-trailing-comma = false
+
+
+# =============================================================================
+# END OF FILE
+# MEDORBITS GLOBAL | MARKDOWN-TO-HTML AUTOMATION
+# =============================================================================

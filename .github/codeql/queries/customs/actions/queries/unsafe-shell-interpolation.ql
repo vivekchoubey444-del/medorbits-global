@@ -1,84 +1,120 @@
 /**
- * @name Unsafe shell interpolation in GitHub Actions
+ * ============================================================================
+ * MEDORBITS GLOBAL | UNSAFE SHELL INTERPOLATION DETECTION
+ * ============================================================================
+ *
+ * @name Unsafe shell interpolation in JavaScript actions
  * @description Detects potentially untrusted data flowing into shell
- *              command execution in JavaScript-based GitHub Actions.
- *              Review whether externally controlled values are incorporated
- *              into commands without safe argument separation or validation.
+ *              command execution in JavaScript and TypeScript applications,
+ *              including custom GitHub Actions implementations.
+ *
  * @kind path-problem
  * @problem.severity error
  * @security-severity 8.0
  * @precision medium
- * @id medorbits/actions/unsafe-shell-interpolation
+ * @id medorbits/javascript/unsafe-shell-interpolation
+ *
  * @tags security
  *       external/cwe/cwe-078
  *       external/cwe/cwe-089
+ *
+ * Organization : MedOrbits Global
+ * Component    : JavaScript Security Query Pack
+ * Version      : 1.1.0
+ * Policy       : MO-CODEQL-JS-001
+ *
+ * ============================================================================
  */
 
 import javascript
 import semmle.javascript.dataflow.DataFlow
-import semmle.javascript.security.dataflow.CommandInjectionQuery
+import semmle.javascript.dataflow.TaintTracking
 
 /**
- * Source: externally influenced values.
+ * ActionsShellConfig
  *
- * This is a conservative source model covering common environment,
- * process argument, and request-derived values. Extend it with
- * application-specific GitHub Actions input APIs when appropriate.
+ * Defines untrusted sources and command-execution sinks.
+ *
+ * Sources:
+ * - GitHub Actions Toolkit input functions.
+ * - Node.js process environment values.
+ * - Process command-line arguments.
+ *
+ * Sinks:
+ * - child_process.exec()
+ * - child_process.execSync()
+ *
+ * This configuration deliberately focuses on APIs that execute
+ * shell command strings.
  */
 module ActionsShellConfig implements DataFlow::ConfigSig {
+
+  /**
+   * Identifies externally influenced values.
+   */
   predicate isSource(DataFlow::Node source) {
+
+    // GitHub Actions Toolkit input APIs.
     exists(DataFlow::CallNode call |
       source = call
       and
-      (
-        call.getCalleeName() = "getInput"
-        or
-        call.getCalleeName() = "getenv"
-        or
-        call.getCalleeName() = "parseArgs"
-      )
+      call.getCalleeName() = [
+        "getInput",
+        "getMultilineInput",
+        "getBooleanInput"
+      ]
     )
+
     or
+
+    // Node.js environment and argument objects.
     exists(DataFlow::PropRead prop |
       source = prop
       and
       prop.getPropertyName() = [
-        "GITHUB_EVENT_PATH",
-        "GITHUB_WORKSPACE",
-        "GITHUB_REF",
-        "GITHUB_SHA",
-        "GITHUB_HEAD_REF",
-        "GITHUB_BASE_REF"
+        "env",
+        "argv"
       ]
     )
   }
 
   /**
-   * Sink: values passed to common command-execution APIs.
+   * Identifies command strings passed to shell-execution APIs.
    */
   predicate isSink(DataFlow::Node sink) {
+
     exists(DataFlow::CallNode call |
       sink = call.getArgument(0)
       and
-      (
-        call.getCalleeName() = "exec"
-        or
-        call.getCalleeName() = "execSync"
-        or
-        call.getCalleeName() = "spawn"
-        or
-        call.getCalleeName() = "spawnSync"
-      )
+      call.getCalleeName() = [
+        "exec",
+        "execSync"
+      ]
     )
   }
 }
 
-module ActionsShellFlow = DataFlow::Global<ActionsShellConfig>;
+/**
+ * Global taint-tracking configuration.
+ */
+module ActionsShellFlow =
+  TaintTracking::Global<ActionsShellConfig>;
 
+/**
+ * Path graph for security-flow visualization.
+ */
+import ActionsShellFlow::PathGraph
+
+/**
+ * Reports untrusted data reaching shell command execution.
+ */
 from
   ActionsShellFlow::PathNode source,
   ActionsShellFlow::PathNode sink
 where
   ActionsShellFlow::flowPath(source, sink)
-select sink.getNode(), source, sink,
-  "Potentially untrusted input reaches a shell command. Use argument arrays with shell execution disabled where possible, and validate or safely encode untrusted values."
+select
+  sink.getNode(),
+  source,
+  sink,
+  "Potentially untrusted input reaches shell command execution. Avoid constructing shell command strings from external data. Prefer argument arrays with shell execution disabled and validate inputs."

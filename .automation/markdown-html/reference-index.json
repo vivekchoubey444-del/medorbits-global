@@ -1,8 +1,10 @@
 {
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "schema_version": "2.0.0",
+  "$comment": "MedOrbits Global repository reference registry configuration. This document is registry configuration data, not a JSON Schema definition.",
+  "document_type": "repository_reference_registry",
+  "schema_version": "2.1.0",
   "project": {
-    "name": "MedOrbits",
+    "name": "MedOrbits Global",
+    "project_version": "3.2.3",
     "scope": "repository-wide",
     "purpose": "Central registry for repository files, generated artifacts, automation ownership, PostgreSQL schema mappings, and execution references.",
     "database": {
@@ -10,19 +12,22 @@
       "schema": "automation",
       "minimum_version": "14",
       "integration_mode": "application_managed",
-      "migration_managed": true
+      "migration_managed": true,
+      "migration_policy": "versioned_and_audited",
+      "require_schema_validation": true
     }
   },
   "registry": {
     "registry_id": "medorbits-repository-reference-index",
     "registry_type": "repository_wide",
-    "root_path": "/",
+    "root_path": ".",
+    "path_convention": "repository_relative_posix",
     "created_at": null,
     "updated_at": null,
     "generated_at": null,
     "generator": {
       "name": "MedOrbits Repository Automation",
-      "version": "2.0.0"
+      "version": "2.1.0"
     }
   },
   "database_mapping": {
@@ -39,7 +44,9 @@
       "ownership_records": "automation.ownership_records",
       "validation_records": "automation.validation_records",
       "migration_records": "automation.migration_records"
-    }
+    },
+    "table_naming_policy": "explicit_schema_qualified_names",
+    "require_migration_before_use": true
   },
   "repository_coverage": {
     "include_hidden_paths": true,
@@ -52,92 +59,96 @@
     "include_generated_files": true,
     "include_dependency_directories": false,
     "include_build_outputs": false,
-    "follow_symbolic_links": false
+    "follow_symbolic_links": false,
+    "exclude_version_control_metadata": true,
+    "exclude_runtime_secrets": true,
+    "exclude_environment_files": true,
+    "preserve_excluded_file_references": true
   },
   "repository_domains": [
     {
       "domain": "pages",
-      "path": "/pages",
+      "path": "pages",
       "category": "website_pages"
     },
     {
       "domain": "account",
-      "path": "/account",
+      "path": "account",
       "category": "account_management"
     },
     {
       "domain": "education",
-      "path": "/education",
+      "path": "education",
       "category": "education_services"
     },
     {
       "domain": "career",
-      "path": "/career",
+      "path": "career",
       "category": "career_services"
     },
     {
       "domain": "admin",
-      "path": "/admin",
+      "path": "admin",
       "category": "administration"
     },
     {
       "domain": "legal",
-      "path": "/legal",
+      "path": "legal",
       "category": "legal_documents"
     },
     {
       "domain": "assets",
-      "path": "/assets",
+      "path": "assets",
       "category": "static_assets"
     },
     {
       "domain": "public",
-      "path": "/public",
+      "path": "public",
       "category": "public_resources"
     },
     {
       "domain": "database",
-      "path": "/database",
+      "path": "database",
       "category": "database_assets"
     },
     {
       "domain": "storage",
-      "path": "/storage",
+      "path": "storage",
       "category": "storage_assets"
     },
     {
       "domain": "src",
-      "path": "/src",
+      "path": "src",
       "category": "application_source"
     },
     {
       "domain": "infrastructure",
-      "path": "/infrastructure",
+      "path": "infrastructure",
       "category": "infrastructure"
     },
     {
       "domain": "scripts",
-      "path": "/scripts",
+      "path": "scripts",
       "category": "automation_scripts"
     },
     {
       "domain": "python",
-      "path": "/python",
+      "path": "python",
       "category": "python_tooling"
     },
     {
       "domain": "tests",
-      "path": "/tests",
+      "path": "tests",
       "category": "testing"
     },
     {
       "domain": "docs",
-      "path": "/docs",
+      "path": "docs",
       "category": "documentation"
     },
     {
       "domain": ".automation",
-      "path": "/.automation",
+      "path": ".automation",
       "category": "automation_metadata"
     }
   ],
@@ -158,15 +169,22 @@
     ],
     "file_identity": {
       "identity_strategy": "repository_relative_path",
+      "path_normalization": "posix",
+      "case_sensitivity": "platform_defined",
       "content_integrity": "sha256",
       "track_file_size": true,
-      "track_modified_timestamp": true
+      "track_modified_timestamp": true,
+      "track_created_timestamp": false,
+      "track_git_object_id": true,
+      "detect_path_renames": true
     },
     "ownership": {
       "required": true,
       "verification_required": true,
       "unknown_ownership_policy": "do_not_overwrite",
-      "conflict_policy": "fail_closed"
+      "conflict_policy": "fail_closed",
+      "require_explicit_write_authorization": true,
+      "preserve_unmanaged_files": true
     }
   },
   "automation": {
@@ -179,25 +197,40 @@
     ],
     "default_mode": "dry_run",
     "require_explicit_apply": true,
+    "require_approval_for_destructive_operations": true,
     "record_execution_history": true,
     "record_failures": true,
     "record_file_hashes": true,
     "record_generated_artifacts": true,
+    "record_changed_paths": true,
     "concurrent_execution": {
       "enabled": true,
       "require_advisory_lock": true,
-      "lock_scope": "repository_and_operation"
+      "lock_scope": "repository_and_operation",
+      "lock_timeout_seconds": 30,
+      "release_lock_on_completion": true
+    },
+    "failure_handling": {
+      "stop_on_unhandled_error": true,
+      "preserve_partial_execution_records": true,
+      "require_error_details": true,
+      "automatic_retry": false
     }
   },
   "security": {
     "database_credentials_from_environment": true,
     "store_credentials_in_registry": false,
     "store_secrets": false,
+    "redact_sensitive_values_from_logs": true,
     "reject_path_traversal": true,
     "reject_unapproved_symlinks": true,
     "verify_repository_root": true,
     "verify_file_ownership_before_overwrite": true,
-    "require_audit_records": true
+    "require_audit_records": true,
+    "require_database_parameterization": true,
+    "require_least_privilege_database_access": true,
+    "reject_unapproved_absolute_paths": true,
+    "restrict_operations_to_repository_root": true
   },
   "integrity": {
     "hash_algorithm": "sha256",
@@ -205,8 +238,11 @@
     "detect_missing_files": true,
     "detect_untracked_files": true,
     "detect_stale_artifacts": true,
+    "detect_duplicate_references": true,
+    "validate_path_normalization": true,
     "preserve_external_files": true,
-    "automatic_deletion": false
+    "automatic_deletion": false,
+    "require_verification_before_status_update": true
   },
   "status_definitions": {
     "planned": "Identified but not yet applied.",
@@ -215,8 +251,10 @@
     "stale": "Source or output has changed since the last successful synchronization.",
     "missing": "Previously registered repository resource no longer exists.",
     "failed": "An operation failed.",
-    "conflict": "Ownership or integrity could not be verified.",
-    "unverified": "Resource has not completed ownership or integrity verification."
+    "conflict": "Ownership, path, or integrity could not be verified.",
+    "unverified": "Resource has not completed ownership or integrity verification.",
+    "excluded": "Resource is intentionally excluded by repository coverage policy.",
+    "pending_review": "Resource requires manual verification or approval."
   },
   "synchronization": {
     "direction": "repository_to_database",
@@ -225,7 +263,13 @@
     "use_upsert": true,
     "use_transaction": true,
     "filesystem_database_atomicity": "application_managed",
-    "delete_missing_records_automatically": false
+    "delete_missing_records_automatically": false,
+    "mark_missing_records_without_deletion": true,
+    "verify_repository_root_before_sync": true,
+    "verify_file_hashes_before_commit": true,
+    "require_sync_audit_record": true,
+    "rollback_database_transaction_on_failure": true,
+    "filesystem_rollback": "not_guaranteed"
   },
   "entries": [],
   "last_sync": {
@@ -238,6 +282,16 @@
     "records_updated": 0,
     "records_skipped": 0,
     "records_failed": 0,
+    "records_missing": 0,
+    "records_conflicted": 0,
     "error": null
+  },
+  "maintenance": {
+    "configuration_owner": "MedOrbits Global Security Engineering",
+    "review_required": true,
+    "review_on_schema_change": true,
+    "review_on_repository_structure_change": true,
+    "review_on_automation_policy_change": true,
+    "retain_historical_registry_records": true
   }
 }

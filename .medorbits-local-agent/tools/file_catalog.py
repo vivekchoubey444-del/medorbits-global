@@ -45,14 +45,14 @@ from typing import Sequence
 # VERSION AND DEFAULTS
 # =============================================================================
 
-__version__ = “1.3.0”
+__version__ = "1.3.0"
 
 DEFAULT_MAX_FILES = 10_000
 
 MIN_MAX_FILES = 1
 MAX_MAX_FILES = 100_000
 
-DEFAULT_OUTPUT = “repository-catalog.json”
+DEFAULT_OUTPUT = "repository-catalog.json"
 
 
 # =============================================================================
@@ -82,9 +82,9 @@ except ImportError as relative_import_error:
 
     except ImportError as direct_import_error:
         raise ImportError(
-            “Cannot import repository_manager.py. “
-            “Ensure the module exists in the tools directory “
-            “and its dependencies are available.”
+            "Cannot import repository_manager.py. "
+            "Ensure the module exists in the tools directory "
+            "and its dependencies are available."
         ) from direct_import_error
 
 
@@ -93,7 +93,7 @@ except ImportError as relative_import_error:
 # =============================================================================
 
 def build_parser() -> argparse.ArgumentParser:
-    “””Create the command-line argument parser.”””
+    """Create the command-line argument parser."""
 
     parser = argparse.ArgumentParser(
         description=__doc__,
@@ -101,34 +101,34 @@ def build_parser() -> argparse.ArgumentParser:
     )
 
     parser.add_argument(
-        “root”,
-        nargs=“?”,
-        default=“.”,
-        help=“Repository directory to catalogue.”,
+        "root",
+        nargs="?",
+        default=".",
+        help="Repository directory to catalogue.",
     )
 
     parser.add_argument(
-        “-o”,
-        “—output”,
+        "-o",
+        "--output",
         default=DEFAULT_OUTPUT,
-        help=“Repository-relative output JSON file.”,
+        help="Repository-relative output JSON file.",
     )
 
     parser.add_argument(
-        “-m”,
-        “—max-files”,
+        "-m",
+        "--max-files",
         type=int,
         default=DEFAULT_MAX_FILES,
         help=(
-            “Maximum number of repository files to catalogue “
-            f”({MIN_MAX_FILES}-{MAX_MAX_FILES}).”
+            "Maximum number of repository files to catalogue "
+            f"({MIN_MAX_FILES}-{MAX_MAX_FILES})."
         ),
     )
 
     parser.add_argument(
-        “—version”,
-        action=“version”,
-        version=f”%(prog)s {__version__}”,
+        "--version",
+        action="version",
+        version=f"%(prog)s {__version__}",
     )
 
     return parser
@@ -139,56 +139,56 @@ def build_parser() -> argparse.ArgumentParser:
 # =============================================================================
 
 def validate_arguments(args: argparse.Namespace) -> None:
-    “””Validate command-line values before repository operations.”””
+    """Validate command-line values before repository operations."""
 
     if (
         isinstance(args.max_files, bool)
         or not isinstance(args.max_files, int)
     ):
-        raise ValueError(“—max-files must be an integer.”)
+        raise ValueError("--max-files must be an integer.")
 
     if not MIN_MAX_FILES <= args.max_files <= MAX_MAX_FILES:
         raise ValueError(
-            f”—max-files must be between “
-            f”{MIN_MAX_FILES} and {MAX_MAX_FILES}.”
+            f"--max-files must be between "
+            f"{MIN_MAX_FILES} and {MAX_MAX_FILES}."
         )
 
     if not isinstance(args.output, str) or not args.output.strip():
-        raise ValueError(“—output must be a non-empty path.”)
+        raise ValueError("--output must be a non-empty path.")
 
     if not isinstance(args.root, str) or not args.root.strip():
-        raise ValueError(“Repository root must be a non-empty path.”)
+        raise ValueError("Repository root must be a non-empty path.")
 
     output_path = Path(args.output)
 
     if output_path.is_absolute():
         raise ValueError(
-            “—output must be a repository-relative path.”
+            "--output must be a repository-relative path."
         )
 
     if output_path.anchor:
         raise ValueError(
-            “—output must not contain a filesystem anchor.”
+            "--output must not contain a filesystem anchor."
         )
 
-    if “..” in output_path.parts:
+    if ".." in output_path.parts:
         raise ValueError(
-            “—output cannot contain parent-directory traversal.”
+            "--output cannot contain parent-directory traversal."
         )
 
-    if not output_path.name or output_path.name in {“.”, “..”}:
+    if not output_path.name or output_path.name in {".", ".."}:
         raise ValueError(
-            “—output must identify a valid file.”
+            "--output must identify a valid file."
         )
 
-    if output_path.suffix.lower() != “.json”:
+    if output_path.suffix.lower() != ".json":
         raise ValueError(
-            “—output must use the .json extension.”
+            "--output must use the .json extension."
         )
 
-    if “\x00” in args.output:
+    if "\x00" in args.output:
         raise ValueError(
-            “—output contains an invalid null character.”
+            "--output contains an invalid null character."
         )
 
 
@@ -200,32 +200,32 @@ def validate_output_path(
     root: str | Path,
     output_path: str,
 ) -> Path:
-    “””
+    """
     Validate the output destination.
 
     The destination must remain inside the repository root.
     Existing symbolic-link components are rejected.
 
     Final filesystem operation safety is delegated to write_report().
-    “””
+    """
 
     root_path = Path(root).resolve(strict=True)
 
     if not root_path.is_dir():
         raise ValueError(
-            f”Repository root is not a directory: {root_path}”
+            f"Repository root is not a directory: {root_path}"
         )
 
     supplied = Path(output_path)
 
     if supplied.is_absolute():
         raise ValueError(
-            “Output path must be repository-relative.”
+            "Output path must be repository-relative."
         )
 
-    if “..” in supplied.parts:
+    if ".." in supplied.parts:
         raise ValueError(
-            “Output path cannot contain parent-directory traversal.”
+            "Output path cannot contain parent-directory traversal."
         )
 
     target = root_path / supplied
@@ -238,12 +238,12 @@ def validate_output_path(
         try:
             if current.is_symlink():
                 raise ValueError(
-                    f”Symbolic-link output path is not permitted: {current}”
+                    f"Symbolic-link output path is not permitted: {current}"
                 )
 
         except OSError as exc:
             raise ValueError(
-                f”Cannot inspect output path: {current}”
+                f"Cannot inspect output path: {current}"
             ) from exc
 
     try:
@@ -253,13 +253,13 @@ def validate_output_path(
 
     except (OSError, RuntimeError, ValueError) as exc:
         raise ValueError(
-            “Output path is outside the repository root.”
+            "Output path is outside the repository root."
         ) from exc
 
     if resolved_target.exists():
         if not resolved_target.is_file():
             raise ValueError(
-                f”Output destination is not a regular file: {resolved_target}”
+                f"Output destination is not a regular file: {resolved_target}"
             )
 
     return resolved_target
@@ -273,14 +273,14 @@ def validate_catalog(
     catalog: object,
     max_files: int,
 ) -> dict:
-    “””Validate the catalog structure returned by repository_manager.”””
+    """Validate the catalog structure returned by repository_manager."""
 
     if not isinstance(catalog, dict):
         raise ValueError(
-            “Repository catalog returned an invalid result.”
+            "Repository catalog returned an invalid result."
         )
 
-    file_count = catalog.get(“file_count”)
+    file_count = catalog.get("file_count")
 
     if (
         isinstance(file_count, bool)
@@ -288,13 +288,13 @@ def validate_catalog(
         or file_count < 0
     ):
         raise ValueError(
-            “Repository catalog contains an invalid file_count.”
+            "Repository catalog contains an invalid file_count."
         )
 
     if file_count > max_files:
         raise ValueError(
-            f”Catalog returned {file_count} files, exceeding “
-            f”the configured limit of {max_files}.”
+            f"Catalog returned {file_count} files, exceeding "
+            f"the configured limit of {max_files}."
         )
 
     return catalog
@@ -309,27 +309,27 @@ def run_catalog(
     output_path: str,
     max_files: int,
 ) -> int:
-    “””
+    """
     Build and write the repository catalog.
 
     Repository scanning and report writing are delegated to
     repository_manager.py.
 
     This module does not directly read repository file contents.
-    “””
+    """
 
     root = resolve_root(root_path)
 
     if not root:
         raise ValueError(
-            “Repository manager returned an invalid repository root.”
+            "Repository manager returned an invalid repository root."
         )
 
     root = Path(root).resolve(strict=True)
 
     if not root.is_dir():
         raise ValueError(
-            f”Repository root is not a directory: {root}”
+            f"Repository root is not a directory: {root}"
         )
 
     validated_output = validate_output_path(
@@ -355,7 +355,7 @@ def run_catalog(
 
     if output is None:
         raise ValueError(
-            “Repository manager did not return an output path.”
+            "Repository manager did not return an output path."
         )
 
     try:
@@ -365,34 +365,34 @@ def run_catalog(
 
     except (OSError, RuntimeError, ValueError, TypeError) as exc:
         raise ValueError(
-            “Report writer returned an invalid output path “
-            “or a path outside the repository root.”
+            "Report writer returned an invalid output path "
+            "or a path outside the repository root."
         ) from exc
 
     if not output_resolved.is_file():
         raise ValueError(
-            “Catalog report was not created as a regular file.”
+            "Catalog report was not created as a regular file."
         )
 
-    if output_resolved.suffix.lower() != “.json”:
+    if output_resolved.suffix.lower() != ".json":
         raise ValueError(
-            “Report writer returned a non-JSON output file.”
+            "Report writer returned a non-JSON output file."
         )
 
     # Ensure the manager did not redirect the output to a different
     # destination than the one requested.
     if output_resolved != validated_output:
         raise ValueError(
-            “Report writer returned a different output destination “
-            “than the requested path.”
+            "Report writer returned a different output destination "
+            "than the requested path."
         )
 
     print(
-        f”Catalog created: {relative_output.as_posix()}”
+        f"Catalog created: {relative_output.as_posix()}"
     )
 
     print(
-        f”Files catalogued: {catalog[‘file_count’]}”
+        f"Files catalogued: {catalog[‘file_count’]}"
     )
 
     return 0
@@ -405,7 +405,7 @@ def run_catalog(
 def main(
     argv: Sequence[str] | None = None,
 ) -> int:
-    “””Run the repository catalog command.”””
+    """Run the repository catalog command."""
 
     parser = build_parser()
 
@@ -422,7 +422,7 @@ def main(
 
     except RepositoryError as exc:
         print(
-            f”REPOSITORY ERROR: {exc}”,
+            f"REPOSITORY ERROR: {exc}",
             file=sys.stderr,
         )
 
@@ -430,7 +430,7 @@ def main(
 
     except (OSError, RuntimeError, ValueError, TypeError) as exc:
         print(
-            f”ERROR: {exc}”,
+            f"ERROR: {exc}",
             file=sys.stderr,
         )
 
@@ -441,5 +441,5 @@ def main(
 # ENTRY POINT
 # =============================================================================
 
-if __name__ == “__main__”:
+if __name__ == "__main__":
     raise SystemExit(main())

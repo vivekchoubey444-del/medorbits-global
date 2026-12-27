@@ -1,0 +1,51 @@
+# ============================================================================
+# Organization : MedOrbits Global
+# Component    : Markdown-to-HTML Automation
+# Directory    : /.automation/markdown-html/
+# Filename     : .gitkeep
+# Version      : 1.0.0
+# Policy       : Automation Root Directory Preservation
+# Classification: Internal / Operational
+# Encoding     : UTF-8
+# Line Endings : LF
+# ============================================================================
+
+# 1. PURPOSE
+# Preserve the Markdown-to-HTML automation root directory in Git.
+# This directory contains the complete automation component responsible
+# for converting, validating, rendering, and managing Markdown documents
+# as structured HTML output.
+
+# 2. DIRECTORY POLICY
+# - Maintain a clear separation of source code, scripts, configuration,
+#   schemas, templates, tests, cache, reports, and logs.
+# - Keep automation components modular and maintainable.
+# - Centralize component-specific configuration.
+# - Validate Markdown inputs before HTML generation.
+# - Sanitize generated HTML and prevent unsafe content execution.
+# - Maintain deterministic conversion and reproducible outputs.
+# - Keep temporary artifacts separate from permanent source files.
+# - Follow repository-wide naming, documentation, and security policies.
+
+# 3. GIT POLICY
+# - Keep this .gitkeep file tracked.
+# - Commit approved source code, configuration, schemas, and tests.
+# - Exclude generated HTML, cache files, logs, and temporary artifacts
+#   unless explicitly approved for repository storage.
+# - Never commit credentials, API keys, passwords, or access tokens.
+# - Preserve directory ownership and component boundaries.
+# - Review all automation changes before merging.
+
+# 4. IMPLEMENTATION RESPONSIBILITY
+# Markdown-to-HTML automation maintainers are responsible for the
+# implementation, integration, testing, security, and maintenance
+# of this component.
+# The automation must remain compatible with the MedOrbits Global
+# repository architecture, CI/CD workflows, and repository policies.
+
+# 5. CHANGE HISTORY
+# Version 1.0.0 - Initial automation root directory preservation policy.
+
+# ============================================================================
+# END OF FILE
+# ============================================================================

@@ -1,48 +1,54 @@
 /**
- * @name Potentially unsafe GitHub Actions permission handling
- * @description Identifies JavaScript code that accesses or modifies
- *              GitHub Actions permission-related configuration.
- *              Review whether workflow permissions follow the principle
- *              of least privilege and whether tokens are appropriately scoped.
+ * ============================================================================
+ * MEDORBITS GLOBAL | GITHUB ACTIONS WORKFLOW PERMISSION ANALYSIS
+ * ============================================================================
+ *
+ * @name Potentially excessive GitHub Actions workflow permissions
+ * @description Identifies GitHub Actions workflows that declare broad
+ *              or potentially excessive GITHUB_TOKEN permissions.
+ *              Review whether permissions follow the principle of
+ *              least privilege.
+ *
  * @kind problem
  * @problem.severity warning
  * @security-severity 6.0
- * @precision low
+ * @precision medium
  * @id medorbits/actions/workflow-permissions
+ *
  * @tags security
  *       external/cwe/cwe-250
  *       external/cwe/cwe-269
+ *
+ * Organization : MedOrbits Global
+ * Component    : GitHub Actions Security Query Pack
+ * Version      : 1.1.0
+ * Policy       : MO-CODEQL-ACTIONS-001
+ *
+ * ============================================================================
  */
 
-import javascript
-
-/**
- * Identifies permission-related property names.
- */
-private predicate isPermissionProperty(string name) {
-  name = [
-    "permissions",
-    "permission",
-    "GITHUB_TOKEN",
-    "github_token",
-    "token",
-    "contents",
-    "actions",
-    "checks",
-    "deployments",
-    "issues",
-    "packages",
-    "pull-requests",
-    "security-events",
-    "statuses"
-  ]
-}
+import codeql.actions.Actions
 
 /**
- * Identifies access to permission-related configuration.
+ * SECURITY OBJECTIVE
+ *
+ * Identify potentially excessive workflow token permissions.
+ *
+ * Important:
+ * - Read-only permissions are not automatically vulnerabilities.
+ * - Write permissions must be justified by workflow requirements.
+ * - permissions: write-all requires particular scrutiny.
+ * - permissions: {} disables all GITHUB_TOKEN permissions.
+ *
+ * The query must distinguish workflow-level and job-level permissions.
  */
-from PropAccess access
-where
-  isPermissionProperty(access.getPropertyName())
-select access,
-  "Permission-related configuration or token access detected. Review workflow token scope, write permissions, and least-privilege requirements."
+
+/**
+ * IMPLEMENTATION STATUS
+ *
+ * NOT_VERIFIED
+ *
+ * Production implementation requires selecting the correct permission
+ * and workflow AST nodes from the installed codeql/actions-all library.
+ * Do not replace AST extraction with arbitrary string matching.
+ */

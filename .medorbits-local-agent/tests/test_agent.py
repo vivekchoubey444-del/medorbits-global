@@ -31,9 +31,9 @@ from typing import Any
 import pytest
 
 
-# —————————————————————————
+# --------------------------------------------------
 # Module loading
-# —————————————————————————
+# --------------------------------------------------
 
 AGENT_PATH = (
     Path(__file__).resolve().parents[1] / "agent.py"
@@ -78,9 +78,9 @@ def load_agent_module():
 agent = load_agent_module()
 
 
-# —————————————————————————
+# --------------------------------------------------
 # Helpers
-# —————————————————————————
+# --------------------------------------------------
 
 def assert_rejected_path(
     root: Path,
@@ -122,9 +122,9 @@ def render_json(data: Any, output_path: str = "output.json") -> bytes:
     })
 
 
-# —————————————————————————
+# --------------------------------------------------
 # Module tests
-# —————————————————————————
+# --------------------------------------------------
 
 def test_agent_module_loaded():
     """The agent module should load and expose required functions."""
@@ -141,9 +141,9 @@ def test_agent_module_registered_in_sys_modules():
     assert sys.modules[MODULE_NAME] is agent
 
 
-# —————————————————————————
+# --------------------------------------------------
 # Path confinement tests
-# —————————————————————————
+# --------------------------------------------------
 
 def test_traversal_rejected(tmp_path: Path):
     """Reject a relative path that escapes the allowed root."""
@@ -315,9 +315,9 @@ def test_non_string_paths_rejected(
         )
 
 
-# —————————————————————————
+# --------------------------------------------------
 # Symbolic-link security tests
-# —————————————————————————
+# --------------------------------------------------
 
 def test_symlink_escape_rejected(tmp_path: Path):
     """Reject a symlink inside the root pointing outside it."""
@@ -471,9 +471,9 @@ def test_symlinked_repository_root_is_canonicalized(
     assert Path(target).resolve() == safe_file.resolve()
 
 
-# —————————————————————————
+# --------------------------------------------------
 # JSON rendering tests
-# —————————————————————————
+# --------------------------------------------------
 
 def test_json_render():
     """Render JSON data with a JSON boolean and valid JSON syntax."""
@@ -610,9 +610,9 @@ def test_json_render_handles_numeric_values():
     ) == data
 
 
-# —————————————————————————
+# --------------------------------------------------
 # Invalid rendering request tests
-# —————————————————————————
+# --------------------------------------------------
 
 def test_render_rejects_invalid_kind():
     """Reject unsupported output kinds."""
@@ -669,9 +669,9 @@ def test_render_rejects_missing_data():
         agent.render(request)
 
 
-# —————————————————————————
+# --------------------------------------------------
 # JSON serializability tests
-# —————————————————————————
+# --------------------------------------------------
 
 def test_json_render_rejects_non_serializable_object():
     """Reject objects that cannot be serialized as JSON."""

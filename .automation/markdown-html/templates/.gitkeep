@@ -1,0 +1,45 @@
+# ============================================================================
+# Organization : MedOrbits Global
+# Component    : Markdown-to-HTML Automation
+# Directory    : /.automation/markdown-html/templates/
+# Filename     : .gitkeep
+# Version      : 1.0.0
+# Policy       : HTML Template Directory Preservation
+# Classification: Internal / Operational
+# Encoding     : UTF-8
+# Line Endings : LF
+# ============================================================================
+
+# 1. PURPOSE
+# Preserve the templates directory in Git.
+# This directory contains reusable HTML templates and rendering layouts
+# used by the Markdown-to-HTML automation system.
+
+# 2. DIRECTORY POLICY
+# - Store reusable HTML templates and partial layouts here.
+# - Maintain consistent template naming and organization.
+# - Separate presentation markup from conversion and processing logic.
+# - Support reusable headers, footers, navigation, and content layouts.
+# - Maintain valid HTML5 structure and accessible markup.
+# - Use consistent placeholders for dynamically generated content.
+# - Avoid storing generated HTML documents or temporary files here.
+
+# 3. GIT POLICY
+# - Keep this .gitkeep file tracked.
+# - Commit reviewed and validated template files.
+# - Exclude generated outputs and temporary rendering artifacts.
+# - Never store credentials, API keys, or private configuration.
+# - Review template changes for compatibility and security.
+
+# 4. IMPLEMENTATION RESPONSIBILITY
+# Markdown-to-HTML rendering modules are responsible for loading,
+# processing, and applying templates from this directory.
+# Templates must support the automation's documented rendering rules,
+# output structure, accessibility, and sanitization requirements.
+
+# 5. CHANGE HISTORY
+# Version 1.0.0 - Initial templates directory preservation policy.
+
+# ============================================================================
+# END OF FILE
+# ============================================================================

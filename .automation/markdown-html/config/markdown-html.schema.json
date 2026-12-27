@@ -1,28 +1,76 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://medorbits.in/schemas/automation/markdown-html.schema.json",
-  "title": "MedOrbits Markdown HTML Configuration",
+  "title": "MedOrbits Global Markdown-to-HTML Configuration",
+  "description": "Validates the runtime configuration for the MedOrbits Global Markdown-to-HTML automation package.",
+  "schema_version": "1.1.0",
   "type": "object",
   "additionalProperties": false,
   "required": [
+    "config_version",
     "application",
     "input",
     "output",
     "markdown",
     "html",
+    "security",
     "reporting",
-    "logging"
+    "logging",
+    "processing",
+    "validation"
   ],
   "properties": {
+    "$comment": {
+      "type": "string"
+    },
+    "config_version": {
+      "type": "string",
+      "const": "1.1.0"
+    },
     "application": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["name", "version", "environment"],
+      "required": [
+        "name",
+        "id",
+        "version",
+        "project_version",
+        "environment",
+        "encoding",
+        "timezone"
+      ],
       "properties": {
-        "name": {"type": "string", "minLength": 1},
-        "version": {"type": "string"},
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "id": {
+          "type": "string",
+          "const": "markdown-html"
+        },
+        "version": {
+          "type": "string",
+          "const": "1.1.0"
+        },
+        "project_version": {
+          "type": "string",
+          "minLength": 1
+        },
         "environment": {
-          "enum": ["development", "testing", "production"]
+          "type": "string",
+          "enum": [
+            "development",
+            "testing",
+            "production"
+          ]
+        },
+        "encoding": {
+          "type": "string",
+          "const": "UTF-8"
+        },
+        "timezone": {
+          "type": "string",
+          "minLength": 1
         }
       }
     },
@@ -34,45 +82,173 @@
         "extensions",
         "recursive",
         "maximum_file_size_mb",
-        "follow_symlinks"
+        "follow_symlinks",
+        "include_hidden_files",
+        "ignore_patterns",
+        "reject_empty_files",
+        "validate_encoding",
+        "required_encoding"
       ],
       "properties": {
-        "directory": {"type": "string", "minLength": 1},
+        "directory": {
+          "$ref": "#/$defs/relativeDirectory"
+        },
         "extensions": {
           "type": "array",
-          "items": {"enum": [".md", ".markdown"]},
+          "items": {
+            "type": "string",
+            "enum": [
+              ".md",
+              ".markdown"
+            ]
+          },
           "minItems": 1,
           "uniqueItems": true
         },
-        "recursive": {"type": "boolean"},
+        "recursive": {
+          "type": "boolean"
+        },
         "maximum_file_size_mb": {
           "type": "number",
-          "exclusiveMinimum": 0
+          "exclusiveMinimum": 0,
+          "maximum": 1024
         },
-        "follow_symlinks": {"type": "boolean"}
+        "follow_symlinks": {
+          "type": "boolean"
+        },
+        "include_hidden_files": {
+          "type": "boolean"
+        },
+        "ignore_patterns": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "reject_empty_files": {
+          "type": "boolean"
+        },
+        "validate_encoding": {
+          "type": "boolean"
+        },
+        "required_encoding": {
+          "type": "string",
+          "const": "UTF-8"
+        }
       }
     },
     "output": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["directory", "extension", "overwrite", "atomic_write"],
+      "required": [
+        "directory",
+        "extension",
+        "overwrite",
+        "atomic_write",
+        "create_directories",
+        "preserve_relative_structure",
+        "preserve_source_files",
+        "reject_output_path_collisions"
+      ],
       "properties": {
-        "directory": {"type": "string", "minLength": 1},
-        "extension": {"const": ".html"},
-        "overwrite": {"type": "boolean"},
-        "atomic_write": {"type": "boolean"}
+        "directory": {
+          "$ref": "#/$defs/relativeDirectory"
+        },
+        "extension": {
+          "type": "string",
+          "const": ".html"
+        },
+        "overwrite": {
+          "type": "boolean"
+        },
+        "atomic_write": {
+          "type": "boolean"
+        },
+        "create_directories": {
+          "type": "boolean"
+        },
+        "preserve_relative_structure": {
+          "type": "boolean"
+        },
+        "preserve_source_files": {
+          "type": "boolean"
+        },
+        "reject_output_path_collisions": {
+          "type": "boolean"
+        }
       }
     },
     "markdown": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["extensions", "allow_raw_html"],
+      "required": [
+        "extensions",
+        "extension_configs",
+        "allow_raw_html",
+        "tab_length",
+        "output_format"
+      ],
       "properties": {
         "extensions": {
           "type": "array",
-          "items": {"type": "string"}
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "enum": [
+              "extra",
+              "toc",
+              "codehilite",
+              "sane_lists"
+            ]
+          }
         },
-        "allow_raw_html": {"type": "boolean"}
+        "extension_configs": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "toc": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "permalink": {
+                  "type": "boolean"
+                },
+                "title": {
+                  "type": "string"
+                }
+              }
+            },
+            "codehilite": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "guess_lang": {
+                  "type": "boolean"
+                },
+                "noclasses": {
+                  "type": "boolean"
+                },
+                "use_pygments": {
+                  "type": "boolean"
+                }
+              }
+            }
+          }
+        },
+        "allow_raw_html": {
+          "type": "boolean"
+        },
+        "tab_length": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 16
+        },
+        "output_format": {
+          "type": "string",
+          "const": "html5"
+        }
       }
     },
     "html": {
@@ -82,37 +258,403 @@
         "language",
         "theme",
         "responsive",
-        "include_metadata"
+        "include_metadata",
+        "include_stylesheet",
+        "include_javascript",
+        "default_charset",
+        "viewport",
+        "sanitize_output",
+        "allow_inline_scripts",
+        "allow_event_handlers",
+        "allow_unsafe_url_schemes",
+        "allow_embedded_objects"
       ],
       "properties": {
-        "language": {"type": "string"},
-        "theme": {"type": "string"},
-        "responsive": {"type": "boolean"},
-        "include_metadata": {"type": "boolean"}
+        "language": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 35
+        },
+        "theme": {
+          "type": "string",
+          "minLength": 1
+        },
+        "responsive": {
+          "type": "boolean"
+        },
+        "include_metadata": {
+          "type": "boolean"
+        },
+        "include_stylesheet": {
+          "type": "boolean"
+        },
+        "include_javascript": {
+          "type": "boolean"
+        },
+        "default_charset": {
+          "type": "string",
+          "const": "UTF-8"
+        },
+        "viewport": {
+          "type": "boolean"
+        },
+        "sanitize_output": {
+          "type": "boolean",
+          "const": true
+        },
+        "allow_inline_scripts": {
+          "type": "boolean",
+          "const": false
+        },
+        "allow_event_handlers": {
+          "type": "boolean",
+          "const": false
+        },
+        "allow_unsafe_url_schemes": {
+          "type": "boolean",
+          "const": false
+        },
+        "allow_embedded_objects": {
+          "type": "boolean",
+          "const": false
+        }
+      }
+    },
+    "security": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "path_validation",
+        "html_sanitization",
+        "reject_path_traversal",
+        "restrict_input_to_configured_root",
+        "restrict_output_to_configured_root",
+        "reject_symbolic_link_escape",
+        "prevent_overwrite_without_authorization",
+        "sanitize_before_writing",
+        "fail_on_sanitization_error",
+        "network_access",
+        "store_credentials"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "const": true
+        },
+        "path_validation": {
+          "type": "string",
+          "const": "shared_core"
+        },
+        "html_sanitization": {
+          "type": "string",
+          "const": "shared_core"
+        },
+        "reject_path_traversal": {
+          "type": "boolean",
+          "const": true
+        },
+        "restrict_input_to_configured_root": {
+          "type": "boolean",
+          "const": true
+        },
+        "restrict_output_to_configured_root": {
+          "type": "boolean",
+          "const": true
+        },
+        "reject_symbolic_link_escape": {
+          "type": "boolean",
+          "const": true
+        },
+        "prevent_overwrite_without_authorization": {
+          "type": "boolean",
+          "const": true
+        },
+        "sanitize_before_writing": {
+          "type": "boolean",
+          "const": true
+        },
+        "fail_on_sanitization_error": {
+          "type": "boolean",
+          "const": true
+        },
+        "network_access": {
+          "type": "boolean",
+          "const": false
+        },
+        "store_credentials": {
+          "type": "boolean",
+          "const": false
+        }
       }
     },
     "reporting": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["enabled", "format", "directory", "filename"],
+      "required": [
+        "enabled",
+        "format",
+        "directory",
+        "filename",
+        "include_summary",
+        "include_file_status",
+        "include_processing_duration",
+        "include_validation_errors",
+        "include_output_paths",
+        "include_file_hashes",
+        "include_sensitive_content",
+        "overwrite",
+        "atomic_write"
+      ],
       "properties": {
-        "enabled": {"type": "boolean"},
-        "format": {"const": "json"},
-        "directory": {"type": "string"},
-        "filename": {"type": "string"}
+        "enabled": {
+          "type": "boolean"
+        },
+        "format": {
+          "type": "string",
+          "const": "json"
+        },
+        "directory": {
+          "$ref": "#/$defs/relativeDirectory"
+        },
+        "filename": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*\\.json$"
+        },
+        "include_summary": {
+          "type": "boolean"
+        },
+        "include_file_status": {
+          "type": "boolean"
+        },
+        "include_processing_duration": {
+          "type": "boolean"
+        },
+        "include_validation_errors": {
+          "type": "boolean"
+        },
+        "include_output_paths": {
+          "type": "boolean"
+        },
+        "include_file_hashes": {
+          "type": "boolean"
+        },
+        "include_sensitive_content": {
+          "type": "boolean",
+          "const": false
+        },
+        "overwrite": {
+          "type": "boolean"
+        },
+        "atomic_write": {
+          "type": "boolean"
+        }
       }
     },
     "logging": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["enabled", "directory", "level"],
+      "required": [
+        "enabled",
+        "directory",
+        "filename",
+        "level",
+        "format",
+        "encoding",
+        "include_timestamp",
+        "include_execution_id",
+        "include_stack_trace",
+        "redact_secrets",
+        "maximum_file_size_mb",
+        "backup_count",
+        "console_output"
+      ],
       "properties": {
-        "enabled": {"type": "boolean"},
-        "directory": {"type": "string"},
+        "enabled": {
+          "type": "boolean"
+        },
+        "directory": {
+          "$ref": "#/$defs/relativeDirectory"
+        },
+        "filename": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*\\.log$"
+        },
         "level": {
-          "enum": ["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"]
+          "type": "string",
+          "enum": [
+            "DEBUG",
+            "INFO",
+            "WARNING",
+            "ERROR",
+            "CRITICAL"
+          ]
+        },
+        "format": {
+          "type": "string",
+          "enum": [
+            "structured",
+            "plain"
+          ]
+        },
+        "encoding": {
+          "type": "string",
+          "const": "UTF-8"
+        },
+        "include_timestamp": {
+          "type": "boolean"
+        },
+        "include_execution_id": {
+          "type": "boolean"
+        },
+        "include_stack_trace": {
+          "type": "boolean"
+        },
+        "redact_secrets": {
+          "type": "boolean",
+          "const": true
+        },
+        "maximum_file_size_mb": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "backup_count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "console_output": {
+          "type": "boolean"
         }
       }
+    },
+    "processing": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mode",
+        "continue_on_error",
+        "parallel_processing",
+        "maximum_workers",
+        "deterministic_output",
+        "validate_before_conversion",
+        "sanitize_before_output",
+        "generate_report_after_completion"
+      ],
+      "properties": {
+        "mode": {
+          "type": "string",
+          "enum": [
+            "dry_run",
+            "apply",
+            "check"
+          ]
+        },
+        "continue_on_error": {
+          "type": "boolean"
+        },
+        "parallel_processing": {
+          "type": "boolean"
+        },
+        "maximum_workers": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 64
+        },
+        "deterministic_output": {
+          "type": "boolean"
+        },
+        "validate_before_conversion": {
+          "type": "boolean"
+        },
+        "sanitize_before_output": {
+          "type": "boolean",
+          "const": true
+        },
+        "generate_report_after_completion": {
+          "type": "boolean"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "parallel_processing": {
+                "const": false
+              }
+            },
+            "required": [
+              "parallel_processing"
+            ]
+          },
+          "then": {
+            "properties": {
+              "maximum_workers": {
+                "const": 1
+              }
+            }
+          }
+        }
+      ]
+    },
+    "validation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "validate_configuration",
+        "validate_input_paths",
+        "validate_file_extensions",
+        "validate_file_size",
+        "validate_markdown",
+        "validate_output_paths",
+        "validate_html",
+        "fail_on_configuration_error",
+        "fail_on_security_error"
+      ],
+      "properties": {
+        "validate_configuration": {
+          "type": "boolean",
+          "const": true
+        },
+        "validate_input_paths": {
+          "type": "boolean",
+          "const": true
+        },
+        "validate_file_extensions": {
+          "type": "boolean",
+          "const": true
+        },
+        "validate_file_size": {
+          "type": "boolean",
+          "const": true
+        },
+        "validate_markdown": {
+          "type": "boolean"
+        },
+        "validate_output_paths": {
+          "type": "boolean",
+          "const": true
+        },
+        "validate_html": {
+          "type": "boolean"
+        },
+        "fail_on_configuration_error": {
+          "type": "boolean",
+          "const": true
+        },
+        "fail_on_security_error": {
+          "type": "boolean",
+          "const": true
+        }
+      }
+    }
+  },
+  "$defs": {
+    "relativeDirectory": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 240,
+      "pattern": "^(?!/)(?![A-Za-z]:)(?!.*(?:^|/)\\.\\.(?:/|$))(?!.*\\\\)(?!.*//)[A-Za-z0-9._-]+(?:/[A-Za-z0-9._-]+)*$"
     }
   }
 }
