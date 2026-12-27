@@ -3,7 +3,7 @@
 MedOrbits Base Test Utilities
 =============================
 Reusable base classes and helpers for the MedOrbits test suite.
-Compatible with Python 3.10+.
+Compatible with Python 3.12+.
 Uses only the Python standard library.
 Run from the repository root:
     python -m unittest discover -s python/tests -p "test_*.py"
@@ -37,15 +37,25 @@ def discover_project_root(start: Path | None = None) -> Path:
     current = (start or Path(__file__)).resolve()
     if current.is_file():
         current = current.parent
-    markers = (
-        ".git",
-        "package.json",
-        "pyproject.toml",
-        "requirements.txt",
-        "README.md",
-    )
-    for directory in (current, *current.parents):
-        if any((directory / marker).exists() for marker in markers):
+    ancestors = (current, *current.parents)
+
+    # Prefer the monorepo root over nested component projects. The Python
+    # component has its own package.json and pyproject.toml, so those files
+    # must not win root discovery when tests run from python/tests/.
+    for directory in ancestors:
+        if (directory / ".github" / "workflows").is_dir():
+            return directory
+
+    for directory in ancestors:
+        if (directory / ".git").exists():
+            return directory
+
+    markers = ("package.json", "requirements.txt", "README.md")
+    for directory in ancestors:
+        if (
+            any((directory / marker).exists() for marker in markers)
+            and (directory / "python").is_dir()
+        ):
             return directory
     for directory in (current, *current.parents):
         if directory.name.lower() == "python":

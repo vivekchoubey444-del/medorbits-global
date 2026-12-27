@@ -130,50 +130,7 @@ medorbits = [
 ]
 
 
-# ------------------------------------------------------------
-# 7. PYTEST CONFIGURATION
-# ------------------------------------------------------------
-
-[tool.pytest.ini_options]
-
-minversion = "8.0"
-
-testpaths = [
-    "tests"
-]
-
-pythonpath = [
-    "src"
-]
-
-python_files = [
-    "test_*.py",
-    "*_test.py"
-]
-
-python_classes = [
-    "Test*"
-]
-
-python_functions = [
-    "test_*"
-]
-
-addopts = [
-    "-ra",
-    "--strict-config",
-    "--strict-markers",
-    "--tb=short"
-]
-
-markers = [
-    "unit: Unit tests",
-    "integration: Integration tests",
-    "database: Database-dependent tests",
-    "api: API-related tests",
-    "security: Security-related tests",
-    "slow: Long-running tests"
-]
+# Pytest configuration is centralized in the repository-root /pytest.ini.
 
 
 # ------------------------------------------------------------

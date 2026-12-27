@@ -233,9 +233,7 @@ Issues = "https://github.com/vivekchoubey366-dot/MedOrbits/issues"
 
 [tool.setuptools]
 
-package-dir = {
-    "" = "src/python"
-}
+package-dir = {"" = "src/python"}
 
 include-package-data = true
 
@@ -427,129 +425,7 @@ skip-magic-trailing-comma = false
 preview = false
 
 
-# -----------------------------------------------------------------------------
-# 12. PYTEST - TEST DISCOVERY
-# -----------------------------------------------------------------------------
-
-[tool.pytest.ini_options]
-
-minversion = "9.0"
-
-pythonpath = [
-    "src/python"
-]
-
-testpaths = [
-    "tests",
-    "python/tests",
-    ".github/scripts/tests",
-    "scripts/tests",
-    "tools/tests"
-]
-
-python_files = [
-    "test_*.py",
-    "*_test.py"
-]
-
-python_classes = [
-    "Test*"
-]
-
-python_functions = [
-    "test_*"
-]
-
-norecursedirs = [
-    ".git",
-    ".venv",
-    "venv",
-    "env",
-    "node_modules",
-    "build",
-    "dist",
-    "coverage",
-    "htmlcov",
-    ".pytest_cache",
-    ".mypy_cache",
-    ".ruff_cache",
-    ".tox",
-    ".nox",
-    "vendor",
-    "third_party",
-    "generated",
-    ".medorbits-local-agent"
-]
-
-addopts = [
-    "-ra",
-    "--strict-config",
-    "--strict-markers",
-    "--tb=short"
-]
-
-asyncio_mode = "auto"
-
-asyncio_default_fixture_loop_scope = "function"
-
-required_plugins = [
-    "pytest-asyncio>=1.3.0"
-]
-
-xfail_strict = true
-
-junit_family = "xunit2"
-
-empty_parameter_set_mark = "fail_at_collect"
-
-console_output_style = "progress"
-
-log_cli = false
-
-log_level = "INFO"
-
-log_format = "%(asctime)s [%(levelname)s] %(name)s: %(message)s"
-
-log_date_format = "%Y-%m-%d %H:%M:%S"
-
-log_auto_indent = true
-
-cache_dir = ".pytest_cache"
-
-filterwarnings = [
-    "error",
-    "ignore::DeprecationWarning:pkg_resources"
-]
-
-doctest_optionflags = [
-    "ELLIPSIS",
-    "NORMALIZE_WHITESPACE"
-]
-
-markers = [
-    "unit: isolated unit tests",
-    "integration: integration tests",
-    "functional: end-to-end functional tests",
-    "api: API endpoint and contract tests",
-    "database: database integration tests",
-    "security: security and authorization tests",
-    "performance: performance and load tests",
-    "network: tests requiring network access",
-    "slow: tests that take longer to execute",
-    "smoke: essential application health checks",
-    "regression: regression prevention tests",
-    "destructive: tests modifying or deleting test data",
-    "external: tests requiring external services",
-    "optional: tests requiring optional dependencies",
-    "auth: authentication and authorization tests",
-    "payments: payment and webhook tests",
-    "admissions: admissions and counselling tests",
-    "documents: document processing and verification tests",
-    "accessibility: accessibility and usability tests",
-    "compatibility: runtime and platform compatibility tests",
-    "migration: database migration tests",
-    "contract: API and service contract tests"
-]
+# Pytest configuration is centralized in /pytest.ini.
 
 
 # -----------------------------------------------------------------------------
