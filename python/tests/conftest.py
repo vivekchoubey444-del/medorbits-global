@@ -43,6 +43,7 @@ Python >= 3.12
 from __future__ import annotations
 
 import json
+import os
 import socket
 import sqlite3
 import sys
@@ -96,6 +97,7 @@ def tests_root() -> Path:
 @pytest.fixture(scope="session")
 def fixtures_root() -> Path:
     """Return the shared test fixtures directory."""
+    FIXTURES_ROOT.mkdir(parents=True, exist_ok=True)
     return FIXTURES_ROOT
 
 

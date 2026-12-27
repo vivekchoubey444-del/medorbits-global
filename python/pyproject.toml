@@ -130,7 +130,9 @@ medorbits = [
 ]
 
 
-# Pytest configuration is centralized in the repository-root /pytest.ini.
+# ------------------------------------------------------------
+# Pytest settings are centralized in the repository-root pyproject.toml.
+# ------------------------------------------------------------
 
 
 # ------------------------------------------------------------

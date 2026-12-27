@@ -55,15 +55,15 @@ def find_project_root() -> Path:
             )
         return root
     current = Path(__file__).resolve().parent
-    for directory in (current, *current.parents):
+    ancestors = (current, *current.parents)
+    for directory in ancestors:
+        if (directory / ".git").exists():
+            return directory
+    for directory in ancestors:
         if (
-            (directory / ".git").exists()
-            or (directory / "package.json").is_file()
-            or (directory / "pyproject.toml").is_file()
-            or (
-                (directory / "python").is_dir()
-                and (directory / "assets").is_dir()
-            )
+            (directory / "python").is_dir()
+            and (directory / "assets").is_dir()
+            and (directory / "src").is_dir()
         ):
             return directory
     # Expected structure: <root>/python/tests/test_suite_runner.py

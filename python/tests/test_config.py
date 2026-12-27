@@ -4,7 +4,7 @@ MedOrbits Configuration Tests
 =============================
 Tests configuration files, environment variables, required settings,
 path resolution, and JSON configuration parsing.
-Compatible with Python 3.12+.
+Compatible with Python 3.10+.
 Uses only the Python standard library.
 Run from the repository root:
     python -m unittest python.tests.test_config -v
@@ -35,22 +35,14 @@ def discover_project_root() -> Path:
         return root
     current = Path(__file__).resolve().parent
     ancestors = (current, *current.parents)
-
-    # The monorepo root owns .github/workflows. Prefer it over the nested
-    # python/ package.json and python/pyproject.toml files.
-    for directory in ancestors:
-        if (directory / ".github" / "workflows").is_dir():
-            return directory
-
     for directory in ancestors:
         if (directory / ".git").exists():
             return directory
-
     for directory in ancestors:
         if (
             (directory / "python").is_dir()
             and (directory / "assets").is_dir()
-            and (directory / "package.json").is_file()
+            and (directory / "src").is_dir()
         ):
             return directory
     # Expected location: <project>/python/tests/test_config.py

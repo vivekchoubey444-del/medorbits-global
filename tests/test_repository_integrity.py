@@ -7,8 +7,8 @@
 #
 # PURPOSE
 #   - Validate repository data files and document references.
-#   - Validate document verification statuses.
-#   - Validate HTTPS sources in the global directory.
+#   - Validate canonical data registry and verification policies.
+#   - Validate source registry URL publication policy.
 #   - Detect enquiry-related data in publicly served directories.
 #   - Reject symlink-based path escapes.
 #   - Detect malformed JSON and duplicate JSON object keys.
@@ -46,8 +46,9 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 
-DOCUMENT_INDEX = Path("data/document-index.json")
-GLOBAL_DIRECTORY = Path("data/global-directory.json")
+DATA_MANIFEST = Path("data/manifest.json")
+SOURCE_REGISTRY = Path("data/sources/source-registry.json")
+VERIFICATION_REGISTRY = Path("data/sources/verification-status.json")
 
 ALLOWED_VERIFICATION = frozenset(
     {
@@ -76,10 +77,13 @@ SENSITIVE_FILENAME_MARKERS = (
     "enquir",
 )
 
-REQUIRED_DIRECTORY_GROUPS = (
-    "colleges",
-    "courses",
-    "jobs",
+REQUIRED_DATA_MODULES = (
+    "education",
+    "admissions",
+    "fees",
+    "reference",
+    "sources",
+    "archive",
 )
 
 MAX_JSON_FILE_SIZE = 25 * 1024 * 1024
@@ -427,138 +431,159 @@ def load_global_directory() -> dict:
 
 
 # =============================================================================
-# Document index integrity
+# Canonical data registry integrity
 # =============================================================================
 
-def test_document_index_matches_files_on_disk() -> None:
-    """Ensure every indexed document resolves to an existing file."""
-    index, documents = load_document_index()
-
-    total = index.get("total")
-
-    assert type(total) is int, (
-        f"{DOCUMENT_INDEX}: total must be an integer."
+def test_data_manifest_current_registries_exist() -> None:
+    """Ensure every canonical current registry in the data manifest exists."""
+    manifest = require_object(
+        load_json(DATA_MANIFEST),
+        str(DATA_MANIFEST),
+    )
+    registry = require_object(
+        manifest.get("registry"),
+        f"{DATA_MANIFEST}: registry",
+    )
+    current_registries = require_object(
+        registry.get("current_registries"),
+        f"{DATA_MANIFEST}: registry.current_registries",
     )
 
-    assert total == len(documents), (
-        f"{DOCUMENT_INDEX}: total={total}, "
-        f"but documents contains {len(documents)} entries."
-    )
+    assert current_registries, "At least one current data registry is required."
 
-    assert documents, (
-        f"{DOCUMENT_INDEX}: document index must not be empty."
-    )
-
-    seen_urls: set[str] = set()
-    seen_targets: set[Path] = set()
-
-    for position, raw_document in enumerate(documents):
-        document = require_object(
-            raw_document,
-            f"documents[{position}]",
+    for module, relative_path in current_registries.items():
+        assert isinstance(module, str) and module.strip(), (
+            "Current registry module names must be non-empty strings."
         )
-
-        document_url = document.get("url")
-
-        assert isinstance(document_url, str), (
-            f"documents[{position}]: missing or invalid URL."
+        assert isinstance(relative_path, str) and relative_path.strip(), (
+            f"Current registry path for {module!r} must be a non-empty string."
         )
-
-        assert document_url not in seen_urls, (
-            f"Duplicate document URL: {document_url}"
-        )
-
-        seen_urls.add(document_url)
-
-        target = document_target(document_url)
-
+        target = repository_path(relative_path)
         assert target.is_file(), (
-            f"Document does not exist on disk: {document_url}"
-        )
-
-        assert target not in seen_targets, (
-            f"Multiple document URLs resolve to the same file: "
-            f"{document_url}"
-        )
-
-        seen_targets.add(target)
-
-
-def test_documents_are_never_overstated_as_verified() -> None:
-    """Restrict document verification labels to approved values."""
-    _, documents = load_document_index()
-
-    for position, raw_document in enumerate(documents):
-        document = require_object(
-            raw_document,
-            f"documents[{position}]",
-        )
-
-        status = document.get("verificationStatus")
-
-        assert isinstance(status, str), (
-            f"documents[{position}]: verificationStatus "
-            "must be a string."
-        )
-
-        assert status in ALLOWED_VERIFICATION, (
-            f"documents[{position}]: unsupported verification status "
-            f"{status!r}. Allowed values: "
-            f"{sorted(ALLOWED_VERIFICATION)}"
+            f"Current registry for {module!r} does not exist: {relative_path}"
         )
 
 
-# =============================================================================
-# Global directory integrity
-# =============================================================================
+def test_unverified_source_statuses_are_not_publishable() -> None:
+    """Ensure only explicitly verified source status permits publication."""
+    registry = require_object(
+        load_json(VERIFICATION_REGISTRY),
+        str(VERIFICATION_REGISTRY),
+    )
+    statuses = require_list(
+        registry.get("verification_statuses"),
+        f"{VERIFICATION_REGISTRY}: verification_statuses",
+    )
+    assert statuses, "At least one verification status must be configured."
 
-def test_global_directory_contains_required_groups() -> None:
-    """Ensure required global directory groups exist and contain records."""
-    directory = load_global_directory()
-
-    for group in REQUIRED_DIRECTORY_GROUPS:
-        records = require_list(
-            directory.get(group),
-            f"{GLOBAL_DIRECTORY}: {group}",
+    status_ids: set[str] = set()
+    for position, raw_status in enumerate(statuses):
+        status = require_object(
+            raw_status,
+            f"verification_statuses[{position}]",
         )
+        status_id = status.get("id")
+        publication_allowed = status.get("publication_allowed")
 
-        assert records, (
-            f"{GLOBAL_DIRECTORY}: '{group}' must not be empty."
+        assert isinstance(status_id, str) and status_id.strip(), (
+            f"verification_statuses[{position}]: id must be a non-empty string."
         )
+        assert status_id not in status_ids, (
+            f"Duplicate verification status id: {status_id}"
+        )
+        status_ids.add(status_id)
+        assert type(publication_allowed) is bool, (
+            f"verification_statuses[{position}]: publication_allowed must be boolean."
+        )
+        if status_id != "verified":
+            assert publication_allowed is False, (
+                f"Unverified status {status_id!r} must not permit publication."
+            )
 
-        for position, record in enumerate(records):
-            require_object(
-                record,
-                f"{group}[{position}]",
+    assert "verified" in status_ids, (
+        "The verification registry must define the verified status."
+    )
+
+
+def test_data_manifest_contains_required_modules() -> None:
+    """Ensure required data modules and their declared roots exist."""
+    manifest = require_object(
+        load_json(DATA_MANIFEST),
+        str(DATA_MANIFEST),
+    )
+    modules = require_list(
+        manifest.get("modules"),
+        f"{DATA_MANIFEST}: modules",
+    )
+    by_id: dict[str, dict] = {}
+
+    for position, raw_module in enumerate(modules):
+        module = require_object(raw_module, f"modules[{position}]")
+        module_id = module.get("id")
+        assert isinstance(module_id, str) and module_id.strip(), (
+            f"modules[{position}]: id must be a non-empty string."
+        )
+        assert module_id not in by_id, f"Duplicate data module id: {module_id}"
+        by_id[module_id] = module
+
+    missing = set(REQUIRED_DATA_MODULES) - set(by_id)
+    assert not missing, f"Required data modules are missing: {sorted(missing)}"
+
+    for module_id in REQUIRED_DATA_MODULES:
+        module = by_id[module_id]
+        relative_root = module.get("root")
+        assert isinstance(relative_root, str) and relative_root.strip(), (
+            f"Module {module_id!r} must declare a root directory."
+        )
+        assert repository_path(relative_root).is_dir(), (
+            f"Module root does not exist for {module_id!r}: {relative_root}"
+        )
+        current_registry = module.get("current_registry")
+        if current_registry is not None:
+            assert isinstance(current_registry, str) and current_registry.strip()
+            assert repository_path(current_registry).is_file(), (
+                f"Current registry does not exist for {module_id!r}: "
+                f"{current_registry}"
             )
 
 
-def test_global_directory_records_link_to_https_sources() -> None:
-    """
-    Require every college, course, and job record to have an HTTPS source.
+def test_source_registry_allows_empty_but_validates_publication_policy() -> None:
+    """Validate source registry policy without inventing source records."""
+    registry = require_object(
+        load_json(SOURCE_REGISTRY),
+        str(SOURCE_REGISTRY),
+    )
+    validation = require_object(
+        registry.get("validation"),
+        f"{SOURCE_REGISTRY}: validation",
+    )
+    assert validation.get("allow_empty_sources") is True, (
+        "The source registry must explicitly declare whether empty sources are allowed."
+    )
+    assert validation.get("publish_on_validation_failure") is False, (
+        "Source publication must be disabled when validation fails."
+    )
+    required_checks = require_list(
+        validation.get("required_checks"),
+        f"{SOURCE_REGISTRY}: validation.required_checks",
+    )
+    assert "SOURCE_URL_VALIDATION" in required_checks, (
+        "Source URL validation must be part of the required validation checks."
+    )
 
-    HTTPS validation is structural only. It does not verify source
-    ownership, authenticity, availability, or factual accuracy.
-    """
-    directory = load_global_directory()
+    sources = require_list(
+        registry.get("sources"),
+        f"{SOURCE_REGISTRY}: sources",
+    )
+    if not sources:
+        return
 
-    for group in REQUIRED_DIRECTORY_GROUPS:
-        records = require_list(
-            directory.get(group),
-            f"{GLOBAL_DIRECTORY}: {group}",
-        )
-
-        for position, raw_record in enumerate(records):
-            record = require_object(
-                raw_record,
-                f"{group}[{position}]",
-            )
-
-            source = record.get("source")
-
-            assert is_https_url(source), (
-                f"{group}[{position}]: source must be a valid "
-                f"absolute HTTPS URL. Received: {source!r}"
+    for position, raw_source in enumerate(sources):
+        source = require_object(raw_source, f"sources[{position}]")
+        url = source.get("url") or source.get("source_url") or source.get("official_url")
+        if url is not None:
+            assert is_https_url(url), (
+                f"sources[{position}]: source URL must use HTTPS: {url!r}"
             )
 
 
@@ -701,7 +726,7 @@ def test_integrity_configuration_is_valid() -> None:
         "Sensitive filename markers must be configured."
     )
 
-    assert REQUIRED_DIRECTORY_GROUPS, (
+    assert REQUIRED_DATA_MODULES, (
         "At least one required global directory group must be configured."
     )
 

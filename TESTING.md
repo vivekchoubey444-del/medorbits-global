@@ -1,45 +1,55 @@
 # MedOrbits Global — Testing Policy
 
-## Authority
+## Configuration authority
 
-- `/pytest.ini` is the single repository-wide pytest configuration.
-- `/python/tests/conftest.py` owns shared fixtures for `python/tests/`.
-- Component-specific `conftest.py` files may define local fixtures only; they must not redefine repository-wide pytest settings.
-- Do not add pytest configuration to nested `pyproject.toml` files.
+The repository-root `pyproject.toml` is the authoritative configuration for
+repository-wide pytest discovery, markers, coverage, and Python quality tools.
+Do not add a competing root `pytest.ini`, `tox.ini`, or pytest configuration
+section to another root-level configuration file.
 
-## Supported test roots
+The root test command discovers only the shared root suites:
 
-- `tests/` — repository integrity tests.
-- `python/tests/` — Python utility and integration tests.
-The standalone `.automation/markdown-html/` component has its own `pyproject.toml` and test fixtures. Run it as a separate component job using its own project configuration. The `.medorbits-local-agent/tests/` test currently expects `.medorbits-local-agent/agent.py`, which is absent from this archive; repair that target before adding it to central test execution.
+- `tests/` — repository-level integrity and cross-component tests.
+- `python/tests/` — Python tooling and module tests.
 
-Add a new root to `/pytest.ini` only after confirming that it contains executable pytest tests, uses the central runtime policy, and has dependencies included in the development dependency set.
+## Independent components
 
-## Runtime and isolation
+Standalone components may retain their own `pyproject.toml` when they have
+independent build metadata, dependencies, or lifecycle. Their test suites must
+be run from their component directory and in their own CI job. Current examples
+include `.automation/markdown-html/` and `local-agent/`. Their configuration
+must not silently override the repository-root test run.
 
-- Python requirement: `>=3.12`, matching the root project metadata.
-- Tests must not modify production data or tracked source files.
-- External network and service access must be opt-in and explicitly marked.
-- Unit tests should use temporary directories and in-memory or disposable databases.
-- SQLite fixtures do not substitute for integration tests against the production database engine.
-- Never require an external AI API key for the default test suite.
+The hidden `.medorbits-local-agent/` directory is excluded from root test
+discovery until its test module path and implementation entry point are
+reconciled. Do not treat excluded tests as passing.
 
 ## Commands
 
+From the repository root:
+
 ```bash
-python -m pip install -r requirements-dev.txt
-python -m pytest --collect-only
-python -m pytest
-python -m pytest -m unit
-python -m pytest --cov --cov-report=term-missing --cov-report=xml
+python -m pytest --collect-only -q
+python -m pytest -q
+python -m pytest --cov=python --cov-report=term-missing
 ```
 
-## CI policy
+For the Markdown–HTML component:
 
-The canonical Python quality workflow must install the declared development dependencies, run pytest once, preserve the actual exit code, and fail the job when required tests fail. Reporting steps may use `if: always()` but must not convert a failed test result into a successful workflow.
+```bash
+cd .automation/markdown-html
+python -m pytest -q
+```
 
-## Known repository blockers from the supplied archive
+For a standalone local-agent project, run its tests only after its project
+manifest, source path, and test path have been verified.
 
-- `tests/test_repository_integrity.py` expects `data/document-index.json` and `data/global-directory.json`; neither file exists in the supplied tree. Restore authoritative source data or revise the test to match the current data model. Do not generate placeholder production records merely to make CI green.
-- `.medorbits-local-agent/tests/test_agent.py` expects `.medorbits-local-agent/agent.py`, while the supplied tree contains `Local-agent.py` and a `src/` implementation. Reconcile the test target with the intended entry point before enabling that component test in the root suite.
-- The root `pyproject.toml` and `python/pyproject.toml` both describe package layouts whose declared `src` directories are absent. Resolve the Python package ownership/layout before relying on editable installs or package builds.
+## Safety rules
+
+- Unit tests must not connect to production databases or external services.
+- Network-dependent tests must be explicitly marked and isolated.
+- Tests must use temporary directories and disposable databases.
+- Do not put credentials, tokens, or personal data in fixtures.
+- CI must fail when required tests fail; diagnostic reporting must not mask
+  non-zero test exit codes.
+- Do not claim excluded or uncollected suites passed.
