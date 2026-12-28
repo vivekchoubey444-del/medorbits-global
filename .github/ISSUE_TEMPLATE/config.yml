@@ -1,356 +1,625 @@
-# =============================================================================
-# MEDORBITS GLOBAL
-# ENTERPRISE GITHUB ISSUE TEMPLATE CONFIGURATION
-# =============================================================================
-# File        : .github/ISSUE_TEMPLATE/config.yml
-# Project     : MedOrbits Global
-# Platform    : GitHub Issue Forms
-# Policy      : MO-GITHUB-ISSUE-CONFIG-001
-# Version     : 3.0.0
-# Status      : Maintained Configuration
-#
-# PURPOSE
-#   Centralized configuration for MedOrbits GitHub Issue Forms,
-#   structured issue submission and external contact routing.
-#
-# GOVERNANCE
-#   - Structured issue submission
-#   - Duplicate issue prevention
-#   - Private security vulnerability reporting
-#   - Official support and documentation references
-#   - Responsible vulnerability disclosure
-#   - Contribution and community guidance
-#   - Professional issue classification
-#   - Repository communication standards
-#   - Privacy-conscious issue submission
-#   - Maintainer-controlled issue triage
-#
-# SECURITY
-#   - Security vulnerabilities must never be disclosed publicly.
-#   - Sensitive credentials and personal information must not be submitted.
-#   - Security reports must use an authorized private reporting channel.
-#   - Public issue submissions must follow repository policies.
-#   - GitHub private reporting availability must be verified.
-#
-# IMPORTANT
-#   Contact links provide navigation. They do not establish that a
-#   destination service, support channel or reporting workflow is monitored.
-#
-# =============================================================================
+=============================================================================
 
-# -----------------------------------------------------------------------------
-# 01 -- ISSUE SUBMISSION POLICY
-# -----------------------------------------------------------------------------
+MEDORBITS GLOBAL
 
-# Require contributors to select an available structured issue form.
-# Users may still be able to contact repository maintainers through
-# other GitHub mechanisms depending on repository configuration.
+ENTERPRISE GITHUB ISSUE TEMPLATE CONFIGURATION
+
+=============================================================================
+
+Organization : MedOrbits Global
+
+Project      : MedOrbits
+
+Repository   : vivekchoubey366-dot/MedOrbits
+
+File         : .github/ISSUE_TEMPLATE/config.yml
+
+Policy       : MO-GITHUB-ISSUE-CONFIG-001
+
+Version      : 4.0.0
+
+Status       : Maintained Configuration
+
+Classification: Public Repository Configuration
+
+Format       : YAML
+
+Encoding     : UTF-8
+
+Line Endings : LF
+
+PURPOSE
+
+Centralized GitHub Issue Forms configuration for MedOrbits.
+
+Controls blank issue availability and provides verified
+
+navigation to official reporting, security, documentation,
+
+contribution and support destinations.
+
+GOVERNANCE
+
+- Structured issue submission.
+
+- Duplicate issue prevention.
+
+- Private vulnerability disclosure.
+
+- Privacy-conscious reporting.
+
+- Official support and documentation references.
+
+- Responsible vulnerability disclosure.
+
+- Contribution and community guidance.
+
+- Professional issue classification.
+
+- Maintainer-controlled issue triage.
+
+- Repository communication standards.
+
+- Configuration consistency and maintainability.
+
+SECURITY
+
+- Never disclose vulnerabilities through public issues.
+
+- Never collect credentials or authentication secrets.
+
+- Never request private applicant or student records.
+
+- Use authorized private vulnerability reporting.
+
+- Verify private reporting availability.
+
+- Follow SECURITY.md for alternative reporting instructions.
+
+IMPLEMENTATION
+
+This file configures GitHub Issue Forms navigation.
+
+It does not implement issue validation, automated triage,
+
+private reporting activation or support response workflows.
+
+=============================================================================
+
+--------------------------------------------------–
+
+01 – ISSUE SUBMISSION POLICY
+
+--------------------------------------------------–
+
+Require reporters to select an available structured issue form.
+
+Blank issue creation remains disabled.
+
+This configuration does not prevent users from using other GitHub
+
+communication mechanisms permitted by repository settings.
 
 blank_issues_enabled: false
 
-# -----------------------------------------------------------------------------
-# 02 -- CONTACT LINKS
-# -----------------------------------------------------------------------------
+--------------------------------------------------–
+
+02 – CONTACT LINKS
+
+--------------------------------------------------–
+
+Contact links provide navigation to approved reporting and
+
+documentation destinations.
+
+GitHub contact link requirements:
+
+- name: Display name.
+
+- url: Absolute destination URL.
+
+- about: Concise description (maximum 160 characters).
+
+All destinations must be verified before publication.
+
+Contact link count: 9
 
 contact_links:
 
-  # ---------------------------------------------------------------------------
-  # 01 -- PRIVATE SECURITY REPORTING
-  # ---------------------------------------------------------------------------
+--------------------------------------------------
 
-  - name: "🔐 Private Security Vulnerability Reporting"
+01 – PRIVATE SECURITY VULNERABILITY REPORTING
+
+--------------------------------------------------
+
+* name: "Private Security Vulnerability Reporting"
     url: "https://github.com/vivekchoubey366-dot/MedOrbits/security/advisories/new"
-    about: >
-      Report suspected security vulnerabilities privately through
-      GitHub Private Vulnerability Reporting, if enabled for this
-      repository. Never disclose exploitable weaknesses, credentials,
-      access tokens, private endpoints, confidential data or
-      security-sensitive evidence through public GitHub issues.
-      Follow the responsible disclosure process described in the
-      repository security policy. If private reporting is unavailable,
-      consult SECURITY.md for the applicable reporting instructions.
+    about: "Report vulnerabilities privately through GitHub, if enabled. Never disclose exploit details or credentials publicly."
 
-  # ---------------------------------------------------------------------------
-  # 02 -- OFFICIAL WEBSITE
-  # ---------------------------------------------------------------------------
+--------------------------------------------------
 
-  - name: "🌐 MedOrbits Official Website"
+02 – OFFICIAL MEDORBITS WEBSITE
+
+--------------------------------------------------
+
+* name: "MedOrbits Official Website"
     url: "https://medorbits.in"
-    about: >
-      Visit the official MedOrbits platform for educational information,
-      admission guidance, course information, consultancy services,
-      career assistance, recruitment support and platform updates.
-      Website enquiries should be directed through the contact
-      facilities actually published on the official website.
+    about: "Visit MedOrbits for educational information, admissions, careers, recruitment and platform updates."
 
-  # ---------------------------------------------------------------------------
-  # 03 -- ADMISSION GUIDANCE
-  # ---------------------------------------------------------------------------
+--------------------------------------------------
 
-  - name: "🎓 Admission Guidance and Consultancy"
+03 – ADMISSION GUIDANCE AND CONSULTANCY
+
+--------------------------------------------------
+
+* name: "Admission Guidance and Consultancy"
     url: "https://medorbits.in"
-    about: >
-      For MBBS, BDS, BAMS, BHMS, BUMS, paramedical and other
-      educational admission enquiries, eligibility information,
-      counselling guidance and course-related assistance, visit
-      the official MedOrbits website. Do not submit admission
-      applications, identity documents, academic records, payment
-      information or personal educational documents through public
-      GitHub issues.
+    about: "Visit MedOrbits for course information, admission guidance and counselling-related enquiries."
 
-  # ---------------------------------------------------------------------------
-  # 04 -- REPOSITORY DOCUMENTATION
-  # ---------------------------------------------------------------------------
+--------------------------------------------------
 
-  - name: "📚 Repository Documentation"
+04 – REPOSITORY DOCUMENTATION
+
+--------------------------------------------------
+
+* name: "Repository Documentation"
     url: "https://github.com/vivekchoubey366-dot/MedOrbits"
-    about: >
-      Explore the MedOrbits source repository, project structure,
-      architecture, technical documentation, development resources,
-      configuration files and repository guidelines before submitting
-      a technical issue. Check the documentation available in the
-      default branch and relevant project directories.
+    about: "Explore repository architecture, source code, technical documentation and development resources."
 
-  # ---------------------------------------------------------------------------
-  # 05 -- CONTRIBUTION GUIDELINES
-  # ---------------------------------------------------------------------------
+--------------------------------------------------
 
-  - name: "🤝 Contribution Guidelines"
+05 – CONTRIBUTION GUIDELINES
+
+--------------------------------------------------
+
+* name: "Contribution Guidelines"
     url: "https://github.com/vivekchoubey366-dot/MedOrbits/blob/main/CONTRIBUTING.md"
-    about: >
-      Review contribution standards, coding conventions, branch
-      management, commit requirements, pull request procedures,
-      code review expectations, testing requirements and development
-      practices before contributing. Follow the repository's current
-      contribution instructions and applicable review requirements.
+    about: "Review coding standards, development procedures, testing requirements and pull request guidelines."
 
-  # ---------------------------------------------------------------------------
-  # 06 -- SECURITY POLICY
-  # ---------------------------------------------------------------------------
+--------------------------------------------------
 
-  - name: "🛡️ Repository Security Policy"
+06 – REPOSITORY SECURITY POLICY
+
+--------------------------------------------------
+
+* name: "Repository Security Policy"
     url: "https://github.com/vivekchoubey366-dot/MedOrbits/blob/main/SECURITY.md"
-    about: >
-      Review supported versions, vulnerability reporting procedures,
-      responsible disclosure requirements, security response
-      expectations and repository security practices. Use the
-      authorized private security reporting channel for vulnerability
-      reports. Do not publish exploit details or sensitive security
-      evidence in public issues.
+    about: "Review supported versions, private vulnerability reporting and responsible disclosure requirements."
 
-  # ---------------------------------------------------------------------------
-  # 07 -- CODE OF CONDUCT
-  # ---------------------------------------------------------------------------
+--------------------------------------------------
 
-  - name: "⚖️ Community Code of Conduct"
+07 – COMMUNITY CODE OF CONDUCT
+
+--------------------------------------------------
+
+* name: "Community Code of Conduct"
     url: "https://github.com/vivekchoubey366-dot/MedOrbits/blob/main/CODE_OF_CONDUCT.md"
-    about: >
-      Review the community participation standards, professional
-      conduct requirements, respectful communication practices,
-      inclusive collaboration expectations and reporting procedures
-      applicable to contributors and community participants.
-      Participation must follow the applicable repository policies.
+    about: "Review professional conduct, respectful communication and inclusive collaboration requirements."
 
-  # ---------------------------------------------------------------------------
-  # 08 -- ISSUE SUBMISSION GUIDANCE
-  # ---------------------------------------------------------------------------
+--------------------------------------------------
 
-  - name: "📝 Issue Submission and Reporting Guidance"
-    url: "https://github.com/vivekchoubey366-dot/MedOrbits/issues"
-    about: >
-      Review existing repository issues before submitting a new
-      report. Search for duplicate bug reports, feature requests,
-      accessibility barriers, performance problems, documentation
-      issues, admission data corrections and integration requests.
-      Select the appropriate structured issue form and provide
-      reproducible steps, relevant technical information and the
-      affected component whenever applicable.
+08 – ISSUE SUBMISSION GUIDANCE
 
-  # ---------------------------------------------------------------------------
-  # 09 -- PULL REQUESTS AND CODE CONTRIBUTIONS
-  # ---------------------------------------------------------------------------
+--------------------------------------------------
 
-  - name: "🔧 Repository Pull Requests"
+* name: "Issue Submission and Reporting Guidance"
+    url: "https://github.com/vivekchoubey366-dot/MedOrbits/blob/main/.github/ISSUE_TEMPLATE/README.md"
+    about: "Review issue templates, reporting requirements, evidence standards and maintainer triage procedures."
+
+--------------------------------------------------
+
+09 – PULL REQUESTS AND CODE CONTRIBUTIONS
+
+--------------------------------------------------
+
+* name: "Repository Pull Requests"
     url: "https://github.com/vivekchoubey366-dot/MedOrbits/pulls"
-    about: >
-      Review existing pull requests and proposed repository changes.
-      Check for related fixes, ongoing development, duplicate
-      contributions and pending code reviews before creating
-      a new contribution. Follow the repository contribution
-      guidelines before submitting code changes.
+    about: "Review proposed changes, existing contributions and ongoing repository development."
 
-# =============================================================================
-# 03 -- ISSUE SUBMISSION GOVERNANCE
-# =============================================================================
-#
-# ISSUE SUBMISSION
-#
-# - Blank issue creation is disabled.
-# - Contributors should select the appropriate structured issue form.
-# - Existing issues should be searched before creating new reports.
-# - Issue titles should describe the actual problem or requested change.
-# - Reproduction steps should be clear, specific and verifiable.
-# - Relevant environment and version information should be provided.
-# - Technical evidence should be sanitized before publication.
-# - Duplicate reports should reference the existing issue where possible.
-#
-# ISSUE CLASSIFICATION
-#
-# Select the most relevant available form for:
-#
-# - Bug reports.
-# - Feature requests.
-# - Security-related reports.
-# - Accessibility issues.
-# - Performance issues.
-# - Admission data corrections.
-# - Documentation improvements.
-# - Integration requests.
-# - Questions and technical support.
-# - Test execution and QA reports.
-#
-# Actual availability depends on the issue templates present in
-# .github/ISSUE_TEMPLATE and recognized by GitHub.
-#
-# SECURITY DISCLOSURE
-#
-# - Never publish credentials, tokens or passwords.
-# - Never publish private applicant or student information.
-# - Never publish confidential documents or personal records.
-# - Never disclose exploitable security vulnerabilities publicly.
-# - Do not attach unredacted database dumps or private logs.
-# - Use GitHub Private Vulnerability Reporting when available.
-# - Follow SECURITY.md when the private reporting interface is unavailable.
-#
-# PRIVACY AND DATA PROTECTION
-#
-# Public repository issues are not suitable for:
-#
-# - Admission applications and personal educational documents.
-# - Identity documents or government identification numbers.
-# - Patient or medical records.
-# - Payment card or banking information.
-# - Authentication credentials and private account data.
-# - Confidential business or institutional records.
-#
-# CONTRIBUTION GOVERNANCE
-#
-# - Follow CONTRIBUTING.md.
-# - Follow SECURITY.md.
-# - Follow CODE_OF_CONDUCT.md.
-# - Provide relevant technical evidence.
-# - Avoid duplicate reports and unrelated discussions.
-# - Do not claim tests or validations were executed when they were not.
-# - Respect repository review and merge requirements.
-#
-# SUPPORT ROUTING
-#
-# Official website:
-#   https://medorbits.in
-#
-# Repository documentation:
-#   https://github.com/vivekchoubey366-dot/MedOrbits
-#
-# Security policy:
-#   https://github.com/vivekchoubey366-dot/MedOrbits/blob/main/SECURITY.md
-#
-# Private security reporting:
-#   https://github.com/vivekchoubey366-dot/MedOrbits/security/advisories/new
-#
-# Issue tracker:
-#   https://github.com/vivekchoubey366-dot/MedOrbits/issues
-#
-# Pull requests:
-#   https://github.com/vivekchoubey366-dot/MedOrbits/pulls
-#
-# =============================================================================
-# 04 -- CONTACT LINK GOVERNANCE
-# =============================================================================
-#
-# Contact links are navigation references and do not independently
-# establish:
-#
-# - A monitored customer support service.
-# - A guaranteed response time.
-# - An active consultancy application portal.
-# - An enabled private vulnerability reporting feature.
-# - An approved security response workflow.
-# - An active external communication integration.
-#
-# Maintainers must verify each destination and its operational status.
-#
-# =============================================================================
-# 05 -- CONFIGURATION MAINTENANCE
-# =============================================================================
-#
-# File format:
-#   GitHub Issue Template Configuration
-#
-# Configuration scope:
-#   Repository
-#
-# Issue forms:
-#   Enabled when valid issue form files are present.
-#
-# Blank issues:
-#   Disabled
-#
-# Contact links:
-#   9
-#
-# Required maintenance:
-#
-# - Verify all contact URLs.
-# - Confirm the repository owner and repository name.
-# - Verify the default branch used by documentation links.
-# - Confirm referenced documentation files exist.
-# - Confirm private vulnerability reporting availability.
-# - Review issue template inventory after additions or removals.
-# - Check for duplicate, outdated or broken contact links.
-# - Review privacy and security guidance after policy changes.
-# - Validate YAML syntax and GitHub configuration compatibility.
-# - Review changes before merging into the default branch.
-#
-# =============================================================================
-# 06 -- VALIDATION
-# =============================================================================
-#
-# Recommended validation:
-#
-# python -c "import yaml; p=yaml.safe_load(open('.github/ISSUE_TEMPLATE/config.yml', encoding='utf-8')); assert p['blank_issues_enabled'] is False; assert len(p['contact_links']) == 9; print('Issue template configuration parsed')"
-#
-# npx prettier --check .github/ISSUE_TEMPLATE/config.yml
-#
-# git diff --check -- .github/ISSUE_TEMPLATE/config.yml
-#
-# Validation of YAML syntax does not verify URL availability,
-# repository permissions, private reporting configuration or
-# the existence of referenced documentation files.
-#
-# =============================================================================
-# 07 -- DOCUMENT CONTROL
-# =============================================================================
-#
-# Policy:
-#   MO-GITHUB-ISSUE-CONFIG-001
-#
-# Version:
-#   3.0.0
-#
-# Previous version:
-#   2.0.0
-#
-# Status:
-#   Proposed replacement -- maintainer verification required.
-#
-# Last updated:
-#   22 December 2026
-#
-# Approval:
-#   Pending authorized maintainer review.
-#
-# =============================================================================
-# END OF MEDORBITS GITHUB ISSUE TEMPLATE CONFIGURATION
-# POLICY: MO-GITHUB-ISSUE-CONFIG-001
-# VERSION: 3.0.0
-# =============================================================================
+=============================================================================
+
+03 – ISSUE SUBMISSION GOVERNANCE
+
+=============================================================================
+
+ISSUE SUBMISSION
+
+- Blank issue creation is disabled.
+
+- Reporters should select the appropriate structured issue form.
+
+- Existing issues should be searched before creating new reports.
+
+- Issue titles should describe the actual problem or requested change.
+
+- Reproduction steps should be specific and verifiable.
+
+- Relevant environment and version information should be provided.
+
+- Technical evidence must be sanitized before publication.
+
+- Duplicate reports should reference existing issues where possible.
+
+ISSUE CLASSIFICATION
+
+The repository should provide appropriate forms for:
+
+- Bug reports.
+
+- Feature requests.
+
+- Security-related reporting guidance.
+
+- Accessibility issues.
+
+- Performance issues.
+
+- Admission data corrections.
+
+- Documentation improvements.
+
+- Integration requests.
+
+- Questions and technical enquiries.
+
+Additional test and QA reports may use an appropriate existing
+
+form or a separately approved issue template.
+
+Actual availability depends on the YAML files present in:
+
+.github/ISSUE_TEMPLATE/
+
+SECURITY DISCLOSURE
+
+- Never publish credentials, tokens or passwords.
+
+- Never publish private applicant or student information.
+
+- Never publish confidential documents or personal records.
+
+- Never disclose exploitable vulnerabilities publicly.
+
+- Do not attach unredacted database dumps or production logs.
+
+- Use GitHub Private Vulnerability Reporting when available.
+
+- Follow SECURITY.md when private reporting is unavailable.
+
+PUBLIC SECURITY FORMS
+
+Public security-related forms must only provide reporting guidance.
+
+They must not request exploit payloads, private keys, credentials,
+
+confidential evidence or detailed vulnerability reproduction data.
+
+PRIVATE REPORTING AVAILABILITY
+
+The security advisory URL does not independently enable private
+
+vulnerability reporting.
+
+Repository maintainers must verify the feature under:
+
+Repository Settings -> Security -> Private vulnerability reporting
+
+If unavailable, reporters must follow the alternative instructions
+
+in SECURITY.md.
+
+PRIVACY AND DATA PROTECTION
+
+Public repository issues are not suitable for:
+
+- Admission applications and personal educational documents.
+
+- Government identity documents or identification numbers.
+
+- Patient or medical records.
+
+- Payment card or banking information.
+
+- Authentication credentials and private account information.
+
+- Confidential business or institutional records.
+
+Collect only the minimum information necessary to investigate
+
+a reported problem.
+
+CONTRIBUTION GOVERNANCE
+
+- Follow CONTRIBUTING.md.
+
+- Follow SECURITY.md.
+
+- Follow CODE_OF_CONDUCT.md.
+
+- Provide relevant technical evidence.
+
+- Avoid duplicate reports and unrelated discussions.
+
+- Do not claim tests or validations were executed when they were not.
+
+- Respect repository review and merge requirements.
+
+SUPPORT ROUTING
+
+Official website:
+
+https://medorbits.in
+
+Repository:
+
+https://github.com/vivekchoubey366-dot/MedOrbits
+
+Security policy:
+
+https://github.com/vivekchoubey366-dot/MedOrbits/blob/main/SECURITY.md
+
+Private security reporting:
+
+https://github.com/vivekchoubey366-dot/MedOrbits/security/advisories/new
+
+Issue tracker:
+
+https://github.com/vivekchoubey366-dot/MedOrbits/issues
+
+Pull requests:
+
+https://github.com/vivekchoubey366-dot/MedOrbits/pulls
+
+=============================================================================
+
+=============================================================================
+
+04 – CONTACT LINK GOVERNANCE
+
+=============================================================================
+
+Contact links are navigation references.
+
+They do not independently establish:
+
+- A monitored customer support service.
+
+- A guaranteed response time.
+
+- An active consultancy application portal.
+
+- An enabled private vulnerability reporting feature.
+
+- An approved security response workflow.
+
+- An active external communication integration.
+
+MAINTAINER REQUIREMENTS
+
+- Verify each destination before publication.
+
+- Confirm the repository owner and repository name.
+
+- Confirm the actual default branch.
+
+- Verify referenced documentation files exist.
+
+- Verify private reporting availability.
+
+- Remove broken or obsolete destinations.
+
+- Avoid publishing unapproved personal contact details.
+
+- Keep contact descriptions within GitHub’s supported limits.
+
+=============================================================================
+
+=============================================================================
+
+05 – CONFIGURATION MAINTENANCE
+
+=============================================================================
+
+File:
+
+config.yml
+
+Directory:
+
+.github/ISSUE_TEMPLATE/
+
+Configuration scope:
+
+GitHub repository
+
+Platform:
+
+GitHub Issue Forms
+
+Blank issues:
+
+Disabled
+
+Contact links:
+
+9
+
+Encoding:
+
+UTF-8
+
+Line endings:
+
+LF
+
+Required maintenance:
+
+- Verify all contact URLs.
+
+- Confirm the repository owner and repository name.
+
+- Verify the default branch used by documentation links.
+
+- Confirm referenced policy files exist.
+
+- Confirm private vulnerability reporting availability.
+
+- Review issue template inventory after additions or removals.
+
+- Check for duplicate, outdated or broken contact links.
+
+- Review privacy and security guidance after policy changes.
+
+- Validate YAML syntax.
+
+- Validate GitHub Issue Forms configuration compatibility.
+
+- Review changes before merging into the default branch.
+
+VERSIONING
+
+Major:
+
+Incompatible governance or configuration changes.
+
+Minor:
+
+New contact destinations or governance capabilities.
+
+Patch:
+
+Corrections, wording changes and non-breaking maintenance.
+
+=============================================================================
+
+=============================================================================
+
+06 – VALIDATION
+
+=============================================================================
+
+Run commands from the repository root.
+
+1. Verify file existence:
+
+test -s .github/ISSUE_TEMPLATE/config.yml
+
+2. Verify YAML syntax and configuration structure:
+
+python -c "import yaml; p=yaml.safe_load(open(’.github/ISSUE_TEMPLATE/config.yml’, encoding=‘utf-8’)); assert isinstance(p, dict); assert p.get(‘blank_issues_enabled’) is False; assert isinstance(p.get(‘contact_links’), list); assert len(p[‘contact_links’]) == 9; assert all(isinstance(x, dict) and all(k in x for k in (‘name’, ‘url’, ‘about’)) for x in p[‘contact_links’]); assert len({x[‘url’] for x in p[‘contact_links’]}) == 9; print(‘PASS: Issue configuration structure’)"
+
+3. Check contact description lengths:
+
+python -c "import yaml; p=yaml.safe_load(open(’.github/ISSUE_TEMPLATE/config.yml’, encoding=‘utf-8’)); errors=[x[‘name’] for x in p[‘contact_links’] if len(x[‘about’]) > 160]; print(‘Description length check:’, ‘PASS’ if not errors else ’FAIL ’ + ’, ’.join(errors)); raise SystemExit(bool(errors))"
+
+4. Check formatting:
+
+npx prettier –check .github/ISSUE_TEMPLATE/config.yml
+
+5. Check whitespace:
+
+git diff –check – .github/ISSUE_TEMPLATE/config.yml
+
+VALIDATION LIMITATIONS
+
+YAML parsing does not establish:
+
+- GitHub Issue Forms compatibility.
+
+- External URL availability.
+
+- Repository permissions.
+
+- Private reporting activation.
+
+- Existence of referenced documentation files.
+
+- Availability of external support services.
+
+These requirements must be checked independently.
+
+Validation failures must not be silently ignored.
+
+=============================================================================
+
+=============================================================================
+
+07 – DOCUMENT CONTROL
+
+=============================================================================
+
+Policy:
+
+MO-GITHUB-ISSUE-CONFIG-001
+
+Related governance document:
+
+MO-GOV-ISSUE-001
+
+Version:
+
+4.0.0
+
+Previous version:
+
+3.0.0
+
+Status:
+
+Maintained Configuration
+
+Implementation verification required.
+
+Last updated:
+
+28 December 2026
+
+Owner:
+
+MedOrbits Repository Maintainers
+
+Classification:
+
+Public Repository Configuration
+
+Approval:
+
+Pending authorized maintainer review.
+
+CHANGE HISTORY
+
+3.0.0
+
+Previous centralized GitHub Issue Forms configuration.
+
+4.0.0
+
+- Aligned configuration with issue governance version 4.0.0.
+
+- Retained all nine contact destinations.
+
+- Standardized contact descriptions.
+
+- Strengthened private security disclosure guidance.
+
+- Added explicit public security form restrictions.
+
+- Expanded privacy and data protection requirements.
+
+- Clarified contact link operational limitations.
+
+- Added configuration validation requirements.
+
+- Added versioning and maintenance governance.
+
+- Improved documentation and repository consistency.
+
+=============================================================================
+
+END OF MEDORBITS GITHUB ISSUE TEMPLATE CONFIGURATION
+
+POLICY: MO-GITHUB-ISSUE-CONFIG-001
+
+VERSION: 4.0.0
+
+=============================================================================
